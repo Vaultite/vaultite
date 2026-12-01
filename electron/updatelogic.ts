@@ -64,13 +64,26 @@ export const AWAY_S = 10 * 60
 export const FAILURES_TOLD_AFTER = 3
 export const PREPARING = "an update is being prepared"
 
-export function restartWaitsOn(s: { othersOpen: boolean; pages: number; safe: number; idle: number; talked: number; busy: string | null }): string | null {
+export function restartWaitsOn(s: { othersOpen: boolean; pages: number; safe: number; idle: number; talked: number }): string | null {
   if (s.othersOpen) return "another machine's window is open"
   if (!s.pages) return "no window is open"
   if (s.safe < s.pages) return "a window would lose something (unsaved, under way, or in use)"
   if (s.idle < AWAY_S) return "the user is at the computer"
   if (s.talked < AWAY_S) return "the user is talking to the companion"
-  return s.busy
+  return null
+}
+
+export function browserHold(busy: (heldFor: number) => string | null, gaveUp: (why: string, heldFor: number) => void) {
+  let since: number | null = null
+  const drop = () => { since = null }
+  const after = (person: string | null, now: number) => {
+    if (person) { drop(); return person }
+    const heldFor = since === null ? 0 : now - since, why = busy(heldFor), over = why || !heldFor ? null : busy(0)
+    if (over) gaveUp(over, heldFor)
+    since = why ? since ?? now : null
+    return why
+  }
+  return { after, drop }
 }
 
 const going = (o: Offer | null) => o?.restart.kind === "staging" || o?.restart.kind === "restarting"

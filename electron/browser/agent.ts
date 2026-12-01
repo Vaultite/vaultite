@@ -10,7 +10,7 @@ import { docOf, exposed, filledIn, filling, heldNear, markRan, scrub, scrubDeep 
 import { linesIn, nodeIdOf, refNow } from "./pagetree.ts"
 import { clipboardKey, keyEvent } from "./keypress.ts"
 import { changes, INTERACTIVE, mainLines, oneLineLists, saysPending } from "./axlines.ts"
-import { agentActing, agentBusy, type AgentWork } from "./agentbusy.ts"
+import { agentActing, agentBusy, askHolds, type AgentWork } from "./agentbusy.ts"
 import { AX_TREE, BOX, DESCRIBED, RESOLVED, type DomNode } from "./cdpwire.ts"
 import { messageOf } from "./messageof.ts"
 import { ACT, ANSWER, ASKER, AT, BY, PAGE_TEXT, WAIT, type Act, type Answer, type Asker, type By, type Field, type Upload, type Wait } from "./agentwire.ts"
@@ -748,8 +748,8 @@ let lastStep = 0, lastSeenStep = 0
 const seenCalls = () => [...inFlight.values()].filter((id) => { const p = allPages().find((x) => x.id === id); return !!p && !p.wc.isDestroyed() && watching(p) }).length
 const work = (): AgentWork => ({ calls: inFlight.size, lastStep, seen: { calls: seenCalls(), lastStep: lastSeenStep }, now: Date.now() })
 keepPage((id) => owners.has(id) || asks.has(id))
-busyWhen(() => asks.size ? "a page waits on the user for an agent" : null, true)
-busyWhen((of) => agentBusy(of, work()))
+busyWhen((_of, heldFor) => askHolds(asks.size, heldFor), true)
+busyWhen((of, heldFor) => agentBusy(of, work(), heldFor))
 export const serve = (name: `agent:${string}`, fn: Parameters<typeof handle>[1]) => handle(name, async (...a) => {
   const call = Symbol(name)
   inFlight.set(call, Number(a[1]))

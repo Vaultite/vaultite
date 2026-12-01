@@ -18,7 +18,7 @@ export async function attachedTo(host: Host, told: ReadonlyMap<number, string>, 
   }
   // (a commit asked only when every window is on a real service: else it follows the branch anyway)
   const services = links.every((l) => l && !l.own)
-  return pinOf(await Promise.all(links.map(async (l) => l && { own: l.own, commit: services ? told.get(l.port) ?? await serverCommit(l.port, log) : "" })))
+  return pinOf(await Promise.all(links.map(async (l) => l && { own: l.own, commit: services ? told.get(l.port) ?? await serverCommit(l.port, log, "its updater took") : "" })))
 }
 let toldOwn = false
 
@@ -39,11 +39,13 @@ export async function tellOneVault(ports: number[], log: (line: string) => void,
   return false
 }
 
-export const serverCommit = (port: number, log: (line: string) => void) => fetch(`http://127.0.0.1:${port}/api/ops/app.version`, { method: "POST",
+export const serverCommit = (port: number, log: (line: string) => void, which: "started on" | "its updater took" = "started on") => fetch(`http://127.0.0.1:${port}/api/ops/app.version`, { method: "POST",
   headers: { "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(5000) }).then(async (r) => {
   const { VersionHere } = await import("../core/contracts/version.ts")
-  const v = VersionHere.pick({ commit: true }).safeParse(await r.json())
-  return v.success ? v.data.commit ?? "" : ""
+  const v = VersionHere.pick({ commit: true, updates: true }).safeParse(await r.json())
+  if (!v.success) return ""
+  const { commit, updates } = v.data
+  return (which === "its updater took" && updates.state !== "off" ? updates.running : null) ?? commit ?? ""
 }, (e) => {
   log(`its server on port ${port} didn't say its commit: ${messageOf(e)}`)
   return ""

@@ -277,14 +277,14 @@ const holders: ((id: number) => boolean)[] = []
 export const holdPage = (fn: (id: number) => boolean) => { holders.push(fn) }
 export const pageHeld = (id: number) => holders.some((fn) => fn(id))
 
-const holds: { fn: (of: "app" | "server") => string | null; appOnly: boolean }[] = []
-/** `fn` says why the browser is busy now (null: it isn't): an automatic update waits till none says so. `appOnly`:
- *  what only the app's restart loses (a pending ask), not its server's (the app attaches again). */
-export const busyWhen = (fn: (of: "app" | "server") => string | null, appOnly = false) => { holds.push({ fn, appOnly }) }
-export function engineBusy(of: "app" | "server" = "app"): string | null {
+const holds: { fn: (of: "app" | "server", heldFor: number) => string | null; appOnly: boolean }[] = []
+/** `fn` says why the browser is busy now, held `heldFor` ms (null: it isn't): an automatic update waits till none says so.
+ *  `appOnly`: what only the app's restart loses (a pending ask), not its server's (the app attaches again). */
+export const busyWhen = (fn: (typeof holds)[number]["fn"], appOnly = false) => { holds.push({ fn, appOnly }) }
+export function engineBusy(of: "app" | "server" = "app", heldFor = 0): string | null {
   for (const h of holds) {
     if (of === "server" && h.appOnly) continue
-    try { const why = h.fn(of); if (why) return why } catch (e) { log.error("a browser feature couldn't say if it's busy", e) }
+    try { const why = h.fn(of, heldFor); if (why) return why } catch (e) { log.error("a browser feature couldn't say if it's busy", e) }
   }
   return null
 }

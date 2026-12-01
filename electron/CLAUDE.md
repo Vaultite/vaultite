@@ -24,12 +24,15 @@
   through the root store (core/update/store.ts, `storehost.ts`): each commit made once into a read-only root, then only
   what it changed acts (core/update/plan.ts): its servers take the new web build or restart from the new root, the main
   process is offered a relaunch onto it (seconds, nothing installed); only a new shell fingerprint builds and installs the
-  app as before. Attached to a service it takes only its server's commit; standalone, the branch's newest. A server it started (this launch's, its last one's taken over) is never a service: a window attaching to one would pin the app to a commit that only moves with the app (storepolicy.ts pinOf). Processes run
+  app as before. Attached to a service it takes only the commit its server took (its updater's `running`, which an update of the app's files alone moves without restarting it; attached.ts); standalone, the branch's newest. A server it started (this launch's, its last one's taken over) is never a service: a window attaching to one would pin the app to a commit that only moves with the app (storepolicy.ts pinOf). Processes run
   from a root hold it (core/update/lease.ts) until they end. Removing the marker runs the bundle at the next launch.
 - An update (update.sh install) is staged beside the app and renamed in once it quit: a copy opened from the old bundle
   meanwhile would run the replaced tree while the disk says new (`ps` still shows the old path), so a running main is
   looked for first, and the app checks its server against build.json once up (installed.ts). The app's binary also runs
   its server, terminal keeper and agents' `vau mcp`: those aren't the app running.
+- An automatic restart waits on people as long as they're there (updatelogic.ts restartWaitsOn), on agents' browsing at
+  most `HOLD_AT_MOST` (browser/agentbusy.ts): an always-on agent (a channel polling its tab) never goes quiet, and a
+  server Mac nobody sits at would never update.
 - The app's entry is its shell (`shell/`: package.json `main` is `shell/boot.mjs`), plain .mjs on Node's and Electron's
   own modules: it sets the app's name and id (shell.json), picks the code root (`roots.mjs`: the bundle; Dev's worktree;
   Main's store once turned on in `ENABLED`) and keeps a record in userData/shell (attempts, bad roots, events, told in

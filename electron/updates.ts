@@ -13,7 +13,7 @@ import { relaunchSoon, storeLook, storeOn, storeReady, storeStatus, type StoreHo
 import { relaunchOptions } from "./argv.ts"
 import type { UpdateMode } from "./vaultlist.ts"
 import { RELEASE } from "./mainbase.ts"
-import { describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type ReleaseOutcome,
+import { browserHold, describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type ReleaseOutcome,
   type UpdateEvent, type Updates } from "./updatelogic.ts"
 
 const LOOK_EVERY = 3 * 60_000
@@ -29,7 +29,7 @@ export type UpdatesHost = {
   popouts(): ReadonlyMap<WebContents, UpdateWindow>
   othersOpen(): boolean
   mode(): UpdateMode
-  busy(): string | null
+  busy(heldFor: number): string | null
   talked(): number
   quitting(): boolean
   beginQuit(): void
@@ -137,7 +137,7 @@ export function launchedFrom(r: NonNullable<typeof started>) { started = r }
 const storeHost = (): StoreHost => ({
   attached: attachedTo, servers: () => host.servers(), restartServers: () => host.restartServers(), adoptWeb: (d, c) => host.adoptWeb(d, c),
   offerRelaunch: (c, why) => offer(c, "relaunch", why ?? null), offerInstall: (c) => offer(c, "install"),
-  busy: async () => host.busy(), path: () => host.path(),
+  busy: async (heldFor) => host.busy(heldFor), path: () => host.path(),
   helper: () => host.helperCommit(), reloadHelper: (root, commit) => host.reloadHelper(root, commit), log: logUpdate,
 })
 export function logUpdate(line: string) {
@@ -258,11 +258,7 @@ async function noticeFailed() {
 }
 
 function built() {
-  try {
-    return fs.existsSync(BUILT()) ? fs.readFileSync(path.join(NEXT(), "commit"), "utf8").trim() : null
-  } catch {
-    return null
-  }
+  try { return fs.existsSync(BUILT()) ? fs.readFileSync(path.join(NEXT(), "commit"), "utf8").trim() : null } catch { return null }
 }
 
 function tell(w: UpdateWindow) {
@@ -273,13 +269,14 @@ function tell(w: UpdateWindow) {
 }
 
 const safeNow = new WeakSet<WebContents>()
+const held = browserHold((ms) => host.busy(ms), (why, ms) => logUpdate(`updates: the browser held it ${Math.round(ms / 60_000)} min, its most (${why})`))
 function weigh() {
   const auto = host.mode() === "automatic" && !host.quitting()
-  if (!auto || !state.offer) return send({ type: "weighed", auto, why: null })
+  if (!auto || !state.offer) { held.drop(); return send({ type: "weighed", auto, why: null }) }
   const pages = [...host.windows().map((w) => w.win.webContents), ...host.popouts().keys()].filter((wc) => !wc.isDestroyed())
   const s = { othersOpen: host.othersOpen(), pages: pages.length, safe: pages.filter((wc) => safeNow.has(wc)).length,
-    idle: powerMonitor.getSystemIdleTime(), talked: host.talked(), busy: host.busy() }
-  const why = restartWaitsOn(s)
+    idle: powerMonitor.getSystemIdleTime(), talked: host.talked() }
+  const why = held.after(restartWaitsOn(s), Date.now())
   if (why === null) logUpdate(`updates: nobody is using it (idle ${s.idle} s, last talked ${Number.isFinite(s.talked) ? `${Math.round(s.talked)} s` : "never"}, ${s.safe} of ${s.pages} windows safe): restarting`)
   send({ type: "weighed", auto, why })
 }

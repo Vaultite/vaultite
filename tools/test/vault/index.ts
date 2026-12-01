@@ -111,6 +111,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "takeover", deps: ["pages"] },
   { name: "stack", deps: [] },
   { name: "desktop-rules", deps: [] },
+  { name: "desktop-updates", deps: [] },
   { name: "desktop-launch", deps: [] },
   { name: "page-tree", deps: [] },
   { name: "desktop-fds", deps: [] },

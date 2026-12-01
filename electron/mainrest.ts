@@ -46,7 +46,7 @@ initUpdates({
   popouts: () => popouts,
   othersOpen: () => remoteWins.size > 0,
   mode: () => updates,
-  busy: () => engineBusy() ?? helper?.helperBusy() ?? null,
+  busy: (heldFor) => engineBusy("app", heldFor) ?? helper?.helperBusy() ?? null,
   talked: () => helper?.helperTalked() ?? Infinity,
   quitting: () => quitting,
   beginQuit: () => { mainLog("quitting for an update"); beginQuit() },

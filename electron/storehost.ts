@@ -34,8 +34,8 @@ export type StoreHost = {
   reloadHelper(root: string, commit: string): void
   /** A new shell's app for `commit` is built (update.noindex): installed as before, when restarted. */
   offerInstall(commit: string): void
-  /** Why nothing should restart now (an agent at work in the browser), or null. */
-  busy(): Promise<string | null>
+  /** Why nothing should restart now (an agent at work in the browser), having waited on it `heldFor` ms, or null. */
+  busy(heldFor: number): Promise<string | null>
   /** The user's PATH (npm, git), as their login shell has it. */
   path(): string
   log(line: string): void

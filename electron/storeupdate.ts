@@ -41,7 +41,7 @@ export async function look(h: StoreHost) {
   // (the clone update.sh built in, moved in: its objects, no download)
   await store.init(path.join(userData(), "source.noindex"))
   opts ??= { root: store.repo, bare: true, branch: BRANCH, running: CODE!.commit, stateFile: path.join(userData(), "store-updates.json"),
-    busy: async () => { const why = await h.busy(); return why ? { why, acting: true } : null }, restart: () => {}, log: (line, e) => h.log(e === undefined ? line : `${line}: ${errText(e)}`), apply: async () => ({ restart: false }) }
+    busy: async () => { const why = await h.busy(0); return why ? { why, acting: true } : null }, restart: () => {}, log: (line, e) => h.log(e === undefined ? line : `${line}: ${errText(e)}`), apply: async () => ({ restart: false }) }
   opts.root = store.repo
   opts.ci = p.ci
   // (busy, an agent at work in the browser, never holds a root being made: only its servers' restart waits, below)
@@ -57,7 +57,7 @@ let restartWaits: Promise<void> | null = null, preparing = 0
 atExit(() => { const left = stopRuns("SIGKILL"); if (left) mainLog(`quit: ${left} process(es) a prepare still ran stopped`) })
 function restartWhenIdle(h: StoreHost) {
   if (restartWaits) return h.log("store: its servers restart once idle, as already asked")
-  const why = async () => (preparing ? "a commit is being prepared" : h.busy())
+  const asked = Date.now(), why = async () => (preparing ? "a commit is being prepared" : h.busy(Date.now() - asked))
   restartWaits = (async () => {
     for (let busy = await why(), said = false; busy; busy = await why()) {
       if (!said) { said = true; h.log(`store: its servers restart once idle (${busy})`) }

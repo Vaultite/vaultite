@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Desktop app: an update ready while you're away no longer waits forever on agents always at work in its browser (a
+  chat channel polling its tab, an ask nobody answered): they hold it at most 30 minutes. An update that changes only the
+  app reaches it on a machine whose server follows main, where it waited for a server change.
 - The Android app builds again (a nightly's APK was missing since the server's files were compressed at build), and the
   phone apps leave out those compressed copies, which only the server sends.
 - The new-file menu has one entry for tables of notes, New base (a `.base` file), where it had New database too; `/base`
