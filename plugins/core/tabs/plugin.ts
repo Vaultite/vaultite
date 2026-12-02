@@ -5,6 +5,7 @@ import { COLORS, HTTPError, MACHINE_CLIENT, type OpCtx, OpError, Plugin, type Pr
 import type { Item } from "../../../core/vault.ts"
 import { z } from "zod"
 import { Archived, Grouped, Placed, Report, type ReportGroup, type ReportPane, type ReportTab, Ungrouped } from "./report.ts"
+import { organizeOps } from "./organize.ts"
 
 export const plugin = new Plugin(import.meta.url)
 
@@ -460,3 +461,5 @@ plugin.op({
   },
   text: (r) => (r.ungrouped ? `Ungrouped ${r.ungrouped}.` : `Took ${r.removed?.length ?? 0} tab(s) out of their groups.`),
 })
+
+organizeOps(plugin, ask)

@@ -66,6 +66,8 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `archivedTabs()`: The archived tabs, the latest first.
 - `archiveTwin(rel)`: The same path archived or not: People/Kai.md <-> People/.archive/Kai.md.
 - `archiveUnseen(title)`: Archive the tabs unseen for longer than the setting says (none while it's Never), named by `title` as their tab is.
+- `Arranged`
+- `Arrangement`
 - `Arriving({ className })`: Suspense's fallback for code on its way (`className`: the room it keeps): React shows what came up to 300 ms after it does.
 - `askAbout(question, file?)`: Hand a question about a file to the AI chat a plugin that's on brings (its `ask`); false when there's none.
 - `askedAt(id)`: When the user asked for terminal `id`, if this page made it (for its opening's span).
@@ -762,6 +764,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `TabLayout`: A workspace: the main window's tabs, and its pop-outs'.
 - `TabList`: A window's tabs, in order, their groups (in the order their tabs are) and the one on screen.
 - `tabListDrop(item, d)`: A place in a list of tabs as a drop target answers it: what a drop there does, or, where the tabs or group dragged already are, `home` (taken there and drawn so, as in a browser, not pulled off as…
+- `tabListNow()`
 - `tabMenuOf(id)`: A tab's right-click menu, the one its chip has.
 - `tabOfPane(l, id)`: The tab that has place `id` (a pane, or a place stacked under one).
 - `tabPreview(l, item, d)`

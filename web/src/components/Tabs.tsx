@@ -157,7 +157,7 @@ function shownItems(p?: Pane): MenuItem[] {
 function barMenu(): MenuItem[] {
   return [
     { label: "New tab", icon: Plus, run: () => openNewTab({ at: "end" }) },
-    ...commandItems("tab:reopen", "tab:search"),
+    ...commandItems("tab:reopen", "tab:search", "tabs:organize", "tabs:organize-undo"),
     ...(hasMainWindow() ? [{ label: "Move all to main window", icon: AppWindow, run: () => moveToMain(here().tabs.map((t) => t.id)) }] : []),
     ...commandItems("window:on-top"),
     ...shownItems(activePane()),
