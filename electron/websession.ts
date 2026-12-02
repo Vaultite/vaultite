@@ -72,19 +72,28 @@ export function endSpare() {
   if (spare && !spare.view.webContents.isDestroyed()) spare.view.webContents.close()
   spare = null
 }
-export function makeSpare(profile: string) {
+export function makeSpare(profile: string, page?: WebContents) {
   if (spareTimer) clearTimeout(spareTimer)
-  spareTimer = setTimeout(() => {
-    spareTimer = null
-    if (spare?.profile === profile && !spare.view.webContents.isDestroyed()) return
-    endSpare()
-    if (!mayOpen(profile) || !sessions.has(profile)) return
-    const view = newView(profile)
-    view.webContents.once("render-process-gone", () => { if (spare?.view === view) endSpare() })
-    spare = { profile, view }
-    void view.webContents.loadURL("about:blank").catch(() => { if (spare?.view === view) endSpare() })
-  }, SPARE_MS)
-  spareTimer.unref?.()
+  const timer = spareTimer = setTimeout(() => startSpare(profile, timer), SPARE_MS)
+  timer.unref?.()
+  const loaded = () => {
+    if (!page || page.isDestroyed()) return
+    if (!/^https?:/i.test(page.getURL())) { page.once("did-stop-loading", loaded); return }
+    clearTimeout(timer)
+    startSpare(profile, timer)
+  }
+  page?.once("did-stop-loading", loaded)
+}
+function startSpare(profile: string, timer: ReturnType<typeof setTimeout>) {
+  if (spareTimer !== timer) return
+  spareTimer = null
+  if (spare?.profile === profile && !spare.view.webContents.isDestroyed()) return
+  endSpare()
+  if (!mayOpen(profile) || !sessions.has(profile)) return
+  const view = newView(profile)
+  view.webContents.once("render-process-gone", () => { if (spare?.view === view) endSpare() })
+  spare = { profile, view }
+  void view.webContents.loadURL("about:blank").catch(() => { if (spare?.view === view) endSpare() })
 }
 export function takeSpare(profile: string) {
   const s = spare

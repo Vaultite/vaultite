@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Browser: a page opened from a link (into its pane, behind, beside in a new split) is laid out at its pane's size from
+  its first frame, where it drew small and then jumped to fill the pane (YouTube's player); tabs opened one after another
+  load faster, their renderer started as the page before finishes.
 - Obsidian plugins' menu items show in Vaultite's menus: a folder's (Longform's Create Longform Project), files and
   folders selected together, and a file's in sight with their icons and submenus, where they hid under More. Plugins
   can add items to a selection's menu (`filesMenu`).

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { AppWindow, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Ellipsis, FileCode2, FileWarning, Globe, History, Lock, MonitorPlay, MousePointer2, MousePointerSquareDashed, Pause, PictureInPicture2, Play, Printer, RotateCw, Scissors,
   Search, ShieldAlert, Star, Undo2, Volume2, VolumeX, WifiOff, X, type LucideIcon } from "lucide-react"
 import {
-  Button, canNavigate, cn, commandKeys, getTabLayout, ink, menuBelow, menuFor, navigate, navigateInNewTab, notify, notifyError, onPaneMotion, openInSplit, openMenu, openView, allPanes, PaneControls, post, trace, typingIn, useEnabled, usePane, usePaneTopBar, useStore, useZoomTarget, webPageActions, webPages,
+  Button, canNavigate, cn, commandKeys, getTabLayout, ink, menuBelow, menuFor, navigate, navigateInNewTab, notify, notifyError, onPaneMotion, openInSplit, paneLanded, openMenu, openView, allPanes, PaneControls, post, trace, typingIn, useEnabled, usePane, usePaneTopBar, useStore, useZoomTarget, webPageActions, webPages,
   type MenuItem, type WebPageAction, type WebPageState, type WebPages,
 } from "@vaultite"
 import { hostOf } from "./address"
@@ -127,6 +127,9 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
       if (openedFromApp(arg)) takesKeys.current = true
       const into = container || keptOutside(arg) ? null : destination(arg, { from: null, fresh: true }).container
       if (into) { live.current.setTabArg(argOf(arg, into)); return Promise.reject(null) }
+      return box.current ? paneLanded(box.current) : null
+    }).then(() => {
+      if (gone) return Promise.reject(null)
       const el = box.current, r = el && !popupOpen() ? pageArea(el.getBoundingClientRect()) : null
       return web.open(arg, el && r && r.width >= 2 && r.height >= 2 ? spot(r, corners(el, r)) : null, profileIn(container), tab)
     }).then((r) => {

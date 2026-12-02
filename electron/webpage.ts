@@ -50,16 +50,27 @@ const notifyShim = (mark: string) => `(() => {
 const RATE = 6
 const QUEUED = 200
 
-export function make(win: AppWindow, url: string, profile: string, tab: string, { agent = false, adopt, opener, ready }: { agent?: boolean; adopt?: WebContents; opener?: number; ready?: WebContentsView } = {}): Page {
+type Size = { width: number; height: number }
+function openedSize(p: Page, how: "foreground" | "background" | "side"): Size | null {
+  if (!shown(p.spot) || p.player || p.full) return null
+  const { width, height } = p.view.getBounds()
+  return how === "side" ? { width: Math.floor(width / 2) - 1, height } : { width, height }
+}
+/** Before its tab places it: `size` when known, else a guess (a page laid out at none has nothing an agent could click). */
+function firstSize(win: AppWindow, size?: Size | null): Size {
+  if (size && size.width >= 2 && size.height >= 2) return size
+  const [w, h] = win.getContentSize()
+  return { width: Math.max(320, Math.round(w / 2)), height: Math.max(240, h - 80) }
+}
+
+export function make(win: AppWindow, url: string, profile: string, tab: string, { agent = false, adopt, opener, ready, size }: { agent?: boolean; adopt?: WebContents; opener?: number; ready?: WebContentsView; size?: Size | null } = {}): Page {
   if (!popups) void import("./popup.ts").then((k) => { popups = k })
   const kept = tab && !adopt ? restoreMod?.pastOf(tab, profile, url) ?? null : null
   const taken = adopt || kept ? null : ready ?? takeSpare(profile), view = taken ?? newView(profile, adopt)
-  makeSpare(profile)
+  makeSpare(profile, view.webContents)
   view.setBackgroundColor(kept && !kept.load && restoreMod?.frameFor(tab, url, profile) ? "#00000000" : lookOf(win))
   view.setVisible(false)
-  // (a size before it's first shown: a page laid out at none has nothing an agent could click)
-  const [w, h] = win.getContentSize()
-  view.setBounds({ x: 0, y: 0, width: Math.max(320, Math.round(w / 2)), height: Math.max(240, h - 80) })
+  view.setBounds({ x: 0, y: 0, ...firstSize(win, size) })
   addPage(win, view)
   const p: Page = { id: nextId(), win, view, profile, tab, agent, drawn: agent, holds: 0, closing: false, let: 0, target: url, want: null, sound: playback(),
     blankBehind: !!taken, fresh: true, typed: new Map(), input: 0, spot: HIDDEN, flow: !kept && !agent && shows(url) ? { opened: url } : {} }
@@ -118,7 +129,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
     // (outliving its page, as a Chrome tab does: Electron closes what window.open made with its opener, which closed every
     // tab opened from a page with it)
     return { action: "allow", outlivesOpener: true, overrideBrowserWindowOptions: { webPreferences: prefsOf(profile) }, createWindow: (o) => {
-      const child = make(p.win, blank ? "" : to, profile, "", { agent: agents, adopt: openedPage(o), opener: p.id })
+      const child = make(p.win, blank ? "" : to, profile, "", { agent: agents, adopt: openedPage(o), opener: p.id, size: openedSize(p, how) })
       pagesChanged(p.win)
       const hand = (url: string) => {
         child.orphan = Date.now()

@@ -1,5 +1,5 @@
 // The Browser's speed in the desktop app: tabs, navigation, input, frames, CPU, memory, restore; --engine: a kept Shields engine.
-//   node tools/perf/browser.ts [--root <checkout>] [--engine <engine-2.bin>] [--only open,nav,switch,hidden,heavy,preload,keys,chrome,ads,idle,memory,restore,blocker] [--real] [--out r.json]
+//   node tools/perf/browser.ts [--root <checkout>] [--engine <engine-2.bin>] [--only open,nav,switch,hidden,heavy,preload,keys,chrome,ads,idle,memory,restore,blocker,late] [--real] [--film <dir>] [--set '{"shields":false}'] [--out r.json]
 import "../test/isolate.ts" // (first: a run of its own, kept off the user's vaults)
 import { execFileSync, spawn, type ChildProcess } from "node:child_process"
 import fs from "node:fs"
@@ -10,10 +10,11 @@ import { performance } from "node:perf_hooks"
 import { makeVault } from "./vault.ts"
 import { sharedTmp } from "../../core/testrun.ts"
 import { portOf } from "../../core/listening.ts"
+import { lateSize, openerPage } from "./browsersize.ts"
 
 const arg = (name: string, dflt: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt }
 const ROOT = path.resolve(arg("root", path.join(import.meta.dirname, "..", "..")))
-const OUT = arg("out", ""), REAL = process.argv.includes("--real")
+const OUT = arg("out", ""), FILM = arg("film", ""), SET = arg("set", ""), REAL = process.argv.includes("--real")
 const ONLY = new Set(arg("only", "").split(",").filter(Boolean))
 const want = (...k: string[]) => !ONLY.size || k.some((x) => ONLY.has(x))
 const ENGINE = path.resolve(arg("engine", path.join(sharedTmp(), "vaultite-browser-perf-engine-2.bin")))
@@ -46,7 +47,6 @@ for (let i = 0; i < 3000; i++) { const d = document.createElement("div"); d.clas
   d.innerHTML = '<img loading="lazy" src="/img/' + i + '.svg" width="260" height="146" style="display:block;width:100%;height:auto"><div style="padding:8px"><b>' + "Video " + i + '</b><p style="margin:4px 0;color:#666">channel ' + (i % 97) + ' · ' + (i % 30) + 'K views</p><a href="/watch?v=' + i + '">watch</a></div>'
   f.append(d) }
 g.append(f)
-// (live parts: progress bars, hover previews, counters: classes and text changing ten times a second)
 setInterval(() => { for (let k = 0; k < 40; k++) { const c = g.children[(Math.random() * g.children.length) | 0]; c.classList.toggle("hot"); c.querySelector("p").textContent = "channel · " + ((Math.random() * 99) | 0) + "K views" } }, 100)
 </script><style>.hot{outline:2px solid #f33}</style>`)
 const IMG = (i: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="146"><rect width="260" height="146" fill="hsl(${(i * 37) % 360},55%,60%)"/><circle cx="130" cy="73" r="${20 + (i % 30)}" fill="#fff8"/></svg>`
@@ -62,11 +62,13 @@ const server = http.createServer((req, res) => {
   if (u.includes(".gif")) return send("image/gif", "GIF89a")
   if (u.startsWith("/heavy")) return send("text/html; charset=utf-8", HEAVY)
   if (u.startsWith("/ads")) return send("text/html; charset=utf-8", ADS(Number(new URL(u, "http://x").searchParams.get("n") ?? 300)))
+  if (u.startsWith("/late-opener")) return send("text/html; charset=utf-8", openerPage(SITE, REAL ? [YOUTUBE] : []))
   if (u.startsWith("/clock")) return send("text/html; charset=utf-8", page("Clock", `<h1 id="t"></h1><script>setInterval(() => { document.getElementById("t").textContent = new Date().toLocaleTimeString() }, 1000)</script>`))
   send("text/html; charset=utf-8", ARTICLE(u.slice(1).replace(/\W/g, "-")))
 })
 await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok))
 const SITE = `http://127.0.0.1:${portOf(server)}`
+const YOUTUBE = "https://www.youtube.com/watch?v=rF50NzSIpik"
 
 const VAULT = path.join(tmp, "vault")
 makeVault(VAULT, 1)
@@ -111,6 +113,7 @@ class App {
     await this.main(({ app }) => {
       const g = globalThis as unknown as { __navStart: Record<string, number> }
       g.__navStart = {}
+      app.on("web-contents-created", (_e, wc) => wc.setAudioMuted(true))
       app.on("web-contents-created", (_e, wc) => wc.on("did-start-navigation", (d) => { if (d.isMainFrame && /^http/.test(d.url)) g.__navStart[d.url] ??= performance.timeOrigin + performance.now() }))
     })
     void until(() => this.app("(() => { const b = [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Not now'); b?.click(); return !!b })()"), 15000, 200)
@@ -222,6 +225,7 @@ async function measure(a: App) {
     const first = await openTab(a, `${SITE}/first`)
     const next: { total: number; load: number }[] = []
     for (let i = 0; i < 8; i++) { await wait(2500); next.push(await openTab(a, `${SITE}/open${i}`)) }
+    await openQuick(a)
     say("open", { firstMs: r1(first.total), totalMedianMs: med(next.map((x) => x.total)), loadMedianMs: med(next.map((x) => x.load)), load: next.map((x) => r1(x.load)) })
   }
 
@@ -385,6 +389,12 @@ async function measure(a: App) {
   }
 }
 
+async function openQuick(a: App) {
+  const quick: { total: number; load: number }[] = []
+  for (let i = 0; i < 8; i++) { await wait(700); quick.push(await openTab(a, `${SITE}/quick${i}`)) }
+  say("openQuick", { totalMedianMs: med(quick.map((x) => x.total)), loadMedianMs: med(quick.map((x) => x.load)), load: quick.map((x) => r1(x.load)) })
+}
+
 async function idle(a: App) {
   const m0 = await metrics(a), p0 = await pageMetrics(a)
   await wait(60000)
@@ -453,9 +463,13 @@ function blockerBench() {
 
 const awake = process.platform === "darwin" ? spawn("caffeinate", ["-u", "-d", "-t", "1800"], { stdio: "ignore" }) : null
 try {
-  if (want("open", "nav", "switch", "hidden", "heavy", "preload", "keys", "chrome", "ads", "idle", "memory", "real")) {
+  if (want("open", "nav", "switch", "hidden", "heavy", "preload", "keys", "chrome", "ads", "idle", "memory", "real", "late")) {
     const a = await new App(engineInto(path.join(tmp, "a"))).launch()
-    try { await measure(a) } finally { await a.close() }
+    try {
+      if (SET) { await a.setting(JSON.parse(SET)); await wait(1000) }
+      await measure(a)
+      if (want("late")) say("late", await lateSize({ main: a.main.bind(a), ui: a.ui.bind(a), page: a.page.bind(a), app: a.app.bind(a) }, SITE, REAL ? [YOUTUBE] : [], FILM))
+    } finally { await a.close() }
   }
   if (want("restore")) await restore()
   if (want("blocker")) say("blocker", blockerBench())
