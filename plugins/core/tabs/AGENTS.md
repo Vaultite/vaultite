@@ -82,6 +82,13 @@ at once, then New tab in group, Ungroup and Close group. A new group opens it. T
 empty `name` is allowed (the chip is just its colour). A group's tabs are always together; one with no tabs left is
 gone, and the tab on screen is never in a folded group (showing one opens it).
 
+**Organize tabs** (the wand on the Tabs heading, its menu, the tab bar's menu, the phone's tab list menu, the palette's
+`tabs:organize`; `vau tabs organize`, tabs.organize): Claude, on the user's own login (the claude-code plugin's sample),
+sorts the loose tabs (unpinned, in no group) into new named groups, folded but the one with the tab on screen, placed
+before the groups there are, and adds some to those groups; `--group <id>` sorts one group's tabs instead (offered when
+every tab is in a group and one has 6 or more). It never closes, renames or recolours anything; pinned tabs stay. A
+toast says what it did, with Undo (also Undo organize tabs, `tabs:organize-undo`, for 30 minutes).
+
 **Names**: Rename tab… (the palette, or a tab's right-click) names what the tab shows: a file is renamed (links follow),
 a terminal's session is named (terminal.rename), and anything else (a web page, a view) keeps the name on the tab, its
 `name` (`{"id": "t4", "to": "view:web/…", "name": "Docs"}`), shown in place of its title wherever it's drawn. An empty name
