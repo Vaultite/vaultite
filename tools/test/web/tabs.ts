@@ -872,6 +872,24 @@ ws.setArchiveAfter(0)
   check("stack: the place a pane shows onto its own pane's edge splits off there, its pane showing its next", own() === "x ^Done/k|b|a|q" && tabs() === "[[Done/k/b]|a|q]*,y" && focus() === "b", [own(), tabs()])
 }
 
+const ar: Any = await web("core/tabarrange.ts")
+put(["a", "b", "c", "d", "e", "f"].map((x) => T(x, undefined, x === "e" || x === "f" ? { group: "g9" } : {})), "tc", { groups: [{ id: "g9", name: "Old", color: "blue" }] })
+const before = runs()
+const done = ar.arrangeTabs([{ name: "Trip", tabs: ["tb", "td"] }, { name: "Work", tabs: ["ta", "tc"] }, { group: "g9", tabs: ["tx"] }], { fold: true })
+check("organize tabs: new groups go together before the groups there were, folded but the one on screen, in their own colours",
+  runs() === "b(Trip-),d(Trip-),a(Work),c(Work),e(Old),f(Old)" && done.made.length === 2 && done.moved === 4
+  && gr.allGroups().map((x: Any) => x.color).join() === "orange,green,blue" && ws.here().active === "tc", runs())
+done.undo()
+check("organize tabs: undo puts back the order and the groups as they were", runs() === before && gr.allGroups().length === 1, runs())
+put(["a", "b", "c", "d"].map((x) => T(x, undefined, x === "d" ? { group: "g9" } : {})), "ta", { groups: [{ id: "g9", name: "Old", color: "blue" }] })
+const joined = ar.arrangeTabs([{ group: "g9", tabs: ["ta"] }, { name: "Pair", tabs: ["tb", "tc"] }])
+const joinedRuns = runs()
+ws.closeTab("tb", true)
+ws.replaceWorkspace({ ...ws.here(), tabs: [...ws.here().tabs, T("n")] }, { kept: true })
+joined.undo()
+check("organize tabs: a tab joining a group goes to its end; undo after changes keeps a tab opened since after the one it followed, a closed one closed",
+  joinedRuns === "b(Pair),c(Pair),d(Old),a(Old)" && runs() === "a,n,c,d(Old)" && gr.allGroups().length === 1, [joinedRuns, runs()])
+
 const stub = g.localStorage
 g.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) }
 put([T("a", undefined, { group: "g1" }), S("tb", row("s0", [b, col("s1", [c, d], [0.7, 0.3])], [0.25, 0.75]), "c", { group: "g1" }), T("e", undefined, { group: "g2" })], "tb",

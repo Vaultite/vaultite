@@ -91,6 +91,9 @@ export { dragTab, paneMenuOf, placeMenuOf, springTabAt, TABS, tabLabel, tabMenuO
 export { groupMenu, PaneControls } from "@/components/Tabs"
 export { groupName, GroupLabel } from "@/components/GroupLabel"
 export { foldGroup, openInGroup, withGroupFolded } from "@/core/tabgroups"
+// Many tabs into groups at once (Organize tabs), with the way back.
+export { arrangeTabs, type Arranged, type Arrangement } from "@/core/tabarrange"
+export { here as tabListNow } from "@/core/workspace"
 export { foldGroupMoving, foldSplitMoving, useListsIn, useGrowIn, useReflow, useGroupIn, useShrinkOut } from "@/core/tabfold"
 export { useGroupLines } from "@/core/tabline"
 export { canDropAt as canDropTab, chipCount as tabChipCount, dropOn as dropTab, groupsAsDrawn, intoFolded as tabIntoFolded, listDrop as tabListDrop, previewIn as tabPreview, previewOrder as tabPreviewOrder, slotBeside as tabSlotBeside, slotIn as tabSlot, springOver, springing, type Drop as TabDrop } from "@/core/drop"

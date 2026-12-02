@@ -23,7 +23,7 @@ import { groupName } from "@/components/GroupLabel"
 import { colorVar } from "../../../core/colors.ts"
 import { namedIcon } from "@/core/pages"
 import { rowMenu, selectClick, selectedAttr, selecting, startSelecting, useSelectable, useSelected } from "@/core/select"
-import { menuBelow, menuFor, menuOnCard, type MenuItem } from "@/components/ContextMenu"
+import { commandItems, menuBelow, menuFor, menuOnCard, type MenuItem } from "@/components/ContextMenu"
 import { NewTab, useNewTabPage } from "@/components/NewTab"
 import { FileView } from "@/components/FileView"
 import { TabPreview } from "@/components/TabPreview"
@@ -716,6 +716,7 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
     ({ label: closedName(e, (t) => info(t).label), icon: info(e.tabs[0]).icon, hint: closedMeta(e), run: () => reopenClosed(e.id) }))
   const more = (): MenuItem[] => [
     { label: "Select tabs", icon: CheckSquare, run: () => startSelecting(TABS) },
+    ...commandItems("tabs:organize", "tabs:organize-undo"),
     ...[recentlyClosed()].filter((x) => x.length).map((items) => ({ label: "Recently closed", icon: RotateCcw, run: () => {}, items })),
     { label: "Close other tabs", icon: X, sep: true, disabled: all.length < 2, run: () => closeTabIds(all.filter((t) => t.id !== cur.id).map((t) => t.id)) },
     { label: all.length === 1 ? "Close tab" : `Close all ${all.length} tabs`, danger: true, run: () => closeTabIds(all.map((t) => t.id)) },

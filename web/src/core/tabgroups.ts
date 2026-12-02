@@ -11,8 +11,7 @@ export const groupById = (id: string): Group | undefined => here().groups?.find(
 export const allGroups = () => here().groups ?? []
 export const tabsIn = (id: string) => here().tabs.filter((t) => t.group === id)
 
-export function nextColor(): Color {
-  const used = allGroups().map((s) => s.color)
+export function nextColor(used: Color[] = allGroups().map((s) => s.color)): Color {
   return COLORS.find((c) => !used.includes(c)) ?? COLORS[used.length % COLORS.length]
 }
 
