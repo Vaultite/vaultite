@@ -1,17 +1,19 @@
 import fs from "node:fs"
 import path from "node:path"
-import { defineOp, localDate, OpError } from "../../../core/plugins.ts"
-import { isArchived, nowStamp, safeName, sortBy, str, truthy } from "../../../core/vault.ts"
-import { answersBack, askAll, type Asker, baseOf, closeSettled, decisionAt, specsOf } from "./asked.ts"
+import { defineOp, OpError } from "../../../core/plugins.ts"
+import { isArchived, nowStamp, sortBy, str, truthy } from "../../../core/vault.ts"
+import { answersBack, askAll, type Asker, baseOf, closeSettled, DECISIONS_BLOCK, decisionAt, specsOf } from "./asked.ts"
 import { ending, handed } from "./handed.ts"
+import { attach, checkPictures, keepPictures } from "./keptpictures.ts"
 import { clip, TERMINAL } from "./model.ts"
+import { embed } from "./embeds.ts"
 import { editBody, latest, withTldr } from "./results.ts"
 import { agentOfTerminal, DAY, plugin, selfMachine } from "./server.ts"
 import { rowOf } from "./rows.ts"
 import { agentLabel, sessionRow, track } from "./sessions.ts"
 import { stampOf } from "./snooze.ts"
 import { addEvent, list } from "./store.ts"
-import { Saved, Uploaded } from "./wire.ts"
+import { Saved } from "./wire.ts"
 
 const WORK: Record<string, string> = { feature: "Feature", fix: "Fix", change: "Change", research: "Research", plan: "Plan", answer: "Answer" }
 const STATE: Record<string, string> = { done: "done", waiting: "needs you", stuck: "stuck" }
@@ -21,9 +23,8 @@ const subjectOf = (title: string) => {
   return m && Object.values(WORK).concat("Work").includes(m[1]) && Object.values(STATE).includes(m[2]) ? m[3] : title
 }
 
-const IMAGE = /\.(png|jpe?g|gif|webp)$/i, VIDEO = /\.(mp4|m4v|mov|webm)$/i
+const VIDEO = /\.(mp4|m4v|mov|webm)$/i
 export const REPLY_BLOCK = "```block-reply\n```"
-const DECISIONS_BLOCK = "```block-decisions\n```"
 const SUMMARY_MAX = 10_000
 const folded = (title: string, md: string) => `> [!info]- ${title}\n${md.trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join("\n")}`
 
@@ -103,7 +104,8 @@ the default you take if they don't answer. Write it in this order, short:
   "options", "default", "why", "blocking"}. The default is the option that acts (does it, ships it, goes on); a passive one (not yet, leave it, later) only when acting goes out where others see it (a post, a message), costs money, or can't be undone. They read it cold, without the report: name its subject. You've gone with its
   default already: it reads "Went with X; change it?", quietly. blocking (or --state waiting for the text ones): you
   stop until they answer; it comes first and pushes to the phone. A question already open (yours or another agent's) is
-  the same decision, not a second one.
+  the same decision, not a second one. It shows this report's images itself; an option that's about how something looks
+  has its own picture: ![[<png>]] in its text (a vault file or a path on this machine), drawn on its button.
 - summary: the details, folded under the TL;DR: what was asked (link the note), what you did, where (files, repo,
   branch, commit), what's left; enough for a new session to pick it up. At most about 1,500 words: link files for more.
 - settles: decisions this work answered or made moot (their paths): they close, saying so.
@@ -126,7 +128,7 @@ A job with a proof embeds its demo video: --video <the path tour-save gave> (Gui
     state: { type: "string", enum: Object.keys(STATE), description: "where it stands: done, waiting (you stop on its decisions), stuck (couldn't finish); waiting when a decision is blocking, else done" },
     tldr: { type: "string", required: true, description: "one line on top: what happened, in plain words (at most about 60 words)" },
     summary: { type: "string", required: true, description: "the details, folded: what you did and where to look, as Markdown" },
-    decision: { type: "array", items: { description: "\"Question? | Option: what it causes* | Option: what it causes | why: <context>\" (* the default), or {question, options, default, why, blocking?}" }, commas: false,
+    decision: { type: "array", items: { description: "\"Question? | Option: what it causes* | Option: what it causes | why: <context>\" (* the default; an option's own picture: ![[its.png]] in its text), or {question, options, default, why, images?, blocking?}" }, commas: false,
       description: "each question for the user, its options (each saying what it causes), the default you take (the one that acts, unless acting is outward, costs money or can't be undone) and a why: one decision each" },
     settles: { type: "array", items: { type: "string" }, commas: false, description: "decisions this work settled (Inbox/<Title>.md): closed, saying so" },
     public: { type: "boolean", description: "it went out where others see it (a release, a post, a message): the report stays in the inbox, told" },
@@ -145,36 +147,20 @@ A job with a proof embeds its demo video: --video <the path tour-save gave> (Gui
     if (tldr.length > 400) throw new OpError(`\`tldr\`: one line, at most about 60 words (it's ${tldr.split(" ").length}): the rest goes in summary`)
     if (summary.length > SUMMARY_MAX * (p.digest === true ? 3 : 1)) throw new OpError(`\`summary\`: at most about 1,500 words (it's ${summary.split(/\s+/).length}): keep what a new session needs, link files for the rest`)
     const specs = specsOf(p.decision, p.state === "waiting")
+    checkPictures(specs)
     const settles = (p.settles ?? []).map((x) => str(x).trim()).filter(Boolean)
     const missing = settles.filter((x) => !decisionAt(x))
     if (missing.length) throw new OpError(`settles: no decision ${missing.join(", ")} (vau inbox decisions lists them)`, 404)
     const state = str(p.state) || (specs.some((d) => d.blocking) ? "waiting" : "done")
     const title = reportTitle(str(p.work), state, str(p.title).trim())
     const told = state === "stuck" || p.public === true || p.digest === true
-    const images: string[] = []
-    for (const given of p.images ?? []) {
-      const f = given.trim()
-      if (!IMAGE.test(f)) throw new OpError(`${f}: a screenshot is a png, jpg, gif or webp`)
-      if (!path.isAbsolute(f)) {
-        if (!fs.existsSync(plugin.vault.abs(f))) throw new OpError(`no ${f} in the vault (a file on this machine: its absolute path)`)
-        images.push(f)
-        continue
-      }
-      let data: Buffer
-      try { data = fs.readFileSync(f) } catch { throw new OpError(`can't read ${f}`) }
-      const name = `${localDate(Date.now())} ${safeName(str(p.title).trim()).slice(0, 50).trim()} - ${path.basename(f)}`
-      const up = Uploaded.parse(await ctx.op("file.upload", { data: data.toString("base64"), name }))
-      images.push(up.path)
-    }
+    const name = str(p.title).trim()
+    const images = await keepPictures(ctx, (p.images ?? []).map((f) => f.trim()).filter(Boolean), name)
     let video = str(p.video).trim()
     if (video) {
       if (!VIDEO.test(video)) throw new OpError(`${video}: a video is an mp4, mov or webm`)
       if (!path.isAbsolute(video)) { if (!fs.existsSync(plugin.vault.abs(video))) throw new OpError(`no ${video} in the vault (a file on this machine: its absolute path)`) }
-      else {
-        let data: Buffer
-        try { data = fs.readFileSync(video) } catch { throw new OpError(`can't read ${video}`) }
-        video = Uploaded.parse(await ctx.op("file.upload", { data: data.toString("base64"), name: `${localDate(Date.now())} ${safeName(str(p.title).trim()).slice(0, 50).trim()} - ${path.basename(video)}` })).path
-      }
+      else video = await attach(ctx, video, name)
     }
     const terminal = TERMINAL.test(str(p.terminal).trim()) ? str(p.terminal).trim() : ""
     const session = clip(p.session, 120)
@@ -187,7 +173,7 @@ A job with a proof embeds its demo video: --video <the path tour-save gave> (Gui
       latest, true)[0]
     const decisions = specs.length && !(prior && str(prior.body).includes(DECISIONS_BLOCK)) ? DECISIONS_BLOCK : ""
     const round = (head: string) => [withTldr(tldr, ""), head, decisions, video ? `![[${video}]]` : "",
-      images.length ? images.map((i) => `![[${path.posix.basename(i)}]]`).join("\n") : "", folded("Details", summary)].filter(Boolean).join("\n\n")
+      images.length ? images.map(embed).join("\n") : "", folded("Details", summary)].filter(Boolean).join("\n\n")
     let r: Saved
     if (prior) {
       await editBody(prior.id, (body) => {

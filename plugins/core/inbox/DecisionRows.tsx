@@ -1,208 +1,167 @@
-import { useState, type ReactNode } from "react"
-import { ArrowUp, Check, Circle, CircleCheck, FileText, MessageCircleQuestion, MoreHorizontal, RotateCcw, SquareTerminal, X } from "lucide-react"
-import {
-  Button, cn, confirmDialog, fmtAgo, haptic, menuBelow, menuFor, notify, notifyError, op, openFile, optimistic, snippet, SwipeRow, useStore,
-  type BlockCtx, type MenuItem, type Store, type SwipeAction, openAgentSession } from "@vaultite"
-import type { InboxItem } from "./types"
+import type { ReactNode } from "react"
+import { ArrowUpRight, Bot, Check, CircleCheck, Clock, FileText, GripVertical, MoreHorizontal, RotateCcw, SquareTerminal, X } from "lucide-react"
+import { agentNamed, Button, cn, fmtAgo, menuBelow, menuFor, openFile, rowMenu, selectClick, selectedAttr, snippet, stem, SwipeRow, useAgents, useSelected, useStore, type BlockCtx, type MenuItem, type Store, type SwipeAction } from "@vaultite"
+import { closeIt, decisionsIn, goTo, isOpen, keepDefault, reachable, reportIn, subject, undo, useWhere } from "./decide"
+import { DecisionOptions } from "./DecisionOptions"
+import { pathOf, resultKey, SELECT } from "./items"
+import { dragFile, filesNamed, PictureStrip } from "./Pictures"
+import { picturesAsked, picturesIn, whyIn } from "./embeds"
 import { snoozed } from "./snooze"
-import { useEvents } from "./events"
+import type { InboxItem } from "./types"
 
-const pathOf = (r: InboxItem) => `${r.id}.md`
-const baseOf = (p: string) => p.replace(/\.md$/i, "").split("/").pop() ?? p
-const linkTo = (l: string) => /^\[\[([^\]|#]+)/.exec(l.trim())?.[1]?.trim() ?? l.trim()
-const subject = (t: string) => t.replace(/^\S+ (done|needs you|stuck) · /, "")
-
-export const isOpen = (r: InboxItem) => !!r.question && r.status === "new" && !r.archived
-const reportIn = (store: Store | null | undefined, r: InboxItem) => {
-  const name = baseOf(linkTo(r.report ?? ""))
-  return name ? (store?.inbox ?? []).find((x) => !x.question && baseOf(x.id) === name) : undefined
-}
-function useWhere(r: InboxItem) {
-  const { events } = useEvents()
-  if (r.where) return r.where
-  const e = (r.session || r.terminal) ? events.find((x) => x.kind === "session" && ((!!r.session && x.session === r.session) || (!!r.terminal && x.terminal === r.terminal))) : undefined
-  return e?.title ?? ""
-}
-const goTo = (r: InboxItem) => void openAgentSession({ terminal: r.terminal, session: r.session, agent: r.agent, machine: r.machine, host: !r.terminal })
-  .catch((err) => notifyError(err, "Couldn't open it"))
-const reachable = (r: InboxItem) => !!(r.terminal || (r.session && r.agent))
-
-const whyOf = (r: InboxItem) => snippet((r.body ?? "").replace(/```[\s\S]*?```/g, " ")).trim()
-
-type Decided = { decided: { path: string }[]; sent: string[]; failed: string[] }
-function settle(r: InboxItem, fields: Partial<InboxItem>, write: () => Promise<Decided>, said: (out: Decided) => string) {
-  haptic("medium")
-  const now = { ...fields, status: "done" as const, archived: true }
-  return optimistic((s) => ({ ...s, inbox: (s.inbox ?? []).map((x) => (x.id === r.id ? { ...x, ...now } : x)) }), write, "Couldn't answer it").then((out) => {
-    const at = out.decided[0]?.path
-    if (out.failed.length) notifyError(new Error(out.failed.join("; ")), "Answered, but couldn't tell its agent")
-    else notify(said(out), { id: `decide-${r.id}`, action: at && !out.sent.length ? { label: "Undo", run: () => undo(at) } : undefined })
-    return out
-  }, () => null)
-}
-const undo = (path: string) => op("inbox.decide", { item: path, undo: true }).catch((e) => notifyError(e, "Couldn't open it again"))
-
-export function decide(r: InboxItem, answer: string) {
-  return settle(r, { answer }, () => op<Decided>("inbox.decide", { item: pathOf(r), answer }),
-    (out) => (out.sent.length ? `Answered “${answer}”: sent to ${r.from || "its agent"}` : answer === r.default && !r.blocking ? `Kept “${answer}”` : `Answered “${answer}”`))
-}
-export const keepDefault = (r: InboxItem) => decide(r, r.default ?? "")
-const closeIt = (r: InboxItem) => settle(r, { closed: "Closed by you" }, () => op<Decided>("inbox.decide", { item: pathOf(r), moot: "Closed by you" }), () => "Closed it, unanswered")
-
-export async function acceptAll(rs: InboxItem[]) {
-  if (!rs.length) return
-  const waiting = rs.filter((r) => r.blocking)
-  if (waiting.length && !(await confirmDialog({
-    title: `Accept ${rs.length === 1 ? "its default" : `all ${rs.length} defaults`}?`,
-    body: `${waiting.length === 1 ? "One agent waits" : `${waiting.length} agents wait`} on ${waiting.length === 1 ? "its answer: it gets its default" : "theirs: each gets its default"} and goes on.`,
-    confirm: "Accept defaults",
-  }))) return
-  haptic("medium")
-  const ids = new Set(rs.map((r) => r.id))
-  const out = await optimistic((s) => ({ ...s, inbox: (s.inbox ?? []).map((x) => (ids.has(x.id) ? { ...x, answer: x.default, status: "done" as const, archived: true } : x)) }),
-    () => op<{ decided: { path: string }[]; failed: string[] }>("inbox.decide", { defaults: true }), "Couldn't accept them").catch(() => null)
-  if (!out) return
-  const back = out.decided.map((d) => d.path)
-  notify(`Accepted ${back.length === 1 ? "its default" : `${back.length} defaults`}`, { id: "decide-all", action: waiting.length ? undefined : { label: "Undo", run: () => Promise.all(back.map(undo)) } })
-}
-
-const tall = "max-md:h-11 max-md:rounded-[10px] max-md:px-4 max-md:text-[15px]"
-
-function OwnAnswer({ r, close }: { r: InboxItem; close: () => void }) {
-  const [text, setText] = useState("")
-  const send = () => { const t = text.trim(); if (t) void decide(r, t) }
-  return (
-    <div className="flex w-full items-center gap-1.5" data-decision-own>
-      <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer" aria-label={`Your answer to: ${r.question}`} enterKeyHint="send" autoComplete="off"
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); send() } if (e.key === "Escape") { e.stopPropagation(); close() } }}
-        className="h-7 min-w-0 flex-1 rounded-[6px] border-[0.5px] border-border bg-background px-2.5 text-[14px] outline-none focus:border-primary max-md:h-11 max-md:rounded-[10px] max-md:text-[17px]" />
-      <Button look="primary" size="small" className={cn("w-7 px-0 max-md:w-11", tall)} aria-label="Send" disabled={!text.trim()} onClick={send}><ArrowUp className="size-4" strokeWidth={2.5} /></Button>
-      <Button look="quiet" size="small" className={cn("w-7 px-0 max-md:w-11", tall)} aria-label="Cancel" onClick={close}><X className="size-4" strokeWidth={2.25} /></Button>
-    </div>
-  )
-}
-
-function Options({ r }: { r: InboxItem }) {
-  const [own, setOwn] = useState(false)
-  const options = r.options ?? []
-  const doesOf = (o: string) => r.effects?.[options.indexOf(o)] ?? ""
-  const order = r.blocking ? options : [...options.filter((o) => o === r.default), ...options.filter((o) => o !== r.default)]
-  const row = (o: string) => {
-    const def = o === r.default, kept = def && !r.blocking, does = doesOf(o)
-    return (
-      <button key={o} type="button" data-option={options.indexOf(o) + 1} data-default={def || undefined} data-keep={kept || undefined}
-        aria-description={does || undefined} onClick={(e) => { e.stopPropagation(); void (kept ? keepDefault(r) : decide(r, o)) }}
-        className={cn("group/opt flex w-full cursor-pointer items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-foreground/[0.05] active:bg-foreground/[0.08] max-md:min-h-11 max-md:py-2.5",
-          kept && "bg-foreground/[0.03]")}>
-        {kept ? <CircleCheck className="mt-[2px] size-4 shrink-0 text-foreground/80 max-md:mt-[3px]" strokeWidth={2} />
-          : <Circle className="mt-[2px] size-4 shrink-0 text-tertiary group-hover/opt:text-muted-foreground max-md:mt-[3px]" strokeWidth={1.75} />}
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14px] leading-[20px] font-medium text-foreground text-pretty max-md:text-[16px] max-md:leading-[22px]">{o}</span>
-          {does && <span className="block text-[13px] leading-[18px] text-muted-foreground text-pretty max-md:text-[15px] max-md:leading-[20px]" data-option-does>{does}</span>}
-        </span>
-        {def && <span className="mt-[2px] shrink-0 rounded-chip bg-foreground/[0.06] px-1.5 py-px text-[11px] leading-[16px] font-medium text-muted-foreground max-md:text-[12px]">
-          {kept ? "Went with this" : "Default"}</span>}
-      </button>
-    )
-  }
-  return (
-    <div className="max-w-[36rem]">
-      <div className="overflow-hidden rounded-control border-[0.5px] border-border divide-y-[0.5px] divide-border" role="group" aria-label={r.question}>{order.map(row)}</div>
-      <div className="mt-1.5">{own ? <OwnAnswer r={r} close={() => setOwn(false)} />
-        : <button type="button" data-other onClick={(e) => { e.stopPropagation(); setOwn(true) }}
-          className="cursor-pointer text-[13px] leading-[20px] text-muted-foreground hover:text-foreground max-md:h-11 max-md:text-[15px]">Something else…</button>}</div>
-    </div>
-  )
-}
+type Place = "inbox" | "report" | "own"
 
 const menuOf = (r: InboxItem, store: Store | null | undefined, snooze?: (r: InboxItem) => MenuItem): MenuItem[] => {
   const rep = reportIn(store, r)
   return [
     { label: "Open", icon: FileText, run: () => openFile(pathOf(r)) },
     ...(rep ? [{ label: "Open its report", icon: FileText, run: () => openFile(pathOf(rep)) }] : []),
-    ...(reachable(r) ? [{ label: "Go to session", icon: SquareTerminal, run: () => goTo(r) }] : []),
+    ...(reachable(r) ? [{ label: "Open session", icon: SquareTerminal, run: () => goTo(r) }] : []),
     ...(r.default ? [{ label: `Accept the default (${r.default})`, icon: Check, sep: true, run: () => keepDefault(r) }] : []),
     ...(snooze ? [snooze(r)] : []),
     { label: "Close without answering", icon: X, sep: true, run: () => closeIt(r) },
   ]
 }
 
-function Standing({ r }: { r: InboxItem }) {
-  if (!r.blocking) return null
-  return <span data-standing className="rounded-chip px-1.5 py-px text-[11px] leading-[16px] font-semibold max-md:text-[12px]"
-    style={{ color: "var(--orange)", background: "color-mix(in srgb, var(--orange) 14%, transparent)" }}>Waits on you</span>
+function useAsker(r: InboxItem) {
+  const agents = useAgents()
+  const a = agents.find((x) => x.label === r.from) ?? agentNamed(r.agent || (r.from || "").toLowerCase(), agents)
+  return { Icon: a?.icon ?? Bot, tint: a?.tint ?? "var(--muted-foreground)" }
 }
 
-export function DecisionRow({ r, snooze, swipe, lead, inReport }: { r: InboxItem; snooze?: (r: InboxItem) => MenuItem; swipe?: SwipeAction[]; lead?: ReactNode
-  inReport?: boolean }) {
-  const { store } = useStore()
-  const rep = inReport ? undefined : reportIn(store, r)
-  const why = whyOf(r)
-  const where = useWhere(r)
-  const gist = r.gist || rep?.tldr || ""
-  const away = snoozed(r.snoozed)
-  const Icon = r.blocking ? MessageCircleQuestion : CircleCheck
-  const by = [r.from, where].filter(Boolean).join(" · ")
-  const go = reachable(r)
-  const row = (
-    <div data-decision={r.id} data-blocking={r.blocking || undefined} onContextMenu={menuFor(() => menuOf(r, store, snooze))}
-      className="group/dec relative isolate flex gap-3 py-4 before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-[8px] hover:before:bg-foreground/[0.02]">
-      {lead ?? <Icon className="mt-[2px] size-[18px] shrink-0 max-md:hidden" strokeWidth={2} style={{ color: r.blocking ? "var(--orange)" : "var(--muted-foreground)" }} />}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1 text-[15px] leading-[21px] font-semibold text-pretty select-text max-md:text-[17px] max-md:leading-[23px]" data-question>{r.question}</div>
-          {r.created && <span className="mt-[2px] shrink-0 text-[12px] leading-[18px] text-tertiary tabular-nums max-md:text-[13px]">{fmtAgo(r.created, { short: true })}</span>}
-        </div>
-        {(r.blocking || by || go || away) && <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-[17px] text-muted-foreground max-md:text-[14px] max-md:leading-[19px]">
-          <Standing r={r} />
-          {by && <span className="min-w-0" data-decision-where={where || undefined}>{by}</span>}
-          {go && <button type="button" data-decision-session onClick={(e) => { e.stopPropagation(); goTo(r) }}
-            className="flex shrink-0 cursor-pointer items-center gap-1 rounded-[5px] px-1 text-tertiary hover:bg-foreground/[0.06] hover:text-foreground max-md:h-9">
-            <SquareTerminal className="size-3" strokeWidth={2.5} />Go to session</button>}
-          {away && <span className="text-tertiary">· snoozed</span>}
-        </div>}
-        {why && <p className="mt-2 max-w-[40rem] text-[14px] leading-[20px] text-foreground/75 text-pretty select-text max-md:text-[16px] max-md:leading-[23px]" data-decision-why>{why}</p>}
-        {gist && !inReport && <button type="button" data-decision-tldr data-opens disabled={!rep} onClick={(e) => { e.stopPropagation(); if (rep) openFile(pathOf(rep)) }}
-          className="group/rep mt-2.5 block w-full max-w-[40rem] border-l-2 border-border pl-3 text-left enabled:cursor-pointer">
-          {rep && <span className="flex items-center gap-1 text-[12px] leading-[17px] font-medium text-tertiary group-enabled/rep:group-hover/rep:text-muted-foreground max-md:text-[13px]" data-decision-report>
-            <FileText className="size-3 shrink-0" strokeWidth={2.25} /><span className="truncate">Report · {subject(rep.title)}</span></span>}
-          <span className="mt-0.5 line-clamp-2 text-[13px] leading-[18px] text-muted-foreground text-pretty group-enabled/rep:group-hover/rep:text-foreground/80 max-md:line-clamp-3 max-md:text-[15px] max-md:leading-[21px]">{gist}</span>
-        </button>}
-        <div className="mt-3"><Options r={r} /></div>
-      </div>
-      <button type="button" aria-label="More" data-tip="More" onClick={(e) => { e.stopPropagation(); menuBelow(e, menuOf(r, store, snooze)) }}
-        className="-mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground max-md:hidden md:invisible md:group-hover/dec:visible">
-        <MoreHorizontal className="size-4" strokeWidth={2.25} /></button>
+function Asker({ r, where }: { r: InboxItem; where: string }) {
+  const { Icon, tint } = useAsker(r)
+  return (
+    <span className="flex min-w-0 flex-1 basis-40 items-center gap-2 text-[13px] leading-[20px] max-md:text-[15px]">
+      <Icon className="size-4 shrink-0 max-md:size-5" strokeWidth={2} style={{ color: tint }} />
+      <span className="flex min-w-0 items-baseline gap-x-1.5">
+        <span className="shrink-0 font-semibold text-foreground/90">{r.from || "An agent"}</span>
+        {where && <span className="truncate text-muted-foreground" data-tip={where} data-tip-trunc data-decision-where={where}>{where}</span>}
+        {snoozed(r.snoozed) && <span className="shrink-0 text-muted-foreground">· snoozed</span>}
+      </span>
+    </span>
+  )
+}
+
+function OpenSession({ r, className }: { r: InboxItem; className: string }) {
+  if (!reachable(r)) return null
+  return (
+    <Button size="small" data-decision-session data-no-drag className={className} onClick={(e) => { e.stopPropagation(); goTo(r) }}>
+      <SquareTerminal className="size-3.5 max-md:size-4" strokeWidth={2.25} />Open session</Button>
+  )
+}
+
+const Waits = () => (
+  <span data-standing className="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] leading-[16px] font-semibold max-md:text-[13px]"
+    style={{ color: "var(--orange)", background: "color-mix(in srgb, var(--orange) 14%, transparent)" }}>
+    <span aria-hidden className="size-1.5 rounded-full bg-current" />Waits on you</span>
+)
+
+function Head({ r, where, snooze, menu, session }: { r: InboxItem; where: string; session: boolean; snooze?: (r: InboxItem) => MenuItem; menu: () => MenuItem[] }) {
+  const later = snooze && !snoozed(r.snoozed) ? snooze(r) : null
+  const icon = "size-7 px-0 max-md:size-11"
+  return (
+    <div className="flex items-center gap-x-3 @max-md:items-start">
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">{r.blocking && <Waits />}<Asker r={r} where={where} /></span>
+      <span className="flex shrink-0 items-center gap-0.5 max-md:-my-2.5 max-md:-mr-2.5" data-no-drag>
+        {r.created && <span className="mr-2 text-[12px] text-muted-foreground tabular-nums max-md:mr-0 max-md:text-[14px]">{fmtAgo(r.created, { short: true })}</span>}
+        {session && <OpenSession r={r} className="mr-1 px-2.5 max-md:hidden @max-lg:hidden" />}
+        {later?.items && <Button look="quiet" size="small" className={cn(icon, "max-md:hidden")} aria-label="Snooze" data-tip="Snooze" data-snooze onClick={(e) => { e.stopPropagation(); menuBelow(e, later.items!) }}><Clock className="size-4" strokeWidth={2.25} /></Button>}
+        <Button look="quiet" size="small" className={icon} aria-label="More" data-tip="More" onClick={(e) => { e.stopPropagation(); menuBelow(e, menu()) }}><MoreHorizontal className="size-4" strokeWidth={2.25} /></Button>
+      </span>
     </div>
   )
-  return swipe ? <SwipeRow actions={() => swipe} className="-mx-2 bg-origin-content px-2">{row}</SwipeRow> : row
 }
+
+function Report({ rep, gist, pictures }: { rep: InboxItem | undefined; gist: string; pictures: string[] }) {
+  const open = () => { if (rep) openFile(pathOf(rep)) }
+  if (!rep) return gist ? <p className="mt-3 text-[13px] leading-[19px] text-muted-foreground text-pretty select-text max-md:text-[15px] max-md:leading-[21px]" data-no-drag data-decision-tldr>{gist}</p> : null
+  return (
+    <div className="mt-3 overflow-hidden rounded-control border-[0.5px] border-border bg-background transition-colors hover:border-foreground/30" onPointerDown={dragFile(pathOf(rep), rep.title)}>
+      <button type="button" data-decision-report data-opens onClick={(e) => { e.stopPropagation(); open() }}
+        className="group/rep flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left outline-none hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-inset">
+        <FileText className="mt-[2px] size-4 shrink-0 text-muted-foreground max-md:size-5" strokeWidth={2} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-3">
+            <span className="line-clamp-1 min-w-0 flex-1 text-[13px] leading-[20px] font-medium text-foreground/90 max-md:line-clamp-2 max-md:text-[16px] max-md:leading-[22px]">{subject(rep.title)}</span>
+            <span className="flex shrink-0 items-center gap-0.5 text-[13px] leading-[20px] font-medium text-primary group-hover/rep:underline max-md:text-[15px]">Open report<ArrowUpRight className="size-3.5" strokeWidth={2.25} /></span>
+          </span>
+          {gist && <span className="mt-0.5 line-clamp-2 text-[13px] leading-[18px] text-muted-foreground text-pretty max-md:line-clamp-3 max-md:text-[15px] max-md:leading-[21px]" data-decision-tldr>{gist}</span>}
+        </span>
+      </button>
+      {pictures.length > 0 && <PictureStrip paths={pictures} all={open} className="px-3 pb-3" />}
+    </div>
+  )
+}
+
+function Question({ r, place }: { r: InboxItem; place: Place }) {
+  const look = "text-[16px] leading-[22px] font-semibold text-foreground text-pretty max-md:text-[18px] max-md:leading-[24px]"
+  const key = resultKey(r)
+  if (place === "own") return stem(pathOf(r)) === (r.question ?? "").replace(/[?？]+$/, "") ? null : <div data-question className={cn("mt-2.5 select-text", look)}>{r.question}</div>
+  return (
+    <button type="button" data-question data-opens data-keyrow={place === "inbox" ? "" : undefined} onClick={(e) => { if (!selectClick(e, SELECT, key)) openFile(pathOf(r)) }}
+      className={cn("mt-2.5 block w-full scroll-mt-16 scroll-mb-72 cursor-pointer text-left decoration-foreground/30 underline-offset-[3px] outline-none! hover:underline focus-visible:bg-transparent! max-md:mt-0 max-md:py-2.5", look)}>{r.question}</button>
+  )
+}
+
+function useShown(r: InboxItem, place: Place, told?: ReadonlySet<string>) {
+  const { store } = useStore()
+  const rep = place === "report" ? undefined : reportIn(store, r)
+  const asked = useWhere(r), where = [rep?.title, r.from].includes(asked) ? "" : subject(asked)
+  const words = place === "own" ? "" : r.body ?? "", own = filesNamed(picturesIn(words), pathOf(r))
+  const theirs = rep ? filesNamed(picturesAsked(rep.rounds, r.gist ?? ""), pathOf(rep)) : []
+  return { store, rep, where, own, why: snippet(whyIn(words)), gist: place === "report" ? "" : r.gist || rep?.tldr || "", reports: theirs.filter((p) => !own.includes(p) && !told?.has(p)) }
+}
+
+export function DecisionCard({ r, snooze, swipe, place = "inbox", told }: { r: InboxItem; snooze?: (r: InboxItem) => MenuItem; swipe?: SwipeAction[]; place?: Place; told?: ReadonlySet<string> }) {
+  const { store, rep, where, own, why, gist, reports } = useShown(r, place, told)
+  const key = resultKey(r), picked = useSelected(SELECT, key)
+  const items = () => menuOf(r, store, snooze)
+  const card = (
+    <div data-decision={r.id} data-blocking={r.blocking || undefined} {...(place === "inbox" ? { "data-select-key": key, ...selectedAttr(picked) } : {})}
+      onContextMenu={menuFor(place === "inbox" ? rowMenu(SELECT, key, items) : items)} onPointerDown={dragFile(pathOf(r), r.question ?? r.title)}
+      className={cn("group/dec @container relative rounded-card border-[0.5px] border-border bg-foreground/[0.025] px-4 pt-3 pb-4 max-md:p-3.5 has-[[data-keyrow]:focus-visible]:ring-2 has-[[data-keyrow]:focus-visible]:ring-primary/50 data-[selected]:bg-primary/10",
+        r.blocking && "border-[color-mix(in_srgb,var(--orange)_35%,var(--border))]")}>
+      <GripVertical aria-hidden data-decision-grip className="absolute top-[15px] left-0.5 size-3.5 text-tertiary opacity-0 transition-opacity group-hover/dec:opacity-100 max-md:hidden" strokeWidth={2} />
+      <Head r={r} where={where} snooze={snooze} menu={items} session={place !== "own"} />
+      <Question r={r} place={place} />
+      {why && <p className="mt-1.5 max-w-[46rem] max-md:mt-0 text-[14px] leading-[21px] text-foreground/75 text-pretty select-text max-md:text-[17px] max-md:leading-[24px]" data-no-drag data-decision-why>{why}</p>}
+      {own.length > 0 && <PictureStrip paths={own} className="mt-3" />}
+      {place !== "report" && <Report rep={rep} gist={gist} pictures={reports} />}
+      <div className="mt-3"><DecisionOptions r={r} /></div>
+      {place !== "own" && <OpenSession r={r} className="mt-2 w-full max-md:h-11 @lg:md:hidden" />}
+    </div>
+  )
+  return swipe ? <SwipeRow actions={() => swipe} className="rounded-card">{card}</SwipeRow> : card
+}
+
+const closedText = (r: InboxItem) => (r.closed && r.closed !== "Closed by you" ? `: ${snippet(r.closed)}` : "")
+export const answeredText = (r: InboxItem): ReactNode => (r.answer
+  ? <>You chose <span className="font-medium text-foreground/80">{r.answer}</span>{r.answer === r.default && !r.blocking ? " (its default)" : ""}</>
+  : <>Closed{closedText(r)}</>)
 
 function DecidedRow({ r }: { r: InboxItem }) {
-  const said = r.answer ? <>You chose <span className="font-medium text-foreground/80">{r.answer}</span>{r.answer === r.default && !r.blocking ? " (its default)" : ""}</>
-    : <>Closed{r.closed && r.closed !== "Closed by you" ? <>: {r.closed.replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, "$1")}</> : ""}</>
   return (
-    <div data-decision={r.id} data-decided className="flex gap-3 py-3">
-      <CircleCheck className="mt-[1px] size-[18px] shrink-0 text-tertiary" strokeWidth={2} />
+    <div data-decision={r.id} data-decided onPointerDown={dragFile(pathOf(r), r.question ?? r.title)} className="flex items-start gap-2.5 rounded-card border-[0.5px] border-border px-4 py-3 max-md:px-3.5">
+      <CircleCheck className="mt-[1px] size-[18px] shrink-0" strokeWidth={2} style={{ color: r.answer ? "var(--green)" : "var(--muted-foreground)" }} />
       <div className="min-w-0 flex-1">
-        <div className="text-[15px] leading-[21px] text-muted-foreground select-text max-md:text-[17px] max-md:leading-[23px]">{r.question}</div>
-        <div className="mt-0.5 flex items-center gap-2 text-[13px] text-muted-foreground max-md:text-[15px]">
-          <span className="min-w-0 truncate">{said}{r.answered && <> · {fmtAgo(r.answered, { short: true })}</>}</span>
-          <button type="button" data-decision-undo className="flex shrink-0 cursor-pointer items-center gap-1 rounded-[5px] px-1 text-tertiary hover:bg-foreground/[0.06] hover:text-foreground max-md:h-9"
-            onClick={() => void undo(pathOf(r))}><RotateCcw className="size-3" strokeWidth={2.5} />Undo</button>
-        </div>
+        <div className="text-[14px] leading-[20px] text-muted-foreground max-md:text-[17px] max-md:leading-[23px]">{r.question}</div>
+        <div className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground max-md:text-[15px]">{answeredText(r)}{r.answered && <> · {fmtAgo(r.answered, { short: true })}</>}</div>
       </div>
+      <Button look="quiet" size="small" data-decision-undo data-no-drag className="px-2 max-md:h-11" onClick={() => void undo(pathOf(r))}><RotateCcw className="size-3.5" strokeWidth={2.25} />Undo</Button>
     </div>
   )
 }
 
-export function decisionsIn(store: Store | null | undefined, path: string): InboxItem[] {
-  const all = (store?.inbox ?? []).filter((r) => r.question)
-  const own = all.find((r) => pathOf(r) === path)
-  if (own) return [own]
-  const name = baseOf(path)
-  const asks = (r: InboxItem) => baseOf(linkTo(r.report ?? "")) === name || (r.also ?? []).some((l) => baseOf(linkTo(l)) === name)
-  return all.filter(asks).sort((a, b) => (a.created ?? "").localeCompare(b.created ?? ""))
+export function DecisionCards({ rows, card }: { rows: InboxItem[]; card: (r: InboxItem, told: ReadonlySet<string>) => ReactNode }) {
+  const { store } = useStore()
+  const shown = new Set<string>()
+  const list = rows.map((r) => {
+    const told = new Set(shown), rep = reportIn(store, r)
+    if (rep) for (const p of filesNamed(picturesAsked(rep.rounds, r.gist ?? ""), pathOf(rep))) shown.add(p)
+    return card(r, told)
+  })
+  return <div className="flex flex-col gap-3">{list}</div>
 }
 
 export function DecisionsBlock({ store, path }: BlockCtx) {
@@ -212,9 +171,9 @@ export function DecisionsBlock({ store, path }: BlockCtx) {
   if (!ds.length) return <p className="text-[15px] text-muted-foreground md:text-[13px]">The decisions a report asks you, each with its options: none here.</p>
   const open = ds.filter(isOpen)
   return (
-    <div data-decisions-block className="not-prose">
-      {ds.length > 1 && <div className="mb-0.5 text-[13px] font-semibold text-muted-foreground">{open.length ? `${open.length} of ${ds.length} to decide` : `${ds.length} decided`}</div>}
-      <div className="hairline">{ds.map((r) => (isOpen(r) ? <DecisionRow key={r.id} r={r} inReport={!own} /> : <DecidedRow key={r.id} r={r} />))}</div>
+    <div data-decisions-block className="not-prose flex flex-col gap-3">
+      {ds.length > 1 && <div className="text-[13px] font-semibold text-muted-foreground max-md:text-[15px]">{open.length ? `${open.length} of ${ds.length} to decide` : `${ds.length} decided`}</div>}
+      {ds.map((r) => (isOpen(r) ? <DecisionCard key={r.id} r={r} place={own ? "own" : "report"} /> : <DecidedRow key={r.id} r={r} />))}
     </div>
   )
 }

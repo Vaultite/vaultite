@@ -100,7 +100,7 @@ export function InboxPage({ store, focused }: { store: Store; focused: boolean }
         )}
       </div>
       <p className="mb-4 text-[13px] text-muted-foreground max-md:text-[15px]">
-        What your agents need you to decide, each with its options; the ones they wait on come first. What they finished is in the morning brief and under Reports today.
+        What your agents need you to decide, the ones they wait on first. What they finished is under Reports today.
       </p>
       <Stale />
       <Lists store={store} events={20} results={100} fresh={fresh} touched={touched} all />

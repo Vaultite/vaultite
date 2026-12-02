@@ -1,7 +1,28 @@
 // A command, not an op: a hook must never fail its agent (a missing op exits 2, which a Stop hook reads as "don't stop").
-import { CliError, done, type PluginCli } from "../../../core/cli.ts"
+import fs from "node:fs"
+import path from "node:path"
+import { CliError, type Ctx, done, type Obj, type PluginCli } from "../../../core/cli.ts"
+
+const SERVER_HERE = /^https?:\/\/(127\.|localhost|\[::1\])/
+const HERE = /(?<=\[\[|")(?:\/|[A-Za-z]:\\+)[^"\]|]*?\.(?:png|jpe?g|gif|webp|avif|svg|heic)(?=\]\]|\\*")/gi
+
+async function sentPictures(c: Ctx, params: Obj): Promise<Obj> {
+  if (SERVER_HERE.test(c.url)) return params
+  let text = JSON.stringify(params)
+  const { Uploaded } = await import("./wire.ts")
+  const sent = new Map<string, string>()
+  for (const written of new Set(text.match(HERE))) {
+    const file = written.replace(/\\+/g, "\\")
+    if (!fs.existsSync(file)) continue
+    const at = sent.get(file) ?? Uploaded.parse(await c.call("POST", "ops/file.upload", { data: fs.readFileSync(file).toString("base64"), name: path.basename(file) })).path
+    sent.set(file, at)
+    text = text.replaceAll(written, at)
+  }
+  return { ...params, ...JSON.parse(text) }
+}
 
 export const cli: PluginCli = {
+  ops: { "inbox.ask": { params: (p, c) => sentPictures(c, p) }, "inbox.report": { params: (p, c) => sentPictures(c, p) } },
   commands: [{
     name: "inbox",
     sub: "hook",

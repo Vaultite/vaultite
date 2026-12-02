@@ -5,7 +5,9 @@ import { openEvent, useEvents } from "./events"
 import type { InboxItem } from "./types"
 import { snoozeMs } from "./snooze"
 import { latestOf } from "./threads"
-import { acceptAll, DecisionRow } from "./DecisionRows"
+import { acceptAll } from "./decide"
+import { DecisionCard, DecisionCards } from "./DecisionRows"
+import { dragFile } from "./Pictures"
 import { listsOf, pathOf, resultKey, eventKey } from "./items"
 import { resultSwipe, eventSwipe, decisionSwipe, decisionSnooze } from "./menus"
 import { EventIcon, rowTitle, ResultRow, EventRow, SnoozedRow } from "./InboxRows"
@@ -30,10 +32,9 @@ export function DecisionsSection({ rows, max }: { rows: InboxItem[]; max: number
   const waits = rows.filter((r) => r.blocking), kept = rows.filter((r) => !r.blocking)
   const { shown, more, all, toggle } = useCap(waits, kept, max)
   if (!rows.length) return null
-  const row = (r: InboxItem) => <DecisionRow key={r.id} r={r} snooze={decisionSnooze} swipe={decisionSwipe(r)} />
   return (
     <section data-inbox-decisions>
-      <div className="mb-0.5 flex h-7 items-center gap-2">
+      <div className="mb-1.5 flex h-7 items-center gap-2">
         <h3 className="flex-1 text-[13px] font-semibold text-muted-foreground">Decisions <span className="font-normal tabular-nums">{rows.length}</span></h3>
         {rows.length > 1 && (
           <button type="button" data-accept-all onClick={() => void acceptAll(rows)}
@@ -42,7 +43,7 @@ export function DecisionsSection({ rows, max }: { rows: InboxItem[]; max: number
           </button>
         )}
       </div>
-      <div className="hairline">{[...waits.map(row), ...shown.map(row)]}</div>
+      <DecisionCards rows={[...waits, ...shown]} card={(r, told) => <DecisionCard key={r.id} r={r} told={told} snooze={decisionSnooze} swipe={decisionSwipe(r)} />} />
       <FoldButton more={more} all={all} toggle={toggle} className="mt-1 h-8 text-[13px]" />
     </section>
   )
@@ -53,7 +54,7 @@ export function Reports({ store }: { store: Store }) {
   return (
     <Folded label="Reports today" n={rs.length} attr="data-inbox-reports">
       {rs.map((r) => (
-        <button key={r.id} type="button" data-report={r.id} data-opens onClick={() => openFile(pathOf(r))}
+        <button key={r.id} type="button" data-report={r.id} data-opens onPointerDown={dragFile(pathOf(r), r.title)} onClick={() => openFile(pathOf(r))}
           className="relative isolate flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-left before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-[8px] hover:before:bg-foreground/[0.04]">
           <FileText className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} />
           <span className="min-w-0 flex-1">

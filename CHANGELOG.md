@@ -19,6 +19,11 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   in place.
 - Vim keys: in normal mode the block cursor stays on a line's last letter after a click past its end, an agent's edit or
   dictation, where it showed as a thin sliver past the text.
+- Inbox decisions are cards: who asks with Open session beside it, the report behind it as a card with Open report, and
+  pictures on the question itself: its report's, its own (`vau inbox ask --images`), or one per option (`![[<png>]]` in
+  its text), compared side by side. Cards, reports and pictures drag onto tabs and panes, from the sidebar's Inbox too;
+  `1` to `6` answer the one the keyboard is on, and something else is typed in place. A report or ask from a job on
+  another machine can attach that machine's pictures.
 - Zoom, one way everywhere: ⌘+, ⌘- and ⌘0 (or Zoom in, Zoom out, Reset zoom and the new Zoom to fit, in the View menu and
   the palette) act on what you're in, where they resized the whole interface: code, JSON and notebooks, Claude Code
   chats, CSV files and spreadsheets, ebooks, HTML pages, PDFs (desktop app), the graph and maps. A pinch, or ⌘ and

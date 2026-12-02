@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import path from "node:path"
 import type { VaultTest } from "./harness.ts"
 
 // What a decision's answer tells the agent that asked it (decisions.ts): no server, no files.
@@ -22,4 +24,29 @@ export default async ($: VaultTest) => {
     ns(`Here: [{"n": 1, "settled": false, "why": "NONE"}, {"n": 2, "settled": true, "why": "the Lighthouse sidebar shipped"}, {"n": 3, "settled": true}]`) === "2:the Lighthouse sidebar shipped" &&
     ns(`[{"n": 7, "settled": true, "why": "x"}, {"n": 1.5, "settled": true, "why": "x"}]`) === "" &&
     ns("NONE") === "" && ns("1: NONE\n2: still open") === "" && ns(`[{"n": "2", "settled": "yes"}]`) === "" && ns("[not json]") === "")
+
+  const { picturesAsked, picturesIn, roundsOf, whyIn } = await import("../../../plugins/core/inbox/embeds.ts")
+  const body = "> [!tldr] In short\n> The header is done.\n\n![[Attachments/a.png]]\n\n> [!info]- Details\n> ![[b.png|300]]\n\n## Fix done · Header\n\n> [!tldr] In short\n> Colours fixed.\n\n![](c.jpg) ![[Notes/Idea]] ![x](https://example.com/d.png)\n"
+  const rounds = roundsOf(body)
+  check("a report's pictures, by its rounds: embeds of the vault's pictures, in order; a note or a web picture isn't one",
+    picturesIn(body).join() === "Attachments/a.png,b.png,c.jpg" && rounds.map((r) => r.pictures.join("+")).join() === "Attachments/a.png+b.png,c.jpg" && roundsOf("Words only").length === 0, rounds)
+  check("a decision shows the round that asked it, not a later one; the latest when its TL;DR then isn't known; none when that round had none",
+    picturesAsked(rounds, "The header is done.").join() === "Attachments/a.png,b.png" && picturesAsked(rounds, "").join() === "c.jpg" &&
+    picturesAsked(rounds, "Another round").length === 0 && picturesAsked(undefined, "x").length === 0)
+  check("a decision's why is its words: no blocks, no embeds", whyIn("The job drew both.\n\n![[a.png]]\n\n```block-decisions\n```") === "The job drew both.")
+  const { specOf } = await import("../../../plugins/core/inbox/decisions.ts")
+  const shown = specOf("Which Lighthouse header? | Sidebar: on the left ![[/tmp/a b.png]]* | Top bar: across the top ![[b.png]] | why: The header job drew both. ![[c.png]]")
+  const listed = specOf({ question: "Keep the Lighthouse blue?", options: [{ label: "Keep", does: "it stays", picture: "x.png" }, "Go back: green"], default: "Keep", why: "It ran.", images: ["/tmp/y.png"] })
+  check("decision specs: a picture in an option's text is that option's, out of its words; one in the why or images is the question's",
+    shown.options.join() === "Sidebar,Top bar" && shown.effects.join() === "on the left,across the top" && shown.pictures.join() === "/tmp/a b.png,b.png" && shown.default === "Sidebar" &&
+    shown.why === "The header job drew both." && shown.images.join() === "c.png" && listed.pictures.join() === "x.png," && listed.images.join() === "/tmp/y.png", [shown, listed])
+  const { cli } = await import("../../../plugins/core/inbox/cli.ts"), { Ctx } = await import("../../../core/cli.ts")
+  const pic = path.join($.tmp, "a b.png"), sent: string[] = []
+  fs.writeFileSync(pic, "png")
+  class Away extends Ctx { override async call(_m: string, _r: string, b?: { name?: string }) { sent.push(String(b?.name)); return { path: "Attachments/a b.png" } } }
+  const given = { question: "Which?", options: [`A: one ![[${pic}]]`, "B: two"], images: [pic, "/nowhere/z.png"], decision: [JSON.stringify({ question: "q", images: [pic] })] }
+  const away = await cli.ops!["inbox.ask"].params!({ ...given }, new Away({ url: "https://home.example:8447" }), [])
+  const here = await cli.ops!["inbox.ask"].params!({ ...given }, new Away({ url: "http://127.0.0.1:8793" }), [])
+  check("vau inbox ask from another machine: its pictures go to the server first, once each, and are named as the vault has them; a server here reads them itself",
+    sent.join() === "a b.png" && JSON.stringify(away).split("Attachments/a b.png").length === 4 && !JSON.stringify(away).includes(JSON.stringify(pic).slice(1, -1)) && JSON.stringify(away).includes("/nowhere/z.png") && JSON.stringify(here) === JSON.stringify(given), [sent, away])
 }

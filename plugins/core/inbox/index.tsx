@@ -4,6 +4,7 @@ import { AmbientButton, backDetail, definePlugin, getStore, onTabLayoutChange, n
 import { ELSEWHERE_DETAIL, elsewhereTitle, focusedTarget, follow, GATE_DETAIL, getEvents, heldNow, markRead, markUnread, onFresh, pinEvents, openEvent, SESSION_DETAIL, sessionTitle, subscribeEvents, targetOf, useEvents, viewOf } from "./events"
 import { LazyElsewhereSheet, LazySessionSheet } from "./Lazy"
 import { ReplyBlock } from "./Reply"
+import { keepDefault } from "./decide"
 import { DecisionsBlock } from "./DecisionRows"
 import { InboxBlock, InboxPage } from "./Inbox"
 import { InboxButton, InboxPanel, InboxRailIcon } from "./Panel"
@@ -11,7 +12,7 @@ import { ItemBar, tabButtonsOf } from "./menus"
 import { GateSheet, gateTitle } from "./Gate"
 import { SNOOZE_DETAIL, snoozeItems, snoozeKeys, SnoozeSheet } from "./Snoozing"
 import { openInbox, toReview, useBack, useCount, fileTo, markDone } from "./items"
-import { byKey, doneByKey, keysOnInbox, keysOnThreads, pinByKey, press, readByKey, replyByKey, snoozeByKey, stepRow, stepSheet } from "./keyboard"
+import { answerByKey, byKey, doneByKey, keysOnDecision, keysOnInbox, keysOnThreads, pinByKey, press, readByKey, replyByKey, snoozeByKey, stepRow, stepSheet } from "./keyboard"
 import { snoozed, snoozeMs } from "./snooze"
 import { settings, type Settings } from "./settings"
 import type { InboxEvent, InboxItem } from "./types"
@@ -142,10 +143,10 @@ export default definePlugin({
     const r = resultAt(path)
     if (!r) return []
     return [
-      r.status === "done"
+      r.question && r.status !== "done" ? { label: `Accept the default (${r.default})`, icon: Check, section: "actions", run: () => keepDefault(r) } : r.status === "done"
         ? { label: "Mark as new", icon: RotateCcw, section: "actions", run: () => markDone(r, false) }
         : { label: "Settle", icon: Check, section: "actions", run: () => markDone(r) },
-      { label: "File to…", icon: FolderInput, section: "actions", run: () => fileTo(r) },
+      ...(r.question ? [] : [{ label: "File to…", icon: FolderInput, section: "actions", run: () => fileTo(r) }]),
       ...(r.status === "done" ? [] : snoozed(r.snoozed)
         ? [{ label: "Wake", icon: AlarmClockOff, section: "actions", run: () => snoozeKeys([`r:${r.id}`], null) }]
         : [{ label: "Snooze", icon: Clock, section: "actions", run: () => {}, items: snoozeItems([`r:${r.id}`]) }]),
@@ -160,6 +161,7 @@ export default definePlugin({
     { id: "inbox:reply", name: "Reply to the inbox row's session", keys: ["R"], when: keysOnThreads,
       run: byKey(replyByKey, (s) => s.querySelector<HTMLTextAreaElement>("textarea[data-reply]")?.focus()), icon: MessageSquareReply },
     { id: "inbox:pin", name: "Pin or unpin the inbox row", keys: ["P"], when: keysOnThreads, run: byKey(pinByKey, (_, id) => { const e = getEvents().events.find((x) => x.id === id); if (e && e.state !== "done") pinEvents([id], !e.pinned) }), icon: Pin },
+    ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: `inbox:answer-${n}`, name: `Answer the inbox decision with option ${n}`, keys: [String(n)], when: () => keysOnDecision(n), run: () => answerByKey(n), icon: Check, unlisted: true })),
     { id: "inbox:mark-read", name: "Mark the inbox row read", keys: ["Shift+I"], when: keysOnInbox, run: () => readByKey(true), icon: MailOpen },
     { id: "inbox:mark-unread", name: "Mark the inbox row unread", keys: ["Shift+U"], when: keysOnThreads, run: byKey(() => readByKey(false), (_, id) => { markUnread([id]); backDetail() }), icon: Mail },
     { id: "inbox:read", name: "Mark inbox events read", when: () => getEvents().unread > 0, run: () => markRead(), icon: CheckCheck },
