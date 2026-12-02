@@ -25,7 +25,7 @@ const served = {
   echo: (ws) => ws.on("message", (data, binary) => ws.send(!binary ? String(data) : Array.isArray(data) ? Buffer.concat(data) : data)),
   bye: (ws) => ws.close(4001, "bye"),
   big: (ws) => ws.on("message", (n) => ws.send("x".repeat(Number(String(n))) + "😀")),
-  flood: (ws) => { for (let i = 0; i < 64; i++) ws.send(Buffer.alloc(128 * 1024, i)); floodQueued = ws.bufferedAmount },
+  flood: (ws) => ws.once("message", () => { for (let i = 0; i < 64; i++) ws.send(Buffer.alloc(128 * 1024, i)); floodQueued = ws.bufferedAmount }),
   pings: (ws) => { ws.on("pong", () => ws.send("pong")); ws.ping() },
   listens: (ws) => ws.on("close", (code, reason) => closes.push([code, String(reason)])),
 } satisfies Record<string, Handler>
@@ -114,8 +114,9 @@ try {
     f.binaryType = "arraybuffer"
     let flooded = 0, atReply = -1
     f.onmessage = (m: MessageEvent) => { flooded += m.data.byteLength }
-    await opened(e)
+    await Promise.all([opened(f), opened(e)])
     e.onmessage = () => { atReply = flooded }
+    f.send("go")
     e.send("hi")
     await waitFor(() => flooded === 64 * 128 * 1024, 15000, 20)
     check("sockets: a flooding channel waits in its own queue (its bufferedAmount)", floodQueued > 4 * 1024 * 1024, floodQueued)
