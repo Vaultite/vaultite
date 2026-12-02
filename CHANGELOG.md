@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Obsidian plugins' menu items show in Vaultite's menus: a folder's (Longform's Create Longform Project), files and
+  folders selected together, and a file's in sight with their icons and submenus, where they hid under More. Plugins
+  can add items to a selection's menu (`filesMenu`).
 - Security: dependencies with known flaws updated (tar, glob, minimatch, hono and its Node server, ws), among them a
   WebSocket upgrade reset that could crash the server.
 - Desktop app: an update ready while you're away no longer waits forever on agents always at work in its browser (a
