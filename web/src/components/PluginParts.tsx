@@ -26,7 +26,7 @@ export function partsOf(p: Plugin): Part[] {
   add(!!p.fences, { place: "note", icon: Code, what: "Code fences", names: keysOf(p.fences).map((f) => `\`\`\`${f}`) })
   add(!!p.slash, { place: "note", icon: Slash, what: "In the / menu" })
   add(!!(p.editor || p.reading || p.noteTop || p.noteEnd), { place: "note", icon: PencilLine, what: "In your notes" })
-  add(!!(p.fileMenu || p.folderMenu || p.viewMenu || p.editorMenu), { place: "note", icon: SquareMenu, what: "In right-click menus" })
+  add(!!(p.fileMenu || p.folderMenu || p.filesMenu || p.viewMenu || p.editorMenu), { place: "note", icon: SquareMenu, what: "In right-click menus" })
   add(!!p.status, { place: "status", icon: PanelBottom, what: "In the status bar" })
   return out
 }

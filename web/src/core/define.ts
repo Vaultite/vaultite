@@ -826,6 +826,8 @@ export type PluginDef = {
   editorMenu?: (ctx: { view: EditorView; path?: string }) => MenuItem[]
   /** Items it adds to a folder's menu in the file tree, for that folder's path; [] for none. */
   folderMenu?: (path: string) => FileMenuItem[]
+  /** Items it adds to the menu of files and folders selected together, for their paths (the topmost); [] for none. */
+  filesMenu?: (paths: string[]) => FileMenuItem[]
   /** The containers its web pages open in (see WebContainer). */
   containers?: () => WebContainer[]
   /** Items it adds to a web page's bar in the Browser (see WebPageAction), for the page shown; [] for none. */
