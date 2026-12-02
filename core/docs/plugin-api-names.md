@@ -517,11 +517,12 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `paneById(id)`
 - `PaneControls()`: A pane's buttons at its view's top bar's end (ViewBar, the Browser's) while that bar is its title row (no tab bar nor titles: its strip folds away) and the tab on screen is split.
 - `Panel({ title, icon, tint, action, className, children })`: A card, headed like the Health app: small symbol and title in the category colour.
+- `paneLanded(el)`: Once a pane scaling in has landed: a web page's native view, which can't scale, is sized there, not at every step.
 - `PanelFold`
 - `panelMenu(key?, side?)`: Right-click a sidebar: its panels ticked, More ▸ with the hidden ones and the other sidebar's (a `checklist`).
 - `panelSide(key, s?)`: Which sidebar a panel is in (null: hidden).
 - `paneMenuOf(id)`: A pane's right-click menu, the one its bar has (a half of a split tab's row).
-- `PaneMotion`: A move of panes as it starts: the sections moving, and when they're all still.
+- `PaneMotion`
 - `panesClosed(panes)`: Panes leaving every tab list for good (Workspaces turned off): their web pages end, their terminals go on.
 - `panesOf(t)`: A tab's panes (what each shows: placesIn has the places stacked under them too).
 - `panesShowing(...to)`: The panes showing any of these targets ("file:Inbox/A.md"), in every tab of this window.

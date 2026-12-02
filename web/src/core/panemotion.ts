@@ -29,7 +29,6 @@ const within = (r: DOMRect, b: DOMRect): Box => ({ x: r.left - b.left, y: r.top 
 const landing = new Map<string, DOMRect>()
 export function landFrom(id: string, rect: DOMRect) { landing.set(id, rect) }
 
-/** A move of panes as it starts: the sections moving, and when they're all still. */
 export type PaneMotion = { moving: HTMLElement[]; finished: Promise<unknown> }
 const watchers = new Set<(m: PaneMotion) => Promise<unknown> | void>()
 /** Hear each move of panes as it starts; a promise back holds it at its start till it settles (at most HOLD_MS): what
@@ -39,6 +38,11 @@ export function onPaneMotion(fn: (m: PaneMotion) => Promise<unknown> | void) {
   return () => { watchers.delete(fn) }
 }
 const HOLD_MS = 200
+/** Once a pane scaling in has landed: a web page's native view, which can't scale, is sized there, not at every step. */
+export async function paneLanded(el: Element): Promise<void> {
+  const sec = el.closest<HTMLElement>("[data-pane-frame][data-moving]")
+  await Promise.allSettled(sec?.getAnimations().filter((a) => a.id === ID).map((a) => a.finished) ?? [])
+}
 
 const probes = new WeakMap<HTMLElement, HTMLElement>()
 function boxAt(box: HTMLElement, [left, right]: string[]) {
