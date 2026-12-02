@@ -276,6 +276,7 @@ function pluginManyItems(paths: string[], folders: Set<string>): { items: MenuIt
         const run = it.many
         ;(it.section === "away" ? away : items).push({ label: it.label, icon: it.icon, run: () => run(paths) })
       }
+      for (const { section, ...it } of p.filesMenu?.(paths) ?? []) (section === "away" ? away : items).push(it)
     } catch {}
   }
   return { items, away }
