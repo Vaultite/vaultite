@@ -44,4 +44,25 @@ export default async ($: VaultTest) => {
   check("devices: a device's file from before is taken in, and removed", all.oldmac000001?.name === "Mac app on Studio" && all.oldmac000001.tabs[0].to === "file:Notes/Idea.md" &&
     !fs.existsSync(path.join(dir, "device-oldmac000001.json")), all)
   await api("DELETE", "tabs/devices/oldmac000001")
+
+  await organizing($)
+}
+
+async function organizing({ api, check }: VaultTest) {
+  const { placeOf, planOf, looseOf } = await import("../../../plugins/core/tabs/organize.ts")
+  check("organize tabs: a tab's place in words: a note's path, a page's address without its query or container, a terminal",
+    placeOf("file:Projects/Lighthouse/Plan.md").kind === "note" && placeOf("view:web/@work/https://github.com/lighthouse/app/pull/4?x=1").where === "github.com/lighthouse/app/pull/4"
+    && placeOf("view:terminal/k3j2h1g0").kind === "terminal", placeOf("view:web/@work/https://github.com/lighthouse/app/pull/4?x=1"))
+  const tab = (id: string, extra: Any = {}) => ({ id, title: `Tab ${id}`, where: [`file:${id}.md`], ...extra })
+  const ask = { tabs: [tab("a"), tab("b"), tab("c", { pinned: true }), tab("d", { group: "gx" }), tab("e"), tab("f"), tab("g")],
+    groups: [{ id: "gx", name: "Lighthouse" }] }
+  check("organize tabs: only loose tabs are sorted (no pinned, none in a group), or one group's with scope",
+    looseOf(ask).map((t) => t.id).join() === "a,b,e,f,g" && looseOf({ ...ask, scope: "gx" }).map((t) => t.id).join() === "d")
+  const plan = planOf(ask, { new: [{ name: "Trip to Lisbon now.", tabs: [2, 3, 3, 9] }, { name: "Alone", tabs: [3] }, { name: "lighthouse", tabs: [4] }, null],
+    join: [{ group: "g1", tabs: [1, 5] }, { group: "g7", tabs: [3] }] })
+  check("organize tabs: an answer keeps tabs it was given, each once; drops lone and unknown groups; a known group's name joins it",
+    JSON.stringify(plan.groups) === JSON.stringify([{ name: "Trip to Lisbon now", tabs: ["b", "e"] }, { group: "gx", tabs: ["a", "g", "f"] }]), plan)
+  const [st, none] = await api("POST", "tabs/organize", { tabs: [tab("a"), tab("b", { pinned: true })], groups: [] })
+  const [bad] = await api("POST", "tabs/organize", { tabs: "all of them" })
+  check("organize tabs: fewer than 2 loose tabs: nothing to do, Claude not asked; a malformed ask refused", st === 200 && none.groups.length === 0 && bad === 400, [st, none, bad])
 }
