@@ -1,13 +1,13 @@
 import type { MouseEvent } from "react"
-import { AlarmClockOff, BellOff, Check, Clock, ExternalLink, FileText, FolderInput, Globe, Mail, MailOpen, MoreHorizontal, Pin, PinOff, RotateCcw, ShieldCheck, SquareTerminal, Trash2 } from "lucide-react"
+import { AlarmClockOff, BellOff, Check, Clock, ExternalLink, FileText, FolderInput, Globe, Mail, MailOpen, MoreHorizontal, Pin, PinOff, RotateCcw, ShieldCheck, SquareTerminal, Trash2, X } from "lucide-react"
 import { askMoveMany, cn, DoIt, getStore, haptic, menuBelow, openFile, openMenu, openWebLink, pluginFileGroups, useSelectable, useStoreWith, type FileHead, type MenuItem, type Store, type SwipeAction, type TabButton } from "@vaultite"
 import { fixEvent, forget, getEvents, markRead, markUnread, openAsker, openEvent, reportSession, snoozable, targetOf } from "./events"
 import { OpenSession } from "./ItemActions"
 import type { InboxEvent, InboxItem } from "./types"
 import { snoozed } from "./snooze"
 import { muteAccount } from "./mute"
-import { reviewing } from "./threads"
-import { keepDefault } from "./DecisionRows"
+import { isDecision, reviewing } from "./threads"
+import { closeIt, goTo, keepDefault, keepDefaults, reachable } from "./decide"
 import { waiting, pathOf, SELECT, resultKey, eventKey, markDone, fileTo, unInbox, pinKeys, markManyDone, markManyEventsDone, reopen } from "./items"
 import { snoozeAtRow, snoozeBelow, snoozeKeys, snoozeMenu } from "./Snoozing"
 
@@ -15,17 +15,21 @@ const pinItem = (keys: string[], pinned: boolean): MenuItem => pinned
   ? { label: "Unpin", icon: PinOff, run: () => pinKeys(keys, false) }
   : { label: "Pin", icon: Pin, run: () => pinKeys(keys, true) }
 
+const acceptItem = (asks: InboxItem[]): MenuItem[] => (asks.length
+  ? [{ label: asks.length === 1 ? "Accept its default" : "Accept their defaults", icon: Check, run: () => keepDefaults(asks) }] : [])
+
 function selectionItems(store: Store, keys: string[]): MenuItem[] {
   const all = store.inbox ?? [], { events } = getEvents()
   const results = all.filter((r) => keys.includes(resultKey(r)))
-  const fresh = results.filter(waiting), dealt = results.filter((r) => !reviewing(r))
+  const ready = results.filter(waiting), asks = ready.filter(isDecision), fresh = ready.filter((r) => !asks.includes(r)), dealt = results.filter((r) => !reviewing(r))
   const evs = events.filter((e) => keys.includes(eventKey(e)))
   const live = evs.filter((e) => e.state !== "done"), gone = evs.filter((e) => e.state === "done")
   const out: MenuItem[] = []
   if (fresh.length || live.length) out.push({ label: "Settle", icon: Check, run: () => { if (fresh.length) void markManyDone(fresh); markManyEventsDone(live) } })
+  out.push(...acceptItem(asks))
   if (fresh.length) out.push({ label: "File to…", icon: FolderInput, run: () => askMoveMany(fresh.map(pathOf), { before: unInbox }) })
   const later = [...results.filter((r) => reviewing(r) && snoozed(r.snoozed)).map(resultKey), ...live.filter((e) => snoozed(e.snoozed)).map(eventKey)]
-  const soon = [...fresh.map(resultKey), ...live.filter((e) => snoozable(e) && !snoozed(e.snoozed)).map(eventKey)]
+  const soon = [...asks.map(resultKey), ...fresh.map(resultKey), ...live.filter((e) => snoozable(e) && !snoozed(e.snoozed)).map(eventKey)]
   const pinnable = [...fresh, ...results.filter((r) => reviewing(r) && snoozed(r.snoozed))], unpinned = [...pinnable.filter((r) => !r.pinned).map(resultKey), ...live.filter((e) => !e.pinned).map(eventKey)]
   if (unpinned.length) out.push(pinItem(unpinned, false))
   else if (pinnable.length || live.length) out.push(pinItem([...pinnable.map(resultKey), ...live.map(eventKey)], true))
@@ -96,8 +100,10 @@ const muteItem = (a: InboxEvent["account"]): MenuItem[] => (a ? [{ label: `Mute 
 
 export const decisionItems = (r: InboxItem): MenuItem[] => [
   { label: "Open", icon: FileText, run: () => openFile(pathOf(r)) },
+  ...(reachable(r) ? [{ label: "Open session", icon: SquareTerminal, run: () => goTo(r) }] : []),
   ...(r.default ? [{ label: `Accept the default (${r.default})`, icon: Check, sep: true, run: () => keepDefault(r) }] : []),
   snoozeMenu([resultKey(r)]),
+  { label: "Close without answering", icon: X, sep: true, run: () => closeIt(r) },
 ]
 export const decisionSwipe = (r: InboxItem): SwipeAction[] => snoozed(r.snoozed)
   ? [{ label: "Wake", icon: AlarmClockOff, run: () => snoozeKeys([resultKey(r)], null), removes: true }]
@@ -110,7 +116,8 @@ const resultAtPath = (path: string) => (getStore()?.inbox ?? []).find((r) => pat
 function itemButtons(r: InboxItem): TabButton[] {
   const key = resultKey(r)
   return [
-    { icon: Check, label: "Settle", run: () => { haptic("medium"); void markDone(r) } },
+    r.question ? { icon: Check, label: `Accept the default (${r.default})`, run: () => keepDefault(r) }
+      : { icon: Check, label: "Settle", run: () => { haptic("medium"); void markDone(r) } },
     snoozed(r.snoozed) ? { icon: AlarmClockOff, label: "Wake", run: () => snoozeKeys([key], null) } : { icon: Clock, label: "Snooze", run: snoozeBelow([key]) },
   ]
 }

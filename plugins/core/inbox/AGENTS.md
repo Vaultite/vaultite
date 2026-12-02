@@ -7,6 +7,9 @@ default you take if they don't answer; never a question in prose (a "Your call" 
   under its button), and why (required) says in plain words what it's about and which agent or project asks.
   blocking: you're stopped on it (it comes first, toasts and pushes to the phone); else you went with the default already
   and it reads "Went with X; change it?", quietly. The default is the option that acts (does it, ships it, goes on); a passive one (not yet, leave it, later) only when acting goes out where others see it (a post, a message), costs money, or can't be undone. The same question open already (yours or another agent's) is that one.
+- Show a look, never only tell it: an option's own picture is `![[<png>]]` in its text (drawn on its button, the options
+  side by side), `--images` goes on the question, and a question asked in a report shows that report's images by itself.
+  Each is a vault file or a path on this machine (from a job on another machine too).
 - The end of a task: `vau inbox report` (below), its questions as `--decision`.
 - Progress (a check-in, still working, a step done): `vau inbox progress "<line>"`, on your session's own row (the Agents
   panel), each line replacing the last. Never a report or a result.
@@ -23,6 +26,7 @@ created: '2026-10-01 18:00:00'
 question: Ship the new sidebar to the phone too?
 options: [Ship it, Not yet]
 effects: [The phone gets it today, Desktop only for now]   # what each option causes, under its button
+pictures: [Attachments/Phone.png, Attachments/Desktop.png]   # optional: what each option looks like, on its button
 default: Ship it            # what its agent takes (or took) if the user doesn't answer
 blocking: true              # its agent waits on it; absent: it went with the default already
 report: '[[Fix done · Sidebar scrolls again]]'   # the report that asked it; also: other reports that asked it too
@@ -33,10 +37,12 @@ closed: The sidebar was replaced in 3f2a1c       # instead of an answer: why it 
 agent: claude               # the session its answer goes to (session, terminal, machine)
 ---
 
+Its why: one or two plain sentences (what it's about, who asks).
+
+![[A picture it's about.png]]
+
 ```block-decisions
 ```
-
-Its why: one or two plain sentences (what it's about, who asks).
 ````
 - The user answers (`vau inbox decide <path> "<option>"`, `--default`, `--defaults` for Accept all defaults, `--moot
   "<why>"`, `--undo`): only with their own answer, never for them. Its agent is told (one reply per session, into its

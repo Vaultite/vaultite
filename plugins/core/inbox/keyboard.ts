@@ -1,5 +1,6 @@
 import { backDetail, currentRow, moveInList, detailPath, getStore, haptic, replaceDetail, typingIn } from "@vaultite"
 import { focusedTarget, getEvents, markRead, markUnread, SESSION_DETAIL, snoozable } from "./events"
+import { isOpen, optionsIn, keepDefault, pick } from "./decide"
 import { snoozed } from "./snooze"
 import { reviewing } from "./threads"
 import { waiting, listsOf, SELECT, resultKey, eventKey, markDone, pinKeys, markManyEventsDone, reopen } from "./items"
@@ -42,7 +43,7 @@ const eventOf = (key: string) => getEvents().events.find((e) => eventKey(e) === 
 export const doneByKey = () => onRow((key) => {
   const r = resultOf(key), e = eventOf(key)
   haptic("medium")
-  if (r) void (reviewing(r) ? markDone(r) : reopen(r))
+  if (r) void (!reviewing(r) ? reopen(r) : r.question ? keepDefault(r) : markDone(r))
   else if (e) markManyEventsDone([e], e.state !== "done")
 })
 export const snoozeByKey = () => onRow((key, row) => {
@@ -50,7 +51,17 @@ export const snoozeByKey = () => onRow((key, row) => {
   if (r ? snoozed(r.snoozed) : e ? snoozed(e.snoozed) : false) return snoozeKeys([key], null)
   if (r ? waiting(r) : e ? snoozable(e) : false) snoozeAtRow([key])(row.getBoundingClientRect())
 }, false)
-export const replyByKey = () => onRow((_, row) => row.querySelector<HTMLButtonElement>("[data-row-reply-button]")?.click(), false)
+export const replyByKey = () => onRow((_, row) => {
+  const own = row.querySelector<HTMLInputElement>("[data-decision-own] input")
+  if (own) own.focus(); else row.querySelector<HTMLButtonElement>("[data-row-reply-button]")?.click()
+}, false)
+
+const asksOn = (row: HTMLElement | null) => { const r = row ? resultOf(row.dataset.selectKey ?? "") : undefined; return r && isOpen(r) ? r : undefined }
+export const keysOnDecision = (n: number) => optionsIn(asksOn(keyedRow()) ?? {}).length >= n
+export const answerByKey = (n: number) => onRow((_, row) => {
+  const r = asksOn(row), option = r && optionsIn(r)[n - 1]
+  if (r && option) pick(r, option)
+})
 
 function sheetOn() {
   const s = [...document.querySelectorAll<HTMLElement>("[data-session-sheet]")].find((x) => x.getClientRects().length > 0)

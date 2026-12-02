@@ -6,7 +6,8 @@ import {
 import { answerable, fixEvent, markRead, openEvent, snoozable, useEvents } from "./events"
 import type { InboxEvent } from "./types"
 import { DraftTag } from "./Reply"
-import { acceptAll, keepDefault } from "./DecisionRows"
+import { acceptAll, keepDefault } from "./decide"
+import { dragFile } from "./Pictures"
 import { listsOf, useBack, useCount, openInbox, pathOf, SELECT, resultKey, eventKey, markDone, markManyEventsDone } from "./items"
 import { snoozeBelow } from "./Snoozing"
 import { useInboxSelect, resultSwipe, eventSwipe, moreMenu, resultItemsMenu, eventItems, decisionItems, decisionSwipe, stop } from "./menus"
@@ -38,19 +39,20 @@ export function InboxRailIcon({ className, strokeWidth }: { className?: string; 
   return <Badged on={n > 0}><InboxIcon className={className} strokeWidth={strokeWidth} /></Badged>
 }
 
-function PanelRow({ icon, label, tag, time, active, dim, select, swipe, onClick, onContextMenu, children, ...rest }: {
-  icon: ReactNode; label: string; tag?: ReactNode; time?: string; active?: boolean; dim?: boolean; onClick: () => void; onContextMenu?: (e: MouseEvent) => void; children?: ReactNode
-  select: string; swipe: () => SwipeAction[]
+function PanelRow({ icon, label, sub, tag, time, active, dim, select, swipe, file, onClick, onContextMenu, children, ...rest }: {
+  icon: ReactNode; label: string; sub?: ReactNode; tag?: ReactNode; time?: string; active?: boolean; dim?: boolean; onClick: () => void; onContextMenu?: (e: MouseEvent) => void; children?: ReactNode
+  select: string; swipe: () => SwipeAction[]; file?: string
 } & Record<`data-${string}`, string | undefined>) {
   const picked = useSelected(SELECT, select)
   return (
     <SwipeRow actions={swipe} className="rounded-[5px]">
       <a href="#" data-keyrow data-tip={label} data-tip-trunc {...rest} data-select-key={select} {...selectedAttr(picked)} aria-label={label}
-        onClick={(e) => { e.preventDefault(); if (!selectClick(e, SELECT, select)) onClick() }} onContextMenu={onContextMenu}
-        className={cn("group/row flex h-7 items-center gap-2 rounded-[5px] pl-1.5 pr-1 text-[13px] whitespace-nowrap hover:bg-foreground/[0.04]", active && "bg-foreground/[0.08] font-medium",
+        onPointerDown={file ? dragFile(file, label) : undefined} onClick={(e) => { e.preventDefault(); if (!selectClick(e, SELECT, select)) onClick() }} onContextMenu={onContextMenu}
+        className={cn("group/row flex gap-2 rounded-[5px] pl-1.5 pr-1 text-[13px] hover:bg-foreground/[0.04]", sub ? "min-h-7 items-start py-1.5" : "h-7 items-center whitespace-nowrap", active && "bg-foreground/[0.08] font-medium",
           dim && "opacity-50 hover:opacity-100")}>
         {icon}
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {sub ? <span className="min-w-0 flex-1"><span className="line-clamp-2 leading-[17px]">{label}</span><span className="mt-0.5 block truncate text-[12px] leading-[15px] text-muted-foreground">{sub}</span></span>
+          : <span className="min-w-0 flex-1 truncate">{label}</span>}
         {tag}
         {(time || children) && (
           <span className="grid shrink-0 items-center justify-items-end [&>*]:[grid-area:1/1]">
@@ -96,8 +98,9 @@ export function InboxPanel({ store, open, file }: SidebarCtx) {
       </SidebarHeading>
       <div className="flex flex-col gap-px pb-1" data-select-list={SELECT}>
         {l.decisions.map((r) => (
-          <PanelRow key={r.id} data-decision={r.id} select={resultKey(r)} swipe={() => decisionSwipe(r)} label={r.question!} active={file === pathOf(r)}
+          <PanelRow key={r.id} data-decision={r.id} select={resultKey(r)} swipe={() => decisionSwipe(r)} label={r.question!} file={pathOf(r)} active={file === pathOf(r)}
             time={r.created ? fmtAgo(r.created, { short: true }) : undefined}
+            sub={r.blocking ? <span className="font-medium" style={{ color: "var(--orange)" }}>Waits on you</span> : `Went with ${r.default}`}
             icon={r.blocking ? <MessageCircleQuestion className="size-4 shrink-0" strokeWidth={2} style={{ color: "var(--orange)" }} /> : <CircleCheck className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />}
             onClick={() => openFile(pathOf(r))} onContextMenu={menuFor(rowMenu(SELECT, resultKey(r), () => decisionItems(r)))}>
             <HeadingButton icon={Check} label={`Accept the default: ${r.default}`} onClick={stop(() => void keepDefault(r))} />
@@ -107,7 +110,7 @@ export function InboxPanel({ store, open, file }: SidebarCtx) {
         {l.pinned.events.map(row)}
         {l.needs.map(row)}
         {[...l.pinned.results, ...l.review].map((r) => (
-          <PanelRow key={r.id} data-result={r.id} select={resultKey(r)} swipe={() => resultSwipe(r)} label={r.title} tag={<>{r.pinned && pin}<DraftTag to={pathOf(r)} short /></>} active={file === pathOf(r)} time={r.updated || r.created ? fmtAgo((r.updated || r.created)!, { short: true }) : undefined}
+          <PanelRow key={r.id} data-result={r.id} select={resultKey(r)} swipe={() => resultSwipe(r)} label={r.title} file={pathOf(r)} tag={<>{r.pinned && pin}<DraftTag to={pathOf(r)} short /></>} active={file === pathOf(r)} time={r.updated || r.created ? fmtAgo((r.updated || r.created)!, { short: true }) : undefined}
             icon={<Badged on><FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} /></Badged>} onClick={() => openFile(pathOf(r))} onContextMenu={menuFor(rowMenu(SELECT, resultKey(r), resultItemsMenu(r)))}>
             <HeadingButton icon={Check} label="Settle" onClick={stop(() => { haptic("medium"); void markDone(r) })} />
             <HeadingButton icon={Clock} label="Snooze" onClick={snoozeBelow([resultKey(r)])} />

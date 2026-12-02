@@ -7,7 +7,9 @@ rows; with nothing left it reads `Nothing needs you.`
 ## Sub-features
 - `inbox-open`: the sidebar's Inbox button (`Inbox, N new`), the keys `g` `i`, the palette's Open inbox: `#view/inbox`.
 - `inbox-empty`: `Nothing needs you.`
-- `inbox-ask`: Decisions lists an ask's options; a click answers it and files it in `Inbox/.archive/` with its `answer`.
+- `inbox-ask`: Decisions is a card per ask: who asks with Open session, the question, its pictures, its report (Open
+  report, with the report's pictures), its options; a click, or `1` to `6` on its row, answers it and files it in
+  `Inbox/.archive/` with its `answer`. A card, a report and a picture drag onto tabs and panes.
 - `inbox-pin`: a row's menu, Pin: a Pinned section on top, `pinned: true` in the file.
 - `inbox-settle`: Settle (a result's button, a row's menu, `e`): a toast with Undo, the row folds into `Settled N`.
 - `inbox-reply`: `j`/`k` move between rows, `r` opens a Reply box under the row, Escape folds it.
@@ -20,7 +22,7 @@ rows; with nothing left it reads `Nothing needs you.`
 ## Driving it with vv
 Preconditions:
 - `vv doctor` ok; the sample has no `Inbox/`.
-- `E='env -u VAULTITE_TERMINAL -u VAULTITE_CLIENT -u VAULTITE_TOLD -u CLAUDE_CODE_SESSION_ID -u CLAUDECODE'`: your
+- `E='env -u VAULTITE_HOME -u VAULTITE_TERMINAL -u VAULTITE_CLIENT -u VAULTITE_TOLD -u CLAUDE_CODE_SESSION_ID -u CLAUDECODE'`: your
   session's ids kept out of what `vau` records.
 - Setup, as agents would: `$E vv vau inbox add "Plant care apps compared" --tldr "Planta fits best." --body "Three apps."`;
   `$E vv vau inbox ask "Ship the Lighthouse sidebar to the phone too?" --options "Ship it: the phone gets it today" "Not
@@ -41,6 +43,8 @@ Preconditions:
   apps compared”`; `vv vau read "Inbox/.archive/Plant care apps compared.md"` has `status: done`.
 - **Answer.** `vv click --sel "[data-inbox-decisions] [data-option='1']"`: toast `Answered “Ship it”`; `vv vau inbox
   decisions --recent` has `answered Ship it`; the archived file has `answer: Ship it`.
+- **Drag.** `vv drag --sel "[data-inbox-view] [data-question]" --to-sel "[data-tab-strip]"` on an ask open again (`vv vau
+  inbox decide "<its path>" --undo`): a tab of it.
 - **Reply.** `vv click --sel "[data-inbox-view] h1"`, `vv press j`: `vv eval
   'document.activeElement.closest("[data-select-key]")?.dataset.selectKey'` is `e:<id>`. `vv press r`: the keyboard is in
   `textarea[data-reply]`, `[data-row-reply]` quotes the question. `vv type "Bump to 0.6.1"`, `vv shot row-reply`,
@@ -54,7 +58,7 @@ Preconditions:
   then Escape.
 - A hook needs a `session_id` and a last line ending `?` to need the user; it lands a moment later: wait for `vv vau inbox`.
 - A session row's Reply, Settle, Snooze and More show on hover only: use the keys, or right-click and `vv menu Settle`.
-- `j` skips Decisions. An option's name joins its label, its effect and `Default`: select it by `[data-option]`.
+- `j` stops on each Decisions card (its question has the keyboard). An option's name joins its label, its effect and `Default`: select it by `[data-option]`.
 - Results' ids have no `.md`: `data-result='Inbox/<Title>'`.
 - `g` `i` and the row keys need the keyboard out of an editor: Escape first.
 - Changes the sandbox (`Inbox/`, the inbox's events): `vv down`, `vv up` after it.

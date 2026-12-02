@@ -3,7 +3,9 @@ import { type SampleAsk } from "../../../core/agents.ts"
 import { defineOp, type OpCtx, OpError, quoted } from "../../../core/plugins.ts"
 import { isArchived, type Item, nowStamp, sortBy, str, truthy } from "../../../core/vault.ts"
 import { answerOf, decidedText, type DecisionSpec, linkTo, listOf, optionsText, overlap, sameQuestion, settledOf, specOf, toldOf } from "./decisions.ts"
+import { checkPictures, keepPictures } from "./keptpictures.ts"
 import { clip, previewOf, TERMINAL } from "./model.ts"
+import { embed, picturesAsked, picturesIn, type Round, whyIn } from "./embeds.ts"
 import { latest, resultAt, tldrOf } from "./results.ts"
 import { agentOfTerminal, DAY, holdNow, plugin, selfMachine } from "./server.ts"
 import { rowOf, type Who } from "./rows.ts"
@@ -12,6 +14,7 @@ import { snoozed, stampOf } from "./snooze.ts"
 import { addEvent, list } from "./store.ts"
 import { Saved } from "./wire.ts"
 
+export const DECISIONS_BLOCK = "```block-decisions\n```"
 const openDecisions = () => plugin.vault.items("inbox").filter((r) => truthy(r.question) && str(r.status) === "new" && !isArchived(r))
 export const baseOf = (p: string) => path.posix.basename(p.replace(/\.md$/i, ""))
 const reportOf = (link: string) => {
@@ -38,6 +41,12 @@ export function answersBack(asked: Pick<Asked, "blocking" | "default">[]) {
     `as a default the user keeps isn't sent back; only ${asked.length > went.length ? "an answer you wait on, or one changing a default," : "an answer changing it"} comes back to this session`
 }
 
+async function drawnOf(ctx: OpCtx, d: DecisionSpec) {
+  const kept = await keepPictures(ctx, [...d.pictures, ...d.images], d.title)
+  const pictures = kept.slice(0, d.pictures.length), images = kept.slice(d.pictures.length)
+  return { body: [d.why, images.map(embed).join("\n"), DECISIONS_BLOCK].filter(Boolean).join("\n\n"), pictures }
+}
+
 export async function askAll(ctx: OpCtx, specs: DecisionSpec[], w: Asker, report: string, gist = "") {
   await plugin.vault.sync()
   const k: Who = { agent: w.agent, terminal: w.terminal, session: w.session }
@@ -56,7 +65,8 @@ export async function askAll(ctx: OpCtx, specs: DecisionSpec[], w: Asker, report
       out.push({ path: `${same.id}.md`, question: str(same.question), merged: true, blocking: waits || same.blocking === true, default: str(same.default) })
       continue
     }
-    const r = Saved.parse(await ctx.api("POST", "inbox", { title: d.title, body: d.why, from: w.from, question: d.question, options: d.options, effects: d.effects, default: d.default, blocking: d.blocking,
+    const drawn = await drawnOf(ctx, d)
+    const r = Saved.parse(await ctx.api("POST", "inbox", { title: d.title, ...drawn, from: w.from, question: d.question, options: d.options, effects: d.effects, default: d.default, blocking: d.blocking,
       ...(report ? { report: `[[${report}]]` } : {}), ...(gist ? { gist: clip(gist, 400) } : {}), ...(where ? { where } : {}), ...askerFields(w) }))
     if (d.blocking) tellDecision(r, w)
     out.push({ path: `${r.id}.md`, question: d.question, merged: false, blocking: d.blocking, default: d.default })
@@ -166,16 +176,28 @@ export function decisionAt(p: string): Item | undefined {
   return r && truthy(r.question) ? r : undefined
 }
 
+const roundsIn = (r: Item | undefined): Round[] => (r && Array.isArray(r.rounds) ? r.rounds : [])
+function picturesOf(r: Item): string[] {
+  const own = picturesIn(str(r.body))
+  return own.length ? own : picturesAsked(roundsIn(reportOf(str(r.report))), str(r.gist))
+}
+const picturesText = (r: Item) => {
+  const at = listOf(r.pictures), options = listOf(r.options)
+  const all = [...options.flatMap((o, i) => (at[i] ? [`${o}: ${at[i]}`] : [])), ...picturesOf(r)]
+  return all.length ? `\n  - Pictures: ${all.join(", ")}` : ""
+}
+
 export const decisionRow = (r: Item) => ({ path: `${r.id}.md`, question: str(r.question), options: listOf(r.options), effects: listOf(r.effects), default: str(r.default), blocking: r.blocking === true,
-  from: str(r.from) || null, where: str(r.where) || null, report: str(r.report) || null, gist: str(r.gist) || null, why: previewOf(str(r.body).replace(/```[\s\S]*?```/g, "")).slice(0, 300) || null, created: r.created ?? null,
+  pictures: listOf(r.pictures), images: picturesOf(r),
+  from: str(r.from) || null, where: str(r.where) || null, report: str(r.report) || null, gist: str(r.gist) || null, why: previewOf(whyIn(str(r.body))).slice(0, 300) || null, created: r.created ?? null,
   ...(str(r.answer) ? { answer: str(r.answer), answered: r.answered ?? null } : {}), ...(str(r.closed) ? { closed: str(r.closed) } : {}),
   ...(snoozed(str(r.snoozed)) ? { snoozed: str(r.snoozed) } : {}) })
 
 export const decisionLine = (r: Item) => {
-  const why = previewOf(str(r.body).replace(/```[\s\S]*?```/g, "")).slice(0, 300), gist = str(r.gist) || tldrOf(str(reportOf(str(r.report))?.body ?? ""))
+  const why = previewOf(whyIn(str(r.body))).slice(0, 300), gist = str(r.gist) || tldrOf(str(reportOf(str(r.report))?.body ?? ""))
   return [`[[${r.id}|${str(r.question)}]]`, str(r.answer) ? `answered: ${str(r.answer)}` : str(r.closed) ? `closed: ${str(r.closed)}` : r.blocking ? "waits on you" : `went with ${str(r.default)}`,
     `options: ${optionsText(r, " / ")}`, ...(str(r.from) ? [`from ${str(r.from)}${str(r.where) ? ` (${str(r.where)})` : ""}`] : [])].join(" · ") +
-    (why ? `\n  - Why: ${why}` : "") + (gist ? `\n  - Its report: ${gist}` : "")
+    (why ? `\n  - Why: ${why}` : "") + (gist ? `\n  - Its report: ${gist}` : "") + picturesText(r)
 }
 
 export function decisionsIn(p: string): Item[] {
@@ -228,19 +250,23 @@ with X; change it?", quietly. The same question open already (from another agent
 They read it cold: the question names its subject (the feature, the note, never "it" or "the first two steps"), each
 option says what it causes after a colon (shown under its button), and why says what it's about and who asks. The default is the option that acts (does it, ships it, goes on); a passive one (not yet, leave it, later) only when acting goes out where others see it (a post, a message), costs money, or can't be undone.
 Ending a task, ask them in your report instead (vau inbox report --decision). The answer is typed into this session (or
-resumes it): a default they kept isn't sent.
+resumes it): a default they kept isn't sent. Anything about how something looks is shown, not told: images goes on the
+question (with report, that report's are shown already), and an option's own picture is ![[<png>]] in its text.
 
   vau inbox ask "Ship the new sidebar to the phone too?" --options "Ship it: the phone gets it today" "Not yet: desktop only for now" \\
     --default "Ship it" --blocking --why "The Lighthouse sidebar job finished on desktop; the phone build is untested."
   vau inbox ask "Keep the quieter island by the notch?" --options "Keep: the spinner shows only on hover" "Go back: it spins all the time" \\
-    --default Keep --why "The notch job made the island quieter."`,
+    --default Keep --why "The notch job made the island quieter."
+  vau inbox ask "Which header should the Lighthouse page have?" --options "Sidebar: the menu on the left ![[/tmp/a.png]]" \\
+    "Top bar: the menu across the top ![[/tmp/b.png]]" --default "Sidebar" --why "The Lighthouse header job drew both."`,
   kind: "write",
   params: {
     question: { type: "string", required: true, description: "the question, one sentence that stands alone (the user may not remember the task)" },
-    options: { type: "array", items: { type: "string" }, commas: false, required: true, description: "2 to 6 options, each \"<button>: <what it causes, a few words>\"" },
+    options: { type: "array", items: { type: "string" }, commas: false, required: true, description: "2 to 6 options, each \"<button>: <what it causes, a few words>\", with ![[its.png]] after it to show what it looks like" },
     default: { type: "string", required: true, description: "the option you take (or took) if the user doesn't answer: the one that acts, unless acting goes out to others, costs money or can't be undone" },
     blocking: { type: "boolean", description: "you wait on it: it comes first and pushes to the phone (default: you went with the default already)" },
     why: { type: "string", required: true, description: "one or two plain sentences: what it's about (which agent, project or note asks) and what the choice changes for them" },
+    images: { type: "array", items: { type: "string" }, description: "pictures the question is about, shown on it: files on this machine (absolute paths) or in the vault" },
     title: { type: "string", description: "its file's name, a few words (default: the question's)" },
     report: { type: "string", description: "the report it's about (Inbox/<Title>.md)" },
     from: { type: "string", description: "who asks (default: you, as the server knows the caller)" },
@@ -250,7 +276,8 @@ resumes it): a default they kept isn't sent.
   },
   args: ["question"],
   run: async (p, ctx) => {
-    const [spec] = specsOf([{ question: p.question, options: p.options, default: p.default, blocking: p.blocking === true, why: p.why, title: p.title }], false)
+    const [spec] = specsOf([{ question: p.question, options: p.options, default: p.default, blocking: p.blocking === true, why: p.why, title: p.title, images: p.images }], false)
+    checkPictures([spec])
     const terminal = TERMINAL.test(str(p.terminal).trim()) ? str(p.terminal).trim() : ""
     const session = clip(p.session, 120), agent = clip(p.agent, 40).toLowerCase() || agentOfTerminal(terminal)
     const rep = str(p.report).trim() ? reportOf(str(p.report)) : undefined

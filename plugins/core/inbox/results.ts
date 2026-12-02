@@ -2,16 +2,19 @@ import fs from "node:fs"
 import { inArchive, isArchived, type Item, Kind, type MoveHook, nowStamp, sortBy, str, truthy, writeAtomic } from "../../../core/vault.ts"
 import { byMachine, isOne, onMachine } from "./live.ts"
 import { doneAs } from "./model.ts"
+import { roundsOf } from "./embeds.ts"
 import { FOLDER, plugin } from "./server.ts"
 import { snoozed } from "./snooze.ts"
 import { changed, fileOf, list, remotes } from "./store.ts"
 
 const STATUSES = ["new", "done"]
 
+const names = (fm: Item, key: string) => (Array.isArray(fm[key]) ? fm[key].map(str) : [])
 function decisionOf(fm: Item): Item {
   if (!truthy(fm.question)) return {}
   const list = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : truthy(v) ? [str(v)] : [])
-  return { question: str(fm.question), options: list(fm.options), effects: Array.isArray(fm.effects) ? fm.effects.map(str) : [], default: str(fm.default), blocking: fm.blocking === true, answer: truthy(fm.answer) ? str(fm.answer) : "",
+  return { question: str(fm.question), options: list(fm.options), effects: names(fm, "effects"),
+    pictures: names(fm, "pictures"), default: str(fm.default), blocking: fm.blocking === true, answer: truthy(fm.answer) ? str(fm.answer) : "",
     answered: truthy(fm.answered) ? str(fm.answered) : null, closed: truthy(fm.closed) ? str(fm.closed) : "", report: truthy(fm.report) ? str(fm.report) : "", also: list(fm.also),
     gist: truthy(fm.gist) ? str(fm.gist) : "", where: truthy(fm.where) ? str(fm.where) : "" }
 }
@@ -21,6 +24,12 @@ export function tldrOf(body: string, last = false) {
   const m = last ? ms.at(-1) : ms[0]
   return m ? m[1].split("\n").map((l) => l.replace(/^>\s?/, "").trim()).filter(Boolean).join(" ").slice(0, 400) : ""
 }
+
+function shownOf(fm: Item, body: string) {
+  const rounds = truthy(fm.question) ? [] : roundsOf(body)
+  return rounds.length ? { rounds } : {}
+}
+const picturesKept = (r: Item) => (truthy(r.question) && Array.isArray(r.pictures) && r.pictures.some(truthy) ? r.pictures : null)
 
 const slim = new WeakMap<Item, Item>()
 let stated: { rs: readonly Item[]; out: Item } | null = null
@@ -69,13 +78,14 @@ const KIND = new Kind({
       agent: truthy(fm.agent) ? str(fm.agent) : "", session: truthy(fm.session) ? str(fm.session) : "", terminal: truthy(fm.terminal) ? str(fm.terminal) : "",
       machine: truthy(fm.machine) ? str(fm.machine) : "", snoozed: truthy(fm.snoozed) ? str(fm.snoozed) : null, pinned: fm.pinned === true, do: truthy(fm.do) ? str(fm.do) : "", body,
       work: truthy(fm.work) ? str(fm.work) : "",
-      ...decisionOf(fm), ...(tldrOf(body) ? { tldr: tldrOf(body) } : {}),
+      ...decisionOf(fm), ...(tldrOf(body) ? { tldr: tldrOf(body) } : {}), ...shownOf(fm, body),
     }, STATUSES.includes(status) ? [] : [`status \`${status}\` isn't one of \`new\` or \`done\``]]
   },
   render: (r) => [{ status: r.status || "new", from: r.from || null, source: r.source || null, created: r.created, updated: r.updated || null, origin: r.origin || null,
     agent: r.agent || null, session: r.session || null, terminal: r.terminal || null, machine: r.machine || null, snoozed: r.snoozed || null, pinned: r.pinned === true || null, do: r.do || null,
     work: r.work || null, question: r.question || null, options: truthy(r.question) && Array.isArray(r.options) ? r.options : null,
-    effects: truthy(r.question) && Array.isArray(r.effects) && r.effects.some(truthy) ? r.effects : null, default: r.question ? r.default || null : null,
+    effects: truthy(r.question) && Array.isArray(r.effects) && r.effects.some(truthy) ? r.effects : null,
+    pictures: picturesKept(r), default: r.question ? r.default || null : null,
     blocking: r.question ? r.blocking === true : null, answer: r.answer || null, answered: r.answered || null, closed: r.closed || null, report: r.report || null,
     also: Array.isArray(r.also) && r.also.length ? r.also : null, gist: r.question ? r.gist || null : null, where: r.question ? r.where || null : null }, r.body || ""],
   blocks: (fm) => (truthy(fm.question) ? ["decisions"] : []),

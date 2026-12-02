@@ -10,6 +10,8 @@ import { pathOf, SELECT, resultKey, eventKey, markDone, markManyEventsDone, reop
 import { snoozeBelow, snoozeKeys, snoozeMenu } from "./Snoozing"
 import { resultSwipe, eventSwipe, moreMenu, settledItems, resultItemsMenu, eventItems } from "./menus"
 import { GateButtons } from "./Gate"
+import { answeredText } from "./DecisionRows"
+import { dragFile } from "./Pictures"
 
 export const lineOf = (e: InboxEvent) => (e.state === "working" && e.progress) || e.preview || (e.body ? snippet(e.body) : "")
 
@@ -43,19 +45,27 @@ export const rowTitle = "line-clamp-2 text-[15px] leading-[20px] max-md:text-[17
 const onHover = "md:invisible md:group-hover/ev:visible"
 const pickedRow = "data-[selected]:!bg-transparent data-[selected]:before:bg-primary/15"
 
+const metaOf = (r: InboxItem, done?: boolean) => {
+  const said = [r.from && `from ${r.from}`, r.source && host(r.source), (r.updated || r.created) && fmtAgo((r.updated || r.created)!), done && !r.question && "settled"].filter(Boolean).join(" · ")
+  return done && r.question ? <>{answeredText(r)}{said && ` · ${said}`}</> : said
+}
+function RowIcon({ r }: { r: InboxItem }) {
+  const look = { className: "size-[18px] shrink-0 text-muted-foreground", strokeWidth: 2 }
+  return r.question ? <CircleCheck {...look} /> : r.source ? <Globe {...look} /> : <FileText {...look} />
+}
+
 export function ResultRow({ r, done }: { r: InboxItem; done?: boolean }) {
-  const meta = [r.from && `from ${r.from}`, r.source && host(r.source), (r.updated || r.created) && fmtAgo((r.updated || r.created)!), done && "settled"]
-    .filter(Boolean).join(" · ")
+  const meta = metaOf(r, done)
   const key = resultKey(r), picked = useSelected(SELECT, key)
   const draft = useHasDraft(pathOf(r))
   return (
     <SwipeRow actions={() => resultSwipe(r)} className={pageSwipe}>
-    <div data-result={r.id} data-select-key={key} {...selectedAttr(picked)} onContextMenu={menuFor(rowMenu(SELECT, key, done ? () => settledItems(r) : resultItemsMenu(r)))}
+    <div data-result={r.id} data-select-key={key} {...selectedAttr(picked)} onContextMenu={menuFor(rowMenu(SELECT, key, done ? () => settledItems(r) : resultItemsMenu(r)))} onPointerDown={dragFile(pathOf(r), r.question ?? r.title)}
       className={cn(`group/res ${rowBox}`, pickedRow, done && "opacity-60 hover:opacity-100")}>
       <button type="button" data-keyrow className={rowButton} onClick={(e) => { if (!selectClick(e, SELECT, key)) openFile(pathOf(r)) }}>
-        {r.source ? <Globe className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} /> : <FileText className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} />}
+        <RowIcon r={r} />
         <span className="min-w-0 flex-1">
-          <span className={rowTitle}>{r.title}</span>
+          <span className={rowTitle}>{r.question ?? r.title}</span>
           {(meta || draft) && <span className="block text-[13px] text-muted-foreground max-md:text-[15px] max-md:line-clamp-2 md:truncate"><DraftTag to={pathOf(r)} className="mr-1.5 align-[1px]" />{meta}</span>}
         </span>
       </button>

@@ -669,6 +669,17 @@ export default async ($: VaultTest) => {
     check("decisions: a file each, its question, options, default, the report that asked and its session", /question: Publish it today\?/.test(pub) && /options: \[Publish, Wait\]/.test(pub) && /effects: \[it goes out now, it waits for Monday\]/.test(pub) &&
       /default: Publish/.test(pub) && !/blocking: true/.test(pub) && pub.includes("report: '[[Change needs you · Lighthouse docs updated]]'") && pub.includes("session: sess-report-1") &&
       pub.includes("```block-decisions") && /blocking: true/.test(dom) && dom.includes("The subdomain needs a DNS change."), [pub, dom])
+    {
+      const png = path.join(tmp, "shot.png")
+      fs.writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"))
+      const [ps, pb] = await api("POST", "ops/inbox.ask", { question: "Which Lighthouse icon should the app have?", options: [`Lamp: a lit lamp ![[${png}]]`, "Wave: a wave"], default: "Lamp", why: "The icon job drew one.", images: [png] })
+      const asked = read(pb.path), one = (await api("POST", "ops/inbox.decisions", {}))[1]?.decisions?.find((d: Any) => d.path === pb.path)
+      check("inbox.ask: an option's picture and the question's are kept among the attachments, its note saying why above its buttons", ps === 200 && /pictures: \[Attachments\/[^,]+shot\.png, ''\]/.test(asked) &&
+        /The icon job drew one\.\n\n!\[\[[^\]]+shot[^\]]*\.png\]\]\n\n```block-decisions/.test(asked) && one?.why === "The icon job drew one." && one.images.length === 1 && one.pictures.length === 2, [pb, asked, one])
+      const none = await api("POST", "ops/inbox.ask", { question: "Which Lighthouse font should the app have?", options: ["Serif: serif ![[nothing here.png]]", "Sans: sans"], default: "Sans", why: "The font job." })
+      check("inbox.ask: a picture that isn't there is an error, and nothing is asked", none[0] === 400 && !exists("Inbox/Which Lighthouse font should the app have.md"), none)
+      await api("POST", "ops/inbox.decide", { item: pb.path, moot: "Tested" })
+    }
     const [, said] = await api("GET", "render?path=Inbox/Publish it today.md")
     check("decisions: keep what their report said as they were asked, read cold later", pub.includes("gist: The setup page is rewritten. Live on the preview.") &&
       String(said).includes("Its report: The setup page is rewritten."), said)
