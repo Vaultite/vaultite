@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: dependencies with known flaws updated (tar, glob, minimatch, hono and its Node server, ws), among them a
+  WebSocket upgrade reset that could crash the server.
 - Desktop app: an update ready while you're away no longer waits forever on agents always at work in its browser (a
   chat channel polling its tab, an ask nobody answered): they hold it at most 30 minutes. An update that changes only the
   app reaches it on a machine whose server follows main, where it waited for a server change.
