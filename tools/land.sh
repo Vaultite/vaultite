@@ -15,10 +15,16 @@ repo=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
 who=$(gh api user --jq .login 2>/dev/null) || die "gh can't act as you (gh api user failed)"
 case "$who" in *"[bot]") die "gh acts as $who, an app: the merge must be yours" ;; esac
 subject=$(git log -1 --format=%s) body=$(git log -1 --format=%b)
+# (the squash keeps the commit's trailers, and makes its author a co-author)
+credit=$(git log -1 --format='%(trailers:only,unfold)' | grep -iE '^(co-authored-by:.*@anthropic\.com|claude-session:)' || true)
+[ -z "$credit" ] || die "the commit credits its session; reword it without (git commit --amend):
+$credit"
 sh tools/maingate.sh "$base" "$sha" || die "main's gate refused it (above)"
 # (leased on the branch as GitHub has it: a cloud session starts with a local ref GitHub may not have)
 was=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
 git push -q --force-with-lease="refs/heads/$branch:$was" origin "HEAD:refs/heads/$branch"
+by=$(gh api "repos/$repo/commits/$sha" --jq '"\(.author.login // "nobody") \(.committer.login // "nobody")"')
+[ "$by" = "$who $who" ] || die "GitHub has the commit by \"$by\" (author, committer), not $who: set GIT_AUTHOR_* and GIT_COMMITTER_* in the cloud environment, then git commit --amend --no-edit --reset-author"
 pr=$(gh api "repos/$repo/pulls?head=${repo%%/*}:$branch&state=open" --jq '.[0].number // empty')
 about="TL;DR: ${body:-$subject}"
 if [ -n "$pr" ]; then gh api -X PATCH "repos/$repo/pulls/$pr" -f title="$subject" -f body="$about" > /dev/null
