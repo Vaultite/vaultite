@@ -1,4 +1,4 @@
-// Hover cards (core/hovercard.ts, components/HoverCard.tsx, components/TabCard.tsx, components/TabPreview.tsx, components/FileTree.tsx, plugins/core/pages/Pinned.tsx, plugins/core/tabs/index.tsx, plugins/core/terminal/Screen.tsx, plugins/core/terminal/screens.ts): a tab's after a rest, warm to the next, a terminal's screen in its tab's and its Terminals row's; a file's, a pin's and a Tabs panel row's beside the sidebar. Starts a shell, opens tabs: throwaway server only.   node web/qa/tabcards.mjs <base url> [out dir]
+// Hover cards (core/hovercard.ts, components/HoverCard.tsx, components/TabCard.tsx, components/TabPreview.tsx, components/FileTree.tsx, plugins/core/pages/Pinned.tsx, plugins/core/tabs/index.tsx, plugins/core/terminal/Screen.tsx, plugins/core/terminal/screens.ts): a tab's after a rest, warm to the next, a terminal's screen in its tab's and its Terminals row's; a file's, a pin's and a Tabs panel row's beside the sidebar; a split's place row its own, a half of its map that half. Starts a shell, opens tabs: throwaway server only.   node web/qa/tabcards.mjs <base url> [out dir]
 import { execFileSync } from "node:child_process"
 import { mkdirSync } from "node:fs"
 import path from "node:path"
@@ -19,7 +19,7 @@ await api("POST", `terminals/${TERM}`, {})
 const page = watch(await browser.newPage({ viewport: { width: 1440, height: 900 } })), ui = app(page)
 await page.goto("about:blank"); await page.goto(B)
 await page.waitForSelector("[data-tab-bar] [aria-label='New tab']", { timeout: 60000 })
-const files = await fetch(`${B}api/state`).then((r) => r.json()).then((s) => s.files.files.filter((f) => f.path.endsWith(".md") && !f.path.startsWith(".")).map((f) => f.path).slice(0, 3))
+const files = await fetch(`${B}api/state`).then((r) => r.json()).then((s) => s.files.files.filter((f) => f.path.endsWith(".md") && !f.path.startsWith(".")).map((f) => f.path).slice(0, 5))
 const openTab = async (hash, first) => {
   if (!first) await page.click("[data-tab-bar] [aria-label='New tab']")
   await page.evaluate((h) => { location.hash = h }, hash); await ui.idle()
@@ -85,7 +85,7 @@ check("a Terminals row's card: its screen", await until(async () => ((await term
 await away()
 
 const rowCard = () => page.locator("[data-hover-card]")
-const restOn = async (loc) => { const b = await loc.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 }); await ui.idle() }
+const restOn = async (loc) => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 }); await ui.idle() }
 const besideSidebar = async () => {
   const [a, c] = [await page.locator("aside").first().boundingBox(), await rowCard().locator(".preview-card").boundingBox()]
   return !!a && !!c && (c.x >= a.x + a.width - 1 || c.x + c.width <= a.x + 1)
@@ -124,6 +124,33 @@ await page.screenshot({ path: `${OUT}tabs-panel.png` })
 await away()
 await restOn(page.locator(`aside [data-open-tab="${onScreen.id}"]`))
 check("none for the tab on screen", (await rowCard().count()) === 0)
+await away()
+
+await ui.saved()
+const splitId = await page.evaluate(([to0, to1, term]) => {
+  const w = JSON.parse(localStorage.getItem("vaultite.tabs")), t = w.tabs.find((x) => JSON.stringify(x).includes(term))
+  t.root = { id: "qasplit", dir: "row", sizes: [1, 1], kids: [{ id: "qaleft", to: to0, stack: [{ id: "qaunder", to: to1 }] }, t.root] }
+  localStorage.setItem("vaultite.tabs", JSON.stringify(w)); return t.id
+}, [`file:${files[3]}`, `file:${files[4]}`, TERM])
+await page.goto("about:blank"); await page.goto(B)
+await page.locator("aside [data-place-row='qaunder']").waitFor({ timeout: 30000 })
+const placeText = async (id) => (await page.locator(`aside [data-place-row="${id}"]`).textContent()).trim()
+const paneCard = page.locator("[data-pane-hover-card]")
+await restOn(page.locator("aside [data-place-row='qaunder']"))
+check("a split tab's place row: that place's card, not the tab's", (await paneCard.getAttribute("data-pane-hover-card").catch(() => null)) === "qaunder"
+  && (await page.locator("[data-tab-hover-card]").count()) === 0, await rowCard().evaluateAll((cs) => cs.map((c) => [c.dataset.paneHoverCard, c.dataset.tabHoverCard])))
+check("…titled and pictured as that place, not the focused terminal", (await paneCard.locator("[data-card-title]").textContent({ timeout: 2000 }).catch(() => ""))?.trim() === await placeText("qaunder")
+  && (await paneCard.locator("[data-terminal-picture]").count()) === 0 && ((await paneCard.locator("[data-card-picture]").textContent()) ?? "").trim().length > 0)
+check("…beside the sidebar", await besideSidebar())
+await page.screenshot({ path: `${OUT}place-row.png` })
+await away()
+const halfIn = (p) => page.locator(`aside [data-open-tab="${splitId}"] [data-pane-half="${p}"]`)
+await restOn(halfIn("qaleft"))
+check("a split map's half: the tab's card pictures that half", (await rowCard().getAttribute("data-tab-hover-card").catch(() => null)) === splitId
+  && (await rowCard().locator("[data-card-title]").textContent()).trim() === await placeText("qaleft") && (await rowCard().locator("[data-terminal-picture]").count()) === 0,
+  await rowCard().locator("[data-card-title]").textContent().catch(() => null))
+await restOn(page.locator(`aside [data-open-tab="${splitId}"] [data-pane-half]:not([data-pane-half="qaleft"])`))
+check("…the other half, its own: the terminal's screen", await until(async () => ((await rowCard().locator("[data-terminal-picture]").textContent().catch(() => "")) ?? "").includes(MARK), 8000))
 await away()
 vau("panels", "hide", "tabs", "--vault")
 await api("PUT", "config/appearance", look)

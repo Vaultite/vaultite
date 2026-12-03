@@ -2,7 +2,7 @@ import { useMemo, useRef, type ReactNode, type RefObject } from "react"
 import { useStore } from "@/core/data"
 import { placeBelow, placeBesideSidebar, useHoverCard, type HoverShown } from "@/core/hovercard"
 import { tabMeta } from "@/core/phoneTabs"
-import { focusedPane, type Pane, type Tab } from "../../../core/layout.ts"
+import { focusedPane, panesOf, type Pane, type Tab } from "../../../core/layout.ts"
 import { Badged } from "@/components/kit"
 import { Captioned, HoverCard } from "@/components/HoverCard"
 import { TabPreview } from "@/components/TabPreview"
@@ -21,10 +21,18 @@ function Face({ pane, shows, own }: { pane: Pane; shows: TabInfo; own: TabInfo }
 
 export function TabCard({ shown, chip, tab, info, inSidebar = false }: { shown: HoverShown; chip: RefObject<HTMLElement | null>; tab: Tab; info: (t: Tab | Pane) => TabInfo
   inSidebar?: boolean }) {
-  const pane = focusedPane(tab)
+  const half = panesOf(tab).find((p) => p.id === shown.part), pane = half ?? focusedPane(tab)
   return (
     <HoverCard shown={shown} anchor={chip} place={inSidebar ? placeBesideSidebar : placeBelow} data-tab-hover-card={tab.id}>
-      <Face pane={pane} shows={info(pane)} own={info(tab)} />
+      <Face pane={pane} shows={info(pane)} own={info(half ?? tab)} />
+    </HoverCard>
+  )
+}
+
+export function PaneCard({ shown, chip, pane, info }: { shown: HoverShown; chip: RefObject<HTMLElement | null>; pane: Pane; info: TabInfo }) {
+  return (
+    <HoverCard shown={shown} anchor={chip} place={placeBesideSidebar} data-pane-hover-card={pane.id}>
+      <Face pane={pane} shows={info} own={info} />
     </HoverCard>
   )
 }

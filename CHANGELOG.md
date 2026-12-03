@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Tabs: in the Tabs panel, hovering a split tab's place row shows that place's card, and hovering a half of its map
+  shows that half, where both showed the focused pane's page under the tab's title.
 - Browser: a page opened from a link (into its pane, behind, beside in a new split) is laid out at its pane's size from
   its first frame, where it drew small and then jumped to fill the pane (YouTube's player); tabs opened one after another
   load faster, their renderer started as the page before finishes.

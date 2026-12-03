@@ -589,7 +589,7 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
   const away = dragging && !hole && (item?.tab === tab.id || picked)
   const tip = split ? ps.map((p) => info(p).label).join(" | ") : own.status ? `${own.label}\n${own.status}` : own.label
   const buttons = split || dragging ? [] : tabButtons(ps[0].to)
-  const hover = useHoverCard(el, { off: active || !!item })
+  const hover = useHoverCard(el, { off: active || !!item, part: (t) => (split ? closestOf<HTMLElement>(t, "[data-pane-half]")?.dataset.paneHalf ?? null : null) })
   const click = (e: React.MouseEvent<HTMLElement>) => {
     if (e.altKey && !active && canTabIntoPane(tab.id, activePane().id, "center")) { e.preventDefault(); return replaceWithTab(tab.id) }
     if (selectClick(e, TABS, tab.id, active ? null : here().active)) return
