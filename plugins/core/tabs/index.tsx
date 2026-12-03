@@ -5,7 +5,7 @@ import {
   groupsAsDrawn, HeadingButton, tabChipCount, tabIntoFolded, IconAction, isPopout, menuFor, openNewTab, isViewOpen, notifyError, openView, paneById, paneMenuOf, panesOf, placeMenuOf, placesIn, placesOf, reorder, rightClickBelow, useArchivedTabs, useMenuShowing, pastEnd, put, rowMenu, RowKeys, selectClick,
   selectedAttr, selectPane, selectTab, SidebarHeading, SidebarRow, springing, springTabAt, startDrag, tabButtons, tabListDrop, tabMenuOf, tabPreview, tabPreviewOrder, TABS, tabSlot, tabSlotBeside, tabsMenu, useDrag, useDropHit,
   useDropTarget, useGroupIn, useGroupLines, useGrowIn, useListsIn, useReflow, useShrinkOut, useSelectable, useSelected, useSlide, useTabLabels, useTabList, useUiMarks,
-  INCOMING, laidOut, TabCard, useHoverCard,
+  INCOMING, laidOut, PaneCard, TabCard, useHoverCard,
   type DragItem, type Pane, type SidebarCtx, type Store, type Tab, type TabDrop, type TabGroup, type TabInfo, type TabList,
 } from "@vaultite"
 import type { Device, DeviceTab } from "./types"
@@ -123,7 +123,8 @@ function Row({ t, l, info, only, line, hit }: { t: Tab; l: TabList; info: (x: Ta
   useShrinkOut(box, { tab: t.id })
   const active = t.id === l.active, ps = panesOf(t), split = ps.length > 1, i = info(t)
   const close = () => closeTab(t.id)
-  const halfOf = (e: { target: EventTarget }) => (e.target instanceof Element ? e.target.closest<HTMLElement>("[data-pane-half]")?.dataset.paneHalf : undefined)
+  const halfAt = (x: EventTarget | null) => (x instanceof Element ? x.closest<HTMLElement>("[data-pane-half]")?.dataset.paneHalf : undefined)
+  const halfOf = (e: { target: EventTarget }) => halfAt(e.target)
   const click = (e: React.MouseEvent) => {
     if (e.button === 1) { if (!t.pinned && !only) close(); return }
     const into: TabDrop = { kind: "pane", pane: activePane().id, zone: "center" }, it: DragItem = { from: "tab", tab: t.id }
@@ -140,25 +141,28 @@ function Row({ t, l, info, only, line, hit }: { t: Tab; l: TabList; info: (x: Ta
   const map = split ? <SplitMap t={t} active={active} info={info} listed={lists} /> : null
   const buttons = split || item ? [] : tabButtons(ps[0].to)
   const dragging = item?.tab === t.id || (picked && item?.tabs) || (!!t.group && item?.group === t.group)
-  const hover = useHoverCard(box, { off: active || !!item })
+  const head = useRef<HTMLDivElement>(null)
+  const hover = useHoverCard(head, { off: active || !!item, part: (x) => (split ? halfAt(x) ?? null : null) })
   return (
-    <div ref={box} data-slide={t.id} data-ui={`tab:${t.id}`} data-spring-tab={t.id} data-in-group={t.group} data-line-of={line} onPointerDown={press} {...hover.props}
+    <div ref={box} data-slide={t.id} data-ui={`tab:${t.id}`} data-spring-tab={t.id} data-in-group={t.group} data-line-of={line} onPointerDown={press}
       className={cn("relative", dragging && "opacity-50")}
       onContextMenu={menuFor(rowMenu(TABS, t.id, () => tabMenuOf(t.id)))}>
-      <SidebarRow data-open-tab={t.id} data-select-key={t.id} data-split={split ? "" : undefined} {...selectedAttr(picked)} icon={split ? undefined : i.icon} iconClassName={i.iconClassName} tint={i.tint}
-        badge={split ? undefined : i.badge} mark={split ? undefined : i.mark} label={map ?? i.label} labelClassName={map ? MAP_LABEL : undefined} tip={split ? ps.map((p) => info(p).label).join(" | ") : undefined} open active={active} more={!split}
-        className={cn(line && "ml-3.5", lit && !active && "bg-foreground/[0.08]", map && stacks(t.root) > 1 && "h-auto min-h-7 py-[3px]")}
-        swipe={() => (t.pinned || only ? [] : [{ label: "Close", icon: X, danger: true, run: () => closeTab(t.id), removes: true }])}
-        actions={[...buttons.map((b) => <HeadingButton key={b.label} icon={b.icon} label={b.label} data-no-drag onClick={(e) => { e.preventDefault(); e.stopPropagation(); b.run(e) }} />),
-          ...(!t.pinned && !only && !split ? [<HeadingButton key="close" icon={X} label={`Close ${i.label}`} tip="Close tab" data-no-drag
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); close() }} />] : [])]}
-        onClick={click}>
-        <Marks id={`tab:${t.id}`} />
-        {t.pinned && <span className="grid size-5 shrink-0 place-items-center text-muted-foreground" aria-label="Pinned"><Pin className="size-3.5" strokeWidth={2} /></span>}
-        {split && <SplitMore label={ps.map((p) => info(p).label).join(" | ")} held={!!dragging} />}
-      </SidebarRow>
+      <div ref={head} {...hover.props}>
+        <SidebarRow data-open-tab={t.id} data-select-key={t.id} data-split={split ? "" : undefined} {...selectedAttr(picked)} icon={split ? undefined : i.icon} iconClassName={i.iconClassName} tint={i.tint}
+          badge={split ? undefined : i.badge} mark={split ? undefined : i.mark} label={map ?? i.label} labelClassName={map ? MAP_LABEL : undefined} tip={split ? ps.map((p) => info(p).label).join(" | ") : undefined} open active={active} more={!split}
+          className={cn(line && "ml-3.5", lit && !active && "bg-foreground/[0.08]", map && stacks(t.root) > 1 && "h-auto min-h-7 py-[3px]")}
+          swipe={() => (t.pinned || only ? [] : [{ label: "Close", icon: X, danger: true, run: () => closeTab(t.id), removes: true }])}
+          actions={[...buttons.map((b) => <HeadingButton key={b.label} icon={b.icon} label={b.label} data-no-drag onClick={(e) => { e.preventDefault(); e.stopPropagation(); b.run(e) }} />),
+            ...(!t.pinned && !only && !split ? [<HeadingButton key="close" icon={X} label={`Close ${i.label}`} tip="Close tab" data-no-drag
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); close() }} />] : [])]}
+          onClick={click}>
+          <Marks id={`tab:${t.id}`} />
+          {t.pinned && <span className="grid size-5 shrink-0 place-items-center text-muted-foreground" aria-label="Pinned"><Pin className="size-3.5" strokeWidth={2} /></span>}
+          {split && <SplitMore label={ps.map((p) => info(p).label).join(" | ")} held={!!dragging} />}
+        </SidebarRow>
+      </div>
       {lists && <PaneLists t={t} active={active} line={!!line} info={info} hit={hit} />}
-      {hover.shown && <TabCard shown={hover.shown} chip={box} tab={t} info={info} inSidebar />}
+      {hover.shown && <TabCard shown={hover.shown} chip={head} tab={t} info={info} inSidebar />}
     </div>
   )
 }
@@ -219,8 +223,10 @@ function PaneList({ t, p, active, info, hit }: { t: Tab; p: Pane; active: boolea
 function PlaceRow({ p, shown, focused, info }: { p: Pane; shown: boolean; focused: boolean; info: (x: Tab | Pane) => TabInfo }) {
   const item = useDrag((d) => d?.item)
   const i = info(p), on = shown && focused
+  const box = useRef<HTMLDivElement>(null)
+  const hover = useHoverCard(box, { off: on || !!item })
   return (
-    <div data-slide={p.id} data-place={p.id} data-ui={`pane:${p.id}`} className={cn("relative", item?.pane === p.id && item.place && "opacity-50")}
+    <div ref={box} {...hover.props} data-slide={p.id} data-place={p.id} data-ui={`pane:${p.id}`} className={cn("relative", item?.pane === p.id && item.place && "opacity-50")}
       onPointerDown={(e) => { e.stopPropagation(); startDrag(e, { from: "pane", pane: p.id, to: p.to, label: i.label, place: true }) }}
       onContextMenu={menuFor(() => placeMenuOf(p.id))}>
       <SidebarRow data-place-row={p.id} data-shown={shown || undefined} icon={i.icon} iconClassName={i.iconClassName} tint={i.tint} badge={i.badge} mark={i.mark} label={i.label} open active={on}
@@ -229,6 +235,7 @@ function PlaceRow({ p, shown, focused, info }: { p: Pane; shown: boolean; focuse
         actions={[<HeadingButton key="close" icon={X} label={`Close ${i.label}`} tip="Close tab" data-no-drag
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); closePane(p.id) }} />]}
         onClick={(e) => { if (e.button === 1) closePane(p.id); else selectPane(p.id) }} />
+      {hover.shown && <PaneCard shown={hover.shown} chip={box} pane={p} info={i} />}
     </div>
   )
 }

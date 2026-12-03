@@ -260,9 +260,10 @@ export { Frame } from "@/components/ChoicePictures"
 export { closeHoverCard, placeBelow, placeBesideColumn, useHoverCard, type CardPlace, type HoverShown, type PlaceCard } from "@/core/hovercard"
 /** The card `useHoverCard` shows, and its usual face: a picture above its title and a line saying more. */
 export { Captioned, HoverCard } from "@/components/HoverCard"
-/** A tab's card as the tab bar shows it (a picture of what it shows, its title, where it is), and the same on hovering
- *  what isn't a tab (`HoverPreview`: a pinned page beside its sidebar, given the label and icon its row draws). */
-export { HoverPreview, TabCard } from "@/components/TabCard"
+/** A tab's card as the tab bar shows it (a picture of what it shows, its title, where it is; a split's hovered half when
+ *  `useHoverCard`'s `part` names it), one pane's or place's (`PaneCard`), and the same on hovering what isn't a tab
+ *  (`HoverPreview`: a pinned page beside its sidebar, given the label and icon its row draws). */
+export { HoverPreview, PaneCard, TabCard } from "@/components/TabCard"
 /** A picture in a hover card: its size, rounded, a hairline round it. */
 export { Picture } from "@/components/PreviewCard"
 // A form in a sheet that isn't saved as you type: closing the sheet with something unsaved asks first.
