@@ -14,8 +14,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   can add items to a selection's menu (`filesMenu`).
 - Tabs: Organize tabs (the Tabs panel's heading, its menu, or the palette) has Claude, on your own subscription,
   sort your loose tabs into named, coloured tab groups in a few seconds; Undo puts them back as they were.
-- Security: dependencies with known flaws updated (tar, glob, minimatch, hono and its Node server, ws), among them a
-  WebSocket upgrade reset that could crash the server.
+- Security: dependencies with known flaws updated (tar, glob, minimatch, hono and its Node server, ws, cross-spawn,
+  uuid), among them a WebSocket upgrade reset that could crash the server and a command injection when spawning batch
+  files on Windows.
 - Desktop app: an update ready while you're away no longer waits forever on agents always at work in its browser (a
   chat channel polling its tab, an ask nobody answered): they hold it at most 30 minutes. An update that changes only the
   app reaches it on a machine whose server follows main, where it waited for a server change.
