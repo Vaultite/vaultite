@@ -517,6 +517,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `PaletteFrame({ label, onClose, onKeyDown, aside, children })`: The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside closes it, the keyboard goes back.
 - `Pane`: One view with its own history: what a tab shows, or one part of a split tab.
 - `paneById(id)`
+- `PaneCard({ shown, chip, pane, info })`
 - `PaneControls()`: A pane's buttons at its view's top bar's end (ViewBar, the Browser's) while that bar is its title row (no tab bar nor titles: its strip folds away) and the tab on screen is split.
 - `Panel({ title, icon, tint, action, className, children })`: A card, headed like the Health app: small symbol and title in the category colour.
 - `paneLanded(el)`: Once a pane scaling in has landed: a web page's native view, which can't scale, is sized there, not at every step.
