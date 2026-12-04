@@ -37,6 +37,18 @@ export const waiters = new Map<string, (m: Moment[]) => void>()
 export const agents = new Map<string, KeptAgent>()
 export const life = new Map<string, "starting" | "away">()
 export const atWork = new Set<string>()
+const oopsAt = new Map<string, number>(), doneAt = new Map<string, number>(), began = new Map<string, number>(), worked = new Set<string>()
+export const TASK_DONE_AFTER_MS = 10_000
+export const turnBegan = (name: string, at?: number) => { if (at !== undefined || !began.has(key(name))) began.set(key(name), at ?? Date.now()) }
+export function turnEnded(name: string, failed = false) {
+  const k = key(name), from = began.get(k), acted = worked.delete(k)
+  began.delete(k)
+  if (failed) oopsAt.set(k, Date.now())
+  else if (acted && from !== undefined && Date.now() - from >= TASK_DONE_AFTER_MS) doneAt.set(k, Date.now())
+  else return false
+  return true
+}
+export const failedAt = (name: string) => { oopsAt.set(key(name), Date.now()); setAgent(name, {}) }
 const writes = new Map<string, number>()
 const wrote = new Set<string>()
 export const seen = new Map<string, number>()
@@ -64,6 +76,7 @@ export const did = (as: string, op: string, seqs?: number[], text?: string, draw
   if (drawing) row.drawing = drawing
   acts.append(t, [row])
   if (BOOKKEEPING.has(op)) return
+  if (op !== "pass") worked.add(key(as))
   if (quick) { life.delete(key(as)); lane().acted(op) }
   else acted(as)
 }
@@ -158,7 +171,12 @@ export function stateOf(name: string): Agent["state"] {
   if (handed.has(k)) return "reading"
   return atWork.has(k) ? "thinking" : "watching"
 }
-export const shown = (a: KeptAgent): Agent => ({ ...a, state: stateOf(a.name) })
+export const shown = (a: KeptAgent): Agent => {
+  const out: Agent = { ...a, state: stateOf(a.name) }, oops = oopsAt.get(key(a.name)), done = doneAt.get(key(a.name))
+  if (oops) out.oops = oops
+  if (done) out.done = done
+  return out
+}
 
 export const setAgent = (name: string, change: Partial<KeptAgent>, moved = false) => put(name, change, moved ? "moved" : "act")
 export const wroteAt = (name: string, at: Partial<KeptAgent>) => { acted(name); return put(name, at, "wrote") }
@@ -186,7 +204,7 @@ export function writingAt(name: string, at: Partial<KeptAgent> | null) {
 }
 export function forget(name: string) {
   const k = key(name)
-  agents.delete(k); life.delete(k); atWork.delete(k); writes.delete(k); wrote.delete(k); asking.delete(k); handed.delete(k); seen.delete(k)
+  agents.delete(k); life.delete(k); atWork.delete(k); oopsAt.delete(k); doneAt.delete(k); began.delete(k); worked.delete(k); writes.delete(k); wrote.delete(k); asking.delete(k); handed.delete(k); seen.delete(k)
 }
 
 export function newId() {

@@ -210,6 +210,23 @@ export default async ($: VaultTest) => {
   ;[st, r] = await api("POST", "ops/companion.next", { timeout: 0 })
   check("companion: and not again", st === 200 && r.moments.length === 0, r)
   {
+    const done = () => cState.shown(cState.agentOf("Claude")).done ?? 0
+    const turn = async (from: number, act: boolean) => {
+      const was = done()
+      cIntake.addMoment({ kind: "ask", path: "Notes/A.md", line: 4, text: `tidy this note ${from}` })
+      await api("POST", "ops/companion.next", { timeout: 0 })
+      cState.turnBegan("Claude", from)
+      if (act) await api("POST", "ops/companion.look", { path: "Notes/A.md", line: 1 })
+      await api("POST", "ops/companion.next", { timeout: 0 })
+      return done() > was
+    }
+    const quick = await turn(Date.now(), true), long = await turn(Date.now() - cState.TASK_DONE_AFTER_MS - 1000, true), passed = await turn(Date.now() - cState.TASK_DONE_AFTER_MS - 1000, false)
+    check("companion: a turn that acted for a while is a task done (its cursor hops); a quick answer or one it let pass isn't", !quick && long && !passed, { quick, long, passed })
+    const before = cState.shown(cState.agentOf("Claude")).oops ?? 0
+    const [failed] = await api("POST", "ops/companion.act", { action: "click", pane: "nope123", el: "e1" })
+    check("companion: an op of its own that fails is an oops on its face", failed >= 400 && (cState.shown(cState.agentOf("Claude")).oops ?? 0) > before, failed)
+  }
+  {
     const { localDate } = await import("../../../core/plugins.ts")
     const later = Date.now() + 3 * 86_400_000, top = cState.seq + 500
     cState.log.append(later, [{ seq: top, t: later, kind: "open", path: "Notes/A.md" }])
