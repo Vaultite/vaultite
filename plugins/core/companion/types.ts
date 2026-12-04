@@ -12,6 +12,7 @@ export type Near = import("./takeover.ts").Near
 export type Agent = Target & Boxed & { name: string; tint: string; state: "watching" | "reading" | "thinking" | "writing" | "starting" | "away"; t: number; seen?: boolean; why?: string
   pointed?: number
   rests?: boolean
+  oops?: number; done?: number
   runs?: string; model?: string; effort?: string; asks?: { event: string; text: string } }
 export type KeptAgent = Omit<Agent, "state">
 export type Boxed = { box?: { x: number; y: number; w: number; h: number; zoom: number } }

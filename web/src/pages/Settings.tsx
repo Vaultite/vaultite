@@ -210,6 +210,8 @@ export function SettingsSection({ store, id }: { store: Store; id: string }) {
   return <Catch fallback={() => <p className="text-[15px] text-muted-foreground">This section couldn't be drawn.</p>}>{s.render(store)}</Catch>
 }
 
+const ownPage = (p: Plugin) => !!p.alwaysOn || !!p.essential
+
 function menu(prefs: Prefs): RailItem[] {
   const { disabled } = prefs
   const pages = pluginPages(disabled)
@@ -219,9 +221,9 @@ function menu(prefs: Prefs): RailItem[] {
   const setupAttrs = (id: string) => ({ "data-settings-nav": id, "data-setup-nav": id, "data-setup-tab": id, "data-settings-setup": "", [id === "get" ? "data-plugins-get" : "data-plugins-installed"]: "" })
   return [
     ...CORE.filter((s) => !grouped.includes(s.id)).map((s) => item(s)),
-    ...[...CORE.filter((s) => AI_GROUP.includes(s.id)), ...pages.filter((s) => s.plugin.alwaysOn)].map((s, i) => item(s, { gap: i === 0 })),
+    ...[...CORE.filter((s) => AI_GROUP.includes(s.id)), ...pages.filter((s) => ownPage(s.plugin))].map((s, i) => item(s, { gap: i === 0 })),
     ...CORE.filter((s) => PLUGINS_GROUP.includes(s.id)).map((s, i) => item(s, { gap: i === 0, value: s.id === "plugins" ? `${on} on` : undefined, attrs: setupAttrs(s.id) })),
-    ...pages.filter((s) => !s.plugin.alwaysOn).sort((a, b) => byName.compare(a.label, b.label)).map((s) => item(s)),
+    ...pages.filter((s) => !ownPage(s.plugin)).sort((a, b) => byName.compare(a.label, b.label)).map((s) => item(s)),
   ]
 }
 

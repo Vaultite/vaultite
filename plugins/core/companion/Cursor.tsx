@@ -1,5 +1,5 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { cn, CURSOR_SPRING, springStep, type Glide, stiffness, moves, dismissNotice, haptic, menuBelow, menuFor, notifyError, useMenuShowing } from "@vaultite"
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Arriving, cn, CURSOR_SPRING, springStep, type Glide, stiffness, moves, dismissNotice, haptic, menuBelow, menuFor, notifyError, useMenuShowing } from "@vaultite"
 import { type Agent, answered, type Target, type Note } from "./live"
 import { arrowBox, boxAt } from "../../../core/desktop/boxes"
 import { presence } from "../../../core/desktop/cursor"
@@ -7,6 +7,11 @@ import { agentMenu } from "./session"
 import { answerAsk, sameProps } from "./overlaykit"
 import { follow, type Spot } from "./spots"
 import { Bubble, CORNER, Fan, Mark, Popover } from "./Bubble"
+import { celebrateAt, useLook, useMood } from "./vaulty/look"
+
+const vaulty = () => import("./vaulty/Face")
+const TagFace = lazy(() => vaulty().then((m) => ({ default: m.TagFace })))
+const Celebrate = lazy(() => vaulty().then((m) => ({ default: m.Celebrate })))
 
 export function Arrow({ tint, size = 20, className, ...rest }: { tint?: string; size?: number; className?: string } & React.SVGProps<SVGSVGElement>) {
   return (
@@ -101,6 +106,7 @@ export const Cursor = memo(function Cursor({ a, spot, said, waiting, others, und
   const wasDocked = useRef(docked), rested = wasDocked.current && !docked
   wasDocked.current = docked
   useGlide(box, tx, ty, away || arriving || rested, a.state === "writing" || typed ? stiffness(WRITING_MS) : CURSOR_SPRING)
+  const look = useLook(), { mood, celebrating } = useMood(a, look, moves())
   useLayoutEffect(() => {
     const el = box.current, words = el?.querySelector<HTMLElement>(":scope > [data-companion-bubble], :scope > [data-companion-popover], :scope > [data-companion-ask]")
     if (!el || !words || docked) return
@@ -134,12 +140,14 @@ export const Cursor = memo(function Cursor({ a, spot, said, waiting, others, und
         onClick={(e) => { if (!many) return follow(a); if (e.detail === 0 || ("pointerType" in e.nativeEvent && e.nativeEvent.pointerType === "touch")) setFan((f) => !f); else follow(a) }}
         className={cn("absolute flex items-center gap-1 rounded-full px-2 py-[2px] text-[11.5px] font-semibold whitespace-nowrap text-white shadow-sm transition-opacity duration-300",
           flagRight ? "right-[-6px]" : "left-[13px]", low ? "top-[-20px]" : "top-[18px]", tag || fan ? "pointer-events-auto cursor-pointer" : "opacity-0 focus-visible:opacity-100")} style={{ background: tint }}>
+        {look.face && <Suspense fallback={<Arriving className="-my-[3px] -ml-[5px] size-[22px] shrink-0" />}><TagFace look={look} mood={mood} to={{ x: Math.round(tx), y: Math.round(ty) }} hidden={celebrating} /></Suspense>}
         {a.name}
         {many && <span className="font-medium opacity-85">+{others.length}</span>}
         {shown.words && !many && <span className="font-medium opacity-85">{shown.words}</span>}
         <Mark mark={shown.mark} label={a.state} at={a.t} />
         {why && <span data-companion-why className="max-w-[220px] truncate font-medium opacity-90">{why}</span>}
       </button>
+      {celebrating && floats && <Suspense fallback={<Arriving />}><Celebrate look={look} flag={flagRef} to={celebrateAt(at)} /></Suspense>}
       {fan && many && !open && <Fan agents={[a, ...others]} up={low} right={flagRight} keep={keepFan} close={closeFan} pop={(name) => { setFan(false); pop(name) }} />}
       {open && <Popover a={a} close={() => setOpen(false)} menu={(e) => menu(e, true)} />}
       </>}

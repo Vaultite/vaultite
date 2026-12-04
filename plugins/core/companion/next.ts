@@ -4,7 +4,7 @@ import { AS, PLACE, target, who } from "./args.ts"
 import { plugin } from "./self.ts"
 import type { Moment, Note } from "./types.ts"
 import { sayMs, wakes, str, mode } from "./settings.ts"
-import { moments, seq, delivered, handed, asking, waiters, agents, seen, ends, dead, watching, notes, timers, did, showed, broadcast, key, isMain, meantFor, focus, placeOf, batches, ROOTS, setAgent, putNote, dropNote, life, atWork, stateOf } from "./state.ts"
+import { moments, seq, delivered, handed, asking, waiters, agents, seen, ends, dead, watching, notes, timers, did, showed, broadcast, key, isMain, meantFor, focus, placeOf, batches, ROOTS, setAgent, putNote, dropNote, life, atWork, stateOf, turnBegan, turnEnded } from "./state.ts"
 import { keepSaid } from "./comments.ts"
 import { paneById, headAware, resolve } from "./windowpanes.ts"
 import { streams, toolUse, answering } from "./edits.ts"
@@ -46,10 +46,10 @@ asks to its @name and answers to its items; edit and open go to the companion, o
     if (p.watch) watching.add(k)
     else watching.delete(k)
     did(name, "next")
-    const joined = !agents.has(k), was = joined ? null : stateOf(name)
+    const joined = !agents.has(k), was = joined ? null : stateOf(name), mood = turnEnded(name)
     asking.delete(k); life.delete(k); atWork.delete(k)
     if (handed.delete(k)) setAgent(name, { seen: true })
-    else if (joined || stateOf(name) !== was || was === "writing") setAgent(name, {})
+    else if (joined || stateOf(name) !== was || was === "writing" || mood) setAgent(name, {})
     const after = p.after ?? delivered.get(k) ?? Math.max(0, seq - 20)
     const pending = () => pendingFor(name, after)
     let got = pending()
@@ -88,6 +88,7 @@ export function hand(name: string, got: Moment[]) {
   const s = session(name)
   if (s) { try { writeSession({ ...s, handed: (s.handed ?? 0) + got.length }) } catch {} }
   did(name, "handed", got.map((m) => m.seq))
+  turnBegan(name)
   batches.set(k, got.map((m) => m.seq))
   const at = [...got].reverse().find((m) => m.path || m.pane || m.ui), asked = got.some((m) => m.kind === "ask" || m.kind === "point" || m.kind === "reply")
   if (asked) asking.add(k)

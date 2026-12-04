@@ -845,8 +845,8 @@ export type PluginDef = {
   home?: (store: Store) => string | null
   /** Sections it adds to a blank tab's page, by name ("<plugin id>:<name>", arranged in newtab.json). */
   newTab?: Record<string, NewTabSection>
-  /** Its pages in Settings' list, beside the app's own: for setting the app up, not its options. `in: "ai"`: a part of
-   *  Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on. */
+  /** Its pages in Settings' list (an alwaysOn or essential one's after AI): setting the app up, or how it looks. `in: "ai"`:
+   *  a part of Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on. */
   settingsPages?: Record<string, { label: string; icon: LucideIcon; sub?: string; in?: "ai"; render: (ctx: { store: Store }) => ReactNode }>
   /** Its settings, for what a form from its manifest's `settings` can't say: `SettingRow`s in `Group`s, no `Panel`s.
    *  Drawn after its declared settings (a short option above a list that grows), unless `settingsPanelFirst`. */
