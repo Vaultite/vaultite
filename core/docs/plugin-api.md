@@ -163,7 +163,7 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `fileRows`: Rows of the file tree it draws into itself, by path (see FileRow); call `fileRowsChanged()` when they change. Keep a row's object the same while it says the same: only rows whose object changed are drawn again.
 - `home`: Where a device's first tab goes and where a phone with nowhere to be goes: a tab target, or null. The first plugin that's on and answers wins; with none, a new tab.
 - `newTab`: Sections it adds to a blank tab's page, by name ("<plugin id>:<name>", arranged in newtab.json).
-- `settingsPages`: Its pages in Settings' list, beside the app's own: for setting the app up, not its options. `in: "ai"`: a part of Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on.
+- `settingsPages`: Its pages in Settings' list (an alwaysOn or essential one's after AI): setting the app up, or how it looks. `in: "ai"`: a part of Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on.
 - `settingsPanel`: Its settings, for what a form from its manifest's `settings` can't say: `SettingRow`s in `Group`s, no `Panel`s. Drawn after its declared settings (a short option above a list that grows), unless `settingsPanelFirst`.
 - `settingsPanelFirst`: Its settingsPanel above its declared settings: when the panel is what the sheet is for (Import, Connect).
 - `settingsPanelDraws`: Declared settings its settingsPanel draws its own way (Editing's keys over the keyboard, as they'll show), left out of the form; still found by search, the palette and agents as declared.

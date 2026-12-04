@@ -16,6 +16,7 @@ export type Agent = Target & Boxed & { name: string; tint: string; state: Cursor
   why?: string
   pointed?: number
   rests?: boolean
+  oops?: number; done?: number
   runs?: string; model?: string; effort?: string; asks?: { event: string; text: string } }
 export type How = { agent: string; model: string; effort: string }
 export type Harness = { id: string; name: string; installed: boolean; models: { id: string; label: string }[]; efforts: string[] }
@@ -52,7 +53,15 @@ const showAgents = () => set({ agents: told.map((a) => {
   const x = ahead.get(a.name), b = x ? { ...a, ...x.a } : a
   return hearing && b.name === state.name && b.state === "watching" && state.mode !== "off" ? { ...b, state: "listening", path: hearing.path, line: hearing.line, find: undefined, x: undefined, y: undefined } : b
 }) })
-function heard(agents: Agent[], name?: string) {
+const moods = new Map<string, Pick<Agent, "oops" | "done"> & { oopsAt?: number; doneAt?: number }>()
+function stamped(a: Agent): Agent {
+  const was = moods.get(a.name), now = Date.now()
+  const m = { oops: a.oops, done: a.done, oopsAt: was && a.oops !== was.oops ? now : was?.oopsAt, doneAt: was && a.done !== was.done ? now : was?.doneAt }
+  moods.set(a.name, m)
+  return { ...a, oops: m.oopsAt, done: m.doneAt }
+}
+function heard(given: Agent[], name?: string) {
+  const agents = given.map((a) => (a.name === name || name === undefined ? stamped(a) : a))
   told = agents
   for (const [k, x] of askedHere) {
     if (!askedFromHere(k)) continue

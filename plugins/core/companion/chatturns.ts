@@ -4,7 +4,7 @@ import type { Target } from "../../../core/desktop/places.ts"
 import { lane, nowNote } from "./lane.ts"
 import { plugin } from "./self.ts"
 import { SAY_MS, wakes, str, mode, ownName } from "./settings.ts"
-import { handed, asking, waiters, agents, seen, loaded, did, key, isMain, live, focus, batches, resend, setAgent, putNote, life, atWork, restate, stateOf } from "./state.ts"
+import { handed, asking, waiters, agents, seen, loaded, did, key, isMain, live, focus, batches, resend, setAgent, putNote, life, atWork, restate, stateOf, turnBegan, turnEnded } from "./state.ts"
 import { waking } from "./intake.ts"
 import { headAware } from "./windowpanes.ts"
 import { cut } from "./edits.ts"
@@ -66,6 +66,7 @@ export async function pump(name: string) {
   } else return
   try { await c.send(s.id, text, chatOptions(name, s)) } catch (e) {
     turning.delete(k); asking.delete(k); handed.delete(k); atWork.delete(k)
+    turnEnded(name, true)
     setAgent(name, {})
     const a = agents.get(k)
     putNote({ kind: "say", agent: name, text: `I couldn't take that in: ${messageOf(e)}`, ...(a?.path ? { path: a.path, line: a.line } : {}) }, SAY_MS)
@@ -92,6 +93,7 @@ function heard(id: string, s: ChatState | null) {
   else if (a?.asks) setAgent(name, { asks: undefined })
   if (s.state === "working" || s.state === "waiting" || s.state === "starting") {
     newsOf.delete(id)
+    turnBegan(name)
     turning.add(k)
     restate(name, () => { if (a && stateOf(name) === "away") life.delete(k); atWork.add(k) })
     return
@@ -100,13 +102,13 @@ function heard(id: string, s: ChatState | null) {
     if (newsOf.get(id) === s.seq) return
     newsOf.set(id, s.seq)
   }
-  const before = a ? stateOf(name) : null, was = turning.delete(k)
+  const before = a ? stateOf(name) : null, was = turning.delete(k), mood = turnEnded(name, s.state === "error")
   asking.delete(k); atWork.delete(k); life.delete(k)
   batches.delete(k)
   seen.set(k, Date.now())
   if (resend.has(k)) setAgent(name, {})
   else if (handed.delete(k)) setAgent(name, { seen: true })
-  else if (before !== "watching") setAgent(name, {})
+  else if (before !== "watching" || mood) setAgent(name, {})
   if (was) did(name, "done")
   if (s.state === "error" && s.error) putNote({ kind: "say", agent: name, text: `I stopped: ${cut(s.error, 300)}`, ...(a?.path ? { path: a.path, line: a.line } : {}) }, SAY_MS)
   void pump(name)
