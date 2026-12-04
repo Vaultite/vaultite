@@ -1,0 +1,106 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#1e2021;--card:#262827;--sel:#2f2f2d;--fg:#ebdbb2;--muted:#a19583;--border:#3a3a37;--ring:#689d96}
+html,body{margin:0;background:#252525;font-family:-apple-system,system-ui,sans-serif;color:var(--fg)}
+.win{width:1440px;height:1190px;background:var(--bg);border-radius:12px;margin:0;position:relative;overflow:hidden}
+.top{height:52px;display:flex;align-items:center;gap:18px;padding-left:28px;color:var(--muted);font-size:14px}.top b{color:var(--fg);font-weight:500}
+.nav{position:absolute;left:30px;top:56px;width:208px}
+.search{height:32px;border-radius:8px;background:#282828;border:1px solid var(--border);display:flex;align-items:center;padding-left:34px;color:#7c7468;font-size:14px;margin-bottom:22px;position:relative}
+.search:before{content:"";position:absolute;left:12px;top:9px;width:9px;height:9px;border:1.6px solid #8b8274;border-radius:50%}
+.item{height:33px;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:7px;font-size:14.5px;color:#ddd0aa;margin-bottom:0px}
+.item.on{background:var(--sel);color:var(--fg)}.ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-size:11px;color:#1e2021;font-weight:700}
+.item .r{margin-left:auto;color:var(--muted);font-size:13px}.gap{height:14px}
+.main{position:absolute;left:280px;top:56px;width:836px}
+.hd{display:flex;gap:12px;align-items:center;margin-bottom:22px}.hd .big{width:38px;height:38px;border-radius:10px;background:#2f6f69;display:grid;place-items:center}
+.hd h1{font-size:19px;margin:0;font-weight:600}.hd p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+h2{font-size:14px;font-weight:600;margin:0 0 10px 2px;color:#d5c8a2}.sec{background:var(--card);border-radius:12px;padding:16px;margin-bottom:26px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ch .pv{height:150px;border-radius:10px;background:var(--bg);display:grid;place-items:center;border:1px solid #33332f;position:relative}
+.ch.on .pv{outline:2px solid var(--ring);outline-offset:2px}
+.ch .nm{font-size:14px;margin:9px 2px 1px;font-weight:600;display:flex;gap:6px;align-items:center}.ch .cp{font-size:12px;color:var(--muted);margin:0 2px 8px}
+.moods{display:flex;gap:6px}.md{flex:1;text-align:center;font-size:10.5px;color:var(--muted)}.md canvas{display:block;margin:0 auto 3px;background:var(--bg);border-radius:6px;width:60px;height:48px}
+canvas{image-rendering:pixelated}
+.byo .pv{border:1.5px dashed #5b574f;background:transparent;flex-direction:column;gap:8px;color:var(--muted);font-size:13px;text-align:center}
+.sheet{display:grid;grid-template-columns:repeat(4,14px);gap:3px;margin:0 auto}.sheet i{width:14px;height:14px;border:1px dashed #6d675c;border-radius:3px}
+.byo .btn{display:inline-block;margin-top:2px;padding:5px 12px;border-radius:7px;background:#3a3936;color:var(--fg);font-size:12.5px}
+.cur{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.cur .pv{height:96px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #31312e;font-size:14px}.row:last-child{border:0}
+.row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sw{width:36px;height:21px;border-radius:11px;background:#5a8f87;position:relative}.sw:after{content:"";position:absolute;right:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff}
+.sw.off{background:#4a4843}.sw.off:after{left:2px;right:auto}
+.tick{color:var(--fg);font-size:13px}
+.badge{position:absolute;top:8px;right:8px;font-size:10.5px;color:var(--muted);background:#2b2c2a;padding:2px 7px;border-radius:9px}
+</style></head><body><div class="win">
+<div class="top"><span>&#8592;</span><span>&#8594;</span><b>Settings</b></div>
+<div class="nav"><div class="search">Search settings</div>
+ <div class="item"><span class="ic" style="background:#7fb3a8">A</span>Appearance</div>
+ <div class="item"><span class="ic" style="background:#f0864a">E</span>Editor</div>
+ <div class="item"><span class="ic" style="background:#9fc27a">F</span>Files</div>
+ <div class="item"><span class="ic" style="background:#8f8a80">H</span>Hotkeys</div>
+ <div class="item"><span class="ic" style="background:#8f8a80">T</span>Terminal</div>
+ <div class="item"><span class="ic" style="background:#7fb3a8">P</span>Permissions</div>
+ <div class="item"><span class="ic" style="background:#8f8a80">i</span>About</div><div class="gap"></div>
+ <div class="item"><span class="ic" style="background:#e889a6">AI</span>AI</div>
+ <div class="item on"><span class="ic" style="background:#2f6f69" id="navic"></span>Companion</div>
+ <div class="item"><span class="ic" style="background:#8ea2ee">S</span>Share &amp; sync</div><div class="gap"></div>
+ <div class="item"><span class="ic" style="background:#7fb3a8">P</span>Plugins<span class="r">66 on</span></div>
+ <div class="item"><span class="ic" style="background:#7fb3a8">G</span>Get plugins</div>
+ <div class="item"><span class="ic" style="background:#e889a6">H</span>Apple Health</div>
+</div>
+<div class="main">
+ <div class="hd"><div class="big" id="hdic"></div><div><h1>Companion</h1><p>Who works next to you, and how it shows up</p></div></div>
+ <h2>Character</h2><div class="sec"><div class="grid" id="chars"></div></div>
+ <h2>Cursor</h2><div class="sec"><div class="cur" id="cur"></div></div>
+ <h2>Moments</h2><div class="sec" style="padding:6px 16px">
+  <div class="row"><div>Celebrate when a task is done<small>The tag's face grows into the full character and hops for a second</small></div><div class="sw"></div></div>
+  <div class="row"><div>Show its mood in the name tag<small>Thinking, writing, oops, done</small></div><div class="sw"></div></div>
+  <div class="row"><div>Turn in 3D when it moves far<small>Spins to face where it's going</small></div><div class="sw off"></div></div>
+ </div>
+</div></div>
+<script src="../model.js"></script><script src="../gem3d.js"></script><script src="stage.js"></script><script>
+const cv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+const px=(x,X,Y,c)=>{x.fillStyle=c;x.fillRect(X,Y,1,1)}
+// C: round-1 chunky gem at eye level
+function cSprite(face,W=26){const img=renderC({W,R:1,cy0:W/2,pitch:12,yaw:0,tyFrac:0,sx:1,sy:1,clear:true,cface:FACES[face]()});const c=cv(W,W);c.getContext("2d").putImageData(img,0,0);return c}
+// Boo: hand-drawn 16px ghost
+const BOO=["....oooooo....","..oowwwwwwoo..",".owwwwwwwwwwo.",".owwwwwwwwwso.","owwwwwwwwwwsso","owwwwwwwwwwsso","owwwwwwwwwwsso","owwwwwwwwwwsso","owwwwwwwwwssso","owwwwwwwwwssso","owwwwwwwwsssso","owwwwwwwssssso","owwsswwwsswsso","owo.oswo.oswoo",".o...oo...oo.."]
+function booSprite(face){const c=cv(18,18),x=c.getContext("2d"),C={o:OUTLINE,w:"#eef0ff",s:"#c3c7f0"}
+ BOO.forEach((r,j)=>[...r].forEach((ch,i)=>{if(C[ch])px(x,i+2,j+2,C[ch])}))
+ const E=(i,j,c)=>px(x,i+2,j+2,c),eyes=[[4,5],[8,5]]
+ for(const [ex,ey] of eyes){if(face=="happy"){E(ex,ey+2,EYE);E(ex+1,ey+1,EYE);E(ex+2,ey+2,EYE)}else{const dx=face=="up"?1:0,dy=face=="up"||face=="wide"?-1:0
+  for(let a=0;a<2;a++)for(let b=0;b<3;b++)E(ex+a+dx,ey+b+dy,EYE);E(ex+1+dx,ey+dy,SHINE)}}
+ if(face=="happy"){E(3,9,"#ff9fc2");E(11,9,"#ff9fc2")}if(face=="wide"){E(7,9,EYE);E(7,10,EYE)}return c}
+const SK=[
+ {id:"vaulty",name:"Vaulty",cap:"Faceted gem, smooth 3D turns",on:1},
+ {id:"layered",name:"Vaulty Layered",cap:"Chunky slices, eye level"},
+ {id:"term",name:"Terminal",cap:"Graphite gem, phosphor eyes",scan:1},
+ {id:"holo",name:"Holo",cap:"Iridescent facets",badge:"New"},
+ {id:"boo",name:"Boo",cap:"A tiny ghost, 2D, floats"}]
+function small(sk,face){if(sk.id=="layered")return cSprite(face);if(sk.id=="boo")return booSprite(face);return sprite({face},"tiny",sk.id)}
+function bigOf(sk){if(sk.id=="layered")return [cSprite("open",30),2];if(sk.id=="boo")return [booSprite("open"),2];return [sprite({face:"open"},"big",sk.id),1]}
+function scan(c){const x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height);for(let j=1;j<c.height;j+=2)for(let i=0;i<c.width;i++){const o=(j*c.width+i)*4;if(d.data[o+3]){d.data[o]*=.78;d.data[o+1]*=.86;d.data[o+2]*=.82}}x.putImageData(d,0,0)}
+function thumb(sk,mood){const face={idle:"open",thinking:"up",happy:"happy",oops:"wide"}[mood],s=small(sk,face),c=cv(30,24),x=c.getContext("2d")
+ x.drawImage(s,Math.round(15-s.width/2),Math.round(13-s.height/2));if(sk.scan)scan(c)
+ const acc=sk.id=="term"?"#7dffb4":"#ffffff"
+ if(mood=="thinking"){px(x,22,4,acc);px(x,25,3,acc);px(x,28,2,acc)}
+ if(mood=="oops"){for(let j=1;j<5;j++)px(x,26,j,"#ffd76a");px(x,26,6,"#ffd76a")}
+ if(mood=="happy"){for(const [a,b] of [[25,4],[3,5]]){px(x,a,b,"#fff");px(x,a-1,b,"#b5f2e8");px(x,a+1,b,"#b5f2e8");px(x,a,b-1,"#b5f2e8");px(x,a,b+1,"#b5f2e8")}}
+ c.style.cssText="width:60px;height:48px";return c}
+const chars=document.getElementById("chars")
+for(const sk of SK){const d=document.createElement("div");d.className="ch"+(sk.on?" on":"")
+ const pv=document.createElement("div");pv.className="pv";const [b,k]=bigOf(sk),c=cv(80,50),x=c.getContext("2d");x.imageSmoothingEnabled=false
+ x.drawImage(b,Math.round(40-b.width*k/2),Math.round(25-b.height*k/2)-(sk.id=="vaulty"||sk.id=="term"||sk.id=="holo"?1:0),b.width*k,b.height*k);if(sk.scan)scan(c)
+ c.style.cssText="width:240px;height:150px";pv.appendChild(c);if(sk.badge){const g=document.createElement("span");g.className="badge";g.textContent=sk.badge;pv.appendChild(g)}
+ d.appendChild(pv);d.insertAdjacentHTML("beforeend",`<div class="nm">${sk.name}${sk.on?' <span class="tick">&#10003;</span>':""}</div><div class="cp">${sk.cap}</div>`)
+ const m=document.createElement("div");m.className="moods";for(const mood of ["idle","thinking","happy","oops"]){const e=document.createElement("div");e.className="md";e.appendChild(thumb(sk,mood));e.append(mood);m.appendChild(e)}
+ d.appendChild(m);chars.appendChild(d)}
+chars.insertAdjacentHTML("beforeend",`<div class="ch byo"><div class="pv"><div class="sheet">${"<i></i>".repeat(16)}</div><div>Bring your own sprite sheet</div><span class="btn">Choose PNG…</span></div><div class="nm">Your own</div><div class="cp">4 rows: idle, thinking, happy, oops. Kept crisp at any size.</div></div>`)
+// cursor styles
+const cur=document.getElementById("cur")
+const opts=[["Arrow","Exact, no character",1],["Character","The sprite is the pointer",2],["Arrow + face","Recommended",3]]
+for(const [nm,cp,mode] of opts){const d=document.createElement("div");d.className="ch"+(mode==3?" on":"");const c=cv(480,192),x=c.getContext("2d");x.scale(2,2)
+ if(mode==2){const s=sprite({face:"open"},"tiny","vaulty");x.imageSmoothingEnabled=false;x.drawImage(s,60,18,66,66);flag(x,120,52,{tint:"#23998b",name:"Vaulty",words:"reading",mark:"dots",t:.4})}
+ else{arrow(x,70,30,mode==1?"#fe8019":"#23998b",0);flag(x,70+10*K,30+16*K,{tint:mode==1?"#fe8019":"#23998b",name:mode==1?"Claude":"Vaulty",words:"reading",mark:"dots",t:.4,faceC:mode==3?sprite({face:"up"},"tiny","vaulty"):null})}
+ c.style.cssText="width:240px;height:96px";const pv=document.createElement("div");pv.className="pv";pv.appendChild(c);d.appendChild(pv)
+ d.insertAdjacentHTML("beforeend",`<div class="nm">${nm}${mode==3?' <span class="tick">&#10003;</span>':""}</div><div class="cp">${cp}</div>`);cur.appendChild(d)}
+for(const [id,n] of [["navic",1],["hdic",2]]){const s=sprite({face:"open"},"tiny","vaulty");s.style.cssText=`width:${22*n}px;height:${22*n}px`;document.getElementById(id).appendChild(s)}
+</script></body></html>
