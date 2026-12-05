@@ -33,6 +33,7 @@ export function findable(store: Store, disabled: string[], show: Show): Found[] 
     ({ id, label, sub, where, words: "", run: () => show(where.toLowerCase(), selector) })
   const app: Found[] = [
     ...listedPages(disabled).map((s) => ({ id: `page-${s.id}`, label: s.label, where: "Settings", words: "", run: () => show(s.id) })),
+    ...(aiOn() ? (store.prompts ?? []).map((p) => ({ ...row(`prompt-${p.id}`, `${p.name} prompt`, "AI", `[data-settings-row="prompt-${CSS.escape(p.id)}"]`, capitalize(p.about)), words: `prompts guidance instructions ${p.id}`, run: () => show("prompts", `[data-settings-row="prompt-${CSS.escape(p.id)}"]`) })) : []),
     ...(aiOn() ? [{ ...row("coding-agents", "Coding agents", "AI", "[data-ai-agents]", "Which run in Vaultite's terminals"), words: "claude code codex cursor opencode openclaw hermes terminal" }] : []),
     ...settingsPages(disabled).filter((s) => s.in).map((s) => ({ id: `page-${s.id}`, label: s.label, sub: s.sub, where: sectionName(s.in!), words: "", run: () => show(s.in!, `[data-settings-page="${CSS.escape(s.id)}"]`) })),
     ...pagesBehind(disabled).map((s) => ({ id: `page-${s.id}`, label: s.label, sub: s.sub, where: sectionName(pageHome(s)!), words: "", run: () => show(s.id) })),

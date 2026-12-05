@@ -27,6 +27,7 @@ import { Running } from "@/components/Running"
 import { AiPanel } from "@/components/AiSettings"
 import { findable, placeOfPlugin, search, type Found } from "@/core/settingsfind"
 import { PluginPage } from "@/components/SettingsPage"
+import { PromptsPanel } from "@/components/PromptSettings"
 import { Catch } from "@/components/Guard"
 import { notifyError } from "@/core/notify"
 import { APP_VERSION } from "../../../core/version.ts"
@@ -116,6 +117,10 @@ const CORE: Sec[] = [
   { id: "get", label: "Get plugins", icon: StoreIcon, tint: "var(--blue)", render: (store) => <PluginsPane store={store} tab="get" pick={pickSetup} /> },
 ]
 const AI_GROUP = ["ai"], PLUGINS_GROUP = ["plugins", "get"]
+const BEHIND: Sec[] = [
+  { id: "prompts", label: "Prompts", icon: PenLine, tint: "var(--purple)", behind: true,
+    render: (store) => <><Crumb section="prompts" /><SheetHead icon={PenLine} tint="var(--purple)" title="Prompts" sub="How the app's AI features decide: the guidance is yours to rewrite" /><PromptsPanel store={store} /></> },
+]
 settingsSection.subscribe(() => { if (settingsCame.get() && settingsCame.get()?.section !== settingsSection.get()) settingsCame.set(null) })
 
 function PluginUpdates() {
@@ -211,7 +216,7 @@ function Back({ label, onClick, ...attrs }: { label: string; onClick: () => void
 
 function sectionOf(id: string, disabled: string[]): Sec | null {
   if (id.startsWith("plugin:")) return pluginSec(id.slice(7))
-  return CORE.find((s) => s.id === id) ?? pluginPages(disabled).find((s) => s.id === id) ?? pagesBehindOf(disabled).find((s) => s.id === id) ?? null
+  return CORE.find((s) => s.id === id) ?? BEHIND.find((s) => s.id === id) ?? pluginPages(disabled).find((s) => s.id === id) ?? pagesBehindOf(disabled).find((s) => s.id === id) ?? null
 }
 
 export function SettingsSection({ store, id }: { store: Store; id: string }) {

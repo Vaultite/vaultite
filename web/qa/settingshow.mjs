@@ -66,6 +66,11 @@ try {
   check("More settings opens the companion's settings, back to AI", !!(await until(() => page.locator(sheetSel).count(), 5000)) && (await page.locator('[data-settings-crumb="ai"]').count()) === 1)
   const kept = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-setting]`)].map((el) => el.getAttribute("data-setting")), sheetSel)
   check("...each setting in one place: the form leaves out what AI and the page draw", kept.includes("mode") && !["agent", "summoned_model", "summoned_effort", "character", "cursor", "celebrate", "mood", "turn"].some((k) => kept.includes(k)), kept)
+
+  const pr = await op("settings.show", { setting: "Organize tabs prompt" })
+  check("settings.show a prompt: its row on the Prompts page behind AI", pr.found && pr.where === "AI" && !!(await flashed(page, '[data-settings-section="prompts"] [data-settings-row="prompt-tabs.organize"]')), pr)
+  await page.locator('[data-settings-crumb="ai"]').click()
+  check("...which AI's Prompts row opens", (await page.locator('[data-settings-section="ai"] [data-settings-row="prompts"]').count()) === 1)
   await ctx.close()
 
   const phone = await open(390, 844, true)

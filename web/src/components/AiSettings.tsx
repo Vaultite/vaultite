@@ -9,6 +9,7 @@ import { Group, GroupNote, LoadingRows, Section, SettingRow } from "@/components
 import { Switch } from "@/components/Switch"
 import { partsOf } from "@/core/pluginSettings"
 import { PluginPage } from "@/components/SettingsPage"
+import { PromptsRow } from "@/components/PromptSettings"
 import { SwitchRow } from "@/components/SwitchRow"
 
 export function AiPanel({ store }: { store: Store }) {
@@ -26,6 +27,7 @@ export function AiPanel({ store }: { store: Store }) {
           </Section>
         </section>
       ))}
+      {on && <PromptsRow store={store} />}
     </div>
   )
 }

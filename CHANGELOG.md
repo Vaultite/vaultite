@@ -9,6 +9,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Settings: the companion is a section of Settings > AI (its agent, its Talk key model, Character and cursor, More
   settings) instead of a page of its own in the list, and each of its settings is in one place: those rows and that
   page, or its settings, no longer both.
+- Settings > AI > Prompts lists the prompts of the app's AI features (Organize tabs, the inbox's three), each with
+  Edit and, once it's yours, Reset; Settings' search finds them.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

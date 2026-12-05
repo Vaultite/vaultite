@@ -1,4 +1,4 @@
-import { createContext } from "react"
+import { createContext, useContext } from "react"
 import { getStore, type Store } from "@/core/data"
 import type { Plugin, SettingsPageDef } from "@/core/define"
 import { openDetail } from "@/core/nav"
@@ -174,13 +174,16 @@ export function openedFrom(section: string, from?: string) {
 }
 export type ShowSection = (section: string, selector?: string, from?: string) => void
 export const ShowSection = createContext<ShowSection | null>(null)
+const inSheets: ShowSection = (section) => (section.startsWith("plugin:") ? openPluginSettings(section.slice(7)) : openDetail(`settings-section/${encodeURIComponent(section)}`))
+export const useShowSection = () => useContext(ShowSection) ?? inSheets
+const behindCore = (section: string) => (section === "prompts" ? "ai" : null)
 export function settingsLit(section: string) {
   const came = settingsCame.get()
   if (came?.section === section) return came.from
   const of = section.startsWith("plugin:") ? pluginById(section.slice(7)) : null
   if (of) return of.switchIn?.section ?? settingsHome(of) ?? "plugins"
   const [id, key] = section.split(":"), p = key ? pluginById(id) : null, page = p ? pagesOf(p).find((d) => d.key === key) : null
-  return (page && pageHome(page)) ?? section
+  return (page && pageHome(page)) ?? behindCore(section) ?? section
 }
 export const settingsApart = (p: Plugin) => Object.keys(p.settingsDecls ?? {}).length > 10
 export const settingsFolded = (p: Plugin) => !!p.settingsAdvanced || settingsApart(p)
