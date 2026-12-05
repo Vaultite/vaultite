@@ -167,6 +167,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   its own (the live list's 135 kinds are 93); a kind's times say which plugin or file when it differs.
 - Phone: pausing a video or audio just as it starts, or a lock screen play on one that can't play, no longer logs an
   error (AbortError, NotSupportedError).
+- A command run by its shortcut, or the phone's New note button, that fails says why in a toast ("Couldn't create new
+  note: ..."), as the palette does, where it failed with nothing said.
 
 ## 0.15.0 (2026-11-19)
 
