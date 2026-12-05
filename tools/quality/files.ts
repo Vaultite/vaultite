@@ -11,7 +11,7 @@ const VENDORED_TESTS = ["tools/test/kdbx/upstream/"]
 export const git = (args: string[], input?: string) =>
   execFileSync("git", args, { cwd: ROOT, env: gitEnv(), encoding: "utf8", input, maxBuffer: 1 << 30 })
 
-function vendoredDirs(all: string[]) {
+export function vendoredDirs(all: string[]) {
   const dirs = all.filter((f) => f.endsWith("/PROVENANCE.md")).map((f) => f.slice(0, -"PROVENANCE.md".length))
   return [...dirs, ...VENDORED_TESTS]
 }
