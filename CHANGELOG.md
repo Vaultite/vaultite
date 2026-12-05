@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Layouts: leaving a layout closes the tab of the guide it takes back (so does Undo), where trying each layout in
+  Settings > Appearance left a tab per guide saying the file isn't in the vault any more.
 - Counts read right for one: the graph says "1 link" and the Files page "1 file", where they said "1 links" and "1 files".
 - Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the
   whole vault again when both files are heard at once.

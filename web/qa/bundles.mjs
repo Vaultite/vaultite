@@ -91,7 +91,7 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
     && !(await page.locator("[data-sonner-toast]", { hasText: "Zen" }).count()))
   await page.locator("[data-welcome-skip]").click()
   await until(async () => !(await page.locator("[data-welcome]").count()), 4000)
-  check("Skip: the card goes, Zen stays", !(await page.locator("[data-welcome]").count()) && settings(FVAULT).appearance?.rails === false)
+  check("Skip: the card goes, Zen stays; Browser's guide was taken back and its tab closed with it", !(await page.locator("[data-welcome]").count()) && settings(FVAULT).appearance?.rails === false && !existsSync(`${FVAULT}/Guides/How Browser works.md`) && !(await (await fetch(`${FB}api/ops/tabs.list`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).text()).includes("How Browser works"))
   writeFileSync(OFFER, "{}\n")
   await go(page, FB)
   await until(() => page.locator("[data-welcome]").count(), 8000)

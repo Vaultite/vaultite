@@ -698,7 +698,7 @@ export async function apply(b: Bundle, host: Host, n: number | null, allowCode: 
   const guide = info(b, host).guide, added = !!guide && p.files.add.includes(guide), guided = prev.was?.guided ?? []
   const guidedNow = added && !guided.includes(b.id) ? [...guided, b.id] : guided
   if (layout) writeRecord(v, APPLIED, { bundle: b.id, name, at: prev.at, skip: [...left].sort(), ...(prev.added.length ? { added: prev.added } : {}), ...(guidedNow.length ? { guided: guidedNow } : {}) })
-  return { applied: name, plan: { ...p, pins }, previous: remember ? { bundle: kept.bundle, name: kept.name, at: kept.at } : null,
+  return { applied: name, plan: { ...p, pins }, previous: remember ? { bundle: kept.bundle, name: kept.name, at: kept.at } : null, taken: (prev.taken ?? []).map((t) => t.path),
     trial: trial && remember ? { id: b.id, name, at: prev.at } : null, open: quiet ? null : (added && !guided.includes(b.id) ? guide : pins?.list[0] ?? null) }
 }
 

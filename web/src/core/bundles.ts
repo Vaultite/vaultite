@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { getStore, reload } from "@/core/data"
 import { del, get, op, post, request } from "@/core/http"
-import { openTab } from "@/core/workspace"
+import { dropTabs, openTab } from "@/core/workspace"
 import { openDetail, replaceDetail, route } from "@/core/nav"
 import { openFile } from "@/core/files"
 import { dismissNotice, notify, notifyError } from "@/core/notify"
@@ -89,8 +89,9 @@ export async function applyBundle(b: BundleInfo, plan: Plan, { allowCode = false
   if (!silent && (installs.length || open !== "behind")) notify(installs.length ? `Installing ${new Intl.ListFormat("en", { type: "conjunction" }).format(installs)} for ${b.name}…` : `${trial ? "Trying" : "Applying"} ${b.name}…`, { id, duration: Infinity })
   let guide = false
   try {
-    const r = await post<{ applied: string; open?: string | null }>(`bundles/${encodeURIComponent(b.id)}/apply`, { workspace: null, ...where(), allowCode, offAdded, skip, trial, fresh, quiet: open === "none" })
+    const r = await post<{ applied: string; open?: string | null; taken?: string[] }>(`bundles/${encodeURIComponent(b.id)}/apply`, { workspace: null, ...where(), allowCode, offAdded, skip, trial, fresh, quiet: open === "none" })
     await reload()
+    for (const guide of r.taken ?? []) dropTabs(guide)
     void refreshBundles()
     if (open === "front" && r.open) openFile(r.open)
     else if (open === "behind" && r.open && r.open === b.guide) { openTab(fileTarget(r.open), { background: true }); guide = true }
@@ -103,8 +104,9 @@ export async function applyBundle(b: BundleInfo, plan: Plan, { allowCode = false
 }
 
 async function backToStandard() {
-  const r = await op<{ applied: string }>("bundle.standard", { workspace: currentWorkspace()?.n ?? undefined })
+  const r = await op<{ applied: string; taken?: string[] }>("bundle.standard", { workspace: currentWorkspace()?.n ?? undefined })
   await reload()
+  for (const guide of r.taken ?? []) dropTabs(guide)
   void refreshBundles()
   notify(`Back to ${r.applied}`, { duration: 8000, action: { label: "Undo", run: () => restoreSetup() } })
 }
@@ -125,8 +127,9 @@ export async function forkBundle(b: BundleInfo, skip: string[]) {
 }
 
 export async function restoreSetup() {
-  const r = await post<{ restored: string }>("bundles/restore", {})
+  const r = await post<{ restored: string; trashed?: string[] }>("bundles/restore", {})
   await reload()
+  for (const added of r.trashed ?? []) dropTabs(added)
   void refreshBundles()
   notify(`Restored the setup from before ${r.restored}`)
 }
