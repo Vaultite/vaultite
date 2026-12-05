@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugins: Note dates' line says what it does (adds created and updated times), where it read "A note made in the
+  app, by you or an agent".
 - `vau`: a flag written with dashes names a parameter written with underscores (`--duration-min`, as the help's
   own example for `vau person timeline` has it), and `vau blocks --help` names a block there is (graph).
 - `vau write` with nothing piped in (an agent's shell, whose stdin is empty) writes nothing and says how to give the
