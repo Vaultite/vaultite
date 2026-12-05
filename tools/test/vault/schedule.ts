@@ -61,8 +61,10 @@ export default async ($: VaultTest) => {
     await late.tick(at("2026-03-07T08:01"))
     await new Promise((r) => setTimeout(r, 10))
     const missed = (await late.list(at("2026-03-07T08:01"))).find((r) => r.name === "daily")!
+    await pausedOnly().tick(at("2026-03-07T08:02"))
+    await new Promise((r) => setTimeout(r, 10))
     unhear()
-    check("schedule: a paused job that missed a run says so (vau schedule list), and Errors hears it once a run",
+    check("schedule: a paused job that missed a run says so (vau schedule list), and Errors hears it once a run, a restart too",
       notYet.missed === null && missed.missed === new Date(at("2026-03-06T07:00")).toISOString() && heard.filter((m) => m.includes("p/daily didn't run at")).length === 1, [notYet, missed, heard])
     check("schedule: last runs are kept on this machine (a new scheduler reads them), with errors", row("broken").error === "no network" && row("daily").next === new Date(at("2026-03-06T07:00")).toISOString() &&
       row("elsewhere").next === null && row("elsewhere").here === false, rows)
