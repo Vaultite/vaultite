@@ -188,7 +188,6 @@ function ActiveFilters<K extends string>({ chips, count, remove, clear }: { chip
 }
 
 type Tab = "installed" | "get"
-export type PluginsView = Tab
 
 export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onView?: (v: Tab) => void; above?: (query: string, filters: GetFilters) => ReactNode }) {
   const all = usePlugins()

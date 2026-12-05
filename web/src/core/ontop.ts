@@ -9,7 +9,6 @@ const state = cell(read().includes(me))
 
 export const canKeepOnTop = !!desktop?.onTop
 export const onTop = state.get
-export const useOnTop = () => state.use()
 export function keepOnTop(on: boolean) {
   state.set(on)
   const ids = new Set(getWorkspace().windows?.map((w) => w.id))
