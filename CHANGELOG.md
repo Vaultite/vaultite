@@ -9,6 +9,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Security: a folder or file elsewhere on this machine (`vau open ~/Projects`, a folder dragged in) is taken in, read
   and saved only by this machine's owner, as a terminal is: not over Vaultite Connect without owner tools, nor by
   someone else on the tailnet.
+- Security: what the server keeps out of the vault (`vau kept`) is read and replaced only by this machine's owner; an
+  owner's op is refused over Vaultite Connect by its CLI name too; the machines a server shares its state with are
+  named only on this Mac; a `block-mcp-app` runs no tool that is the owner's alone; and a coding thread's git treats
+  a folder of notes that only looks like a repository as none.
 - A note with a character reference past Unicode's end (`&#x110000;`) in its HTML draws again, where it showed an error.
 - Security: more file types that run when opened (compiled Python, Remote Desktop and theme files, disk images, web
   shortcuts) are shown in their folder instead of opened from a link.

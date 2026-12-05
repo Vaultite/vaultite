@@ -18,12 +18,10 @@ const connect = new AsyncLocalStorage<boolean>()
 export const overConnect = <T>(fn: () => T): T => connect.run(true, fn)
 export const underConnect = () => !!connect.getStore()
 /** What turns plugins on or steers this Mac's agents: only this Mac changes it (APFS ignores case). */
-const MACHINE_ONLY = /^\.vaultite(\/(plugins|plugins-lock|grants)\.json|\/agents\.md)?$/i
-/** A vault plugin's code and manifest (its settings and what it keeps are .json beside them). */
-const PLUGIN_CODE = /^\.vaultite\/plugins\/[^/]+\/(.*\/)?([^/]*(?<!\.json)|manifest\.json|package\.json)$/i
-/** Hidden folders but the app's own: agents' and apps' settings (.claude, .codex, .git, .obsidian), which run code. */
-const othersHidden = (rel: string) => rel.split("/").some((x, i) => x.startsWith(".") && !/^\.(vaultite|archive)$/i.test(x) && !(i === 0 && x === ".trash"))
-const ownersOnly = (rel: string) => MACHINE_ONLY.test(rel) || PLUGIN_CODE.test(rel) || othersHidden(rel)
+const MACHINE_ONLY = /^\.vaultite(\/(plugins|plugins-lock|grants)\.json|\/agents\.md|\/plugins\/machines\/[^/]+\.json)?$/i
+const VAULT_PLUGIN_CODE = /^\.vaultite\/plugins\/[^/]+\/(.*\/)?([^/]*(?<!\.json)|manifest\.json|package\.json)$/i
+const otherAppsHidden = (rel: string) => rel.split("/").some((x, i) => x.startsWith(".") && !/^\.(vaultite|archive)$/i.test(x) && !(i === 0 && x === ".trash"))
+const ownersOnly = (rel: string) => MACHINE_ONLY.test(rel) || VAULT_PLUGIN_CODE.test(rel) || otherAppsHidden(rel)
 
 /** A write the gate refused: a 403 for the API. */
 export class WriteRefused extends Error {

@@ -7,7 +7,7 @@ import path from "node:path"
 import { setImmediate as turn } from "node:timers/promises"
 import * as Look from "./appearance.ts"
 import * as B from "./bundles.ts"
-import { CONNECT_HEADER, overNetwork, ownerRefusal } from "./owner.ts"
+import { CONNECT_HEADER, overNetwork, ownerOp, ownerRefusal } from "./owner.ts"
 import { MARKER as SANDBOX_MARKER, newSandbox } from "./sandbox.ts"
 import { accessToMachine, allDone, cachesToKept, migrate, migrateMoved } from "./migrations.ts"
 import { installFrom } from "./coreops/installs.ts"
@@ -618,6 +618,7 @@ export class App {
       const p = plugin ? this.plugins.find((x) => x.id === plugin) : null
       return p ? await p.refusal(http, what) : await this.ownerWhy(http, what)
     }
+    if (http && CONNECT_HEADER in http.headers && ownerOp(op.id)) throw new OpError("this only runs on this Mac (turn on owner tools over Connect in Connections)", 403)
     if (op.owner) {
       const why = await refusal(op.owner)
       if (why) throw new OpError(why, 403)

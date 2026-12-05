@@ -1,7 +1,10 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { request } from "../fakes.ts"
 import type { Any, VaultTest } from "./harness.ts"
+
+const LOCAL = { remote: "127.0.0.1" }
 
 export default async ($: VaultTest) => {
   const { VAULT, api, app, check, exists, read, vault, write } = $
@@ -53,8 +56,18 @@ export default async ($: VaultTest) => {
       check("connect: preferences and notes are still written", look.status === 200 && note.status === 200 && read("Notes/From Connect.md").includes("hi"), [look.status, note.status])
     }
     {
-      // A path is held to where the disk takes it: a vault that syncs or is shared can carry a link (a junction on Windows).
-      const connect = { headers: { host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, socket: { remoteAddress: "127.0.0.1" } } as Any
+      const connect = request({ host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, LOCAL)
+      const over = (id: string, params: Any) => app.runOp(id, params, { http: connect }).then(() => "ran", (e) => (e.status === 403 ? "refused" : `error ${e.status}: ${e.message}`))
+      const thread = { name: "claude-code/threads", data: { x: { repo: "/tmp/r", dir: "/tmp/r", cwd: "/tmp/r", branch: "x", base: "HEAD", worktree: true } } }
+      const kept = [await refused("kept.set", thread), await over("kept.set", thread), await refused("kept.get", { name: "tabs/devices" }), await over("kept.list", {})]
+      const { keptOf } = await import("../../../core/kept.ts")
+      check("kept: only the owner reads or replaces what the server keeps", kept.every((r) => r === "refused") && keptOf(VAULT).get("claude-code/threads", null) === null, kept)
+      const named = [await over("settings set", { name: "appearance", data: {} }), await over("settings.set", { name: "appearance", data: {} }), await over("kept set", thread)]
+      const machines = await app.run("PATCH", ["config", "plugin", "machines"], {}, { machines: [{ id: "x", url: "https://x.tail1234.ts.net" }] }, connect)
+      check("connect: an owner's op is refused by its CLI name too, and the machines list is this Mac's", named.every((r) => r === "refused") && machines.status === 403 && !exists(".vaultite/plugins/machines/data.json"), [named, machines.status])
+    }
+    {
+      const connect = request({ host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, LOCAL)
       const out = fs.mkdtempSync(path.join(os.tmpdir(), "linked-"))
       fs.writeFileSync(path.join(out, "key.md"), "a key\n")
       fs.mkdirSync(path.join(VAULT, ".claude"), { recursive: true })
@@ -69,7 +82,6 @@ export default async ($: VaultTest) => {
       const wrote = await app.run("PUT", ["file"], {}, { path: "Linked out/new.md", text: "x" }, connect)
       check("links: one out of the vault is the owner's to follow, not Connect's", theirs.status === 400 && wrote.status >= 400 && mine.status === 200 &&
         !fs.existsSync(path.join(out, "new.md")), [theirs.status, wrote.status, mine.status])
-      // (showing hidden files is a preference anyone may set: it opens no agent's or repository's folder to Connect)
       const had = exists(".vaultite/files.json") ? read(".vaultite/files.json") : null
       await app.run("PATCH", ["config", "files"], {}, { showHidden: true }, connect)
       const agent = await app.run("PUT", ["file"], {}, { path: ".claude/settings.json", text: "{}" }, connect)
@@ -92,9 +104,8 @@ export default async ($: VaultTest) => {
     const ui = [await refused("ui.command", { id: "terminal:open" }), await refused("ui.open", { path: "view:terminal/claude-abcd1234" })]
     check("ops: running a palette command or opening a terminal in the owner's window is refused to someone else", ui.every((r) => r === "refused"), ui)
     {
-      // (a file elsewhere on this machine is the machine: taking it in, reading and saving it are the owner's, as a shell is)
-      const connect = { headers: { host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, socket: { remoteAddress: "127.0.0.1" } } as Any
-      const mac = { headers: { host: "127.0.0.1:8793" }, socket: { remoteAddress: "127.0.0.1" } } as Any
+      const connect = request({ host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, LOCAL)
+      const mac = request({ host: "127.0.0.1:8793" }, LOCAL)
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "elsewhere-")), at = path.join(dir, "notes.txt")
       fs.writeFileSync(at, "mine\n")
       const tries = []

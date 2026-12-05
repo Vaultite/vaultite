@@ -89,7 +89,8 @@ export const fromInternet = (req: IncomingMessage) => { internet.add(req) }
 export const CONNECT_HEADER = "x-vaultite-connect"
 
 const OWNER_PATHS = /^\/api\/(terminals?|dispatch|screens|herdr|bundles|machines|schedule|vaults|ui|file\/open|vaultite-cloud\/export|web-viewer\/(tabs|live))(\/|$)/
-const OWNER_OPS = /^(plugin|bundle|terminal|dispatch|screens|herdr|schedule|machines|vault-plugin|vaultite-cloud|settings)\.|^ui\.command$/
+const OWNER_OPS = /^(plugin|bundle|terminal|dispatch|screens|herdr|schedule|machines|vault-plugin|vaultite-cloud|settings|kept)\.|^ui\.command$/
+export const ownerOp = (id: string) => OWNER_OPS.test(id)
 
 export function ownerPathRefusal(pathname: string): string {
   const parts = pathname.split("/").filter(Boolean).map((x) => { try { return decodeURIComponent(x) } catch { return x } })
