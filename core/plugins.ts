@@ -33,7 +33,7 @@ export { vauDir, vauEntry } from "./appentry.ts"
 export { vauShims } from "./vaushims.ts"
 export { distros, fromWsl, toWsl } from "./wsl.ts"
 export { writeWslVau } from "./wslvau.ts"
-import { desktopCall, inDesktop, noDesktop, onDesktopEvent, replyWithin } from "./desktopapp.ts"
+import { desktopBack, desktopCall, inDesktop, noDesktop, onDesktopEvent, replyWithin } from "./desktopapp.ts"
 export { inDesktop, noDesktop, replyWithin } from "./desktopapp.ts"
 export { running } from "./running.ts"
 export { privateApp } from "./privateapps.ts"
@@ -860,10 +860,11 @@ export class Plugin {
 
   /** plugin.desktop for a call that itself waits up to `ms` (agent:wait's timeout): its answer is awaited that long and a
    *  margin more, here or on the machine whose browser it is, not the usual 90 s. */
-  desktopWaiting(ms: number, name: string, ...args: unknown[]): Promise<unknown> {
-    if (inDesktop()) return desktopCall(name, args, replyWithin(ms))
+  async desktopWaiting(ms: number, name: string, ...args: unknown[]): Promise<unknown> {
+    if (inDesktop() || await desktopBack()) return desktopCall(name, args, replyWithin(ms))
     const there = this.service("machines:desktop")
-    return typeof there === "function" ? Promise.resolve().then(() => there(name, args, ms)) : Promise.reject(new Error(noDesktop()))
+    if (typeof there !== "function") throw new Error(noDesktop())
+    return there(name, args, ms)
   }
 
   /** fn(name, data) hears what this server's desktop app tells it unasked (a live view's frames), till it's unloaded. */

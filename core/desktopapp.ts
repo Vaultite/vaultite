@@ -23,6 +23,18 @@ const host = () => forked() ?? attached
 
 export const inDesktop = () => !!host()
 
+let detachedAt = 0
+export const COMEBACK_MS = 45_000
+export function desktopBack(within = COMEBACK_MS, now = Date.now()): Promise<boolean> {
+  const left = detachedAt + within - now
+  if (host() || left <= 0) return Promise.resolve(!!host())
+  return new Promise((done) => {
+    const end = () => { clearTimeout(t); comings.delete(end); done(!!host()) }
+    const t = setTimeout(end, left)
+    comings.add(end)
+  })
+}
+
 const NO_DESKTOP = "the browser is in Vaultite's desktop app, and none is attached to this server: open Vaultite on this Mac, or on an always-on one listed in Machines"
 export const noDesktop = () => refused || NO_DESKTOP
 
@@ -60,7 +72,7 @@ export function attach(ws: WebSocket) {
     refused = ""
     ws.send(JSON.stringify({ type: "welcome", protocol: DESKTOP_PROTOCOL }))
     ws.on("message", (d) => { try { heard(JSON.parse(String(d))) } catch { /* not JSON */ } })
-    ws.on("close", () => { if (attached === h) { attached = null; gone("the desktop app detached"); for (const fn of goings) fn("socket") } })
+    ws.on("close", () => { if (attached === h) { attached = null; detachedAt = Date.now(); gone("the desktop app detached"); for (const fn of goings) fn("socket") } })
     for (const fn of comings) fn("socket")
   })
 }

@@ -15,6 +15,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   and --forward.
 - Browser: an agent asking for a tab that's gone hears why (it closed, or ended with the desktop app's restart) and the
   command that opens its address again.
+- Browser: agents' calls made while the desktop app restarts (an update) wait for it to come back, where they failed
+  with "none is attached to this server".
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the
