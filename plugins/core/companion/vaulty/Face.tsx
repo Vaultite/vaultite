@@ -3,7 +3,8 @@ import { moves } from "@vaultite"
 import { type Face as FaceName, type Mood, MOOD_FACE } from "./gem"
 import { bigScale, faceArt, HOP, HOP_FPS, hopArt, hopPose, SPIN, spinArt } from "./sprites"
 import { type Sheet, sheetFrame, useSheet } from "./sheet"
-import { CELEBRATE_MS, type Look } from "./look"
+import type { Agent } from "../live"
+import { CELEBRATE_MS, celebrateAt, type Look, useLook, useMood } from "./look"
 
 export function Pixels({ art, scale, fit }: { art: HTMLCanvasElement; scale: number; fit?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -119,4 +120,14 @@ export function Celebrate({ look, flag, to }: { look: Look; flag: RefObject<HTML
   }, [sheet, box, plan.scale, plan.start, flag])
   const px = Math.round(box * (devicePixelRatio || 1))
   return <canvas ref={ref} width={px} height={px} data-companion-celebrate aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ width: box, height: box, imageRendering: "pixelated" }} />
+}
+
+export function AgentFace({ a, to }: { a: Agent; to: At }) {
+  const look = useLook(), { mood, celebrating } = useMood(a, look, moves())
+  return <TagFace look={look} mood={mood} to={to} hidden={celebrating} />
+}
+
+export function AgentCelebrate({ a, flag, at }: { a: Agent; flag: RefObject<HTMLElement | null>; at: At }) {
+  const look = useLook()
+  return useMood(a, look, moves()).celebrating ? <Celebrate look={look} flag={flag} to={celebrateAt(at)} /> : null
 }

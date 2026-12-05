@@ -18,8 +18,8 @@ function Card({ on, pick, preview, name, sub, children, dashed, ...rest }: { on:
   return (
     <div className="flex min-w-0 flex-col" {...rest}>
       <button type="button" role="radio" aria-checked={on} aria-label={name} onClick={pick}
-        className={cn("relative grid h-[150px] cursor-pointer place-items-center overflow-hidden rounded-card", dashed ? "border-[1.5px] border-dashed border-foreground/25" : "border border-foreground/[0.08] bg-background",
-          on && "outline-2 outline-offset-2 outline-[var(--primary)]")}>
+        className={cn("relative grid h-[150px] cursor-pointer place-items-center overflow-hidden rounded-card", dashed ? "border-[1.5px] border-dashed border-foreground/25" : "border bg-background",
+          on && "outline-2 outline-offset-2 outline-primary")} style={dashed ? undefined : { borderColor: "color-mix(in oklab, var(--foreground) 8%, transparent)" }}>
         {preview}
       </button>
       <div className="mx-0.5 mt-2 flex items-center gap-1.5 text-[14px] font-semibold">{name}{on && <Check className="size-3.5" strokeWidth={2.5} aria-hidden />}</div>
@@ -75,8 +75,8 @@ function CursorCard({ look, put, face }: { look: Look; put: Put; face: boolean }
   const s = getState(), tint = `var(--${s.agents.find((a) => a.name === s.name)?.tint ?? "orange"})`
   return (
     <Card on={look.face === face} pick={() => put({ cursor: face ? null : "arrow" })} name={face ? "Arrow + face" : "Arrow"} sub={face ? "Recommended" : "Exact, no character"} data-companion-cursor={face ? "face" : "arrow"}
-      preview={<div className="relative h-[60px] w-[200px]"><Arrow tint={tint} className="absolute top-0 left-[40px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]" />
-        <span className="absolute top-[18px] left-[53px]"><Tag tint={tint} name={s.name} face={face ? <TagFace look={look} mood="thinking" to={HERE} /> : null} /></span></div>} />
+      preview={<div className="relative h-[60px] w-[200px]"><Arrow tint={tint} style={{ left: 40 }} className="absolute top-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]" />
+        <span className="absolute top-[18px]" style={{ left: 53 }}><Tag tint={tint} name={s.name} face={face ? <TagFace look={look} mood="thinking" to={HERE} /> : null} /></span></div>} />
   )
 }
 
@@ -88,7 +88,7 @@ const MOMENTS: [keyof Pick<Look, "celebrate" | "mood" | "turn">, string, string]
 
 const DEFAULTS: Partial<Record<LookKey, string | boolean>> = { character: "vaulty", celebrate: true, mood: true, turn: false }
 
-export function LookPage({ store }: { store: Store }) {
+export default function LookPage({ store }: { store: Store }) {
   const [, set] = usePluginSettings("companion"), look = useLook()
   const put: Put = (c) => void set(c).catch((e) => notifyError(e, "Couldn't save it"))
   const choose = (k: LookKey, v: string | boolean) => put({ [k]: v === DEFAULTS[k] ? null : v })

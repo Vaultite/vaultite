@@ -1,6 +1,6 @@
-import { lazy, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { usePluginSettings } from "@vaultite"
-import type { Agent } from "../live"
+import { type Agent, getState, subscribe } from "../live"
 import type { Drawn, Mood } from "./gem"
 
 export type Character = Drawn | "own"
@@ -28,8 +28,19 @@ function useWithin(t: number | undefined, ms: number) {
   return on
 }
 
+type Stamp = Pick<Agent, "oops" | "done"> & { oopsAt?: number; doneAt?: number }
+const stamps = new Map<string, Stamp>()
+function stamp(a: Agent) {
+  const was = stamps.get(a.name), now = Date.now()
+  stamps.set(a.name, { oops: a.oops, done: a.done, oopsAt: was && a.oops !== was.oops ? now : was?.oopsAt, doneAt: was && a.done !== was.done ? now : was?.doneAt })
+}
+const stampAll = () => getState().agents.forEach(stamp)
+stampAll()
+subscribe(stampAll)
+
 export function useMood(a: Agent, look: Look, motion: boolean) {
-  const oops = useWithin(a.oops, OOPS_MS), happy = useWithin(a.done, HAPPY_MS), party = useWithin(a.done, CELEBRATE_MS)
+  const at = stamps.get(a.name)
+  const oops = useWithin(at?.oopsAt, OOPS_MS), happy = useWithin(at?.doneAt, HAPPY_MS), party = useWithin(at?.doneAt, CELEBRATE_MS)
   const celebrating = look.face && look.celebrate && motion && party
   const busy: Mood = BUSY.has(a.state) || a.asks ? "thinking" : "idle"
   const mood: Mood = !look.mood && !celebrating ? "idle" : oops ? "oops" : happy ? "happy" : busy
@@ -37,5 +48,3 @@ export function useMood(a: Agent, look: Look, motion: boolean) {
 }
 
 export const celebrateAt = (at: { x: number; y: number }) => ({ x: at.x + 140 > innerWidth ? -70 : 78, y: at.y + 175 > innerHeight ? -60 : 113 })
-
-export const CompanionPage = lazy(() => import("./LookPage").then((m) => ({ default: m.LookPage })))
