@@ -25,7 +25,7 @@ type Tab = { tab: number; url: string; title: string; container: string | null; 
   by: string | null; mine: boolean; summary?: string; paused?: boolean; asking?: string }
 type Download = { name: string; state: string; path?: string }
 type Page = { tab: number; url: string; title: string; downloads?: Download[] }
-type Acted = Page & { navigated: boolean; diff?: { page: boolean; lines: string[]; more: number }; opened?: { tab: number; url: string; title: string }[] }
+type Acted = Page & { navigated: boolean; diff?: { page: boolean; lines: string[]; more: number }; opened?: { tab: number; url: string; title: string }[]; redrawn?: string[] }
 
 const ask = <T>(name: string, ...args: unknown[]) => askWaiting<T>(0, name, ...args)
 async function askWaiting<T>(ms: number, name: string, ...args: unknown[]): Promise<T> {
@@ -224,7 +224,7 @@ changed, + new, - gone), or the new page's content when it went to another. Act 
     return ask<Acted>("agent:act", p.tab, { action: p.action, ref: p.ref, name: p.name, role: p.role, value, html, key: p.key, direction: p.direction, fields: p.fields, diff: p.diff,
       ...(p.action === "upload" ? { files: await pageFiles(p.files, (f) => plugin.vault.abs(vaultPath(f)), ctx.refusal) } : {}) }, await by(ctx, p))
   },
-  text: (r: Acted) => `${r.navigated ? "Went to another page. " : ""}${where(r)}${(r.opened ?? []).map((o) => `\nOpened tab ${o.tab}: ${o.title || "(untitled)"} ${o.url} (yours: act there by its number)`).join("")}${changed(r)}`,
+  text: (r: Acted) => `${r.navigated ? "Went to another page. " : ""}${(r.redrawn ?? []).map((n) => `(${n}.)\n`).join("")}${where(r)}${(r.opened ?? []).map((o) => `\nOpened tab ${o.tab}: ${o.title || "(untitled)"} ${o.url} (yours: act there by its number)`).join("")}${changed(r)}`,
   did: (p) => ({ action: "run", text: Array.isArray(p.fields) ? `Filled ${p.fields.length} fields in browser tab ${String(p.tab)}`
     : `${DONE[String(p.action)] ?? String(p.action)}${p.action === "press" && p.key ? ` ${String(p.key)}` : ""}${p.ref ? ` ${String(p.ref)}` : ""} in browser tab ${String(p.tab)}` }),
 })

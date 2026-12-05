@@ -16,6 +16,7 @@ import { messageOf } from "./messageof.ts"
 import { ACT, ANSWER, ASKER, AT, BY, PAGE_TEXT, WAIT, type Act, type Answer, type Asker, type By, type Field, type Upload, type Wait } from "./agentwire.ts"
 import { forgetSteps, noteStep } from "./pagesteps.ts"
 import { fileInputNear } from "./fileinput.ts"
+import { controlsIn, meant, redrawn } from "./actmeant.ts"
 import { forgetFrames, frameHash, keptFrame, looksNow, pruneRuns, PRUNE_EVERY_MS, repeatOf } from "./runstore.ts"
 
 export const THUMB_WIDTH = 320
@@ -90,6 +91,13 @@ setInterval(() => {
 
 const seen = new WeakMap<WebContents, { lines: string[]; doc: number }>()
 const MAX_SNAPSHOT = 60_000
+const known = new WeakMap<WebContents, Map<string, { role: string; name: string }>>()
+function knew(wc: WebContents, lines: string[]) {
+  const m = known.get(wc) ?? new Map<string, { role: string; name: string }>()
+  if (m.size > 20_000) m.clear()
+  for (const c of controlsIn(lines)) m.set(c.ref, { role: c.role, name: c.name })
+  known.set(wc, m)
+}
 
 async function tree(p: EnginePage, again = true): Promise<string[]> {
   const doc = docOf(p.wc)
@@ -97,6 +105,7 @@ async function tree(p: EnginePage, again = true): Promise<string[]> {
   if (docOf(p.wc) !== doc) { if (again) return tree(p, false); throw new Error("the page kept changing as it was read: take a snapshot again in a moment") }
   const lines = text ? oneLineLists(scrub(text).split("\n")) : []
   seen.set(p.wc, { lines, doc: docOf(p.wc) })
+  knew(p.wc, lines)
   return lines
 }
 
@@ -216,8 +225,8 @@ async function idOf(p: EnginePage, ref: string) {
   if (!id) throw noRef(p, ref)
   return id
 }
-async function nodeOf(p: EnginePage, given: unknown) {
-  const ref = String(given), now = await refNow(p.wc, ref)
+async function nodeOf(p: EnginePage, asked: unknown) {
+  const ref = String(asked), now = await refNow(p.wc, ref)
   if (!now) throw noRef(p, ref)
   if (now.gone) throw refGone(ref)
   const was = now.was
@@ -311,31 +320,51 @@ export async function settle(p: EnginePage, was: string, since = Date.now(), gra
 
 export async function refFor(p: EnginePage, name: string, role?: string) {
   const want = name.trim().toLowerCase(), r = String(role ?? "").trim()
-  const all = (await tree(p)).flatMap((l) => [...l.matchAll(/(?:^\s*- |: | \| )(\S+) "([^"]*)"[^|]*?\[ref=(e\d+)\]/g)])
-  const hits = all.filter((m) => !r || m[1] === r)
-  const hit = hits.find((m) => m[2].toLowerCase() === want) ?? hits.find((m) => m[2].toLowerCase().includes(want))
-  if (hit) return hit[3]
-  const words = want.split(/\W+/).filter((w) => w.length > 2)
-  const near = (r ? hits : all).filter((m) => words.some((w) => m[2].toLowerCase().includes(w))).slice(0, 8)
-  throw new Error(`no ${r || "control"} named "${name}" on the page${near.length ? `; close: ${near.map((m) => `${m[1]} "${m[2]}" [${m[3]}]`).join(", ")}` : `: take a snapshot (\`vau browser snapshot ${p.id}\`)`}`)
+  const all = controlsIn(await tree(p))
+  const hits = all.filter((c) => !r || c.role === r)
+  const hit = hits.find((c) => c.name.toLowerCase() === want) ?? hits.find((c) => c.name.toLowerCase().includes(want))
+  if (hit) return hit.ref
+  throw new Error(`no ${r || "control"} named "${name}" on the page${closeTo(p, r ? hits : all, name)}`)
 }
-async function named(p: EnginePage, a: Act): Promise<Act> {
-  const out = { ...a }
+const closeTo = (p: EnginePage, all: { role: string; name: string; ref: string }[], name: string) => {
+  const words = name.toLowerCase().split(/\W+/).filter((w) => w.length > 2)
+  const near = all.filter((c) => words.some((w) => c.name.toLowerCase().includes(w))).slice(0, 8)
+  return near.length ? `; close: ${near.map((c) => `${c.role} "${c.name}" [${c.ref}]`).join(", ")}` : `: take a snapshot (\`vau browser snapshot ${p.id}\`)`
+}
+async function fresh(p: EnginePage, ref: string): Promise<{ ref: string; was?: string }> {
+  const now = await refNow(p.wc, ref).catch(() => null)
+  if (now && !now.gone) return { ref }
+  const was = known.get(p.wc)?.get(ref)
+  if (!was) return { ref }
+  const controls = controlsIn(await tree(p)), hit = redrawn(was, controls, ref)
+  if (hit) return { ref: hit.ref, was: `${ref} was drawn again: acted on ${hit.ref}, the same ${hit.role} "${scrub(hit.name)}"` }
+  const same = controls.filter((c) => c.role === was.role && c.name === was.name)
+  throw new Error(`ref ${ref} (${was.role} "${scrub(was.name)}") is gone from the page${same.length > 1 ? `; ${same.length} like it now: ${same.slice(0, 8).map((c) => c.ref).join(", ")}` : closeTo(p, controls, was.name)}`)
+}
+async function named(p: EnginePage, a: Act): Promise<Act & { redrawn?: string[] }> {
+  const out: Act & { redrawn?: string[] } = { ...a }
   if (!out.ref && out.name) {
     if (out.role && !INTERACTIVE.has(out.role)) delete out.role
-    try { out.ref = await refFor(p, out.name, out.role) } catch (e) {
+    const name = out.name
+    try { out.ref = await refFor(p, name, out.role).catch((e) => (out.role ? refFor(p, name) : Promise.reject(e))) } catch (e) {
       const { TEXT_AT } = await import("./agentrun.ts")
-      const at = out.role ? null : AT.nullable().catch(null).parse(await p.wc.executeJavaScriptInIsolatedWorld(1017, [{ code: TEXT_AT(out.name) }]).catch(() => null))
+      const at = AT.nullable().catch(null).parse(await p.wc.executeJavaScriptInIsolatedWorld(1017, [{ code: TEXT_AT(out.name) }]).catch(() => null))
       if (!at) throw e
       out.at = at
     }
   }
   if (out.fields) out.fields = await Promise.all(out.fields.map(async (f) => (f.ref ? f : { ...f, ref: await refFor(p, f.name ?? "") })))
-  return out
+  const notes: string[] = []
+  const now = async (ref: string) => { const f = await fresh(p, ref); if (f.was) notes.push(f.was); return f.ref }
+  if (a.ref) out.ref = await now(a.ref)
+  if (out.fields) for (const f of out.fields) f.ref = await now(f.ref)
+  return notes.length ? { ...out, redrawn: notes } : out
 }
-const targetOf = async (p: EnginePage, a: Act, need: (v: unknown, what: string) => unknown) => (a.at && !a.ref ? { id: 0, ...a.at } : nodeOf(p, need(a.ref, "a ref or a name")))
+const targetOf = async (p: EnginePage, a: Act, need: (v: string | undefined, what: string) => string) => (a.at && !a.ref ? { id: 0, ...a.at }
+  : nodeOf(p, need(a.ref, `the control: its ref or name (\`vau browser act <tab> ${a.action} e12${VALUED.has(a.action) ? ' --value "…"' : ""}\`, or --name "Email")`)))
+const VALUED = new Set(["fill", "type", "paste", "select"])
 async function step(p: EnginePage, a: Act) {
-  const need = (v: unknown, what: string) => { if (v === undefined || v === null || v === "") throw new Error(`${a.action} needs ${what}`); return v }
+  const need = (v: string | undefined, what: string) => { if (!v) throw new Error(`${a.action} needs ${what}`); return v }
   switch (a.action) {
     case "click": case "dblclick": case "hover": {
       const n = await targetOf(p, a, need)
@@ -353,7 +382,7 @@ async function step(p: EnginePage, a: Act) {
       break
     }
     case "press": {
-      const key = String(need(a.key ?? a.value, "a key")).replace(/\s+/g, "")
+      const key = need(a.key ?? a.value, "a key (`vau browser act <tab> press --key Enter`)").replace(/\s+/g, "")
       if (a.ref) { const n = await nodeOf(p, a.ref); await pointTo(p, actor.get(p.wc) ?? "", n.x, n.y); await cdp(p.wc, "DOM.focus", { backendNodeId: n.id }).catch(() => {}) }
       else await pointTo(p, actor.get(p.wc) ?? "", null, null)
       await pressMine(p, key)
@@ -369,7 +398,7 @@ async function step(p: EnginePage, a: Act) {
     case "select": {
       // On a Mac an arrow key opens a list, and typing an option's name picks each one on the way, each a change event.
       const n = await nodeOf(p, need(a.ref, "a ref"))
-      const want = String(need(a.value, "a value"))
+      const want = need(a.value, "a value")
       const d = await describe(p, n.id)
       if (d.tag !== "select") throw new Error("select is for a list (a <select>): click the option instead")
       await pointTo(p, actor.get(p.wc) ?? "", n.x, n.y, true)
@@ -396,7 +425,7 @@ async function step(p: EnginePage, a: Act) {
     }
     case "paste": {
       // A paste event, not the clipboard: editors like Google Docs take its HTML with its formatting.
-      const text = String(need(a.value, "a value"))
+      const text = need(a.value, "a value")
       if (a.ref || a.at) { const n = await targetOf(p, a, need); await click(p, n.x, n.y); if (n.id) await cdp(p.wc, "DOM.focus", { backendNodeId: n.id }).catch(() => {}) }
       else await pointTo(p, actor.get(p.wc) ?? "", null, null)
       const code = `(() => { const dt = new DataTransfer(); dt.setData("text/plain", ${JSON.stringify(text)})
@@ -562,8 +591,12 @@ async function logged(p: EnginePage, ref: string | undefined, value: string | un
 
 const DOING: Record<string, string> = { click: "Clicking", dblclick: "Double-clicking", hover: "Pointing at", fill: "Filling", type: "Typing in", paste: "Pasting into",
   press: "Pressing", check: "Checking", uncheck: "Unchecking", select: "Picking in", upload: "Uploading into", scroll: "Scrolling" }
-export async function actIn(p: EnginePage, given: Act, who: By) {
-  const a = await named(p, given)
+export async function actIn(p: EnginePage, asked: Act, who: By) {
+  const a = await named(p, meant(asked))
+  const r = await actNamed(p, a, who)
+  return a.redrawn ? { ...r, redrawn: a.redrawn } : r
+}
+async function actNamed(p: EnginePage, a: Act, who: By) {
   if (a.fields) {
     const fields = a.fields
     const kept = await Promise.all(fields.map(async (f) => ({ ref: f.ref, ...(await logged(p, f.ref, f.value)) })))

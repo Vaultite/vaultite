@@ -22,7 +22,6 @@ await section("agents hold restarts", async () => {
     && agentActing(w(0, 0, { calls: 0, lastStep: now - ACTING_MS })) === null)
 })
 
-// ---------- Browser: Google's sign-in sees Firefox (electron/browser/googleagent.ts) ----------
 await section("google sign-in", async () => {
   const g = await import("../../../electron/browser/googleagent.ts")
   const mac = g.firefoxAgent("148.0.7778.97", "darwin"), win = g.firefoxAgent("148.0.7778.97", "win32"), linux = g.firefoxAgent("148.0.7778.97", "linux")
@@ -62,4 +61,24 @@ await section("agents from outside fetch nothing inside", async () => {
     await got("https://rebound.example.com/x"), await got("https://lan.example.com/x"), await got("https://unknown.example.com/x"), await got("file:///etc/hosts"), await got("https://hop.example.com/loop")]
   check("this machine, its network, a name for one of them, by address or by redirect: refused before anything inside is asked",
     inside.every((r) => r.startsWith("refused: ")) && asked.every((a) => a.startsWith("manual https://files.example.com/") || a.startsWith("manual https://hop.example.com/")), [inside, asked])
+})
+
+await section("act as meant", async () => {
+  const { controlsIn, meant, redrawn } = await import("../../../electron/browser/actmeant.ts")
+  const m = (a: Record<string, string>) => JSON.stringify(Object.fromEntries(Object.entries(meant({ action: "", ...a })).filter(([, v]) => v !== undefined)))
+  check("act as meant: `press Enter` puts the key in its ref: it's the key", m({ action: "press", ref: "Enter" }) === '{"action":"press","key":"Enter"}')
+  check("act as meant: the CLI's `type e5 hello` (the rest joined into ref) is a ref and its value, `press e5 Tab` its key",
+    m({ action: "type", ref: "e5 hello there" }) === '{"action":"type","ref":"e5","value":"hello there"}' && m({ action: "press", ref: "e5 Tab" }) === '{"action":"press","ref":"e5","key":"Tab"}')
+  check("act as meant: a name as the ref (`click Save settings`) is the control's name; a value's text without a control is the value",
+    m({ action: "click", ref: "Save settings" }) === '{"action":"click","name":"Save settings"}' && m({ action: "type", ref: "alice@example.com" }) === '{"action":"type","value":"alice@example.com"}'
+    && m({ action: "fill", ref: "Email", value: "a@b.c" }) === '{"action":"fill","value":"a@b.c","name":"Email"}')
+  check("act as meant: a ref as a snapshot shows it, and one already right, as they are",
+    m({ action: "click", ref: "[ref=e12]" }) === '{"action":"click","ref":"e12"}' && m({ action: "click", ref: "E7" }) === '{"action":"click","ref":"e7"}'
+    && m({ action: "fill", ref: "e3", value: "x" }) === '{"action":"fill","ref":"e3","value":"x"}' && m({ action: "scroll", ref: "down" }) === '{"action":"scroll","direction":"down"}')
+  const lines = ['- button "Refresh" [ref=e2]', '- listitem: button "Archive Harbor permit" [ref=e9]', '  - link "Next" [ref=e4] | link "Previous" [ref=e5]']
+  check("act as meant: a snapshot's controls, those on a line's list too", JSON.stringify(controlsIn(lines).map((c) => c.ref)) === '["e2","e9","e4","e5"]', controlsIn(lines))
+  const now = controlsIn(['- button "Archive Harbor permit" [ref=e21]', '- button "Archive Lantern order" [ref=e22]', '- button "Done" [ref=e30]', '- button "Done" [ref=e31]'])
+  check("act as meant: a ref drawn again is the one control with its role and name, never a guess among several",
+    redrawn({ role: "button", name: "Archive Harbor permit" }, now, "e9")?.ref === "e21" && redrawn({ role: "button", name: "Done" }, now, "e3") === null
+    && redrawn({ role: "link", name: "Archive Harbor permit" }, now, "e9") === null && redrawn(undefined, now, "e9") === null)
 })
