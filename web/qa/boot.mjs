@@ -138,6 +138,17 @@ try {
   }
   await broken("code that throws as it loads", "throws", "boot test: the app's code threw")
   await broken("code that doesn't load", "missing", "didn't load")
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const page = await ctx.newPage()
+    page.setDefaultNavigationTimeout(SLOW)
+    let failed = 0
+    await page.route(/\/assets\/main-[^/]+\.js$/, (route) => (failed++ ? route.continue() : route.fulfill({ status: 503, body: "" })))
+    await page.goto(base)
+    const started = await page.waitForFunction(() => window.__vauStarted && !document.getElementById("vau-boot-error"), null, { timeout: SLOW / 2 }).then(() => true, () => false)
+    check("code that didn't load once (a restart, a dropped request) reloads by itself once the server answers (d3f03cfd5b)", started && failed >= 2, { started, failed })
+    await ctx.close()
+  }
 
   if (owned) {
     doing = "the user's own vault"

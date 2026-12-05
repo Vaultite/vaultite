@@ -173,6 +173,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   with "name too long".
 - Plugins: a vault plugin whose code comes after 20 s (a machine short of memory) starts when it comes, where it stayed
   off until the app reloaded.
+- The app's code that didn't load as it started (the server restarting, a dropped request over Vaultite Connect)
+  reloads by itself once the server answers, where it stayed on "Vaultite couldn't load" until Reload.
 
 ## 0.15.0 (2026-11-19)
 
