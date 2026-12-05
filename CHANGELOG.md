@@ -169,6 +169,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   error (AbortError, NotSupportedError).
 - A command run by its shortcut, or the phone's New note button, that fails says why in a toast ("Couldn't create new
   note: ..."), as the palette does, where it failed with nothing said.
+- A note or inbox item with a very long title gets a file name cut at a word (200 bytes at most), where saving it failed
+  with "name too long".
 
 ## 0.15.0 (2026-11-19)
 
