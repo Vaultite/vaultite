@@ -171,6 +171,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   note: ..."), as the palette does, where it failed with nothing said.
 - A note or inbox item with a very long title gets a file name cut at a word (200 bytes at most), where saving it failed
   with "name too long".
+- Plugins: a vault plugin whose code comes after 20 s (a machine short of memory) starts when it comes, where it stayed
+  off until the app reloaded.
 
 ## 0.15.0 (2026-11-19)
 
