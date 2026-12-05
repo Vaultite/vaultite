@@ -87,6 +87,11 @@ export async function list(p: string) {
   return { path: slashed(p), root: slashed(p.slice(0, p.length - (r.length - root.length))), items }
 }
 
+export const OUTSIDE_FILES = "files elsewhere on this machine"
+const ROUTES = new Set(["file", "file/info", "outside/list", "outside/allow"])
+export const reachesOutside = (method: string, to: string, query: Record<string, string>, body: { path?: unknown }) =>
+  ROUTES.has(to) && isOutside(method === "GET" ? query.path : body.path)
+
 export function route(method: string, to: string, query: Record<string, string>, body: { path?: unknown }) {
   const at = method === "GET" ? query.path : body.path
   if (to === "file" && isOutside(at)) return handle(method, at, saveBody(body))

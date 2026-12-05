@@ -60,7 +60,7 @@ const events = await import("./core/events.ts")
 Live.web = () => web.read().entry
 web.on(() => Live.newWeb())
 const { clean } = await import("./core/files.ts")
-const { allowedPath, isOutside } = await import("./core/outside.ts")
+const { allowedPath, isOutside, OUTSIDE_FILES } = await import("./core/outside.ts")
 const { isHeic, jpegOf } = await import("./core/heic.ts")
 const { thumbOf } = await import("./core/thumbs.ts")
 const { tooBig } = await import("./core/filetypes.ts")
@@ -323,6 +323,8 @@ async function downloaded(abs: string, wait = 30_000) {
 
 async function raw(req: http.IncomingMessage, res: http.ServerResponse, query: Record<string, string>) {
   let rel: string, abs: string, st: fs.Stats
+  const why = isOutside(query.path) ? await app.ownerWhy(req, OUTSIDE_FILES) : ""
+  if (why) return json(res, { error: why }, 403)
   try {
     if (isOutside(query.path)) abs = rel = allowedPath(query.path)
     else abs = vault.abs((rel = clean(query.path, true, vault)))

@@ -510,6 +510,10 @@ export class App {
   private async dispatch(method: string, parts: string[], query: Record<string, string>, body: unknown, http?: IncomingMessage): Promise<unknown> {
     const obj: Item = isObj<Item>(body) ? body : {}
     if (parts[0] === "ops") return await this.opsRoute(method, parts.slice(1), query, body, http)
+    if (http && O.reachesOutside(method, parts.join("/"), query, obj)) {
+      const why = await this.ownerWhy(http, O.OUTSIDE_FILES)
+      if (why) throw new HTTPError(403, why)
+    }
     const outside = await O.route(method, parts.join("/"), query, obj)
     if (outside !== undefined) return outside
     if (method === "POST" && parts.join("/") === "upload") return await F.upload(this.vault, query, obj, http, (fn) => this.hold(fn))

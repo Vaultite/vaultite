@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import type { Any, VaultTest } from "./harness.ts"
 
@@ -58,6 +59,26 @@ export default async ($: VaultTest) => {
     // (a palette command or a terminal tab starts a shell or an agent in the owner's window)
     const ui = [await refused("ui.command", { id: "terminal:open" }), await refused("ui.open", { path: "view:terminal/claude-abcd1234" })]
     check("ops: running a palette command or opening a terminal in the owner's window is refused to someone else", ui.every((r) => r === "refused"), ui)
+    {
+      // (a file elsewhere on this machine is the machine: taking it in, reading and saving it are the owner's, as a shell is)
+      const connect = { headers: { host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, socket: { remoteAddress: "127.0.0.1" } } as Any
+      const mac = { headers: { host: "127.0.0.1:8793" }, socket: { remoteAddress: "127.0.0.1" } } as Any
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "elsewhere-")), at = path.join(dir, "notes.txt")
+      fs.writeFileSync(at, "mine\n")
+      const tries = []
+      for (const who of [stranger, connect]) {
+        tries.push(await app.run("POST", ["outside", "allow"], {}, { path: dir }, who), await app.run("GET", ["file"], { path: at }, {}, who),
+          await app.run("PUT", ["file"], {}, { path: at, text: "theirs\n" }, who), await app.run("GET", ["outside", "list"], { path: dir }, {}, who))
+      }
+      const opened = await refused("ui.open", { path: dir })
+      check("files elsewhere: someone else can't take a folder in, nor read or save in it", tries.every((r) => r.status === 403) && opened === "refused" &&
+        (await app.run("GET", ["file"], { path: at }, {}, mac)).status === 404, [tries.map((r) => r.status), opened])
+      const took = await app.run("POST", ["outside", "allow"], {}, { path: dir }, mac), got = await app.run("GET", ["file"], { path: at }, {}, mac)
+      const after = await app.run("GET", ["file"], { path: at }, {}, connect)
+      check("files elsewhere: the owner takes one in and reads it, still no one else", took.status === 200 && got.status === 200 && after.status === 403 &&
+        fs.readFileSync(at, "utf8") === "mine\n", [took.status, got.status, after.status])
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
     {
       // (who may reach any plugin is this machine's, whether or not its manifest marks allowRemote local)
       const had = exists(".vaultite/plugins/inbox/data.json") ? read(".vaultite/plugins/inbox/data.json") : null
