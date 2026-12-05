@@ -13,6 +13,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   JSON can, and waits for a page still loading, where it failed ("Script failed to execute", "could not be cloned").
 - Browser: agents' wait takes a CSS selector (--selector) and a timeout in milliseconds, and go takes --reload, --back
   and --forward.
+- Browser: an agent asking for a tab that's gone hears why (it closed, or ended with the desktop app's restart) and the
+  command that opens its address again.
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

@@ -265,3 +265,14 @@ import { plugin, type Any } from "./lib.ts"
   check("… a name or id already a container's isn't taken twice", again?.id === "workspace3x2" && again.name === "Workspace 3 logins", again)
   check("… nothing to move: no container", planMoves({ "2": [{ site: "x.com", other: true }] }, new Map(), have, colors).length === 0)
 }
+
+{
+  const { goneTab, heard } = await import("../../../plugins/core/web-viewer/tabsgone.ts")
+  const at = new Map<number, string>()
+  heard({ tab: 1040, url: "https://chat.example/inbox", title: "Inbox" }, at)
+  heard([{ tab: 7, url: "https://example.com/" }, { tab: 8, url: "chrome-extension://x/" }], at)
+  const why = "no tab 1040: it ended when the desktop app restarted 2 min ago (its pages end with it): open it again with `vau browser open <its address>`"
+  check("Browser: a tab gone with the app's restart is opened again at the address an op last answered for it",
+    goneTab(why, at).endsWith("`vau browser open https://chat.example/inbox`") && at.get(7) === "https://example.com/" && !at.has(8))
+  check("Browser: …a tab no op answered, or another error, as it was", goneTab(why.replace("1040", "99"), at) === why.replace("1040", "99") && goneTab("the page is loading", at) === "the page is loading")
+}

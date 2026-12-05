@@ -18,6 +18,7 @@ import { forgetSteps, noteStep } from "./pagesteps.ts"
 import { fileInputNear } from "./fileinput.ts"
 import { evaluateIn } from "./evaluate.ts"
 import { controlsIn, meant, redrawn } from "./actmeant.ts"
+import { noTab } from "./gonetabs.ts"
 import { forgetFrames, frameHash, keptFrame, looksNow, pruneRuns, PRUNE_EVERY_MS, repeatOf } from "./runstore.ts"
 
 export const THUMB_WIDTH = 320
@@ -65,7 +66,7 @@ const levels: Record<Access, number> = { none: 0, read: 1, act: 2 }
 
 export function pageFor(tab: unknown, need: "read" | "act", who?: By): EnginePage {
   const p = allPages().find((x) => x.id === Number(tab))
-  if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: \`vau browser tabs\` lists them`)
+  if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   const a = accessOf(p)
   if (levels[a] < levels[need]) {
     throw new Error(a === "none"
@@ -856,7 +857,7 @@ serve("agent:find", async (_win, tab, words) => {
 })
 serve("agent:close", async (_win, tab) => {
   const p = allPages().find((x) => x.id === Number(tab))
-  if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: \`vau browser tabs\` lists them`)
+  if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   if (!owners.has(p.id)) throw new Error("this tab is the user's: agents close only the tabs agents opened")
   if (p.tab()) tell(p.win, { type: "engine:agent:close", id: p.id, tab: p.tab() })
   const gone = p.wc.isDestroyed() ? Promise.resolve() : new Promise<void>((done) => {
@@ -928,7 +929,7 @@ serve("agent:wait", (_win, tab, what, ms) => waitIn(pageFor(tab, "read"), WAIT.p
 serve("agent:navigate", (_win, tab, to, by, lines) => navigateIn(pageFor(tab, "act", BY.parse(by)), to, BY.parse(by), lines ?? "summary"))
 serve("agent:player", (_win, tab, on, fullScreen) => {
   const p = allPages().find((x) => x.id === Number(tab))
-  if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: \`vau browser tabs\` lists them`)
+  if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   if (!/^https?:/i.test(p.wc.getURL() || p.url)) throw new Error("only a web page opens as a player")
   p.player(on !== false, fullScreen === true)
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle() }

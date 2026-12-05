@@ -14,6 +14,7 @@ import { grep, within } from "./find.ts"
 import { approvals } from "./approvals.ts"
 import { machineLogins } from "./machinelogins.ts"
 import { signInCodes } from "./codes.ts"
+import { goneTab, heard } from "./tabsgone.ts"
 
 export const plugin = new Plugin(import.meta.url)
 liveView(plugin)
@@ -29,8 +30,9 @@ type Acted = Page & { navigated: boolean; diff?: { page: boolean; lines: string[
 
 const ask = <T>(name: string, ...args: unknown[]) => askWaiting<T>(0, name, ...args)
 async function askWaiting<T>(ms: number, name: string, ...args: unknown[]): Promise<T> {
-  try { return (await plugin.desktopWaiting(ms, name, ...args)) as T } catch (e) { throw new OpError(e instanceof Error ? e.message : String(e), 409) }
+  try { return heard(await plugin.desktopWaiting(ms, name, ...args)) as T } catch (e) { throw new OpError(goneTab(e instanceof Error ? e.message : String(e)), 409) }
 }
+
 const by = async (ctx: OpCtx, p: { terminal?: string; task?: string; summary?: string }) => ({ name: ctx.who.label, session: p.terminal || ctx.who.agent || "",
   task: p.task ?? "", summary: p.summary ?? "", remote: !!(await ctx.refusal?.("the browser's pages on this machine")) })
 async function askerOf(p: { terminal?: string; session?: string; agent?: string }) {
