@@ -7,6 +7,7 @@ import { findBin, HOME } from "../agents.ts"
 import { defineOp, type Op } from "../ops.ts"
 import { agentName, agentSite } from "../terminalids.ts"
 import { onOff, pluginList } from "./plugins.ts"
+import { promptOps } from "./prompts.ts"
 
 /** The coding agents Vaultite runs (each its plugin: the app's, or one from Vaultite's directory) and their command;
  *  where to get each is KNOWN_AGENTS'. */
@@ -73,5 +74,5 @@ installed), its site, and its plugin (the app's, or one to install from Vaultite
     },
     text: (rows: CodingAgent[]) => rows.map((a) => `${a.path ? "found" : "  -  "}  ${a.name.padEnd(12)} ${a.path ?? a.site}` +
       (a.path ? (a.plugin ? (a.on ? "  (on)" : `  (off: vau plugin on ${a.id})`) : `  (its plugin: vau plugin install Vaultite/plugins/${a.id})`) : "")).join("\n"),
-  })]
+  }), ...promptOps(app)]
 }

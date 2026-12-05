@@ -4,11 +4,13 @@ import { HTTPError, LOADED, logger, reply, whoOf } from "../../../core/plugins.t
 import { type Item, requestWriter, str } from "../../../core/vault.ts"
 import { endHanded } from "./handed.ts"
 import { BLOCKED, clip, type InboxEvent, TERMINAL } from "./model.ts"
-import { judge } from "./needs.ts"
+import { judge, NEEDS } from "./needs.ts"
 import { afterTurn, askedRow, askOf, bodyOf, delegated, delegatedRow, fromHook, hear, type Heard, heardWho, keyOf, type Last, type Lineage, reportedSince,
   rowOf, rowWith, type Seen, wantsLast, type Who, wordsOf } from "./rows.ts"
 import { mutedAccount, owner, plugin, settings } from "./server.ts"
 import { list, moveOn, newId, put, resolve, shown, told } from "./store.ts"
+
+const needsSystem = plugin.prompt(NEEDS)
 
 const log = logger("inbox")
 
@@ -93,7 +95,7 @@ async function turnEnded(who: Who, h: Heard, since: number) {
     return void endHanded(who.terminal)
   }
   const sample: ((a: SampleAsk) => Promise<{ text: string; truncated: boolean }>) | null = plugin.service("sample")
-  const v = await judge({ prompt: words.prompt, text: words.text, error: h.state === "error", auto: words.auto }, sample)
+  const v = await judge({ prompt: words.prompt, text: words.text, error: h.state === "error", auto: words.auto }, sample, needsSystem())
   const row = list().find(rowOf(who))
   const change = afterTurn(row, v, { body, prompt: words.prompt, auto: words.auto, quietAnswers: settings().answers === "quiet" || !settings().sessions })
   if (change) await sessionRow(who, change.patch, change.news, h.cwd)

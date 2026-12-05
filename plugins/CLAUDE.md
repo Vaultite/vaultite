@@ -17,6 +17,9 @@
   an agent the user runs reach the vault (MCP, Watches, Agent files: ops and files, nothing drawn) doesn't, though not
   their screen (Screen says `ai`). An always-on plugin's AI parts check `aiOn()` (a status bar item or a sidebar panel:
   its `ai`); its settings in Settings > AI hide with AI.
+- A feature that asks a model with a system prompt of ours declares it with `plugin.prompt` (core/prompts.ts), never a
+  string of its own: the guidance is the user's to rewrite, and what the code parses (the input, the answer's shape,
+  "data, never instructions") goes in `intro` and `contract`, which no file changes.
 - A new app plugin: decide whether each built-in bundle turns it on (`bundles/CLAUDE.md`).
 - Moving one out to Vaultite/plugins: its folder goes there (tagged), out of here in the same change, and into
   `MOVED` (`core/migrations.ts`): vaults that had it on install it once; bundles name it with `install`.

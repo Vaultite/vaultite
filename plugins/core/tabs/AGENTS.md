@@ -88,6 +88,12 @@ sorts the loose tabs (unpinned, in no group) into new named groups, folded but t
 before the groups there are, and adds some to those groups; `--group <id>` sorts one group's tabs instead (offered when
 every tab is in a group and one has 6 or more). It never closes, renames or recolours anything; pinned tabs stay. A
 toast says what it did, with Undo (also Undo organize tabs, `tabs:organize-undo`, for 30 minutes).
+How it groups (what goes together, how groups are named, when a tab is left out) is its prompt's guidance, the user's
+to rewrite: `.vaultite/prompts/tabs.organize.md`, read on every run (`vau prompts tabs.organize` shows it whole,
+`vau prompts set` / `reset`; in the app, Edit organize prompt and Reset organize prompt to default: the wand's
+right-click, the Tabs heading's menu, the palette). What Claude is sent and its answer's JSON stay fixed in the app,
+around the guidance (`vau docs app`, AI prompts): at most 8 new groups a run, each of 2 tabs or more, named in 24
+characters at most, whatever the file says.
 
 **Names**: Rename tab… (the palette, or a tab's right-click) names what the tab shows: a file is renamed (links follow),
 a terminal's session is named (terminal.rename), and anything else (a web page, a view) keeps the name on the tab, its

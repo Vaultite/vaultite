@@ -3,6 +3,7 @@ import { op } from "@/core/http"
 import { isEnabled, pluginById } from "@/core/plugins"
 import { pluginSettings } from "@/core/pluginSettings"
 import { getPrefs, setPrefs, usePrefs } from "@/core/prefs"
+export { editPrompt, promptEdited, resetPrompt } from "@/core/prompts"
 
 /** Whether AI is on (the default). */
 export const aiOn = () => getPrefs().ai

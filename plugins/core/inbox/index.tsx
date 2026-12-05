@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { AlarmClockOff, ArrowDown, ArrowUp, BellOff, Check, CheckCheck, Clock, FolderInput, Inbox as InboxIcon, Mail, MailOpen, MessageSquareReply, Pin, RotateCcw } from "lucide-react"
-import { AmbientButton, backDetail, definePlugin, getStore, onTabLayoutChange, notify, openFile, stampMs, systemNotify, useAgentChoices, useStore, viewOnScreen, type Store } from "@vaultite"
+import { AlarmClockOff, ArrowDown, ArrowUp, BellOff, Check, CheckCheck, Clock, FolderInput, Inbox as InboxIcon, Mail, MailOpen, MessageSquareReply, PenLine, Pin, RotateCcw } from "lucide-react"
+import { AmbientButton, backDetail, definePlugin, editPrompt, getStore, pluginOn, promptEdited, resetPrompt, onTabLayoutChange, notify, openFile, stampMs, systemNotify, useAgentChoices, useStore, viewOnScreen, type Store } from "@vaultite"
 import { ELSEWHERE_DETAIL, elsewhereTitle, focusedTarget, follow, GATE_DETAIL, getEvents, heldNow, markRead, markUnread, onFresh, pinEvents, openEvent, SESSION_DETAIL, sessionTitle, subscribeEvents, targetOf, useEvents, viewOf } from "./events"
 import { LazyElsewhereSheet, LazySessionSheet } from "./Lazy"
 import { ReplyBlock } from "./Reply"
@@ -120,6 +120,8 @@ function useMinute(on: boolean) {
 
 const useAnyAgent = () => useAgentChoices()
 
+const canSample = () => pluginOn("claude-code")
+
 export default definePlugin({
   ambient: { new: { title: "Inbox", sort: 30, render: () => <InboxNew /> } },
   settingChoices: { dispatch: useAnyAgent },
@@ -164,6 +166,12 @@ export default definePlugin({
     ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: `inbox:answer-${n}`, name: `Answer the inbox decision with option ${n}`, keys: [String(n)], when: () => keysOnDecision(n), run: () => answerByKey(n), icon: Check, unlisted: true })),
     { id: "inbox:mark-read", name: "Mark the inbox row read", keys: ["Shift+I"], when: keysOnInbox, run: () => readByKey(true), icon: MailOpen },
     { id: "inbox:mark-unread", name: "Mark the inbox row unread", keys: ["Shift+U"], when: keysOnThreads, run: byKey(() => readByKey(false), (_, id) => { markUnread([id]); backDetail() }), icon: Mail },
+    { id: "inbox:needs-prompt", name: "Edit needs you prompt", words: "ai claude instructions guidance triage sessions inbox", icon: PenLine, when: canSample, run: () => editPrompt("inbox.needs") },
+    { id: "inbox:needs-prompt-reset", name: "Reset needs you prompt to default", icon: RotateCcw, when: () => promptEdited("inbox.needs"), run: () => resetPrompt("inbox.needs") },
+    { id: "inbox:duplicates-prompt", name: "Edit duplicate questions prompt", words: "ai claude instructions guidance decisions merge inbox", icon: PenLine, when: canSample, run: () => editPrompt("inbox.duplicates") },
+    { id: "inbox:duplicates-prompt-reset", name: "Reset duplicate questions prompt to default", icon: RotateCcw, when: () => promptEdited("inbox.duplicates"), run: () => resetPrompt("inbox.duplicates") },
+    { id: "inbox:settled-prompt", name: "Edit settled questions prompt", words: "ai claude instructions guidance decisions close inbox", icon: PenLine, when: canSample, run: () => editPrompt("inbox.settled") },
+    { id: "inbox:settled-prompt-reset", name: "Reset settled questions prompt to default", icon: RotateCcw, when: () => promptEdited("inbox.settled"), run: () => resetPrompt("inbox.settled") },
     { id: "inbox:read", name: "Mark inbox events read", when: () => getEvents().unread > 0, run: () => markRead(), icon: CheckCheck },
   ],
   mock,

@@ -26,6 +26,7 @@ import * as SC from "./statechunks.ts"
 import * as SP from "./statepatch.ts"
 import { coreOps } from "./coreops.ts"
 import { SETTINGS } from "./coreops/settings.ts"
+import { promptList } from "./coreops/prompts.ts"
 import { ownNickname } from "./nickname.ts"
 import { vaultName } from "./vaultname.ts"
 import { keptOf } from "./kept.ts"
@@ -332,6 +333,7 @@ export class App {
     out.settingDefaults = settingDefaults(this.vault, this.plugins)
     out.filing = filing(this.vault)
     out.bundles = B.status(this.vault)
+    out.prompts = promptList(this)
     this.stated = { version, plugins, state: Object.freeze(out) }
     return out
   }

@@ -157,7 +157,7 @@ export type { Sidebars } from "@/core/plugins"
 // Views' tab titles and icons that follow live data (a terminal's session name): tell the tabs it changed.
 export { useViewsVersion, viewsChanged } from "@/core/plugins"
 export { devicePref } from "@/core/prefs"
-export { aiOn, setAi, useAi } from "@/core/ai"
+export { aiOn, editPrompt, promptEdited, resetPrompt, setAi, useAi } from "@/core/ai"
 // Used through Vaultite Connect without owner tools: what's the Mac's is refused there (OnThisMac says so).
 export { overConnect, useOverConnect } from "@/core/here"
 // Every coding agent on every machine, merged from the plugins' `agentRuns` (the Agents panel).

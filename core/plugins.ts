@@ -22,6 +22,7 @@ import { type Job, type When, whenProblems } from "./schedule.ts"
 import { ownerRefusal } from "./owner.ts"
 import { logger } from "./log.ts"
 import { codeOf } from "./values.ts"
+import { guidanceOf, type Prompt, type PromptDef, promptIdProblem, systemOf } from "./prompts.ts"
 export { gitEnv } from "./gitenv.ts"
 export { logger } from "./log.ts"
 export { readableImage } from "./heic.ts"
@@ -122,6 +123,7 @@ export { FileMoved, fileTree, moveFile, readFile, saveFile, uploadName } from ".
 export { byUser, defineOp, NOT_THE_USER, userSurface, type Op, type OpCtx, type OpDid, OpError, type Param, quoted, type Who, whoOf } from "./ops.ts"
 export type { OpEntry, Schema } from "./contracts/ops.ts"
 export type { EventFilter, VaultEvent } from "./events.ts"
+export type { Prompt, PromptDef } from "./prompts.ts"
 /** A path as the user says it ("Today", "Alice Park") made a vault path, given GET /api/files (core/ops.ts): for an op's
  *  parameter that may be a path or something else (a tab's id). */
 export { pathAsSaid } from "./ops.ts"
@@ -406,6 +408,8 @@ export class Plugin {
   routes: [string, string[], Handler, RouteOptions][] = []
   /** Its operations (plugin.op): core/ops.ts. */
   ops: Op[] = []
+  /** Its AI features' prompts (plugin.prompt): core/prompts.ts. */
+  prompts: PromptDef[] = []
   sockets: Socket[] = []
   served = new Map<string, Handler>() // prefix -> fn(req): its addresses outside /api/ (plugin.serve)
   stateFn: (() => Awaitable<Item>) | null = null
@@ -492,6 +496,15 @@ export class Plugin {
     const op = defineOp(def)
     this.ops.push(op)
     return op
+  }
+
+  /** An AI feature's system prompt (core/prompts.ts; `vau docs app`, AI prompts): `guidance` is the user's to rewrite, `intro`
+   *  and `contract` stay around it. Call what it returns on each ask; `fill` replaces names in the fixed parts ({ MAX: "4" }). */
+  prompt(def: PromptDef): Prompt {
+    const problem = promptIdProblem(def.id, this.id)
+    if (problem) throw new Error(`${this.id}: a prompt's id ${problem}, not '${def.id}'`)
+    this.prompts.push(def)
+    return (fill) => systemOf(def, guidanceOf(this.vault, def), fill)
   }
 
   /** GET /<prefix>/<rest> outside /api/, for what a browser loads by address (an artifact's sandboxed frame at /v/...).
