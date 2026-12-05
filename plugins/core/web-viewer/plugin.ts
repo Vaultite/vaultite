@@ -548,7 +548,10 @@ the site's pages, load the page again (browser go <tab> reload) before logging i
     const who = await by(ctx, p), asked = { entry: p.entry ?? "", submit: p.submit === true }
     const drop = (r: Login) => { if (r.ask) plugin.service("inbox:drop")?.("browser", `login-${r.ask}`) }
     const used = (r: Login, status: string) => { if (r.entry) loginUsed({ entry: r.entry, site: r.site, agent: ctx.who.label, task: p.task, status, approved: r.approved }) }
-    const r = await ask<Login>("agent:login", p.tab, asked, who)
+    const r = await ask<Login>("agent:login", p.tab, asked, who).catch((e: unknown) => {
+      if (e instanceof OpError && /passwords for agents|agents' passwords file/.test(e.message)) throw new OpError(`${e.message}. Till then, the user signs in themselves: \`vau browser ask ${p.tab} "Sign in, then click Done"\``, 409)
+      throw e
+    })
     if (r.status !== "approval") { if (r.status === "filled") { drop(r); used(r, "filled") } return r }
     if (!r.approve) {
       throw new OpError(`${as(r.entry!)} needs the user's yes with a passkey, and none is set up on the Mac whose browser this is: they add one (Passwords for agents, in an Agents container's menu) or tag the entry agent-free`, 409)
