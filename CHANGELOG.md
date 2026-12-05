@@ -165,6 +165,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   gives a dev shell. Thanks to Isaac Vargas.
 - Errors: one cause is one kind in the list, where a new build, the file it named or each plugin it hit made a kind of
   its own (the live list's 135 kinds are 93); a kind's times say which plugin or file when it differs.
+- Phone: pausing a video or audio just as it starts, or a lock screen play on one that can't play, no longer logs an
+  error (AbortError, NotSupportedError).
 
 ## 0.15.0 (2026-11-19)
 

@@ -340,7 +340,7 @@ function session(el: MediaEl, path: string) {
       artwork: art ? [{ src: new URL(art, location.href).href }] : [] })
   } catch { /* no MediaMetadata */ }
   const on = (a: MediaSessionAction, f: MediaSessionActionHandler | null) => { try { ms.setActionHandler(a, f) } catch { /* not this one */ } }
-  on("play", () => void el.play())
+  on("play", () => void el.play().catch(() => {}))
   on("pause", () => el.pause())
   on("seekbackward", (d) => { el.currentTime = Math.max(0, el.currentTime - (d.seekOffset ?? BACK)) })
   on("seekforward", (d) => { el.currentTime = Math.min(el.duration || Infinity, el.currentTime + (d.seekOffset ?? FORWARD)) })

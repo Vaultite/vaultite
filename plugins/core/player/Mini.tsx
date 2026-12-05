@@ -60,7 +60,7 @@ function Bar({ desktop, corner, setCorner }: { desktop: boolean; corner: Corner;
           <div className="truncate text-[13px] text-muted-foreground tabular-nums md:text-[12px]">{clock(el.currentTime)}{el.duration ? ` / ${clock(el.duration)}` : ""}{chapter || label.by ? ` · ${chapter || label.by}` : ""}</div>
         </button>
         {!desktop ? null : <button type="button" className={b} onClick={back} aria-label={`Back ${BACK} seconds`} data-tip={`Back ${BACK} seconds`}><span className="text-[11px] font-semibold">−{BACK}</span></button>}
-        <button type="button" className={b} onClick={() => (el.paused ? void el.play() : el.pause())} aria-label={el.paused ? "Play" : "Pause"}>
+        <button type="button" className={b} onClick={() => (el.paused ? void el.play().catch(() => {}) : el.pause())} aria-label={el.paused ? "Play" : "Pause"}>
           {el.paused ? <Play className="size-6 fill-current md:size-4" strokeWidth={0} /> : <Pause className="size-6 fill-current md:size-4" strokeWidth={0} />}
         </button>
         <button type="button" className={b} onClick={fwd} aria-label={`Forward ${FORWARD} seconds`} data-tip={`Forward ${FORWARD} seconds`}><span className="text-[13px] font-semibold md:text-[11px]">+{FORWARD}</span></button>

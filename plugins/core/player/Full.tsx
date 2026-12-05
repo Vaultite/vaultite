@@ -88,7 +88,7 @@ function Transport({ el, cs, className }: { el: MediaEl; cs: Chapter[]; classNam
     <div className={cn("flex items-center justify-center gap-2", className)}>
       {cs.length > 1 && <button type="button" className={b} onClick={() => stepChapter(el, cs, -1)} aria-label="Previous chapter" data-tip="Previous chapter"><SkipBack className="size-6 fill-current" strokeWidth={1.5} /></button>}
       <button type="button" className={b} onClick={() => skip(-BACK)} aria-label={`Back ${BACK} seconds`} data-tip={`Back ${BACK} seconds`}><Skip back big /></button>
-      <button type="button" onClick={() => (el.paused ? void el.play() : el.pause())} aria-label={el.paused ? "Play" : "Pause"}
+      <button type="button" onClick={() => (el.paused ? void el.play().catch(() => {}) : el.pause())} aria-label={el.paused ? "Play" : "Pause"}
         className="mx-2 grid size-16 shrink-0 cursor-pointer place-items-center rounded-full bg-foreground text-background active:scale-95">
         {el.paused ? <Play className="ml-1 size-7 fill-current" strokeWidth={0} /> : <Pause className="size-7 fill-current" strokeWidth={0} />}
       </button>
