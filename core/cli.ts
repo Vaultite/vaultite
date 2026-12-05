@@ -231,6 +231,10 @@ export class Ctx {
   }
 }
 
+function refusing<T>(make: () => T): T {
+  try { return make() } catch (e) { throw new CliError(e instanceof Error ? e.message : String(e)) }
+}
+
 let piped: Promise<string> | null = null
 const UNASKED_MS = 250
 
@@ -268,7 +272,7 @@ serve it: VAULTITE_VAULT=<folder> npm start. Never your own vault: it's made up.
     const dir = a._[0]
     if (!dir) throw new CliError("which folder? vau sandbox <folder>")
     const { makeSandbox, localToday } = await import("./sandbox.ts")
-    const r = makeSandbox(local(dir), flag(a, "today") ?? localToday())
+    const r = refusing(() => makeSandbox(local(dir), flag(a, "today") ?? localToday()))
     return done({ path: path.resolve(dir), ...r }, `Made the sandbox in ${dir} (${r.files} files, as of ${r.today}).`)
   },
 }, {
@@ -451,6 +455,7 @@ const LOCAL: Record<string, Local> = {
     params: async ({ from, base, ...p }, c) => {
       const read = (f: string, what: string) => { try { return fs.readFileSync(local(f), "utf8") } catch { throw new CliError(`can't read ${f} (${what})`) } }
       const text = from !== undefined && from !== true ? read(String(from), "--from: the file with the new text") : p.text ?? await c.stdin()
+      if (text === "" && p.text === undefined) throw new CliError("no text came in, so nothing was written: pipe it in (`echo text | vau write <path>`) or name its file with `--from`; `--text ''` empties the file")
       return { ...p, text, ...(base !== undefined && base !== true ? { base: read(String(base), "--base: the file with the text you started from") } : {}) }
     },
   },

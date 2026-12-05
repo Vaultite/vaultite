@@ -35,6 +35,17 @@ export default async ($: VaultTest) => {
       read("Notes/Vau merge.md") === "One\nTwo, changed\nThree\nFour, on disk meanwhile\n", [cr, read("Notes/Vau merge.md")])
     cr = await vau("write", "Notes/Vau merge.md", "--from", path.join(tmp, "nowhere.txt"))
     check("vau write --from: a file that isn't there says so", cr.code === 1 && cr.err.includes("can't read"), cr)
+    const kept = read("Notes/Vau merge.md")
+    const piped = $.vars.stdinText
+    $.vars.stdinText = ""
+    cr = await vau("write", "Notes/Vau merge.md")
+    $.vars.stdinText = piped
+    check("vau write with nothing piped in (an agent's shell: stdin is /dev/null) writes nothing and says how", cr.code === 1 && cr.err.includes("no text came in") && read("Notes/Vau merge.md") === kept, cr)
+    const full = path.join(tmp, "vau-not-a-sandbox")
+    fs.mkdirSync(full)
+    fs.writeFileSync(path.join(full, "mine.txt"), "mine\n")
+    cr = await vau("sandbox", full)
+    check("vau sandbox in a folder with files: refused in a line, the folder as it was", cr.code === 1 && cr.err.includes("isn't empty") && fs.readFileSync(path.join(full, "mine.txt"), "utf8") === "mine\n", cr)
     cr = await vau("read", "Vau merge", "--json")
     check("vau read --json: the file as GET /api/file answers it", cr.code === 0 && JSON.parse(cr.out).path === "Notes/Vau merge.md", cr)
     fs.rmSync(path.join(VAULT, "Notes/Vau merge.md"))

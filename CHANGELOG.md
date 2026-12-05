@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- `vau write` with nothing piped in (an agent's shell, whose stdin is empty) writes nothing and says how to give the
+  text, where it emptied the file; `--text ''` still empties one. `vau sandbox` on a folder with files in it refuses
+  in a line, where it printed a stack trace.
 - Layouts: leaving a layout closes the tab of the guide it takes back (so does Undo), where trying each layout in
   Settings > Appearance left a tab per guide saying the file isn't in the vault any more.
 - Counts read right for one: the graph says "1 link" and the Files page "1 file", where they said "1 links" and "1 files".
