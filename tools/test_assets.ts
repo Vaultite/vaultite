@@ -39,6 +39,9 @@ await keepAssets(dist, kept, t + (KEEP_DAYS + 2) * DAY)
 check(`gone ${KEEP_DAYS} days after its last build, copies too`, keptAsset(kept, "View-AAAAAAAA.js") === null &&
   !fs.existsSync(path.join(kept, "main-Build001.js")) && !fs.existsSync(path.join(kept, "View-AAAAAAAA.js.br")))
 check("the served build's stay", keptAsset(kept, "View-BBBBBBBB.js") !== null && keptAsset(kept, "shared-CCCCCCCC.js") !== null)
+build(dist, 3, { "main-Build003.js": "three", "View-DDDDDDDD.js": "newer view" })
+await keepAssets(dist, kept, t + (KEEP_DAYS + 9) * DAY)
+check("a build served for days is kept for days after it's replaced, not dropped as it is (169168fd86)", keptAsset(kept, "View-BBBBBBBB.js") !== null)
 
 const made = path.join(tmp, "made"), cache = path.join(tmp, "cache")
 fs.mkdirSync(made)
