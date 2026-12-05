@@ -240,15 +240,17 @@ plugin.op({
   vau browser go 3 back`,
   kind: "write",
   lock: false,
-  params: { tab, to: { type: "string", description: "an http(s) address, or back, forward, reload" }, url: { type: "string", description: "an http(s) address (as to)" }, diff: pageDiff, terminal },
+  params: { tab, to: { type: "string", description: "an http(s) address, or back, forward, reload" }, url: { type: "string", description: "an http(s) address (as to)" },
+    reload: { type: "boolean", description: "reload it (as to reload)" }, back: { type: "boolean", description: "go back (as to back)" }, forward: { type: "boolean", description: "go forward (as to forward)" },
+    diff: pageDiff, terminal },
   args: ["tab", "to"],
   run: async (p, ctx) => {
-    const to = p.to ?? p.url
+    const to = p.to ?? p.url ?? (p.reload ? "reload" : p.back ? "back" : p.forward ? "forward" : undefined)
     if (!to) throw new OpError("where to: an http(s) address, or back, forward, reload")
     return ask<Acted>("agent:navigate", p.tab, to, await by(ctx, p), p.diff)
   },
   text: (r: Acted) => `${where(r)}${changed(r)}`,
-  did: (p) => ({ action: "run", text: `Sent browser tab ${String(p.tab)} to ${String(p.to ?? p.url)}` }),
+  did: (p) => ({ action: "run", text: `Sent browser tab ${String(p.tab)} to ${String(p.to ?? p.url ?? (p.reload ? "reload" : p.back ? "back" : "forward"))}` }),
 })
 
 plugin.op({
@@ -326,11 +328,12 @@ plugin.op({
   id: "web-viewer.wait",
   cli: "browser wait",
   mcp: "browser_wait",
-  summary: "Wait until a tab's page shows some text, is at an address, has downloaded a file, or the user did what you asked.",
+  summary: "Wait until a tab's page shows some text, has an element (a CSS selector), is at an address, has downloaded a file, or the user did what you asked.",
   help: `Each waits for the page to be done loading too. download: the tab's last download finished (answers its path, in
 the Downloads folder of the Mac whose browser it is). helped: the user said Done to what you asked with browser ask.
 
   vau browser wait 3 --text "Order placed"
+  vau browser wait 3 --selector "[aria-label=Chats]"
   vau browser wait 3 --url /dashboard --timeout 20
   vau browser wait 3 --download
   vau browser wait 3 --helped --timeout 600`,
@@ -338,15 +341,16 @@ the Downloads folder of the Mac whose browser it is). helped: the user said Done
   params: {
     tab,
     text: { type: "string", description: "text the page shows" },
+    selector: { type: "string", description: "a CSS selector an element on the page matches" },
     url: { type: "string", description: "part of the address it's at" },
     download: { type: "boolean", description: "the tab's last download finished" },
     helped: { type: "boolean", description: "the user said Done to what you asked (browser ask)" },
-    timeout: { type: "integer", minimum: 1, maximum: 600, default: 10, description: "seconds, at most (60 at most but for helped, 600)" },
+    timeout: { type: "integer", minimum: 1, maximum: 600_000, default: 10, description: "seconds, at most (60 at most but for helped, 600; over 600 it's read as milliseconds)" },
   },
   args: ["tab"],
   run: async (p) => {
-    const ms = p.timeout * 1000
-    const r = await askWaiting<Page & { download?: Download }>(ms, "agent:wait", p.tab, { text: p.text, url: p.url, download: !!p.download, helped: !!p.helped }, ms)
+    const ms = p.timeout > 600 ? p.timeout : p.timeout * 1000
+    const r = await askWaiting<Page & { download?: Download }>(ms, "agent:wait", p.tab, { text: p.text, selector: p.selector, url: p.url, download: !!p.download, helped: !!p.helped }, ms)
     if (p.helped) await plugin.ask("inbox:drop", null, "browser", `help-${p.tab}`)
     return r
   },

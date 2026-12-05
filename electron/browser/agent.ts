@@ -658,17 +658,21 @@ async function waitHelped(id: number, wait: number) {
   if (asks.has(id)) throw new Error(`waited ${Math.round(wait / 1000)} s: the user hasn't said it's done yet (they still see what you asked): wait again`)
 }
 
+const notYet = (w: Wait, d: Download | undefined) => (w.text ? `no "${w.text}"` : w.selector ? `nothing matches ${w.selector}` : w.url ? `not at ${w.url}`
+  : w.download ? (d ? `${d.name} is still downloading` : "nothing downloaded in this tab") : "still loading")
 export async function waitIn(p: EnginePage, w: Wait, ms: unknown) {
   const wait = Math.min(w.helped ? 600_000 : 60_000, Math.max(100, Number(ms) || 10_000)), until = Date.now() + wait
   const shows = async () => !w.text || scrub(String(await p.wc.executeJavaScriptInIsolatedWorld(1012, [{ code: "document.body ? document.body.innerText : ''" }]).catch(() => ""))).includes(w.text)
+  const matches = async () => !w.selector || await p.wc.executeJavaScriptInIsolatedWorld(1012, [{ code: `!!document.querySelector(${JSON.stringify(w.selector)})` }])
+    .catch((e) => { if (/SyntaxError|not a valid selector/i.test(messageOf(e))) throw new Error(`"${w.selector}" isn't a CSS selector`); return false }) === true
   const last = () => (downloads.get(p.wc) ?? []).at(-1)
   if (w.helped) await waitHelped(p.id, wait)
   for (;;) {
     const d = last()
-    const ok = (!w.url || scrub(p.wc.getURL()).includes(w.url)) && (!w.download || (!!d && d.state !== "progressing")) && !p.wc.isLoading() && await shows()
+    const ok = (!w.url || scrub(p.wc.getURL()).includes(w.url)) && (!w.download || (!!d && d.state !== "progressing")) && !p.wc.isLoading() && await shows() && await matches()
     if (ok) return { tab: p.id, url: scrub(p.wc.getURL()), title: scrub(p.wc.getTitle()), ...(w.download && d ? { download: shownDownload(d) } : {}) }
     if (Date.now() > until) {
-      throw new Error(`waited ${Math.round(wait / 1000)} s: ${w.text ? `no "${w.text}"` : w.url ? `not at ${w.url}` : w.download ? (d ? `${d.name} is still downloading` : "nothing downloaded in this tab") : "still loading"}`)
+      throw new Error(`waited ${Math.round(wait / 1000)} s: ${notYet(w, d)}`)
     }
     await new Promise((r) => setTimeout(r, 200))
   }
