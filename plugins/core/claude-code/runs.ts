@@ -2,8 +2,9 @@ import { useMemo } from "react"
 import { splitMachine, statusOf, stem, useAccountNames, useLive, type AgentFeed, type AgentRun } from "@vaultite"
 import { agentTint } from "../../../core/agenttint.ts"
 import { type Awaits, awaitsLine } from "../../../core/attention.ts"
+import type { State } from "./chatprotocol"
 
-type Chat = { id: string; state: "starting" | "working" | "waiting" | "idle" | "error"; cwd: string; account?: string; project?: string; by: string; started: number; at: number
+type Chat = { id: string; state: State; cwd: string; account?: string; project?: string; by: string; started: number; at: number
   asks: string[]; title?: string; error?: string; turn: { prompt: string; text: string; error?: string } | null
   progress?: string; awaits?: Awaits }
 
