@@ -2,6 +2,8 @@ import fs from "node:fs"
 import path from "node:path"
 import type { VaultTest } from "./harness.ts"
 
+const pageNames = (listed: { id: string; pages: { name: string }[] }[], id: string) => listed.find((p) => p.id === id)?.pages.map((p) => p.name).join() ?? ""
+
 export default async ($: VaultTest) => {
   const { VAULT, api, check, clearWs, sleep, vault, write } = $
   // iCloud holds a settings file while it uploads (EDEADLK): it reads as it last did, never {}, a save right after this
@@ -70,6 +72,14 @@ export default async ($: VaultTest) => {
       evict(".vaultite/plugins/lighthouse/data.json")
       await vault.synced()
       check("evicted: a settings file reads as it is, not {}", vault.config("plugins/lighthouse/data").beam === "north", vault.config("plugins/lighthouse/data"))
+
+      fs.cpSync(path.join($.TOOLS, "fixtures", "lighthouse"), path.join(VAULT, ".vaultite/plugins/lighthouse"), { recursive: true })
+      write(".vaultite/plugins/lighthouse/pages/Keepers.md", "Who keeps the lamp.\n")
+      await api("GET", "plugins")
+      evict(".vaultite/plugins/lighthouse/pages/Keepers.md", 2600)
+      const [stp, listed] = await api("GET", "plugins")
+      const got = `${stp}: ${pageNames(listed, "lighthouse")}`
+      check("evicted: a plugin's page still downloading is left out of the plugins list, the rest listed", got === "200: Lighthouse", got)
 
       // One iCloud is slow to give: named as downloading meanwhile, not indexed empty; read when it arrives.
       write("Notes/Slow phone.md", "---\ntype: note\n---\n\nSlow to come.\n")
