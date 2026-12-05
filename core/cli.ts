@@ -624,7 +624,8 @@ async function opParams(e: OpEntry, argv: string[], c: Ctx, allow = 0): Promise<
   if (typeof a.flags.params === "string") Object.assign(params, parseJson(a.flags.params === "-" ? await c.stdin() : a.flags.params))
   for (const [k, v] of Object.entries(a.flags)) {
     if (["url", "params", ...GLOBAL_BOOL].includes(k)) continue
-    params[camel(k) in props ? camel(k) : k] = v
+    const snake = k.replaceAll("-", "_")
+    params[camel(k) in props ? camel(k) : snake in props ? snake : k] = v
   }
   for (const [k, v] of Object.entries(params)) if (v === "-") params[k] = (await c.stdin()).replace(/\n$/, "")
   for (const [k, s] of Object.entries(props)) if (params[k] === undefined && s.env && c.env[s.env]) params[k] = c.env[s.env]

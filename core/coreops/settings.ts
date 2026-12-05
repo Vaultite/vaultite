@@ -292,9 +292,9 @@ are off marked. With a name: that block's options, what each takes and does. Put
 and after its text in vau render. See them all, written as a page: vau docs design.
 
   vau blocks
-  vau blocks query`,
+  vau blocks graph`,
     kind: "read",
-    params: { name: { type: "string", description: "one block's name (query): its options" } },
+    params: { name: { type: "string", description: "one block's name (graph): its options" } },
     args: ["name"],
     run: ({ name }) => {
       const bs = app.blocks().blocks
@@ -302,7 +302,7 @@ and after its text in vau render. See them all, written as a page: vau docs desi
       const b = bs.find((x) => x.name === name)
       if (!b) {
         const near = closest(name, bs.map((x) => x.name))
-        throw new OpError(`no block '${name}'${near ? `: did you mean ${near}?` : ""}. See them all: vau blocks`, 404)
+        throw new OpError(`no block '${name}'${near ? `: did you mean ${near}?` : "."} See them all: vau blocks`, 404)
       }
       return { ...b, common: COMMON }
     },
