@@ -8,6 +8,7 @@ const KEPT = 200
 const steps = new Map<number, PageStep[]>()
 
 export function noteStep(p: EnginePage, t: number, by: string | undefined, said: Said) {
+  if (p.wc.isDestroyed()) return
   const s: PageStep = { t, by: by ?? "", action: said.action, url: p.wc.getURL(), title: p.wc.getTitle() }
   for (const k of ["name", "value", "site", "result", "failed"] as const) if (said[k]) s[k] = said[k]
   if (said.fields) s.fields = said.fields.map((f) => f.name || f.ref)
