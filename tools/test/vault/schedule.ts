@@ -143,6 +143,11 @@ plugin.every("gone", null)
       const [, quiet] = await api("POST", "ops/schedule.run", { id: "wordcount/quiet" }), [, silent] = await api("POST", "ops/schedule.run", { id: "wordcount/silent" })
       check("schedule: a command that failed says what it printed, stdout when stderr has nothing, or that it printed nothing (f9e83d69e4 said 'exit 1')",
         quiet === "exit 1: no network" && silent === "exit 1: it printed nothing", [quiet, silent])
+      const hooks = app.vaultPlugins.hooks, allowed = hooks.allowed
+      hooks.allowed = () => false
+      const [, refused] = await api("POST", "ops/schedule.run", { id: "wordcount/tick" })
+      hooks.allowed = allowed
+      check("schedule: a command whose files changed since they were allowed doesn't run, and isn't an error each time (c82798d3d9: the sync tells it once)", refused === null, refused)
     }
     const stranger = { headers: { host: "vault.example.ts.net", "tailscale-user-login": "stranger@example.com" }, socket: { remoteAddress: "100.64.0.9" } } as Any
     check("schedule: only this machine's owner may run a job", await app.runOp("schedule.run", { id: "guard/beat" }, { http: stranger }).then(() => false, (e) => e.status === 403))

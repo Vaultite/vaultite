@@ -4,6 +4,7 @@ import path from "node:path"
 import { vauDir, vauEntry } from "./appentry.ts"
 import { settingsOf } from "./blocks.ts"
 import { matching, typeMatches, type VaultEvent } from "./events.ts"
+import { logger } from "./log.ts"
 import { defineOp, ID, type Op, OpError, opProblems, type Param, whoOf } from "./ops.ts"
 import { LOCAL, type Plugin, serverUrl, vaultHere } from "./plugins.ts"
 import { hashed, inside } from "./rules.ts"
@@ -125,6 +126,7 @@ export function hookProblems(m: Item, dir: string, where = "manifest.json"): str
 
 const fillIn = (did: string, params: Item) => did.replace(/\{(\w+)\}/g, (_, k: string) => (params[k] == null || typeof params[k] === "object" && !Array.isArray(params[k]) ? "" : String(params[k])))
 const tail = (s: string, lines = 12) => s.replace(/\s+$/, "").split("\n").slice(-lines).join("\n").slice(-2000)
+const jobLog = logger("schedule")
 const endedWith = (r: { exit: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }) => {
   const said = tail(r.stderr.trim() ? r.stderr : r.stdout, 3).trim()
   return `${r.exit === null && r.signal ? `ended by ${r.signal}` : `exit ${r.exit}`}${said ? `: ${said}` : ": it printed nothing"}`
@@ -161,8 +163,8 @@ export class Hooks {
       PATH: [bin, NODE_DIR, process.env.PATH].filter(Boolean).join(path.delimiter), ...o.env,
     })
     const { prog, args } = runtimeOf(command[0].includes("/") && !path.isAbsolute(command[0]) ? path.resolve(p.dir, command[0]) : command[0], command.slice(1), env)
-    return new Promise<{ exit: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string; error?: string; timedOut: boolean }>((resolve) => {
-      let stdout = "", stderr = "", timedOut = false, error: string | undefined, ended = false
+    return new Promise<{ exit: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string; error?: string; timedOut: boolean; refused: boolean }>((resolve) => {
+      let stdout = "", stderr = "", timedOut = false, error: string | undefined, ended = false, refused = false
       let timer: ReturnType<typeof setTimeout> | undefined
       const finish = (code: number | null, signal: NodeJS.Signals | null) => {
         if (ended) return
@@ -174,11 +176,12 @@ export class Hooks {
         log.push(run)
         if (log.length > KEEP) log.splice(0, log.length - KEEP)
         this.logs.set(p.id, log)
-        resolve({ exit: code, signal, stdout, stderr, error, timedOut })
+        resolve({ exit: code, signal, stdout, stderr, error, timedOut, refused })
       }
       let child: ReturnType<typeof spawn>
       if (!this.allowed(p)) {
         error = "its files changed since this machine allowed it: it runs again once allowed (vau plugin allow)"
+        refused = true
         return finish(null, null)
       }
       try {
@@ -227,6 +230,7 @@ export class Hooks {
       return { ...when, name, run: async () => {
         const timeout = typeof s.timeout === "number" ? s.timeout : HOOK_TIMEOUT
         const r = await this.run(p, s.command, { what: `schedule ${name}`, stdin: "", timeout, env: { VAULTITE_PLUGIN_EVENT: "schedule", VAULTITE_SCHEDULE: name, VAULTITE_ACTOR: p.id } })
+        if (r.refused) return jobLog.warn(`${p.id}/${name} didn't run: ${r.error}`)
         if (r.timedOut) throw new Error(`took longer than ${timeout} s and was ended`)
         if (r.exit !== 0) throw new Error(r.error ?? endedWith(r))
       } }
