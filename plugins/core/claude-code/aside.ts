@@ -44,7 +44,6 @@ export function activeChatInTab(): string {
 }
 
 const known = new Map<string, ThreadInfo>()
-export const threadKnown = (id: string) => known.get(id) ?? null
 
 export function useThread(id: string, turn: string): ThreadInfo | null {
   const [t, setT] = useState<ThreadInfo | null>(() => known.get(id) ?? null)

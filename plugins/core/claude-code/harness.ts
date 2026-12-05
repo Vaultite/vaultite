@@ -17,7 +17,6 @@ export const HARNESSES: Record<HarnessId, Harness> = {
     resume: (s, server) => (server ? ["opencode", "attach", server, "--session", s] : ["opencode", "--session", s]) },
 }
 export const HARNESS_IDS: HarnessId[] = ["claude", "codex", "antigravity", "opencode"]
-export const isHarness = (x: string): x is HarnessId => HARNESS_IDS.some((h) => h === x)
 
 const SAFE = /^[\w@%+=:,./-]+$/
 export const shellLine = (argv: string[]) => argv.map((a) => (SAFE.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(" ")
