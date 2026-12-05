@@ -163,6 +163,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   than by the app.
 - Linux: a Nix flake: `nix run github:Vaultite/vaultite` runs the app (`#server` the server, with `vau`), and `nix develop`
   gives a dev shell. Thanks to Isaac Vargas.
+- Errors: one cause is one kind in the list, where a new build, the file it named or each plugin it hit made a kind of
+  its own (the live list's 135 kinds are 93); a kind's times say which plugin or file when it differs.
 
 ## 0.15.0 (2026-11-19)
 
