@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react"
 import { Crosshair, Gem, Play, MessageCircle, MessageCirclePlus, MessageSquarePlus, MessagesSquare, Power, Undo2 } from "lucide-react"
-import { answerPlaceAt, Arriving, cn, openSocket, currentEditor, definePlugin, menuAbove, notify, notifyError, op, share, useAgentChoices, useFocusedFile, type MenuItem } from "@vaultite"
+import { answerPlaceAt, Arriving, cn, openSocket, currentEditor, definePlugin, menuAbove, notify, notifyError, op, pluginById, pluginSettings, share, useAgentChoices, useFocusedFile, type MenuItem } from "@vaultite"
 import { drawDriven } from "@plugins/claude-code/driven"
 import { askDrawing, watchCanvases } from "./canvas"
 import { ConversationsIcon, ConversationsPanel, ConversationsView } from "./Conversations"
@@ -9,6 +9,7 @@ import { presence } from "../../../core/desktop/cursor"
 import { Arrow } from "./Cursor"
 import { follow } from "./spots"
 import { Overlay, showSaid } from "./Overlay"
+import { AiRows } from "./vaulty/look"
 import { placeAt } from "./pointed"
 import { Presence } from "./Presence"
 import { followItems, modeItem, MODES, setMode, showSession } from "./session"
@@ -122,7 +123,12 @@ export default definePlugin({
   editor: async (ctx) => (ctx.kind === "markdown" && ctx.path ? [(await load()).companionExtension(ctx), ...(share ? [] : (await load()).doItEditor(ctx.path))] : []),
   doTask: share ? undefined : doTask,
   settingChoices: { agent: useAnyAgent, jobs_agent: useClaudeAccount },
-  settingsPages: share ? undefined : { character: { label: "Companion", icon: Gem, sub: "Who works next to you, and how it shows up", render: ({ store }) => <Suspense fallback={<Arriving className="h-[600px]" />}><LookPage store={store} /></Suspense> } },
+  settingsPages: share ? undefined : {
+    ai: { label: "Companion", icon: Gem, in: "ai", draws: ["agent", "summoned_model", "summoned_effort"], render: ({ open }) => <Suspense fallback={<Arriving className="min-h-40" />}><AiRows open={open} /></Suspense> },
+    character: { label: "Character and cursor", icon: Gem, sub: "How your companion shows up", under: "ai", draws: ["character", "sprite", "cursor", "celebrate", "mood", "turn"],
+      render: ({ store }) => <Suspense fallback={<Arriving className="h-[600px]" />}><LookPage store={store} /></Suspense> },
+  },
+  firstAgent: share ? undefined : async (agent) => { await pluginSettings("companion").set({ agent: agent === pluginById("companion")?.settingsDecls.agent?.default ? null : agent }) },
   background: () => <Background />,
   answers: share ? undefined : { click: clickUi, read: readUi, check: checkUi },
   blocks: { "companion-conversation": () => <ConversationBlock />, "companion-usage": () => <UsageBlock /> },

@@ -9,7 +9,7 @@ import { editorSet, editorSettings, setEditor, type EditorSettings } from "@/cor
 import { openDetail } from "@/core/nav"
 import { notify, notifyError } from "@/core/notify"
 import { pluginById, PLUGINS, setSwitch, switchedOn } from "@/core/plugins"
-import { openPluginSettings, pluginSettings, revealRow, settingDefault, settingsApart, settingsHome, settingsShown } from "@/core/pluginSettings"
+import { drawnAt, openPluginSettings, pluginSettings, revealRow, settingDefault, settingsApart, settingsHome, settingsShown } from "@/core/pluginSettings"
 import { getPrefs, onPrefs, setPrefs, type Prefs } from "@/core/prefs"
 import { signal } from "@/core/signal"
 import { quickTextSizeSub } from "@/core/textsize"
@@ -122,7 +122,8 @@ export const allSwitches = (disabled = getPrefs().disabled) => [...CORE, ...swit
 
 export function placeOf(s: Pick<SwitchDef, "id" | "section" | "plugin">) {
   if (s.plugin) {
-    const { id, key } = s.plugin, p = pluginById(id), home = p && settingsHome(p)
+    const { id, key } = s.plugin, p = pluginById(id), home = p && settingsHome(p), at = drawnAt(id, key)
+    if (at) return { name: SECTIONS[at.home] ?? p?.name ?? id, open: () => openSettings(at.section, at.selector) }
     const row = `[data-plugin-settings-sheet="${CSS.escape(id)}"] [data-setting="${CSS.escape(key)}"]`
     if (home && !settingsApart(p)) return { name: p.name, open: () => openSettings(home, row) }
     return { name: p?.name ?? id, open: () => (isDesktop() ? openSettings(`plugin:${id}`, row) : openPluginSettings(id, key)) }

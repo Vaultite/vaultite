@@ -311,7 +311,7 @@ export { Files as FilesPage } from "@/pages/Files"
 export { folderBar, folderName, FolderPage, folderTabMenu } from "@/pages/Folder"
 export { FilesSettings, filesSettingsSearch } from "@/components/FilesSettings"
 // A plugin's settings sheet (components/PluginSettings.tsx), one setting drawn as its form row, and one of its own for its panel.
-export { hasSettings, openPluginSettings, pluginSettings, settingsFile } from "@/core/pluginSettings"
+export { hasSettings, openPluginSettings, pluginSettings, settingDefault, settingsFile, valueLabel } from "@/core/pluginSettings"
 export { usePluginSettings } from "@/components/PluginSettings"
 export { Field as SettingField } from "@/components/SettingField"
 export { PluginSetting } from "@/components/SettingsForm"

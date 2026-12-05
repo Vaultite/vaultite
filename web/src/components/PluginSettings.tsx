@@ -8,7 +8,7 @@ import { useVaultChange } from "@/core/live"
 import { afterSheets, openDetail } from "@/core/nav"
 import { notifyError } from "@/core/notify"
 import { isEnabled, names, offText, setSwitch, switchedOn, tileTint } from "@/core/plugins"
-import { pluginSettings, settingsFile } from "@/core/pluginSettings"
+import { pageDraws, pluginSettings, settingsFile } from "@/core/pluginSettings"
 import { grantsOf, setGrant } from "@/core/grants"
 import { usePrefs } from "@/core/prefs"
 import { capitalize } from "@/lib/utils"
@@ -53,7 +53,7 @@ export function PluginSettings({ store, plugin, embedded = false }: { store: Sto
 }
 
 function SheetBody({ store, plugin, on, embedded }: { store: Store; plugin: Plugin; on: boolean; embedded: boolean }) {
-  const drawn = on && plugin.settingsPanel ? plugin.settingsPanelDraws ?? [] : []
+  const drawn = [...(on && plugin.settingsPanel ? plugin.settingsPanelDraws ?? [] : []), ...pageDraws(plugin)]
   const decls = Object.fromEntries(Object.entries(plugin.settingsDecls ?? {}).filter(([k]) => !drawn.includes(k)))
   const declared = Object.keys(decls).length > 0
   const hasFile = (store.pluginSettings ?? []).includes(plugin.id)

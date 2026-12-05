@@ -4,7 +4,7 @@ import { isDesktop } from "@/core/platform"
 import { openSettings, openSetup } from "@/core/apppages"
 import { openDetail } from "@/core/nav"
 import { isEnabled, PLUGINS, pluginById, type Plugin } from "@/core/plugins"
-import { hasSettings, openPluginSettings, setAdvanced, settingsApart, settingsFolded, settingsHome, settingsTitle } from "@/core/pluginSettings"
+import { drawnAt, hasSettings, listedPages, openPluginSettings, pageHome, pagesBehind, setAdvanced, settingsApart, settingsFolded, settingsHome, settingsPages, settingsTitle } from "@/core/pluginSettings"
 import { getPrefs } from "@/core/prefs"
 import { textSizeKinds } from "@/core/textsize"
 import { allSwitches, placeOf, SECTIONS, type SwitchDef } from "@/core/switches"
@@ -12,16 +12,9 @@ import { aiOn } from "@/core/ai"
 import { capitalize } from "@/lib/utils"
 import { APP_VERSION } from "../../../core/version.ts"
 
-export function aiParts(disabled: string[]) {
-  return PLUGINS.filter((p) => p.settingsPages && isEnabled(p.id, disabled)).flatMap((p) =>
-    Object.entries(p.settingsPages!).filter(([, d]) => d.in === "ai").map(([k, d]) => ({ ...d, id: `${p.id}:${k}` })))
-}
-
-export const COMPANION_HERE = ["summoned_model", "summoned_effort"]
 const byName = new Intl.Collator(undefined, { sensitivity: "base" })
-const homeName = (p: Plugin) => { const h = settingsHome(p); return h ? SECTIONS[h] ?? capitalize(h) : "Plugin" }
-const pageLabels = (disabled: string[]) => PLUGINS.filter((p) => p.settingsPages && isEnabled(p.id, disabled))
-  .flatMap((p) => Object.entries(p.settingsPages!).filter(([, d]) => !d.in).map(([k, d]) => ({ id: `${p.id}:${k}`, label: d.label })))
+const sectionName = (id: string) => SECTIONS[id] ?? capitalize(id)
+const homeName = (p: Plugin) => { const h = settingsHome(p); return h ? sectionName(h) : "Plugin" }
 
 export function placeOfPlugin(id: string): { section: string } | { sheet: string } {
   const p = pluginById(id), home = p && settingsHome(p)
@@ -39,11 +32,10 @@ export function findable(store: Store, disabled: string[], show: Show): Found[] 
   const row = (id: string, label: string, where: string, selector: string, sub = ""): Found =>
     ({ id, label, sub, where, words: "", run: () => show(where.toLowerCase(), selector) })
   const app: Found[] = [
-    ...pageLabels(disabled).map((s) => ({ id: `page-${s.id}`, label: s.label, where: "Settings", words: "", run: () => show(s.id) })),
-    ...(aiOn() ? [
-      { ...row("coding-agents", "Coding agents", "AI", "[data-ai-agents]", "Which run in Vaultite's terminals, and your companion"), words: "claude code codex cursor opencode openclaw hermes companion terminal" },
-      ...aiParts(disabled).map((s) => ({ id: `page-${s.id}`, label: s.label, sub: s.sub, where: "AI", words: "", run: () => show("ai", `[data-ai-part="${s.id}"]`) })),
-    ] : []),
+    ...listedPages(disabled).map((s) => ({ id: `page-${s.id}`, label: s.label, where: "Settings", words: "", run: () => show(s.id) })),
+    ...(aiOn() ? [{ ...row("coding-agents", "Coding agents", "AI", "[data-ai-agents]", "Which run in Vaultite's terminals"), words: "claude code codex cursor opencode openclaw hermes terminal" }] : []),
+    ...settingsPages(disabled).filter((s) => s.in).map((s) => ({ id: `page-${s.id}`, label: s.label, sub: s.sub, where: sectionName(s.in!), words: "", run: () => show(s.in!, `[data-settings-page="${CSS.escape(s.id)}"]`) })),
+    ...pagesBehind(disabled).map((s) => ({ id: `page-${s.id}`, label: s.label, sub: s.sub, where: sectionName(pageHome(s)!), words: "", run: () => show(s.id) })),
     { ...row("layout", "Layout", "Appearance", "[data-layout-picker]", "Standard, Zen, Browser or yours"), words: "bundle setup zen browser standard save share restore" },
     { id: "plugins", label: "Plugins", sub: "Turn plugins on and off", where: "Plugins", words: "extensions install setup features", run: () => show("plugins") },
     { id: "get", label: "Get plugins and layouts", sub: "From Vaultite's directory, or import a bundle", where: "Plugins", words: "store install bundles packs import", run: () => show("get") },
@@ -89,10 +81,13 @@ export function findable(store: Store, disabled: string[], show: Show): Found[] 
     const sheet = `[data-plugin-settings-sheet="${CSS.escape(p.id)}"]`
     return [
       { id: `plugin:${p.id}`, label: settingsTitle(p.name), where: homeName(p), words: "", run: () => show(`plugin:${p.id}`) },
-      ...own.map((e, i): Found => ({ id: `plugin:${p.id}:${e.key ?? i}`, label: e.label, sub: e.description ? capitalize(e.description) : "",
-        ...(inAi(p.id, e.key) ? { where: "AI", words: e.key!, run: () => show("ai", "[data-ai-agents] [data-ai-model]") }
-          : { where, words: e.key ?? "", run: () => show(`plugin:${p.id}`, e.key ? `${sheet} [data-setting="${CSS.escape(e.key)}"]` : undefined) }),
-        switch: isEnabled(p.id, disabled) ? switchOf(p.id, e.key) : undefined })),
+      ...own.map((e, i): Found => {
+        const at = e.key ? drawnAt(p.id, e.key, disabled) : null
+        return { id: `plugin:${p.id}:${e.key ?? i}`, label: e.label, sub: e.description ? capitalize(e.description) : "",
+          ...(at ? { where: sectionName(at.home), words: e.key!, run: () => show(at.section, at.selector) }
+            : { where, words: e.key ?? "", run: () => show(`plugin:${p.id}`, e.key ? `${sheet} [data-setting="${CSS.escape(e.key)}"]` : undefined) }),
+          switch: isEnabled(p.id, disabled) ? switchOf(p.id, e.key) : undefined }
+      }),
     ]
   })
   return [...app, ...plugins]
@@ -125,8 +120,6 @@ export function showSetting(store: Store, said: string) {
   f.run()
   return { found: true, label: f.label, where: f.where, sub: f.sub || undefined }
 }
-
-const inAi = (plugin: string, key?: string) => plugin === "companion" && !!key && COMPANION_HERE.includes(key) && aiOn() && isEnabled(plugin, getPrefs().disabled)
 
 export function search(all: Found[], query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
