@@ -75,7 +75,8 @@ export default async ($: VaultTest) => {
       { every: "1d", at: "07:00", op: "note.create", params: { title: "Morning" } },
       { name: "now", every: "1m", op: "note.create", params: { title: "Scheduled note", body: "From a schedule." } },
       { name: "typo", every: "1w", at: "21:00", op: "note.create", params: { titel: "Weekly" } },
-      { name: "chosen", every: "1d", at: "{morning}", op: "note.create", params: { title: "Chosen" } }]
+      { name: "chosen", every: "1d", at: "{morning}", op: "note.create", params: { title: "Chosen" } },
+      { name: "quiet", every: "1w", command: ["node", "-e", "console.log('no network'); process.exit(1)"] }, { name: "silent", every: "1w", command: ["node", "-e", "process.exit(1)"] }]
     m.settings = { ...m.settings, morning: { type: "string", default: "06:00", label: "Morning", description: "when the morning note is made" } }
     m.writes = [{ folder: "Notes", why: "notes on a schedule" }]
     write(`${WC}/manifest.json`, JSON.stringify(m, null, 2))
@@ -138,6 +139,11 @@ plugin.every("gone", null)
     vault.setConfig("plugins/wordcount/data", { ...vault.config("plugins/wordcount/data"), morning: null })
     ;[st, body] = await api("POST", "ops/schedule.run", { id: "wordcount/note.create" })
     check("schedule: schedule.run runs one now", st === 200 && body === null && fs.existsSync(path.join(VAULT, "Notes/Morning.md")), [st, body])
+    {
+      const [, quiet] = await api("POST", "ops/schedule.run", { id: "wordcount/quiet" }), [, silent] = await api("POST", "ops/schedule.run", { id: "wordcount/silent" })
+      check("schedule: a command that failed says what it printed, stdout when stderr has nothing, or that it printed nothing (f9e83d69e4 said 'exit 1')",
+        quiet === "exit 1: no network" && silent === "exit 1: it printed nothing", [quiet, silent])
+    }
     const stranger = { headers: { host: "vault.example.ts.net", "tailscale-user-login": "stranger@example.com" }, socket: { remoteAddress: "100.64.0.9" } } as Any
     check("schedule: only this machine's owner may run a job", await app.runOp("schedule.run", { id: "guard/beat" }, { http: stranger }).then(() => false, (e) => e.status === 403))
     const probs = hookProblems({ id: "wordcount", schedule: [{ every: "1x", command: ["node"] }, { every: "1h" }, { every: "1h", op: "Bad", extra: 1 }, { every: "1h", op: "a.b" }, { every: "2h", op: "a.b" }, { name: "x", every: "1d", at: "{nowhere}", op: "a.b" }] }, path.join(VAULT, WC))
