@@ -3,7 +3,7 @@ import { cn, type FileHead, menuBelow, menuFor, type MenuItem } from "@vaultite"
 import { type Agent, getState, goToPerson, liveAgents, subscribe, unread } from "./live"
 import { follow } from "./spots"
 import { showSaid } from "./Overlay"
-import { usePhone } from "./Phone"
+import { usePhone } from "./overlaykit"
 import { STATUS } from "../../../core/desktop/cursor"
 import { agentMenu } from "./session"
 

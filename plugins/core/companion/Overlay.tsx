@@ -1,15 +1,15 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react"
+import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
-import { dictationSource, share, useDictation } from "@vaultite"
+import { Arriving, dictationSource, share, useDictation } from "@vaultite"
 import type { EditorView } from "@codemirror/view"
 import { type Agent, arrivedAt, getState, type Target, type Note, onBump, pick, subscribe, typing, viewOf, views } from "./live"
 import { useInMargin } from "./threads"
-import { PhoneLayer, usePhone } from "./Phone"
-import { DRAFT, coarse } from "./overlaykit"
+import { DRAFT, coarse, usePhone } from "./overlaykit"
 import { IDLE_MS, home, lastShown, placeKey, placeOf, posIn, screenSpot, spotOf, type Left, type Place, type Spot } from "./spots"
 import { Cursor } from "./Cursor"
 import { AddComment, Card, Gutter, PaneMark } from "./Card"
 
+const PhoneLayer = lazy(() => import("./Phone"))
 const MARGIN = 228
 
 const STYLE = `
@@ -265,8 +265,8 @@ export function Overlay() {
         </div>
       ))}
       {!off && notes.filter((n) => n.kind === "highlight" && !n.path && (n.pane || n.ui)).map((n) => <PaneMark key={n.id} n={n} />)}
-      {phone && <PhoneLayer agents={off ? [] : s.agents} popped={popped} setPopped={setPopped}
-        sayOf={(a) => { const mine = says(a); return { said: mine.findLast((n) => !heldBack(n)) ?? null, waiting: mine.some(heldBack) } }} />}
+      {phone && <Suspense fallback={<Arriving />}><PhoneLayer agents={off ? [] : s.agents} popped={popped} setPopped={setPopped}
+        sayOf={(a) => { const mine = says(a); return { said: mine.findLast((n) => !heldBack(n)) ?? null, waiting: mine.some(heldBack) } }} /></Suspense>}
       {!phone && cursors.map(({ a, spot, said, waiting, with: others, under, shift }) => spot && <Cursor key={a.name} a={a} spot={spot} said={said} waiting={waiting} others={others} under={under} shift={shift}
         age={Date.now() - a.t < 3000 ? 0 : Date.now() - a.t <= 4000 ? 1 : Date.now() - a.t <= 8000 ? 2 : 3} typed={typing?.agent === a.name}
         open={popped === a.name} setOpen={(o) => setPopped((was) => (o ? a.name : was === a.name ? null : was))} pop={setPopped} hold={(on, at, text) => hold(a.name, on, at, text)} />)}

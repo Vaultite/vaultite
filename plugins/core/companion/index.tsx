@@ -9,7 +9,6 @@ import { presence } from "../../../core/desktop/cursor"
 import { Arrow } from "./Cursor"
 import { follow } from "./spots"
 import { Overlay, showSaid } from "./Overlay"
-import { CompanionPage } from "./vaulty/look"
 import { placeAt } from "./pointed"
 import { Presence } from "./Presence"
 import { followItems, modeItem, MODES, setMode, showSession } from "./session"
@@ -39,6 +38,7 @@ function PlaceAt() {
   return null
 }
 
+const LookPage = lazy(() => import("./vaulty/LookPage"))
 const timeline = () => import("./Timeline")
 drawDriven("companion", { name: "Timeline", title: "Companion", View: lazy(() => timeline().then((m) => ({ default: m.CompanionView }))),
   Message: lazy(() => timeline().then((m) => ({ default: m.MomentMessage }))) })
@@ -122,7 +122,7 @@ export default definePlugin({
   editor: async (ctx) => (ctx.kind === "markdown" && ctx.path ? [(await load()).companionExtension(ctx), ...(share ? [] : (await load()).doItEditor(ctx.path))] : []),
   doTask: share ? undefined : doTask,
   settingChoices: { agent: useAnyAgent, jobs_agent: useClaudeAccount },
-  settingsPages: share ? undefined : { character: { label: "Companion", icon: Gem, sub: "Who works next to you, and how it shows up", render: ({ store }) => <Suspense fallback={<Arriving className="h-[600px]" />}><CompanionPage store={store} /></Suspense> } },
+  settingsPages: share ? undefined : { character: { label: "Companion", icon: Gem, sub: "Who works next to you, and how it shows up", render: ({ store }) => <Suspense fallback={<Arriving className="h-[600px]" />}><LookPage store={store} /></Suspense> } },
   background: () => <Background />,
   answers: share ? undefined : { click: clickUi, read: readUi, check: checkUi },
   blocks: { "companion-conversation": () => <ConversationBlock />, "companion-usage": () => <UsageBlock /> },

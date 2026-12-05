@@ -1,10 +1,16 @@
-import { notify, op } from "@vaultite"
+import { useSyncExternalStore } from "react"
+import { isDesktop, notify, onLayoutChange, op } from "@vaultite"
 import { type Note, viewOf } from "./live"
 import { changeAt } from "./text"
 
 export const unsent = () => { notify("Couldn't send it: not connected to the server. Try again in a moment", { kind: "error", id: "companion-unsent" }) }
 export const cut = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 export const DRAFT = "draft"
+
+const touch = typeof matchMedia === "function" ? matchMedia("(hover: none) and (pointer: coarse)") : null
+const isPhone = () => !isDesktop() || !!touch?.matches
+const onPhone = (f: () => void) => { const off = onLayoutChange(f); touch?.addEventListener("change", f); return () => { off(); touch?.removeEventListener("change", f) } }
+export const usePhone = () => useSyncExternalStore(onPhone, isPhone)
 
 export function stepTo(n: Note, dir: 1 | -1) {
   const v = n.path ? viewOf(n.path) : null
