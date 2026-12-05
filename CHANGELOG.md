@@ -9,6 +9,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Security: a folder or file elsewhere on this machine (`vau open ~/Projects`, a folder dragged in) is taken in, read
   and saved only by this machine's owner, as a terminal is: not over Vaultite Connect without owner tools, nor by
   someone else on the tailnet.
+- Security: device sync refuses a version another device sent that names a file outside the folder, in `.git`, or a
+  path as its content's hash.
 - Security: a link in the vault (a synced or shared vault can carry one) is held to where it lands: one to a hidden
   folder (`.vaultite`, `.claude`, `.git`) is refused like the folder itself, one out of the vault is followed only for
   the owner, and an AI app writing through one asks first. Over Vaultite Connect without owner tools, agents' and
