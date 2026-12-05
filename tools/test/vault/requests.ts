@@ -52,6 +52,38 @@ export default async ($: VaultTest) => {
       const note = await run("PUT", ["file"], { path: "Notes/From Connect.md", text: "hi" })
       check("connect: preferences and notes are still written", look.status === 200 && note.status === 200 && read("Notes/From Connect.md").includes("hi"), [look.status, note.status])
     }
+    {
+      // A path is held to where the disk takes it: a vault that syncs or is shared can carry a link (a junction on Windows).
+      const connect = { headers: { host: "127.0.0.1:8793", "x-vaultite-connect": "1", "x-forwarded-for": "203.0.113.9" }, socket: { remoteAddress: "127.0.0.1" } } as Any
+      const out = fs.mkdtempSync(path.join(os.tmpdir(), "linked-"))
+      fs.writeFileSync(path.join(out, "key.md"), "a key\n")
+      fs.mkdirSync(path.join(VAULT, ".claude"), { recursive: true })
+      const links = [["Linked settings", path.join(VAULT, ".vaultite")], ["Linked agent", path.join(VAULT, ".claude")], ["Linked out", out]]
+      for (const [name, to] of links) fs.symlinkSync(to, path.join(VAULT, name), "junction")
+      const was = read(".vaultite/plugins.json")
+      const plugins = await app.run("PUT", ["file"], {}, { path: "Linked settings/plugins.json", text: "{}" }, connect)
+      const hook = await app.run("PUT", ["file"], {}, { path: "Linked agent/settings.json", text: "{}" })
+      check("links: a link to a hidden folder is that folder: no plugins.json over Connect, no agent's settings for anyone",
+        plugins.status >= 400 && hook.status === 400 && read(".vaultite/plugins.json") === was && !exists(".claude/settings.json"), [plugins.status, hook.status])
+      const theirs = await app.run("GET", ["file"], { path: "Linked out/key.md" }, {}, connect), mine = await app.run("GET", ["file"], { path: "Linked out/key.md" }, {})
+      const wrote = await app.run("PUT", ["file"], {}, { path: "Linked out/new.md", text: "x" }, connect)
+      check("links: one out of the vault is the owner's to follow, not Connect's", theirs.status === 400 && wrote.status >= 400 && mine.status === 200 &&
+        !fs.existsSync(path.join(out, "new.md")), [theirs.status, wrote.status, mine.status])
+      // (showing hidden files is a preference anyone may set: it opens no agent's or repository's folder to Connect)
+      const had = exists(".vaultite/files.json") ? read(".vaultite/files.json") : null
+      await app.run("PATCH", ["config", "files"], {}, { showHidden: true }, connect)
+      const agent = await app.run("PUT", ["file"], {}, { path: ".claude/settings.json", text: "{}" }, connect)
+      const code = await app.run("PUT", ["file"], {}, { path: ".vaultite/plugins/lighthouse/plugin.ts", text: "//" }, connect)
+      const git = await app.run("PUT", ["file"], {}, { path: ".GIT/config", text: "x" })
+      const own = await app.run("PUT", ["file"], {}, { path: ".claude/notes.md", text: "mine" })
+      check("connect: with hidden files shown, agents' folders and plugins' code are still this Mac's; .git is no one's in any case",
+        agent.status === 403 && code.status === 403 && git.status === 400 && own.status === 200, [agent.status, code.status, git.status, own.status])
+      if (had === null) fs.rmSync(path.join(VAULT, ".vaultite/files.json"), { force: true }); else write(".vaultite/files.json", had)
+      for (const [name] of links) fs.rmSync(path.join(VAULT, name), { recursive: false, force: true })
+      fs.rmSync(path.join(VAULT, ".claude"), { recursive: true, force: true })
+      fs.rmSync(out, { recursive: true, force: true })
+      await vault.synced()
+    }
     fs.writeFileSync(path.join(VAULT, ".vaultite/plugins/terminal/data.json"), "{}\n")
     const t = await refused("terminal.list", {})
     check("ops: an owner-only op is refused to someone else on the tailnet", t === "refused", t)

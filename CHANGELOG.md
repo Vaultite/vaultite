@@ -9,6 +9,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Security: a folder or file elsewhere on this machine (`vau open ~/Projects`, a folder dragged in) is taken in, read
   and saved only by this machine's owner, as a terminal is: not over Vaultite Connect without owner tools, nor by
   someone else on the tailnet.
+- Security: a link in the vault (a synced or shared vault can carry one) is held to where it lands: one to a hidden
+  folder (`.vaultite`, `.claude`, `.git`) is refused like the folder itself, one out of the vault is followed only for
+  the owner, and an AI app writing through one asks first. Over Vaultite Connect without owner tools, agents' and
+  apps' hidden folders and vault plugins' code stay this Mac's even with hidden files shown.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

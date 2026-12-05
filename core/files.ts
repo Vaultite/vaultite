@@ -15,7 +15,8 @@ import { blocksIn } from "./sections.ts"
 import { prose } from "./frontmatter.ts"
 import { linkResolver, noteLinks } from "./links.ts"
 import { addEntry, entryLine, entryProblem, type NewEntry, timelineKind } from "./timeline.ts"
-import { guard, notHereYet } from "./writegate.ts"
+import { guard, notHereYet, underConnect } from "./writegate.ts"
+import { landing } from "./landing.ts"
 import { byGuest, guestRefusal } from "./guests.ts"
 import { cmp, DEVICE_NAME, type Entry, linkKey, fetchFromICloud, iCloud, type Item, ms, newFile, newFileAt, readBytes, readSoon, readText, removeTree, renameFile, sameFile, sortBy, statFrom, stemOf, type Vault, writeAtomic, writeNew, writeText } from "./vault.ts"
 import { logger } from "./log.ts"
@@ -24,7 +25,7 @@ import { messageOf } from "./values.ts"
 const log = logger("files")
 
 const WIKI = () => /\[\[([^[\]\n|#^]+)((?:#[^[\]\n|]*)?)((?:\|[^[\]\n]*)?)\]\]/g
-const SKIP = new Set([".DS_Store", ".git", ".localized"])
+const SKIP = new Set([".ds_store", ".git", ".localized"])
 const STAMP = / \d{4}-\d{2}-\d{2} \d{6}(?: \d+)?$/
 
 function showHidden(vault: Vault | null) {
@@ -50,11 +51,8 @@ const SETTINGS = /^\.vaultite\/(?:(?:[^./][^/]*\/)*[^./][^/]*\.(?:json|md|vim|cs
  *  one file by its path) the app's settings files, or (`trash`: restoring) something in .trash. */
 export function clean(p: unknown, mustExist = false, vault: Vault | null = null, explicit = false, trash = false) {
   const parts = String(p ?? "").replaceAll("\\", "/").trim().replace(/^\/+|\/+$/g, "").split("/").filter((x) => x !== "" && x !== ".")
-  const hidden = showHidden(vault) || (explicit && SETTINGS.test(parts.join("/"))) ||
-    (trash && parts.length > 1 && parts[0] === ".trash" && !parts.slice(1).some((x) => x.startsWith(".")))
-  if (!parts.length || parts.some((x) => x === ".." || SKIP.has(x) || (x.startsWith(".") && x !== ARCHIVE_DIR && !hidden))) {
-    throw new HTTPError(400, `not a path in the vault: '${p ?? "None"}'`)
-  }
+  const refuse = () => new HTTPError(400, `not a path in the vault: '${p ?? "None"}'`)
+  if (!parts.length || !reachable(parts, vault, explicit, trash)) throw refuse()
   if (parts.some((x) => /[*"\\<>:|?]/.test(x))) throw new HTTPError(400, 'names can\'t contain * " \\ < > : | ?')
   if (parts.some((x) => /[\x00-\x1f\x7f]/.test(x))) throw new HTTPError(400, "names can't contain line breaks or other control characters")
   // (Windows drops a trailing dot or space, and its device names aren't files: written, they'd be another file or none)
@@ -62,9 +60,21 @@ export function clean(p: unknown, mustExist = false, vault: Vault | null = null,
     throw new HTTPError(400, "Windows names can't end in a dot or a space, or be CON, PRN, AUX, NUL, COM1-9 or LPT1-9")
   }
   const rel = parts.join("/")
+  if (vault) {
+    const at = landing(vault.path, rel)
+    if (at.rel === null ? notTheOwners() : at.linked && !reachable(at.rel.split("/"), vault, explicit, trash)) throw refuse()
+  }
   if (mustExist && vault && !fs.existsSync(vault.abs(rel))) throw new HTTPError(404, `no file '${rel}'`)
   return rel
 }
+
+function reachable(parts: string[], vault: Vault | null, explicit: boolean, trash: boolean) {
+  const hidden = showHidden(vault) || (explicit && SETTINGS.test(parts.join("/"))) ||
+    (trash && parts.length > 1 && parts[0] === ".trash" && !parts.slice(1).some((x) => x.startsWith(".")))
+  return !parts.some((x) => x === ".." || SKIP.has(x.toLowerCase()) || (x.startsWith(".") && x !== ARCHIVE_DIR && !hidden))
+}
+
+const notTheOwners = () => underConnect() || byGuest()
 
 export const chars = (s: string, n: number) => {
   if (s.length <= n) return s
@@ -179,7 +189,7 @@ function hiddenFiles(vault: Vault): [TreeRow[], string[]] {
       continue
     }
     for (const name of names) {
-      if (SKIP.has(name) || name.endsWith(".icloud") || name.includes(".tmp-")) continue
+      if (SKIP.has(name.toLowerCase()) || name.endsWith(".icloud") || name.includes(".tmp-")) continue
       const rel = sub ? `${sub}/${name}` : name
       const hid = inside || (name.startsWith(".") && name !== ARCHIVE_DIR)
       let st: fs.BigIntStats
