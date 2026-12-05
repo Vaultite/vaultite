@@ -29,7 +29,7 @@ export function agentOf(o: Rec): Agent | null {
   const name = str(o.name), tint = str(o.tint), state = oneOf(STATES, o.state), t = num(o.t)
   if (name === undefined || tint === undefined || !state || t === undefined) return null
   const asks = isRec(o.asks) && typeof o.asks.event === "string" && typeof o.asks.text === "string" ? { event: o.asks.event, text: o.asks.text } : undefined
-  return defined({ ...placeOf(o), name, tint, state, t, seen: bool(o.seen), why: str(o.why), pointed: num(o.pointed), rests: bool(o.rests), runs: str(o.runs), model: str(o.model), effort: str(o.effort), asks })
+  return defined({ ...placeOf(o), name, tint, state, t, seen: bool(o.seen), why: str(o.why), pointed: num(o.pointed), rests: bool(o.rests), oops: num(o.oops), done: num(o.done), runs: str(o.runs), model: str(o.model), effort: str(o.effort), asks })
 }
 export const agentsOf = (v: unknown) => each(v, agentOf)
 

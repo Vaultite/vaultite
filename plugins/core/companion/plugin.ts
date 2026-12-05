@@ -1,2 +1,2 @@
-import "./people.ts"
+import "./moods.ts"
 export { plugin } from "./self.ts"
