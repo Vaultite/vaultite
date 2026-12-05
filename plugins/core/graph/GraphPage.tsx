@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react"
 import { ChevronRight, Filter, Maximize, Search, X } from "lucide-react"
-import { cn, isDesktop, menuFor, useFocusedFile, useQuerySuggest, type MenuItem } from "@vaultite"
+import { cn, isDesktop, menuFor, plural, useFocusedFile, useQuerySuggest, type MenuItem } from "@vaultite"
 import { BODY, filterGraph, grouping, linkTypes, localGraph, nameOf, PALETTE, tokenOf, withoutLinks, withTags, type ColorBy, type ColorGroup, type LegendRow } from "./graph"
 import { colourItems, GraphPanel, Swatch } from "./GraphPanel"
 import { dirOf, GraphCanvas, graphSettings, Loading, lookOf, openNode, trimmed, useGraph, useGroups, useLinkStyle, type Patch, type Settings } from "./GraphView"
@@ -152,7 +152,7 @@ export function GraphView({ arg }: { arg: string }) {
           <button type="button" onClick={() => setLegend(!legend)} aria-expanded={legend} data-tip={legend ? "Hide the colours" : "Show the colours"}
             className="glass pointer-events-auto flex cursor-pointer items-center gap-1 rounded-[8px] px-2 py-1 text-[12px] text-muted-foreground tabular-nums hover:text-foreground max-md:py-2" data-graph-count>
             <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", legend && "-rotate-90")} strokeWidth={2.5} />
-            {shown.nodes.filter((n) => !n.tag).length} files · {shown.edges.length} links
+            {plural(shown.nodes.filter((n) => !n.tag).length, "file")} · {plural(shown.edges.length, "link")}
           </button>
         </div>
       )}

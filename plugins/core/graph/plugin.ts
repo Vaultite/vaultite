@@ -241,6 +241,6 @@ files are left out unless asked for. depth 2 to 5 adds what's that many links aw
   },
   text: (r) => [`Links to ${r.path} (${r.in.length}):`, ...(r.in.length ? r.in.map((x: string) => `- ${x}`) : ["- none"]),
     "", `Links from it (${r.out.length}):`, ...(r.out.length ? r.out.map((x: string) => `- ${x}`) : ["- none"]),
-    ...(r.further.length ? ["", "Further out:", ...r.further.map((x: { path: string; dist: number }) => `- ${x.path} (${x.dist} links away)`)] : [])].join("\n"),
+    ...(r.further.length ? ["", "Further out:", ...r.further.map((x: { path: string; dist: number }) => `- ${x.path} (${x.dist} ${x.dist === 1 ? "link" : "links"} away)`)] : [])].join("\n"),
 })
 

@@ -6,6 +6,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Counts read right for one: the graph says "1 link" and the Files page "1 file", where they said "1 links" and "1 files".
 - Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the
   whole vault again when both files are heard at once.
 - MCP from the internet: turning a plugin off, letting a plugin write on its own and the Use AI switch wait for your

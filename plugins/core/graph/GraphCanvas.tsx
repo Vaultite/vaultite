@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Maximize } from "lucide-react"
 import { forceLink, forceManyBody, forceSimulation, forceX, forceY, type ForceLink, type ForceManyBody, type ForceX, type ForceY, type Simulation, type SimulationLinkDatum, type SimulationNodeDatum } from "d3-force"
-import { onLook, onPinch, trackSoon, useZoomTarget } from "@vaultite"
+import { onLook, onPinch, plural, trackSoon, useZoomTarget } from "@vaultite"
 import { nameOf, type Graph, type GraphEdge, type GraphNode } from "./graph"
 
 type SimNode = SimulationNodeDatum & { n: GraphNode; r: number; tok: string; color: string; label: string; low: string; text: string; tw: number; tws: number; la: number }
@@ -500,7 +500,7 @@ export default function GraphCanvas({ graph, colorOf, edgeColor, arrows, look = 
   return (
     <div ref={wrap} className="absolute inset-0 overflow-hidden" data-graph-canvas={scope} data-no-edit>
       <canvas ref={canvas} className="block cursor-grab touch-none select-none" data-graph-nodes={graph.nodes.length} data-graph-edges={graph.edges.length}
-        aria-label={`Graph of ${graph.nodes.length} files and ${graph.edges.length} links`} role="img" />
+        aria-label={`Graph of ${plural(graph.nodes.length, "file")} and ${plural(graph.edges.length, "link")}`} role="img" />
       {refit === undefined && moved && (
         <button type="button" onClick={() => st.current.fit?.()} aria-label="Fit the graph" data-tip="Fit" data-graph-fit
           className="glass absolute right-2 bottom-2 grid size-7 cursor-pointer place-items-center rounded-[8px] text-muted-foreground hover:text-foreground max-md:size-9">

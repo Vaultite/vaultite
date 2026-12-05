@@ -6,10 +6,11 @@ import { usePane } from "@/core/pane"
 import { FileTree, newNote } from "@/components/FileTree"
 import { Panel } from "@/components/kit"
 import { runOrSay } from "@/core/commands"
+import { plural } from "@/lib/utils"
 
 export function Files({ store }: { store: Store }) {
   const count = store.files.files.length + store.files.others.length
-  const subtitle = `${count} files in your vault`
+  const subtitle = `${plural(count, "file")} in your vault`
   const focused = useFocusedFile()
   const own = usePane().pane
   if (isDesktop()) {
