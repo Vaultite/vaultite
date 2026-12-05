@@ -27,6 +27,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "thumbs", deps: [] },
   { name: "live", deps: ["pages"] },
   { name: "devices", deps: ["pages"] },
+  { name: "prompts", deps: ["pages"] },
   { name: "phone-media", deps: [] },
   { name: "kept", deps: [] },
   { name: "query", deps: ["pages"] },

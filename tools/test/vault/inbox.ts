@@ -81,7 +81,7 @@ export default async ($: VaultTest) => {
     const { asThreads, byThread, categoryOf, findEvent, previewOf, prune, settled } = await import("../../../plugins/core/inbox/plugin.ts")
     const { fromHook, stillOpen } = await import("../../../plugins/core/inbox/rows.ts")
     const { lists, countOf, waitsOnYou } = await import("../../../plugins/core/inbox/threads.ts")
-    const { judge, sure, SYSTEM } = await import("../../../plugins/core/inbox/needs.ts")
+    const { judge, sure, NEEDS } = await import("../../../plugins/core/inbox/needs.ts"), SYSTEM = NEEDS.contract + NEEDS.guidance
     const { choiceOf } = await import("../../../core/agents.ts")
     const { service } = await import("../../../core/plugins.ts")
     {
@@ -282,11 +282,11 @@ export default async ($: VaultTest) => {
     {
       let asked = 0
       const said = (word: string) => async () => { asked++; return { text: word, truncated: false } }
-      const done = await judge({ prompt: "Fix it", text: "Fixed and pushed to main." }, said("DONE"))
-      const again = await judge({ prompt: "Fix it", text: "Fixed and pushed to main." }, said("NEEDS_YOU"))
-      const odd = await judge({ prompt: "Fix it", text: "Fixed, odd word." }, said("Maybe"))
-      const failed = await judge({ prompt: "Fix it", text: "Fixed, model down." }, async () => { throw new Error("rate limited") })
-      const none = await judge({ text: "Fixed, no model here." }, null)
+      const done = await judge({ prompt: "Fix it", text: "Fixed and pushed to main." }, said("DONE"), SYSTEM)
+      const again = await judge({ prompt: "Fix it", text: "Fixed and pushed to main." }, said("NEEDS_YOU"), SYSTEM)
+      const odd = await judge({ prompt: "Fix it", text: "Fixed, odd word." }, said("Maybe"), SYSTEM)
+      const failed = await judge({ prompt: "Fix it", text: "Fixed, model down." }, async () => { throw new Error("rate limited") }, SYSTEM)
+      const none = await judge({ text: "Fixed, no model here." }, null, SYSTEM)
       check("needs: the model's word, once per turn; a word it doesn't know, a failure or no model: it needs you",
         !done.needs && done.by === "model" && !again.needs && asked === 2 && odd.needs && failed.needs && failed.by === "fallback" && none.needs, [done, again, odd, failed, none, asked])
     }

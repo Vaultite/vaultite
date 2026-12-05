@@ -50,6 +50,9 @@ Its why: one or two plain sentences (what it's about, who asks).
 - Later work settles a question: name it in your report (`--settles <path>`), and it closes saying so; a small model also
   reads each new report and answer against what's open and closes what they clearly settle, and merges a question asked
   again in other words. `vau inbox decisions` lists what's open.
+- How those small-model calls decide is guidance the user may rewrite (`vau docs app`, AI prompts): `inbox.duplicates`
+  (a new question is one already open), `inbox.settled` (work or an answer settles one), `inbox.needs` (a session's
+  last message needs them, answers them or is done): `vau prompts`.
 
 **Results**: a file in `Inbox/` for the user to review, then settle (archive) or file into a folder:
 ````

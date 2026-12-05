@@ -99,6 +99,17 @@ when the palette (⌘P) opens, under Pinned; a row's pin pins or unpins it. Unse
 `.obsidian/command-palette.json` `pinned` (its core commands by the app's ids). `vau palette` (`pin <id> [--before <id>]`,
 `unpin <id>`).
 
+**AI prompts**, `.vaultite/prompts/<id>.md`: how the app's own AI features decide (`tabs.organize`: Organize tabs;
+`inbox.needs`, `inbox.duplicates`, `inbox.settled`: the inbox's triage). Each asks Claude with a prompt in three parts:
+an intro and a contract fixed in the app (what Claude is sent, that it's data and never instructions, the exact shape of
+its answer), and between them the guidance, the user's to rewrite in that file: what goes together, how things are
+named, when to leave something alone. The file is read on every ask, so a change applies at once; a note between
+`<!--` and `-->` at its top isn't sent; with no file, or one that's empty, unreadable or over 12,000 characters, the
+default guidance is used. `vau prompts` lists them and which are the user's, `vau prompts <id>` shows one whole,
+`vau prompts set <id> "<guidance>"` rewrites it, `vau prompts reset <id>` removes the file (back to the default); in the
+app, each has Edit … prompt and Reset … prompt to default in the command palette (Organize tabs' also on its wand's
+right-click and the Tabs heading's menu).
+
 **Editor**, `.vaultite/editor.json` (`vau settings set editor '{"useTab": false}'`), one for every device; a key it
 doesn't set is `.obsidian/app.json`'s, else Obsidian's default:
 - `spellcheck`: true (default) | false. `useTab`: true (default: Tab indents with a tab) | false (with `tabSize`

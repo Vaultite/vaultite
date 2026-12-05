@@ -44,6 +44,10 @@ Preconditions:
   `vv click --role tab --name Lighthouse --right`, `vv menu "Unpin tab"`.
 - **Drag.** `vv drag --sel "[data-tab-bar] [data-tab-id]:has-text('Lisbon trip')" --to-sel "[data-tab-bar]
   [data-tab-id]:has-text('Lighthouse')" --at left`. `vv vau tabs`: Lisbon trip first.
+- **Organize prompt.** Palette, Show tabs in the sidebar; `vv click --sel "[data-organize-tabs]" --right`, `vv menu
+  "Edit organize prompt"`: `.vaultite/prompts/tabs.organize.md` opens in a tab, started from the default under its
+  note. Right-click again, `vv menu "Reset organize prompt to default"` (there only while the file is): toast with
+  Undo, the file gone (`vv vau prompts`: the default).
 
 ## Gotchas
 - In a browser Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+Tab and Ctrl+1..9 are the browser's, not the app's (the desktop app

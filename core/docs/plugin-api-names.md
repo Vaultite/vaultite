@@ -220,6 +220,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `EditorExtension`: CodeMirror extensions it adds to the editor (Vim), before the editor's own keymaps so its keys win.
 - `editorMenuItems(view)`: What the plugins that are on add to this editor's right-click menu (`editorMenu`).
 - `editorOf(view)`: The editor drawn by this view, if it's one of the app's.
+- `editPrompt`
 - `EmbedView({ store, target, height, from, seen, edit })`: Whatever `![[target]]` names, drawn: a file's view, or a note's text; with its menu (`edit`: in the editor, what changes it in the note).
 - `Empty({ children })`: Empty state.
 - `errorText(e, what?)`: An error as a line of a page or a form (plainText), a bug kept in Errors.
@@ -588,6 +589,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `pressDictation(begin)`: The dictation command ran: stop the session under way, else start one with `begin` (null: nowhere to dictate), and when its key was pressed (not the palette, nor the menu) and held past a tap,…
 - `Preview`: A setting's preview, for SettingRow's `preview`: what each of its states looks like.
 - `PreviewOption`: One state of a setting and its picture (drawn in a `Frame`, to fill its box).
+- `promptEdited`
 - `PROP_TYPES`
 - `PropertyChip(p)`: The chip.
 - `propertyType(types, key)`: The type of `key`: declared (exactly, else in any case), else implied, else null (the value's own).
@@ -620,6 +622,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `replaceDetail(path)`: Swap the open detail without adding a history entry (picking another note in the desktop reader pane).
 - `replaceHash(to, state?)`: Change the address in place (no history entry, the entry's `state` given) and tell the app.
 - `replaceMenu(was, items)`: The open menu's items swapped for others, if it's still the one showing `was` (what came in after it opened: a block's sources).
+- `resetPrompt`
 - `Resizer({ label, horizontal, onStart, onDrag, onEnd, onCancel, onReset, resetTip, className, style })`
 - `resizing()`
 - `resolvePlace(agent, asked?)`: Where a new one opens: what's asked (machine "" is this one), else the workspace's default.

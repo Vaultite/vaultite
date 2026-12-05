@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { AppWindow, Archive, Ellipsis, Layers2, ListCollapse, ListTree, MonitorSmartphone, Pin, Plus, Undo2, WandSparkles, X } from "lucide-react"
+import { AppWindow, Archive, Ellipsis, Layers2, ListCollapse, ListTree, MonitorSmartphone, PenLine, Pin, Plus, RotateCcw, Undo2, WandSparkles, X } from "lucide-react"
 import {
-  activePane, Badged, beforeStart, edgeScroller, canDropTab, closePane, closeTab, cn, coarse, colorVar, commandItems, definePlugin, DEVICE, dragTab, dropTab, fmtAgo, foldGroupMoving, foldSplitMoving, groupMenu, groupName,
-  groupsAsDrawn, HeadingButton, tabChipCount, tabIntoFolded, IconAction, isPopout, menuFor, openNewTab, isViewOpen, notifyError, openView, paneById, paneMenuOf, panesOf, placeMenuOf, placesIn, placesOf, reorder, rightClickBelow, useArchivedTabs, useMenuShowing, pastEnd, put, rowMenu, RowKeys, selectClick,
+  activePane, Badged, beforeStart, edgeScroller, canDropTab, closePane, closeTab, cn, coarse, colorVar, commandItems, definePlugin, editPrompt, promptEdited, resetPrompt, DEVICE, dragTab, dropTab, fmtAgo, foldGroupMoving, foldSplitMoving, groupMenu, groupName,
+  groupsAsDrawn, HeadingButton, tabChipCount, tabIntoFolded, IconAction, isPopout, menuFor, openNewTab, isViewOpen, openView, paneById, paneMenuOf, panesOf, placeMenuOf, placesIn, placesOf, reorder, rightClickBelow, useArchivedTabs, useMenuShowing, pastEnd, put, rowMenu, RowKeys, selectClick,
   selectedAttr, selectPane, selectTab, SidebarHeading, SidebarRow, springing, springTabAt, startDrag, tabButtons, tabListDrop, tabMenuOf, tabPreview, tabPreviewOrder, TABS, tabSlot, tabSlotBeside, tabsMenu, useDrag, useDropHit,
   useDropTarget, useGroupIn, useGroupLines, useGrowIn, useListsIn, useReflow, useShrinkOut, useSelectable, useSelected, useSlide, useTabLabels, useTabList, useUiMarks,
   INCOMING, laidOut, PaneCard, TabCard, useHoverCard,
@@ -11,14 +11,10 @@ import {
 import type { Device, DeviceTab } from "./types"
 import { TabGroupRow } from "./grouprow"
 import { archivedAnswer, ArchivedView, archivedSearch, Archiver, followMove } from "./archived"
-import { settings } from "./settings"
+import { othersItem, settings } from "./settings"
 import { canOrganize, canUndoOrganize, organizeAnswer, organizeTabs, undoOrganize } from "./organizing"
 import { OrganizeButton } from "./OrganizeButton"
 import { closeOn, deviceItems, deviceName, DeviceNameField, DevicesPanel, inPanel, KIND_ICON, LiveDot, openHere, tabItems, useDevices, useLeaving } from "./devices"
-
-const othersItem = (shown: boolean) => ({
-  label: "Other devices' tabs", checked: shown, run: () => { settings.set({ other_devices: !shown }).catch((e) => notifyError(e, "Couldn't change it")) },
-})
 
 function Marks({ id }: { id: string }) {
   const marks = useUiMarks(id)
@@ -426,7 +422,7 @@ export default definePlugin({
     tabs: {
       title: "Tabs", names: ["tabs", "open tabs", "tab list", "vertical tabs"], heading: false, sort: 5, hidden: true, tabList: true,
       view: "tabs", flyout: { icon: Layers2 }, render: (ctx) => <TabsPanel {...ctx} />, emptyDoubleClick: () => openNewTab({ at: "end" }),
-      menu: () => [...commandItems("tab:search", "tabs:organize", "tabs:organize-undo"),
+      menu: () => [...commandItems("tab:search", "tabs:organize", "tabs:organize-undo", "tabs:organize-prompt", "tabs:organize-prompt-reset"),
         { label: "Show archived tabs", icon: Archive, run: () => openView("archived-tabs", { newTab: true }) },
         { ...othersItem(settings.get().other_devices !== false), sep: true },
         { label: "Show all devices", icon: MonitorSmartphone, run: () => openView("devices", { newTab: true }) }],
@@ -454,5 +450,7 @@ export default definePlugin({
     { id: "tabs:archived", name: "Show archived tabs", run: () => openView("archived-tabs", { newTab: true }) },
     { id: "tabs:organize", name: "Organize tabs", words: "group tidy sort clean up ai claude", icon: WandSparkles, when: canOrganize, run: () => organizeTabs() },
     { id: "tabs:organize-undo", name: "Undo organize tabs", icon: Undo2, when: canUndoOrganize, run: undoOrganize },
+    { id: "tabs:organize-prompt", name: "Edit organize prompt", words: "ai claude instructions guidance group tabs customize", icon: PenLine, when: canOrganize, run: () => editPrompt("tabs.organize") },
+    { id: "tabs:organize-prompt-reset", name: "Reset organize prompt to default", words: "ai claude instructions guidance", icon: RotateCcw, when: () => promptEdited("tabs.organize"), run: () => resetPrompt("tabs.organize") },
   ],
 })
