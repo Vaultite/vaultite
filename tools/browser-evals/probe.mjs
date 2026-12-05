@@ -74,6 +74,43 @@ try {
     }
     await op("close", { tab })
   }
+  const wrong = []
+  const tried = async (what, id, params, ok) => {
+    const t = await op(id, params)
+    wrong.push(`${ok(t) ? "worked" : "failed"}  ${what}: ${t.split("\n")[0].slice(0, 150)}`)
+    note(`mistake: ${what}`, t)
+    return t
+  }
+  const refOf = (text, line) => new RegExp(`${line}[^\\n]*?\\[ref=(e\\d+)\\]`).exec(text)?.[1] ?? ""
+  {
+    const opened = await op("open", { url: sites.url + "/settings", task: "probe" }), tab = Number(/Tab (\d+)/.exec(opened)?.[1])
+    const email = refOf(await op("snapshot", { tab }), 'textbox "Notification email"')
+    await tried("press Enter as its ref (vau browser act 3 press Enter)", "act", { tab, action: "press", ref: "Enter", diff: "none" }, (t) => !t.startsWith("error"))
+    await tried("a ref and its text in one (act 3 fill e5 alice@...)", "act", { tab, action: "fill", ref: `${email} bob@lighthouse.test`, diff: "none" }, (t) => !t.startsWith("error"))
+    await tried("a name as the ref (act 3 click Save settings)", "act", { tab, action: "click", ref: "Save settings", diff: "none" }, (t) => !t.startsWith("error"))
+    await tried("a role that doesn't match (--role link for a button)", "act", { tab, action: "click", name: "Save settings", role: "link", diff: "none" }, (t) => !t.startsWith("error"))
+    await tried("evaluate that throws", "evaluate", { tab, expression: "(() => { throw new Error('boom') })()" }, (t) => /boom/.test(t))
+    await tried("evaluate that rejects (JSON.parse of a page)", "evaluate", { tab, expression: "(async () => JSON.parse('<body class=x>'))()" }, (t) => /threw|SyntaxError/.test(t))
+    await tried("evaluate answering an element", "evaluate", { tab, expression: "document.querySelector('h2')" }, (t) => /Notification settings/.test(t))
+    await tried("evaluate answering a Map and undefined", "evaluate", { tab, expression: "({ m: new Map([['a', 1]]), u: undefined, n: 2n })" }, (t) => !t.startsWith("error"))
+    await tried("evaluate with statements", "evaluate", { tab, expression: "const h = document.querySelector('h2'); h.textContent" }, (t) => /Notification settings/.test(t))
+    await tried("wait --selector (a parameter agents guess)", "wait", { tab, selector: "h2", timeout: 5 }, (t) => !t.startsWith("error"))
+    await tried("wait --timeout in milliseconds", "wait", { tab, text: "Notification", timeout: 5000 }, (t) => !t.startsWith("error"))
+    await op("evaluate", { tab, expression: "setTimeout(() => { location.href = '/slow' }, 50), 1" })
+    await new Promise((r) => setTimeout(r, 400))
+    await tried("evaluate while the page loads", "evaluate", { tab, expression: "document.title" }, (t) => /Slow/.test(t))
+    await tried("navigate --reload (a parameter agents guess)", "navigate", { tab, reload: true, diff: "none" }, (t) => !t.startsWith("error"))
+    await op("close", { tab })
+  }
+  {
+    const opened = await op("open", { url: sites.url + "/redraw", task: "probe" }), tab = Number(/Tab (\d+)/.exec(opened)?.[1])
+    const archive = refOf(await op("snapshot", { tab }), 'button "Archive Harbor permit"')
+    await op("act", { tab, action: "click", name: "Refresh", diff: "none" })
+    await tried("a ref the page drew again (same button, new node)", "act", { tab, action: "click", ref: archive }, (t) => !t.startsWith("error"))
+    await op("close", { tab })
+    await tried("a tab that's gone", "read", { tab }, (t) => /redraw/.test(t))
+  }
+  console.log(`\ncalls agents got wrong: ${wrong.filter((w) => w.startsWith("worked")).length} of ${wrong.length} work\n${wrong.join("\n")}`)
 } finally {
   console.log(rows.map(([w, n, ms]) => `${String(n).padStart(7)} ${String(ms).padStart(6)}ms  ${w}`).join("\n"))
   console.log(`total ${rows.reduce((s, [, n]) => s + n, 0)} chars, ${rows.reduce((s, [, , ms]) => s + ms, 0)} ms`)
