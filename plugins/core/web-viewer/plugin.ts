@@ -359,8 +359,10 @@ plugin.op({
   mcp: "browser_evaluate",
   summary: "Run a JavaScript expression in a tab, in a world of its own (the page's DOM, never its scripts): its value as JSON.",
   help: `For reading what a snapshot doesn't show well (a table's cells, every link's address). It sees the DOM, not the
-page's own scripts or their variables, nor they it; a promise is awaited (30 s at most). It needs Act, since it can change
-the page; act's real input is still the way to click and type.
+page's own scripts or their variables, nor they it. Statements work too (the last one's value is the answer, const and let
+declared again in a later call), with await; a promise is awaited (30 s at most). An element answers as its HTML, a Map, a
+Set or a bigint as JSON can; what the expression throws comes back as its error. It needs Act, since it can change the
+page; act's real input is still the way to click and type.
 
   vau browser evaluate 3 "[...document.querySelectorAll('h2')].map((h) => h.textContent)"`,
   kind: "write",

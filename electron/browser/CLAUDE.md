@@ -46,6 +46,8 @@ a file here that adds itself through `engine.ts` and is imported by `index.ts`; 
   Runtime.enable, which sites detect) runs axdom.ts and axLines, sent as source. Chromium's accessibility tree of a long
   page is tens of MB that Electron parses on the main thread, which carries the user's every key: main gets the lines
   only. Refs are the world's, so a document's own; axdom.ts follows Chromium's roles and names (HTML-AAM, accname).
+- browser evaluate runs in a world of its own (evaluate.ts, `vaultite-evaluate`), never the snapshot's: a script there
+  could rewrite the code that hides filled secrets from snapshots.
 - The element picker (picker-page.js) is an overlay in an isolated world, styled only through the CSSOM, so no CSP or
   Trusted Types refuse it.
 - Managed extensions (extpolicy.ts) are named only in a policy file on this Mac: nothing in the app, a vault or the

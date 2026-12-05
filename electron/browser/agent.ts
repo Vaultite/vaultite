@@ -16,6 +16,7 @@ import { messageOf } from "./messageof.ts"
 import { ACT, ANSWER, ASKER, AT, BY, PAGE_TEXT, WAIT, type Act, type Answer, type Asker, type By, type Field, type Upload, type Wait } from "./agentwire.ts"
 import { forgetSteps, noteStep } from "./pagesteps.ts"
 import { fileInputNear } from "./fileinput.ts"
+import { evaluateIn } from "./evaluate.ts"
 import { controlsIn, meant, redrawn } from "./actmeant.ts"
 import { forgetFrames, frameHash, keptFrame, looksNow, pruneRuns, PRUNE_EVERY_MS, repeatOf } from "./runstore.ts"
 
@@ -886,23 +887,22 @@ serve("agent:pdf", async (_win, tab, by) => {
 const PASSWORD_GIVEN = `(() => { const any = (root) => [...root.querySelectorAll("*")].some((el) => (el.tagName === "INPUT" && el.type === "password" && el.value)
   || (el.shadowRoot && any(el.shadowRoot)) || ((el.tagName === "IFRAME" || el.tagName === "FRAME") && (() => { try { return !!el.contentDocument && any(el.contentDocument) } catch { return false } })()))
   return any(document) })()`
+const LOADING_MS = 15_000
 serve("agent:evaluate", async (_win, tab, expression, by) => {
   const who = BY.parse(by), p = pageFor(tab, "act", who)
   const code = String(expression ?? "")
   if (!code.trim()) throw new Error("evaluate needs an expression")
   const held = heldNear(p)
   if (held) throw new Error(`evaluate is off in this page: ${held}`)
-  if (p.wc.isLoadingMainFrame()) throw new Error("the page is loading: wait for it (browser wait), then evaluate")
+  await waitWhile(p, () => p.wc.isLoadingMainFrame(), ["did-stop-loading", "dom-ready"], Date.now() + LOADING_MS)
+  if (p.wc.isDestroyed()) throw new Error(`tab ${p.id} closed while it loaded`)
+  if (p.wc.isLoadingMainFrame()) throw new Error(`the page is still loading after ${LOADING_MS / 1000} s: wait for it (\`vau browser wait ${p.id} --text <words it shows>\`), then evaluate`)
   markRan(p)
   if (await p.wc.executeJavaScriptInIsolatedWorld(1015, [{ code: PASSWORD_GIVEN }]).catch(() => true)) {
     throw new Error("evaluate is off in this page: a password field in it has something typed in it")
   }
   acting(p, who, "Running a script")
-  const value = await Promise.race([p.wc.executeJavaScriptInIsolatedWorld(1013, [{ code }]),
-    new Promise((_r, fail) => setTimeout(() => fail(new Error("the expression took over 30 s")), 30_000))])
-  void record(p, who, { action: "evaluate", value: code.slice(0, 500) })
-  let json = JSON.stringify(value ?? null) ?? "null"
-  if (json.length > 100_000) json = `${json.slice(0, 100_000)}… (cut short)`
+  const json = await evaluateIn(p.wc, code, 30_000).finally(() => { void record(p, who, { action: "evaluate", value: code.slice(0, 500) }) })
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle(), value: json }
 })
 serve("agent:help", (_win, tab, reason, by, asker) => {

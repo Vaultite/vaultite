@@ -9,6 +9,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Browser: agents' acts read `press Enter`, `click Save settings` and `type e5 hello` as meant, a control named with the
   wrong role is still found, and one the page drew again (same role and name, a new element) is acted on, where each
   failed ("press needs a key", "no ref", "ref is gone").
+- Browser: agents' evaluate says what their script threw, answers an element as its HTML and a Map, a Set or a bigint as
+  JSON can, and waits for a page still loading, where it failed ("Script failed to execute", "could not be cloned").
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

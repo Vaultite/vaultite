@@ -82,3 +82,18 @@ await section("act as meant", async () => {
     redrawn({ role: "button", name: "Archive Harbor permit" }, now, "e9")?.ref === "e21" && redrawn({ role: "button", name: "Done" }, now, "e3") === null
     && redrawn({ role: "link", name: "Archive Harbor permit" }, now, "e9") === null && redrawn(undefined, now, "e9") === null)
 })
+
+await section("evaluate", async () => {
+  const { AS_JSON, thrown } = await import("../../../electron/browser/evaluate.ts")
+  const inPage = new Function(`"use strict"; return (${AS_JSON})`)()
+  const asJson = inPage.call.bind(inPage)
+  const cyclic = { a: 1, self: {} }
+  cyclic.self = cyclic
+  check("evaluate: what JSON can't say comes back as text (a Map, a Set, a bigint, undefined, a date, a cycle, a function)",
+    asJson({ m: new Map([["a", 1]]), s: new Set([1, 2]), n: 2n, u: undefined, d: new Date(0), c: cyclic, f: function go() {}, inf: Infinity })
+      === '{"m":{"a":1},"s":[1,2],"n":"2","u":null,"d":"1970-01-01T00:00:00.000Z","c":{"a":1,"self":"[circular]"},"f":"[function go]","inf":"Infinity"}')
+  check("evaluate: plain values as JSON says them", asJson([1, "a", null, true]) === '[1,"a",null,true]' && asJson({ a: { b: [1] } }) === '{"a":{"b":[1]}}')
+  check("evaluate: a throw says it's the expression's own, without its stack",
+    thrown("Uncaught", "SyntaxError: Unexpected token '<', \"<body clas\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at <anonymous>:1:20")
+      === "the expression threw SyntaxError: Unexpected token '<', \"<body clas\"... is not valid JSON")
+})
