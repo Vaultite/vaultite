@@ -9,6 +9,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Security: a folder or file elsewhere on this machine (`vau open ~/Projects`, a folder dragged in) is taken in, read
   and saved only by this machine's owner, as a terminal is: not over Vaultite Connect without owner tools, nor by
   someone else on the tailnet.
+- A note with a character reference past Unicode's end (`&#x110000;`) in its HTML draws again, where it showed an error.
+- Security: more file types that run when opened (compiled Python, Remote Desktop and theme files, disk images, web
+  shortcuts) are shown in their folder instead of opened from a link.
 - Security: a book (EPUB) whose page is a drawing or declares a made-up namespace can no longer run script in the app
   when clicked: every page is shown as an HTML page with a content security policy, its links only web, mail and
   in-book ones.
