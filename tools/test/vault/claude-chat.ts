@@ -139,9 +139,15 @@ export default async ($: VaultTest) => {
     a.write(JSON.stringify({ t: "did", id: "x", tool: "Bash", input: {} }) + "\n" + JSON.stringify({ t: "gone", id: "x" }) + "\n")
     await waitFor(() => heard.length >= 2, 2000).catch(() => {})
     process.off("uncaughtException", onUncaught)
-    a.destroy(); b.destroy()
     check("chat keeper: an event the server fails on is logged, not thrown out of the socket (it would end the server), and the next is heard",
       heard.join() === "did,gone" && uncaught.length === 0, { heard, uncaught: uncaught.map(String) })
+    const said: string[] = [], err = console.error
+    console.error = (...x: unknown[]) => { said.push(x.map(String).join(" ")) }
+    a.write(JSON.stringify({ re: 99, ok: true }) + "\n" + JSON.stringify({ t: "gone", id: "y" }) + "\n")
+    await waitFor(() => heard.length >= 3, 2000).catch(() => {})
+    console.error = err
+    a.destroy(); b.destroy()
+    check("chat keeper: an answer that comes after its request gave up is dropped, not an error (c681fe3246)", JSON.stringify([heard, said]) === JSON.stringify([["did", "gone", "gone"], []]), said)
   }
 
   // The entries: a streamed block grows, then its whole message takes its place under the same id (as a transcript's
