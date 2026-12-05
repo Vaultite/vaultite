@@ -24,8 +24,6 @@ export function sourceFiles(at: string | null): string[] {
   return all.filter((f) => !vendored.some((d) => f.startsWith(d)))
 }
 
-export const isVendored = (file: string, all: string[]) => vendoredDirs(all).some((d) => file.startsWith(d))
-
 /** Each file's text at `at`, or in the worktree when null; a file missing there is left out. */
 export function readAt(at: string | null, files: string[]): Map<string, string> {
   const out = new Map<string, string>()
