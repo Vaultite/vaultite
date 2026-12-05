@@ -45,26 +45,28 @@ const pages = () => app.evaluate(({ BaseWindow }) => {
     return { id: v.webContents.id, x: b.x / z, y: b.y / z, w: b.width / z, h: b.height / z }
   }).filter((b) => b.x < cw / z && b.y < ch / z && b.x + b.w > 0 && b.y + b.h > 0)
 })
-/** Points of each page (its edges and corners closely, its inside coarsely) where the window's region would drag. */
-const dragsOver = (shown) => win.evaluate((shown) => {
+/** Points of each box (edges closely, inside coarsely) where the window's region drags, by an element outside `own`. */
+const dragsOver = (shown, own = null) => win.evaluate(([shown, own]) => {
   const regions = []
   for (const e of document.querySelectorAll("*")) {
     const st = getComputedStyle(e), mode = st.webkitAppRegion
     if ((mode !== "drag" && mode !== "no-drag") || st.visibility !== "visible") continue
-    const who = `${e.tagName.toLowerCase()}${[...e.attributes].filter((a) => a.name.startsWith("data-") || a.name === "role").map((a) => `[${a.name}]`).join("")}`
-    for (const r of e.getClientRects()) if (r.width > 0 && r.height > 0) regions.push([mode === "drag", r.left, r.top, r.right, r.bottom, who])
+    for (const r of e.getClientRects()) if (r.width > 0 && r.height > 0) regions.push([mode === "drag", r.left, r.top, r.right, r.bottom, e])
   }
-  // (the last region over a point says: the element that drags there)
-  const drags = (x, y) => regions.reduce((on, [d, l, t, r, b, who]) => (x >= l && x < r && y >= t && y < b ? (d ? who : "") : on), "")
-  const out = []
+  const lastDragAt = (x, y) => regions.reduce((on, [d, l, t, r, b, e]) => (x >= l && x < r && y >= t && y < b ? (d ? e : null) : on), null)
+  const who = (e) => `${e.tagName.toLowerCase()}${[...e.attributes].flatMap((a) => (a.name.startsWith("data-") || a.name === "role" ? [`[${a.name}]`] : [])).join("")}`
+  const mine = own && document.querySelector(own), out = []
   for (const p of shown) {
     const xs = [], ys = []
     for (let x = p.x + 1; x < p.x + p.w; x += x < p.x + 160 || x > p.x + p.w - 160 ? 6 : 48) xs.push(x)
     for (let y = p.y + 1; y < p.y + p.h; y += y < p.y + 120 || y > p.y + p.h - 60 ? 6 : 48) ys.push(y)
-    for (const x of xs) for (const y of ys) { const who = drags(x, y); if (who) { out.push([Math.round(x), Math.round(y), who]); if (out.length > 5) return out } }
+    for (const x of xs) for (const y of ys) {
+      const e = lastDragAt(x, y)
+      if (e && !mine?.contains(e)) { out.push([Math.round(x), Math.round(y), who(e)]); if (out.length > 5) return out }
+    }
   }
   return out
-}, shown)
+}, [shown, own])
 /** Whether the window still drags somewhere (the strip): the check above isn't vacuous. */
 const dragsSomewhere = () => win.evaluate(() => [...document.querySelectorAll("*")].some((e) => getComputedStyle(e).webkitAppRegion === "drag" && e.getClientRects().length))
 const leftToggle = (open) => win.evaluate((open) => {
@@ -117,6 +119,21 @@ await until(async () => (await pages()).length > 1, 8000)
 await wait(700)
 const split = await pages()
 check("a page in a split, beside another: nothing drags over either", split.length > 1 && !(await dragsOver(split)).length, { split, bad: await dragsOver(split) })
+
+// ---------- a hidden sidebar peeking over a new tab: its header's clicks are its own, not the page bar's under it ----------
+await patch("appearance", { rails: false, tabBar: false, paneTabBars: true })
+await ui({ action: "command", id: "tab:new" })
+await until(() => win.evaluate(() => location.hash === "#new"), 8000)
+await leftToggle(false)
+const LEFT = "aside[data-side=left]"
+const peek = (on) => win.evaluate(([sel, on]) => { const a = document.querySelector(sel); return a?.dataset.peek === String(on) && !a.getAnimations().length }, [LEFT, on])
+await until(() => peek(false), 8000)
+await win.mouse.move(640, 400)
+await win.mouse.move(1, 400, { steps: 6 })
+check("the hidden sidebar peeks at the window's edge", await until(() => peek(true), 3000))
+await win.mouse.move(120, 400)
+const aside = await win.locator(LEFT).boundingBox(), underPeek = aside ? await dragsOver([{ x: aside.x, y: aside.y, w: aside.width, h: aside.height }], LEFT) : null
+check("… nothing of the page drags under it (a new tab's bar would swallow its workspace switcher's clicks)", underPeek && !underPeek.length, underPeek)
 
 console.log(errs.length ? `page errors:\n${errs.slice(0, 5).join("\n")}` : "no page errors")
 await app.close()

@@ -559,6 +559,10 @@ export default function App() {
     if (showRight && !rightOpen && rails) root.rightRail = ""; else delete root.rightRail
     if (!rails) root.noRails = ""; else delete root.noRails
   }, [showRight, rightOpen, popout, sidebar, rails])
+  useLayoutEffect(() => {
+    const root = document.documentElement.dataset
+    if (peek) root.peeking = peek; else delete root.peeking
+  }, [peek])
   useEffect(() => {
     if (!store) return
     const t = setTimeout(() => { delete document.body.dataset.arriving }, 500)

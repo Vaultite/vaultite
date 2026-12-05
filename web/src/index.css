@@ -1259,6 +1259,9 @@ html[data-electron] [data-top] > [data-merged] ~ * :is([data-view-bar] > :not([d
    #root; and so do the sidebars' edges (dragging their top resizes). */
 html[data-electron] :is(body > :not(#root), .fixed.inset-0, [role=menu], [role=dialog], [role=listbox], [role=tooltip],
   [role=separator], [data-sonner-toaster], dialog, [data-flyout], [data-overlay]) { -webkit-app-region: no-drag; }
+/* A hidden sidebar peeks over the page but comes before it, so the page's strips would swallow its clicks (its header's
+   workspace switcher over a new tab's bar): while one peeks, nothing of the page drags; the sidebar's own top row does. */
+html[data-electron][data-peeking] main :is([data-title-row] > div:first-child, [data-view-bar], [data-web-bar]) { -webkit-app-region: no-drag !important; }
 /* Full screen (data-fullscreen, from electron/main.ts) has no lights: the sidebar's top row and the tab bars are
    laid out as in a browser. */
 /* The header's items start right of the lights and the toggle (at 88px, 7 spacing units wide). The lights don't follow
