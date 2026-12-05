@@ -180,7 +180,7 @@ if (before[2]) console.log("(skipping the workspace move: this vault uses worksp
 else {
   await cmd("Move current tab to workspace 3"); await ui.idle()
   const ws = (await api("GET", "state")).workspaces ?? []
-  check("Move current tab to workspace 3: gone from here, there in 3", (await tabs()).join() === "One" && JSON.stringify(ws[2] ?? {}).includes(`${DIR}/Two.md`), [await tabs(), ws[2]])
+  check("Move current tab to workspace 3: there in 3 and you with it, gone from 1", (await tabs()).join() === "Two" && JSON.stringify(ws[2] ?? {}).includes(`${DIR}/Two.md`) && !JSON.stringify(ws[0] ?? {}).includes(`${DIR}/Two.md`), [await tabs(), ws[0], ws[2]])
   await page.locator("[data-sonner-toast] button", { hasText: "Undo" }).first().click(); await ui.idle()
   await until(async () => !JSON.stringify((await api("GET", "state")).workspaces?.[2] ?? null).includes(`${DIR}/Two.md`))
   const ws2 = (await api("GET", "state")).workspaces ?? []
