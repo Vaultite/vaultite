@@ -1,9 +1,33 @@
-// A terminal page's connection (plugins/core/terminal/live.ts), driven by a made-up socket, terminal and clock: what it
-// shows, sends, opens and waits for, as a trace.
 import { check, section } from "../lib.ts"
 import { type Any, plugin, same } from "./lib.ts"
 
 type Sock = { path: string; readyState: number; onopen: Any; onmessage: Any; onclose: Any; send(d: Any): void; close(): void }
+
+await section("terminal connection: its machine", async () => {
+  const m: Any = await plugin("terminal/connection.ts")
+  const drive = (events: Any[], attachOnly = false) => {
+    let c = m.unopened(attachOnly)
+    const did = events.map((e) => { const r = m.stepConn(c, e); c = r.state; return `${m.connName(c)}: ${r.effects.map((x: Any) => x.do).join(" ")}` })
+    return { c, did }
+  }
+  const a = drive([{ type: "shown" }, { type: "retry" }, { type: "restart" }, { type: "bytes", sock: 0 }, { type: "open" }, { type: "open" }])
+  check("terminal connection: before its view opens nothing connects (a window's focus, a late timer, Restart), and it opens once",
+    same(a.did, ["unopened: ", "unopened: ", "unopened: ", "unopened: ", "opening: connect", "opening: "]) && a.c.socketsAsked === 1, a)
+  const b = drive([{ type: "open" }, { type: "attached", sock: 1, fresh: false, drawn: true }, { type: "restart" }, { type: "bytes", sock: 1 }, { type: "closed", sock: 1, code: 1006 },
+    { type: "attached", sock: 2, fresh: true, drawn: true }, { type: "replayed", sock: 2 }])
+  check("terminal connection: Restart while attached closes that socket, whose replay and close are then nobody's",
+    same(b.did, ["opening: connect", "attached (replay awaited): hold reset status", "opening: close reset status connect", "opening: ", "opening: ", "attached: reset settle status", "attached: "])
+    && b.c.attachOnly === true && m.answers(b.c), b)
+  const c = drive([{ type: "open" }, { type: "attached", sock: 1, fresh: false, drawn: false }, { type: "bytes", sock: 1 }, { type: "bytes", sock: 1 }, { type: "closed", sock: 1, code: 1006 },
+    { type: "replayed", sock: 1 }, { type: "retry" }, { type: "attached", sock: 2, fresh: false, drawn: true }])
+  check("terminal connection: a socket lost while its replay draws leaves no replay behind: the next attach starts its own",
+    same(c.did, ["opening: connect", "attached (replay awaited): reset status", "attached (replay drawing): write", "attached (replay drawing): write", "waiting: settle status retry",
+      "waiting: ", "opening: connect", "attached (replay awaited): hold reset status"]) && m.answers(c.c), c)
+  const d = drive([{ type: "open" }, { type: "exit", sock: 1, code: 3, signal: 0, lost: false, ended: false, agent: false }, { type: "gone", sock: 1, ended: true }, { type: "bytes", sock: 1 },
+    { type: "closed", sock: 1, code: 1006 }, { type: "shown" }, { type: "retry" }, { type: "dispose" }, { type: "restart" }, { type: "open" }])
+  check("terminal connection: once over, only Restart or letting go moves it; let go, nothing does",
+    same(d.did, ["opening: connect", "over: status over", "over: ", "over: write", "over: settle", "over: ", "over: ", "disposed: close", "disposed: ", "disposed: "]), d)
+})
 
 await section("terminal connection", async () => {
   const g: Any = globalThis
@@ -22,7 +46,7 @@ await section("terminal connection", async () => {
     agent: null, minted: true, trace,
     open: (path: string) => {
       const s: Sock = { path, readyState: 1, onopen: null, onmessage: null, onclose: null,
-        send: (d) => trace.push(typeof d === "string" ? `send ${d}` : `send bytes ${new TextDecoder().decode(d)}`), close: () => { s.readyState = 3; trace.push("socket closed by the page") } }
+        send: (d) => trace.push(d instanceof Uint8Array ? `send bytes ${new TextDecoder().decode(d)}` : `send ${d}`), close: () => { s.readyState = 3; trace.push("socket closed by the page") } }
       socks.push(s)
       trace.push(`socket${/[?&]attach=1/.test(path) ? " attach" : ""}`)
       return s
@@ -31,7 +55,7 @@ await section("terminal connection", async () => {
       o, cols: 80, rows: 24, cellPixels: { cw: 8, ch: 16 }, viewport: { y: 0, base: 0 }, textarea: new EventTarget(), screenEl: null,
       registerLinkProvider: () => ({ dispose() {} }), attachCustomKeyEventHandler() {}, setTheme() {}, setFont() {}, setWebgl() {}, setCursor() {},
       onBytes: (fn: Any) => { typed = fn; return { dispose() {} } }, onResize: () => ({ dispose() {} }),
-      write: (d: Any, cb?: () => void) => { trace.push(`write ${typeof d === "string" ? d : new TextDecoder().decode(d)}`); if (cb) draws.push(cb) },
+      write: (d: Any, cb?: () => void) => { trace.push(`write ${d instanceof Uint8Array ? new TextDecoder().decode(d) : d}`); if (cb) draws.push(cb) },
       reset: () => { draws.length = 0; trace.push("reset") }, holdFrame: () => { trace.push("hold"); return () => trace.push("show") }, scrollToRow() {},
       setScrollback(n: number) { o.scrollback = n; trace.push(`scrollback ${n}`) }, open() {}, fit() {}, focus() {}, paste: (t: string) => trace.push(`paste ${t}`), dispose: () => trace.push("term disposed"),
       hasSelection: () => false,

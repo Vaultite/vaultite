@@ -3,10 +3,10 @@ import type { FindOptions } from "@plugins/find/tools"
 import { copy, flushCopy, pasteClipboard } from "./clipboard"
 import { fileLinks } from "./fileLinks"
 import { linkAction } from "./linkAction"
-import { CLOSE } from "./closes"
 import { closedJustNow, parkTerminal, touch, unparkTerminal } from "./sessions"
 import { codeFont, cursor, fontSize, glassy, settings, theme } from "./theme"
 import { Term } from "./vt/term"
+import { answers, connName, stepConn, unopened, type Conn, type ConnEffect, type ConnEvent, type Status } from "./connection"
 
 const ACK = 128 << 10
 const PIECE = 1 << 20
@@ -21,17 +21,14 @@ const base64 = (f: Blob) => new Promise<string>((resolve, reject) => {
 export const touchScreen = () => matchMedia("(pointer: coarse)").matches
 
 const RESIZE_SETTLE = 120
+const MOVES = 30
 
-
-export type Status = { kind: "live"; blocked?: boolean } | { kind: "connecting"; tries: number } | { kind: "exited"; code: number; signal: number }
-  | { kind: "ended" }
-  | { kind: "refused"; reason: string }
-  | { kind: "away"; label: string; reason: string; in?: boolean }
 
 export type Live = {
   id: string; t: Term; box: HTMLDivElement
   find: { text: string } & FindOptions
   status: Status; mounted: boolean; ended: boolean
+  connectionMoves: string[]
   view: { status: (s: Status) => void; close: () => void } | null
   open: () => void; refit: () => void; send: (data: string | Uint8Array<ArrayBuffer>) => void
   claim: () => void
@@ -92,7 +89,7 @@ function create(id: string): Live {
   // ⇧↩ is ESC + return, as a terminal set up for Claude Code sends it.
   t.attachCustomKeyEventHandler((e) => {
     if (e.key === "Enter" && e.shiftKey && !(e.ctrlKey || e.metaKey || e.altKey)) {
-      if (e.type === "keydown") { e.preventDefault(); if (!replaying) send(enc.encode("\x1b\r")) }
+      if (e.type === "keydown") { e.preventDefault(); if (answers(conn)) send(enc.encode("\x1b\r")) }
       return false
     }
     // Off a Mac, ⌃⇧C copies and ⌃⇧V pastes (the browser's paste event, which the terminal takes), as terminals there do.
@@ -122,43 +119,63 @@ function create(id: string): Live {
   })
   const offSettings = settings.onChange(() => t.setCursor(cursor()))
 
-  let ws: Socket | null = null, timer = 0, tries = 0, gone = false, exited = false, refused = false, opened = false
-  let attachOnly = !mintedHere(id), sessionGone = false
-  let away: { label: string; reason: string; in?: boolean } | null = null
+  let ws: Socket | null = null, timer = 0, opened = false
+  let conn: Conn = unopened(!mintedHere(id))
   const enc = new TextEncoder()
   const setStatus = (st: Status) => { l.status = st; l.view?.status(st) }
   const over = () => { l.ended = true; if (!l.mounted) letGo(l) }
   const closeIt = () => { l.ended = true; if (l.view) return l.view.close(); closeView(`terminal/${id}`); over() }
-  // The replay after a reattach holds programs' old questions to the terminal; answered again, the answers would reach
-  // the shell as typing and swallow keys until Enter, so its replies (not what's typed) aren't sent while it's drawn.
-  let replayNext = false, replaying = false
   let shell = { cols: 0, rows: 0 }
 
   let shown = false
   const place = keepPlace(t)
   const firstOutput = () => { if (shown) return; shown = true; opening.mark("first output"); opening.end() }
 
-  const connect = () => {
-    exited = false; refused = false; sessionGone = false; away = null; l.ended = false
+  const run = (e: ConnEffect, bytes?: Uint8Array<ArrayBuffer>) => {
+    switch (e.do) {
+      case "connect": return connect(e.sock, e.attachOnly)
+      case "close": return ws?.close()
+      case "status": return setStatus(e.status)
+      case "retry": timer = window.setTimeout(() => move({ type: "retry" }), e.ms); return
+      case "cancel retry": return clearTimeout(timer)
+      case "over": return over()
+      case "close tab": return closeIt()
+      case "reset": return t.reset()
+      case "hold": return place.hold()
+      case "settle": return place.settle()
+      case "write": if (bytes) draw(bytes, e.replay); return
+      default: { const never: never = e; return never }
+    }
+  }
+  function move(e: ConnEvent, bytes?: Uint8Array<ArrayBuffer>) {
+    const was = conn, next = stepConn(conn, e)
+    conn = next.state
+    if (was.at !== conn.at) l.connectionMoves = [...l.connectionMoves.slice(-MOVES + 1), `${connName(was)} --${e.type}--> ${connName(conn)}`]
+    for (const x of next.effects) run(x, bytes)
+  }
+
+  let drawn = 0
+  const draw = (bytes: Uint8Array<ArrayBuffer>, replay: boolean) => {
+    const sock = conn.socketsAsked, n = bytes.length
+    t.write(bytes, () => {
+      if (replay) move({ type: "replayed", sock })
+      firstOutput()
+      if (sock !== conn.socketsAsked || (drawn += n) < ACK) return
+      send(JSON.stringify({ t: "ack", n: drawn }))
+      drawn = 0
+    })
+  }
+
+  const connect = (n: number, attachOnly: boolean) => {
+    l.ended = false; drawn = 0
     const path = `terminal/${encodeURIComponent(id)}?cols=${t.cols}&rows=${t.rows}&cw=${t.cellPixels.cw}&ch=${t.cellPixels.ch}&dark=${document.documentElement.classList.contains("dark") ? 1 : 0}${attachOnly ? "&attach=1" : ""}`
     const sock = openSocket(path)
     sock.binaryType = "arraybuffer"
     ws = sock
     sock.onopen = () => opening.mark("socket")
-    let drawn = 0
-    const parsed = (n: number) => () => {
-      if ((drawn += n) < ACK || ws !== sock) return
-      send(JSON.stringify({ t: "ack", n: drawn }))
-      drawn = 0
-    }
     sock.onmessage = (e) => {
       if (ws !== sock) return
-      if (e.data instanceof ArrayBuffer) {
-        const bytes = new Uint8Array(e.data), done = parsed(bytes.length)
-        if (!replayNext) return t.write(bytes, shown ? done : () => { firstOutput(); done() })
-        replayNext = false; replaying = true
-        return t.write(bytes, () => { if (ws === sock) replaying = false; place.settle(); firstOutput(); done() })
-      }
+      if (e.data instanceof ArrayBuffer) return move({ type: "bytes", sock: n }, new Uint8Array(e.data))
       let msg: { t?: string; fresh?: boolean; started?: string; code?: number; signal?: number; reason?: string; path?: string; machine?: string; label?: string; backend?: string; cols?: number; rows?: number; ended?: boolean; lost?: boolean
         scrollback?: number }
       try { msg = JSON.parse(e.data) } catch { return }
@@ -169,49 +186,29 @@ function create(id: string): Live {
       } else if (msg.t === "attached") {
         opening.mark("attached")
         if (msg.started) opening.tags.server = msg.started
-        tries = 0
-        attachOnly = true
         if (msg.scrollback && msg.scrollback !== t.o.scrollback) t.setScrollback(msg.scrollback)
-        if (shown && !msg.fresh) place.hold()
-        t.reset()
-        replaying = false
-        replayNext = !msg.fresh
-        if (!replayNext) place.settle()
-        setStatus({ kind: "live" })
+        move({ type: "attached", sock: n, fresh: !!msg.fresh, drawn: shown })
       } else if (msg.t === "blocked") {
-        setStatus({ kind: "live", blocked: true })
+        move({ type: "blocked", sock: n })
       } else if (msg.t === "unreachable") {
-        away = { label: msg.label || msg.machine || "another machine", reason: msg.reason || "isn't answering", in: !!msg.backend }
+        move({ type: "unreachable", sock: n, away: { label: msg.label || msg.machine || "another machine", reason: msg.reason || "isn't answering", in: !!msg.backend } })
       } else if (msg.t === "refused") {
-        refused = true
-        setStatus({ kind: "refused", reason: msg.reason ?? "" })
-        over()
+        move({ type: "refused", sock: n, reason: msg.reason ?? "" })
       } else if (msg.t === "gone") {
-        sessionGone = true
-        if (msg.ended) return closeIt()
-        setStatus({ kind: "ended" })
-        over()
+        move({ type: "gone", sock: n, ended: !!msg.ended })
       } else if (msg.t === "exit") {
-        exited = true
-        if (msg.ended || (!msg.code && !msg.signal && !msg.lost)) return closeIt()
-        setStatus(agentOfTerminal(id) || msg.lost ? { kind: "ended" } : { kind: "exited", code: msg.code ?? 0, signal: msg.signal ?? 0 })
-        over()
+        move({ type: "exit", sock: n, code: msg.code ?? 0, signal: msg.signal ?? 0, lost: !!msg.lost, ended: !!msg.ended, agent: !!agentOfTerminal(id) })
       }
     }
     sock.onclose = (e) => {
-      if (ws !== sock || gone) return
-      ws = null; place.settle()
-      if (refused || e.code === CLOSE.refused) { if (!refused) { setStatus({ kind: "refused", reason: "" }); over() } return }
-      if (sessionGone || e.code === CLOSE.gone) { if (!sessionGone) { setStatus({ kind: "ended" }); over() } return }
-      if (exited || e.code === CLOSE.exited) { if (!exited) { setStatus({ kind: "exited", code: -1, signal: 0 }); over() } return }
-      tries++
-      setStatus(away ? { kind: "away", ...away } : { kind: "connecting", tries })
-      timer = window.setTimeout(connect, Math.min(away ? 15000 : 10000, 400 * 2 ** Math.min(tries, 5)))
+      if (ws !== sock) return
+      ws = null
+      move({ type: "closed", sock: n, code: e.code })
     }
   }
 
   const send = (data: string | Uint8Array<ArrayBuffer>) => { if (ws?.readyState === WebSocket.OPEN) ws.send(data) }
-  const onBytes = t.onBytes((d, reply) => { if (!replaying || !reply) send(typeof d === "string" ? enc.encode(d) : d) })
+  const onBytes = t.onBytes((d, reply) => { if (!reply || answers(conn)) send(typeof d === "string" ? enc.encode(d) : d) })
   // A program redraws its whole screen for every size it's given: a run of sizes (a window dragged) is told once it settles.
   let resizing = 0, lastResize = -Infinity
   const onResize = t.onResize(() => {
@@ -272,13 +269,12 @@ function create(id: string): Live {
   box.addEventListener("keydown", flushCopy, true)
   box.addEventListener("pointerdown", claimIfTaken, true)
   box.addEventListener("keydown", claimIfTaken, true)
-  const retryNow = () => { if (!ws && l.status.kind === "connecting") { clearTimeout(timer); connect() } }
-  const onShown = () => { if (document.visibilityState === "visible") { retryNow(); claim() } }
+  const onShown = () => { if (document.visibilityState === "visible") { move({ type: "shown" }); claim() } }
   window.addEventListener("focus", onShown)
   document.addEventListener("visibilitychange", onShown)
 
   const l: Live = {
-    id, t, box, find: { text: "", caseSensitive: false, wholeWord: false, regexp: false }, status: { kind: "connecting", tries: 0 }, mounted: false, ended: false, view: null, send, sendFiles, claim,
+    id, t, box, find: { text: "", caseSensitive: false, wholeWord: false, regexp: false }, status: { kind: "connecting", tries: 0 }, mounted: false, ended: false, connectionMoves: [], view: null, send, sendFiles, claim,
     open: () => {
       if (opened) return
       opened = true
@@ -288,19 +284,18 @@ function create(id: string): Live {
       t.textarea.addEventListener("focus", onFocus)
       l.refit()
       opening.mark("terminal")
-      connect()
+      move({ type: "open" })
     },
     refit: () => { t.fit() },
-    restart: () => { clearTimeout(timer); attachOnly = false; t.reset(); setStatus({ kind: "connecting", tries: 0 }); connect(); t.focus() },
+    restart: () => { move({ type: "restart" }); t.focus() },
     dispose: () => {
-      if (gone) return
-      gone = true
-      clearTimeout(timer); clearTimeout(resizing)
+      if (conn.at.kind === "disposed") return
+      move({ type: "dispose" })
+      clearTimeout(resizing)
       offLook(); offSettings(); offResizing(); files.dispose(); onBytes.dispose(); onResize.dispose()
       t.textarea?.removeEventListener("focus", onFocus)
       window.removeEventListener("focus", onShown)
       document.removeEventListener("visibilitychange", onShown)
-      ws?.close()
       t.dispose()
       box.remove()
     },
