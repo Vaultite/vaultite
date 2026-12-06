@@ -76,6 +76,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `askMoveMany(paths, opts?)`: "Move to…" for several: one folder for them all (one none of them is, nor is inside).
 - `asksNothing(r)`: It asks nothing of the user: at rest, nothing unread (an answer, a result ready for review), not failed.
 - `askText(o)`: The palette as a text field: Enter gives what's typed (trimmed; `label` names the row it makes), an empty Enter `onBlank` where there is one, Esc nothing.
+- `asView(said)`
 - `attachmentFolder(s, from)`: The folder a file pasted into the note `from` goes in: the File explorer's attachment folder (another app's when unset: core/filing.ts), else Attachments.
 - `backDetail()`: One sheet back (the Back button in a stacked sheet).
 - `Badged({ on, tag, children })`: An icon with a status dot on its corner while `on` (an agent at work, waiting for you), the same wherever the icon is.
@@ -248,6 +249,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `FilesPage({ store })`
 - `FilesPanel({ store, open, phone, file, bounded })`: The vault's files, the file explorer.
 - `filesSettingsSearch`: What the sheet has, for the Settings page's search (the plugin's `settingsSearch`).
+- `fileTarget(path)`
 - `FileTree`
 - `FileView`: How a plugin shows its files: the icon in the tree and tabs.
 - `FilterField({ value, onChange, placeholder, className, autoFocus })`: A field that filters a list (plugins, hotkeys, a table's rows): one look everywhere.
@@ -303,7 +305,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `guestEdits()`: Whether the guest may change notes (else the app is read-only for them).
 - `haptic(weight?)`
 - `Haptic`: iOS's kinds: impacts (light: a menu, a swipe past its mark, a tick; medium: picked up, put down, a row's action done), `selection` (an item passing another, a choice ticked), notifications…
-- `hashOf(to)`: The hash for a target: "file/Notes%2FIdea.md", "view/terminal%2Fabc", "new".
+- `hashOf(to)`
 - `hasSettings(p, files?)`: Whether a plugin has anything to set (whether it's on or not).
 - `hasTag(tags, want)`: Whether a file's tags have this one, or one nested under it (`project` matches `project/lighthouse`).
 - `HeaderItem`: A button in the left sidebar's header or bottom bar (`open: false` in the rail, `phone: true` atop the tab list).
@@ -342,6 +344,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `isColor(c)`
 - `isDesktop()`: The desktop's panes, not the phone's layout: a window as narrow as a phone's, or a phone either way up (its short side under 600px: an iPhone's is at most 440, an iPad mini's 744).
 - `isDoc(path)`: Notes, JSON and pages plugins draw (artifacts, tables): the files that can be pages (pinned).
+- `isFileTarget(to)`
 - `isFolder(t, path)`
 - `isHidden`: In a dot folder, or a dot file: shown only with hidden files on.
 - `isLinux`: A Linux computer (not Android).
@@ -354,7 +357,9 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `isPage(path, store?)`: A page: a file a plugin draws as one (a dashboard).
 - `isPhoneDevice()`: A phone: a touch screen with a short side under 600px, whatever its window is.
 - `isPopout()`
+- `isViewOf(to, name)`
 - `isViewOpen(to)`: Whether a view (`terminal/abc`) is open in a pane somewhere.
+- `isViewTarget(to)`
 - `isWindows`: A Windows computer.
 - `joinText(before, text)`: `text` said after `before` (what precedes where it goes): a space between words, none before punctuation or at a line's start.
 - `keepAnchored(grid, selector)`: Keep `cards` (the elements `grid` is made of, `selector`) anchored while `grid` is on the page.
@@ -535,6 +540,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `parse(s)`
 - `parseCsv(text)`: Rows of fields.
 - `parseDate(text, fmt, opts?)`: The date `text` names in a moment.js format (a week's first day), or null if the format doesn't write it ("2026-13-01" in YYYY-MM-DD); `loose`: what the text starts with, read as moment does.
+- `parseTarget(to)`
 - `parseTerminal(id)`: The agent terminal `id` runs, in which account, the session it resumes and the machine it's on; null: a shell.
 - `parseTimeline(text)`: The entries in a timeline section (the Markdown under its heading), in file order.
 - `pasteAttachments(s, from, files)`
@@ -771,6 +777,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `tabListNow()`
 - `tabMenuOf(id)`: A tab's right-click menu, the one its chip has.
 - `tabOfPane(l, id)`: The tab that has place `id` (a pane, or a place stacked under one).
+- `tabPath(to)`
 - `tabPreview(l, item, d)`
 - `tabPreviewOrder(l, p)`: What the tabs show in that order (useSlide's keys): each tab group's name (`group:<id>`) before its tabs, which a folded one hides.
 - `TABS`: The tabs' selection (core/select.ts): by tab id, the bar's, the Tabs panel's and the phone's cards alike.
@@ -781,6 +788,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `tabsMenu(ids, phone?)`: What tabs selected together can do: close them (or the others), pin them, group them, move them to a window.
 - `tabsOpenedSinceLoad(l?)`
 - `tabsSeenSince(saved)`: Whether a pane was seen here later than `saved` (the workspace's file) says, by more than a quarter of the archive time: worth a write of its own.
+- `TabTarget`: What a tab shows, read from its target string (a pane's `to`); a view's `arg` is all that follows its name, as its plugin reads it.
 - `tagName(t)`: A tag written the way it's matched: no #, no slashes at its ends.
 - `tagsOf(fm, body)`: A file's tags: its frontmatter `tags` (or `tag`), then its inline #tags, each once.
 - `takeAppErrors()`: The errors waiting to be sent, oldest first; they're the caller's now (the queue is emptied).
@@ -912,6 +920,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useZoomTarget(ref, zoom, { fit, keyboardIn }?)`: ⌘+ ⌘- ⌘0 zoom what `ref` draws while the keyboard is in it or (but for one part of a page: `keyboardIn`) it's in the focused pane (null: they don't).
 - `valueLabel(d, v)`
 - `vaultSidebars(prefs?)`: sidebars.json's setup: as saved, or the default while it's unset (what a workspace without its own shows).
+- `viewArg(to, name?)`
 - `ViewCtx`
 - `ViewDef`: A kind of tab it opens that isn't a file (a terminal), desktop only.
 - `viewImage(img, name?)`
@@ -919,9 +928,11 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `viewMenuItems(target, disabled?)`: The items the plugins that are on add to a view's menus (`viewMenu`), for its tab's target.
 - `viewOnScreen(target, disabled?)`: Whether what a view target shows is on screen in another form (its view's `onScreen`).
 - `viewPinLabel(target, disabled?)`: A pinned view's name now, when its view knows it (its `pinLabel`: a web page's title, once loaded), else null.
+- `viewSaid(to)`
 - `viewsChanged()`: Tell the tabs that a view's `title` or `iconClass` answers something else now.
 - `viewShown(target, disabled?)`: Whether a view's plugin is there and on (a pinned view of a plugin turned off doesn't show).
 - `viewSurfaces(disabled?)`: The main view of each plugin that's on, as a pin (its first view pinned as itself, without an arg: Inbox, Graph view), in the plugins' order: what Pinned's menu offers.
+- `viewTarget(name, arg?)`
 - `WebContainer`: Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's.
 - `webContainers()`: The containers web pages open in, from the plugins that are on (the Browser's).
 - `WebDownload`: A download in the browser (electron/downloads.ts): bytes so far of `total` (0: unknown).
@@ -932,6 +943,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `webPages`: The desktop app's web pages, or null (a browser, an app build from before the Browser).
 - `WebPages`: Web pages in the desktop app: native views over this window in sessions of their own (logins apart from the app's), known by number, each a tab's: hidden while it's in the background, ended with it.
 - `WebPageState`: Where a web page is (its address), what it's called and what it can do now.
+- `webPlace(to)`
 - `WebSite`
 - `WeeksGrid({ tip, tint, goal, weeks, onOpen })`
 - `weekStart(s)`
@@ -988,6 +1000,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `fetchPublic(raw, options?)`: GET a public page (publicUrl: else it throws, saying why), following redirects to public addresses too.
 - `FileAnswer`: A route's answer as a file of this machine, sent as /api/raw sends one: by its type, in ranges (a video seeks), never read whole.
 - `FileMoved`
+- `fileTarget(path)`
 - `fileTree(ctx)`
 - `fmtAgo(t, { short }?)`: How long ago `t` was (ms, or a stamp: stampMs): "just now", "5 min ago", "3 h ago", "2 d ago", "4 mo ago"; `short` for a one-line row: "now", "5m", "3h", "2d", "4mo".
 - `fmtMin(m)`: 90 -> "1 h 30 min".
@@ -1006,8 +1019,11 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `HTTPError`
 - `inDesktop()`
 - `isColor(c)`
+- `isFileTarget(to)`
 - `isOutside`
 - `isTextKind(k)`: Kinds whose text the app reads (and writes); "other" is tried as text too.
+- `isViewOf(to, name)`
+- `isViewTarget(to)`
 - `isZip(file)`: Does the file start like a zip ("PK\3\4", or an empty one's "PK\5\6")? Claude's exports may come named .dms.
 - `keptOf(vaultPath)`: The store of the vault at `vaultPath` on this machine.
 - `kindOf(path)`
@@ -1048,6 +1064,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `parseCsv(text)`: Rows of fields.
 - `parseDate(text, fmt, opts?)`: The date `text` names in a moment.js format (a week's first day), or null if the format doesn't write it ("2026-13-01" in YYYY-MM-DD); `loose`: what the text starts with, read as moment does.
 - `parseSearch(q, opts?)`: A query as a tree (throws SearchError).
+- `parseTarget(to)`
 - `pathAsSaid(tree, raw, at?)`: A path as the user says it ("Today", "notes/idea") made a vault path: exact, with .md, any case, a file's name, or (not `exact`, a write's) one from before a folder moved; a web address is its web…
 - `pinFile(entry)`: The file an entry is in (null: a search or a view).
 - `pinKind(entry)`: What an entry is: a path (`file`: a file or a folder), a heading (or block) in a note, a search, or a view (its tab's target: a web page, Inbox, a coding agent's conversation).
@@ -1103,6 +1120,8 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `syncKind(path, bytes?)`
 - `syncOrder(a, b)`: The later of two versions: Lamport clock, then device, then id; never the wall clock.
 - `syncPath(p)`: A path as sync names it: NFC, forward slashes, and the key two paths that clash on a Mac share (case).
+- `tabPath(to)`
+- `targetString(t)`
 - `Text`: A route's answer sent as it is (text/markdown, or another type; bytes too: a font), not as JSON.
 - `TextBlock`
 - `today()`: Today on this machine, YYYY-MM-DD.
@@ -1121,6 +1140,11 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `vaultHere(vaultPath)`: A vault on this machine: its real path and key (that path's hash), under which what's kept here for it goes (<LOCAL>/<what>/<key>).
 - `vaultPath(p, mustExist?, vault?, explicit?, trash?)`: A safe vault-relative path, or a 400.
 - `vauShims(s, platform?)`: The shims by file name: `vau` always, `vau.cmd` on Windows.
+- `viewArg(to, name?)`
+- `viewName(to)`
+- `viewTarget(name, arg?)`
+- `webPlace(to)`
+- `webTarget(url, container?)`
 - `weekStart(date)`: The Monday of a YYYY-MM-DD's week.
 - `whenListening(connect, started, ms?)`: `connect`ed once what `started` runs listens, however long its start takes: null once it ended unheard, or after `ms`.
 - `whoOf(client, agent)`: Who asked, from the request's X-Vaultite-Client and -Agent (or an MCP client's own name, given as the agent).

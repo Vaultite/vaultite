@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { AppWindow, PanelRight, PanelRightClose, Pin, PinOff } from "lucide-react"
 import {
   currentEditor, currentFile, definePlugin, dockAtEnd, DockedFile, DockedViewToggle, filePanelKey, focusedPane, hidePanel, panelSide, stem, getTabLayout, shownTab, iconAt, isViewOpen, openFile, openView, PIN_SEARCH, useCommands, useFocusedFile,
-  usePane, useViewsVersion, useWorkspaceVersion, viewPinLabel, type Store, type TabLayout,
+  usePane, useViewsVersion, useWorkspaceVersion, viewPinLabel, type Store, type TabLayout, isViewTarget, fileTarget, viewArg
 } from "@vaultite"
 import { PinCurrent, pinChecklist, PinnedPages, showAsMenu } from "./Pinned"
 import { PinnedSettings } from "./SettingsPanel"
@@ -29,7 +29,7 @@ function activeTarget(w: TabLayout) {
 }
 function searchHere() {
   const to = activeTarget(getTabLayout()) ?? ""
-  const q = to.startsWith("view:search/") ? to.slice("view:search/".length).trim() : ""
+  const q = (viewArg(to, "search") ?? "").trim()
   return q ? PIN_SEARCH + q : null
 }
 
@@ -63,7 +63,7 @@ function PinLabels({ store }: { store: Store }) {
   const pins = currentPins(store)
   useEffect(() => {
     for (const k of pins) {
-      const label = k.startsWith("view:") ? viewPinLabel(k) : null
+      const label = isViewTarget(k) ? viewPinLabel(k) : null
       if (label && label !== store.pinLabels?.[k]) relabel(k, label)
     }
   })
@@ -111,7 +111,7 @@ export default definePlugin({
     id: `page-${key}`, title: pinName(key), meta: "Page", kind: "Page", icon: iconAt(key).icon, tint: iconAt(key).tint ?? "var(--primary)",
     file: key, text: key, recent: 0, weight: 12,
   })),
-  home: (store) => { const first = shownPinned(store)[0]; return first ? `file:${first.key}` : null },
+  home: (store) => { const first = shownPinned(store)[0]; return first ? fileTarget(first.key) : null },
   newTab: { tiles: { title: "Pinned pages", sort: 0, only: "phone", heading: "Pinned", render: ({ store }) => <Tiles store={store} /> } },
   settingsPanel: ({ store }) => <PinnedSettings store={store} />,
   settingsSearch: [{ label: "Pinned pages", description: "which pages the sidebar pins, in order" }],

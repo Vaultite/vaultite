@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { parseTerminal } from "../../../core/agents.ts"
-import { byUser, type Machine, MACHINE_CLIENT, OpError, type OpCtx, type Plugin, splitMachine } from "../../../core/plugins.ts"
+import { byUser, type Machine, MACHINE_CLIENT, OpError, type OpCtx, type Plugin, splitMachine, viewTarget, viewArg } from "../../../core/plugins.ts"
 import { SPLITS, type SplitTo } from "../../../core/splitto.ts"
 import { allPanes, clean } from "../../../core/layout.ts"
 
@@ -46,7 +46,7 @@ export async function tabsOf(ctx: OpCtx): Promise<Map<string, TabAt[]>> {
 
 export async function closeTabs(ctx: OpCtx, id: string): Promise<number> {
   try {
-    const r = Closed.parse(await ctx.api("POST", "workspaces/close", { path: `view:terminal/${id}` }))
+    const r = Closed.parse(await ctx.api("POST", "workspaces/close", { path: viewTarget("terminal", id) }))
     return r.closed?.length ?? 0
   } catch (e) {
     if (e instanceof OpError) return 0
@@ -57,7 +57,7 @@ export async function closeTabs(ctx: OpCtx, id: string): Promise<number> {
 export const SPLIT = { type: "string", enum: [...SPLITS], description: "in a new pane on that side (right, left, down: below, up: above) of the current one, not a new tab (the user's only: an agent's goes behind theirs)" } as const
 
 export async function show(ctx: OpCtx, to: string, split: SplitTo | null = null, did = "started a session") {
-  const path = `view:terminal/${to}`
+  const path = viewTarget("terminal", to)
   try {
     if (byUser(ctx.who)) return void await ctx.ui({ action: "open", path, ...(split ? { split } : {}), newTab: !split })
     await ctx.ui({ action: "open", path, background: true })
@@ -90,7 +90,7 @@ export async function elsewhere(plugin: Plugin, machine: string): Promise<string
 }
 
 export async function target(plugin: Plugin, ctx: OpCtx, raw: string | undefined, o: { ended?: boolean } = {}): Promise<[string, string]> {
-  const given = String(raw ?? "").trim().replace(/^view:terminal\//, "")
+  const said = String(raw ?? "").trim(), given = viewArg(said, "terminal") ?? said
   if (!given) throw new OpError("which terminal? give its id, its name or the end of its id (vau terminal lists them)")
   const [own, at] = splitMachine(given)
   const machine = await elsewhere(plugin, at)

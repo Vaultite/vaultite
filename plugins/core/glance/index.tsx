@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 import { Columns2, SquareArrowOutUpRight, type LucideIcon } from "lucide-react"
 import {
   afterSheets, backDetail, definePlugin, detailPath, getStore, linkPlace, newTabId, openAt, openDetail, openInSplit, openTab, SheetActions, showAnchorIn, stem,
-  TargetView, viewInfo, viewShown, webPages, type Store,
+  TargetView, viewInfo, viewShown, webPages, type Store, fileTarget, viewTarget, tabPath, webPlace
 } from "@vaultite"
 
 function glanceOf(s: Store, el: Element): string | null {
@@ -10,14 +10,14 @@ function glanceOf(s: Store, el: Element): string | null {
   const at = el.closest<HTMLElement>("[data-wiki], [data-url], a[href], [data-preview], [data-tree-path]:not([data-tree-folder])")
   if (!at) return null
   const d = at.dataset
-  if (d.treePath) return detailPath("glance", `file:${d.treePath}`)
-  if (d.preview) return detailPath("glance", `file:${d.preview}`)
+  if (d.treePath) return detailPath("glance", fileTarget(d.treePath))
+  if (d.preview) return detailPath("glance", fileTarget(d.preview))
   const from = at.closest<HTMLElement>("[data-preview-path]")?.dataset.previewPath ?? at.closest<HTMLElement>("[data-embed]")?.dataset.embed
     ?? at.closest<HTMLElement>(".file-view[data-path]")?.dataset.path ?? at.closest<HTMLElement>("[data-markdown-from]")?.dataset.markdownFrom
   const url = d.url ?? (at instanceof HTMLAnchorElement && at.origin !== location.origin ? at.href : undefined)
   const place = d.wiki ? linkPlace(s, { wiki: d.wiki }, from) : url ? linkPlace(s, { url }, from) : null
-  if (place?.file) return detailPath("glance", `file:${place.file}`, ...(place.anchor ? [place.anchor] : []))
-  if (place?.url && webPages && viewShown(`view:web/${place.url}`)) return detailPath("glance", `view:web/${place.url}`)
+  if (place?.file) return detailPath("glance", fileTarget(place.file), ...(place.anchor ? [place.anchor] : []))
+  if (place?.url && webPages && viewShown(viewTarget("web", place.url))) return detailPath("glance", viewTarget("web", place.url))
   return null
 }
 
@@ -50,9 +50,9 @@ function Clicks() {
 function keep(to: string, anchor: string, side: boolean, box: HTMLElement | null) {
   const page = Number(box?.querySelector<HTMLElement>("[data-web-page]")?.dataset.webPage) || 0
   const id = newTabId()
-  if (page && to.startsWith("view:web/")) void webPages?.engine?.("web:adopt", page, id).catch(() => {})
+  if (page && webPlace(to)) void webPages?.engine?.("web:adopt", page, id).catch(() => {})
   afterSheets(() => {
-    const file = to.startsWith("file:") ? to.slice(5) : null
+    const file = tabPath(to)
     if (side) {
       openInSplit(to, "right", true, id)
       if (file && anchor) openAt(file, anchor)
@@ -74,7 +74,7 @@ function Action({ icon: Icon, label, run }: { icon: LucideIcon; label: string; r
 function Glance({ store, to, anchor }: { store: Store; to: string; anchor: string }) {
   const box = useRef<HTMLDivElement>(null)
   const now = useRef(to)
-  const file = to.startsWith("file:") ? to.slice(5) : null
+  const file = tabPath(to)
   useEffect(() => { if (file && anchor && box.current) showAnchorIn(box.current, file, anchor) }, [file, anchor])
   return (
     <div ref={box} className="contents">
@@ -91,7 +91,7 @@ export default definePlugin({
   details: {
     glance: {
       wide: true,
-      title: (_, [to]) => (to?.startsWith("file:") ? stem(to.slice(5)) : to ? viewInfo(to).label : "") || "Glance",
+      title: (_, [to]) => (to && tabPath(to) !== null ? stem(tabPath(to) ?? "") : to ? viewInfo(to).label : "") || "Glance",
       render: (store, [to, anchor]) => <Glance store={store} to={to ?? ""} anchor={anchor ?? ""} />,
     },
   },

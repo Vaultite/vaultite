@@ -3,6 +3,7 @@ import { getStore } from "@/core/data"
 import { trackSoon } from "@/core/unsaved"
 import { keptEntries } from "@/core/keptEntries"
 import { isNumber, isObj } from "../../../core/values.ts"
+import { fileTarget, tabPath } from "../../../core/target.ts"
 
 type Place = { y?: number; props?: boolean; at?: [number, number]
   line?: number; into?: number }
@@ -71,26 +72,26 @@ export function movePlaces(from: string, to: string) {
   const m = all()
   let changed = false
   for (const [key, place] of [...m]) {
-    const p = key.startsWith("file:") ? key.slice(5) : null
+    const p = tabPath(key)
     if (p === null || (p !== from && !p.startsWith(`${from}/`))) continue
     m.delete(key)
-    m.set(`file:${to}${p.slice(from.length)}`, place)
+    m.set(fileTarget(to + p.slice(from.length)), place)
     changed = true
   }
   if (changed) save()
 }
 
-export const propsOpen = (path: string) => all().get(`file:${path}`)?.props ?? false
-export const keepPropsOpen = (path: string, open: boolean) => update(`file:${path}`, { props: open })
+export const propsOpen = (path: string) => all().get(fileTarget(path))?.props ?? false
+export const keepPropsOpen = (path: string, open: boolean) => update(fileTarget(path), { props: open })
 export function revealProperties(path: string) {
   keepPropsOpen(path, true)
   dispatchEvent(new CustomEvent("vau:properties", { detail: path }))
 }
 
-export const cursorOf = (path: string) => all().get(`file:${path}`)?.at ?? null
+export const cursorOf = (path: string) => all().get(fileTarget(path))?.at ?? null
 export const keepCursor = (path: string, line: number, ch: number) => {
-  const at = all().get(`file:${path}`)?.at
-  if (at?.[0] !== line || at?.[1] !== ch) update(`file:${path}`, { at: [line, ch] })
+  const at = all().get(fileTarget(path))?.at
+  if (at?.[0] !== line || at?.[1] !== ch) update(fileTarget(path), { at: [line, ch] })
 }
 
 const restores = new Set<() => void>()

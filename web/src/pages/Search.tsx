@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils"
 import { explain, highlighter, isPlain, parse, type Node } from "../../../core/searchquery.ts"
 import { pluginSettings } from "@/core/pluginSettings"
 import { errorText } from "@/core/notify"
+import { fileTarget } from "../../../core/target.ts"
 
 type Settings = { matchCase?: boolean; sort?: string; collapse?: boolean; context?: number; explain?: boolean }
 
@@ -217,7 +218,7 @@ export function SearchPage({ store, query, setQuery }: { store: Store; query: st
           <div className="flex flex-col">
             {names.map((h) => (
               <button key={h.id} type="button" data-keyrow onClick={(e) => pick(h, e.metaKey || e.ctrlKey)}
-                onPointerDown={h.file ? (e) => startDrag(e, { from: "row", path: h.file, to: `file:${h.file}`, label: h.title }) : undefined}
+                onPointerDown={h.file ? (e) => startDrag(e, { from: "row", path: h.file, to: h.file && fileTarget(h.file), label: h.title }) : undefined}
                 className="flex h-7 cursor-pointer items-center gap-2 rounded-[5px] px-1.5 text-left text-[13px] hover:bg-foreground/[0.05] max-md:h-11 max-md:text-[17px]">
                 {fileIcons && <h.icon className="size-4 shrink-0" strokeWidth={2} style={{ color: h.tint }} />}
                 <span className="min-w-0 shrink truncate">{marked(h.title, h.marks)}</span>

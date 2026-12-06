@@ -4,12 +4,13 @@ import { active, viewFor } from "@/core/plugins"
 import { getPrefs, setPrefs } from "@/core/prefs"
 import { newTab, newTabsAt, type TabsAt } from "@/core/workspace"
 import { groupById, newTabInGroup } from "@/core/tabgroups"
+import { isViewTarget, viewTarget } from "../../../core/target.ts"
 
 export const opensSwitcher = () => getPrefs().newTab.opens === "switcher"
 
 function newTabViews(disabled = getPrefs().disabled) {
   return active(disabled).flatMap((p) => Object.entries(p.views ?? {}).flatMap(([name, v]) =>
-    v.asNewTab && v.asNewTab.here?.() !== false ? [{ target: `view:${name}`, label: v.asNewTab.label }] : []))
+    v.asNewTab && v.asNewTab.here?.() !== false ? [{ target: viewTarget(name), label: v.asNewTab.label }] : []))
 }
 
 export const opensChoices = (): { value: string | null; label: string }[] => [{ value: null, label: "Page" }, { value: "switcher", label: "Quick switcher" },
@@ -17,7 +18,7 @@ export const opensChoices = (): { value: string | null; label: string }[] => [{ 
 export const setOpens = (opens: string | null) => setPrefs({ newTab: { ...getPrefs().newTab, opens } })
 
 function viewHere(opens: string | null) {
-  if (!opens?.startsWith("view:")) return null
+  if (!opens || !isViewTarget(opens)) return null
   const v = viewFor(opens, getPrefs().disabled)
   return v?.on && v.def.asNewTab?.here?.() !== false ? opens : null
 }

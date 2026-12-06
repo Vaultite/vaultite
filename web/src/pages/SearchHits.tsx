@@ -12,6 +12,7 @@ import { marked } from "@/components/Palette"
 import { fileIcon } from "@/components/FileTree"
 import { cn } from "@/lib/utils"
 import { excerpt, marksOf } from "../../../core/searchquery.ts"
+import { fileTarget } from "../../../core/target.ts"
 
 export type Match = { line: number; text: string; ctx?: true }
 export type Result = { path: string; title: string; context: string; mtime: number; matches?: Match[]; count?: number }
@@ -63,7 +64,7 @@ function FileRow({ r, store, lines, shut, onToggle, nameMarks, pane }: {
         </button>
       ) : <span className="size-6 shrink-0" />}
       <button type="button" data-keyrow onClick={(e) => openFileAt(r.path, e, pane)} data-preview={/\.md$/i.test(r.path) ? r.path : undefined} className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
-        onPointerDown={(e) => startDrag(e, { from: "row", path: r.path, to: `file:${r.path}`, label: title })}>
+        onPointerDown={(e) => startDrag(e, { from: "row", path: r.path, to: fileTarget(r.path), label: title })}>
         {fileIcons && <Icon className={cn("size-4 shrink-0", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
         <span className="min-w-0 shrink truncate font-medium">{marked(title, marksOf(nameMarks(title)))}</span>
         {where && <span className="min-w-0 flex-1 truncate text-muted-foreground">{marked(where, marksOf(nameMarks(where)))}</span>}

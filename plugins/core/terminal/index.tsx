@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react"
 import { Bot, FileText, LogOut, MessageSquareText, Search, Server, SquareTerminal, SquareX } from "lucide-react"
 import { Arriving, agentOfTerminal, aiOn, AmbientButton, canRunAgents, chooseDefaultPlace, choosePlace, definePlugin, getTabLayout, Group, isMac, isViewOpen, Loading, onTabLayoutChange, openTerminal, openView, severalMachines,
-  devicePref, offerPanel, PageHeader, panelSide, SettingRow, useAi, useLive, viewsChanged, whenIdle } from "@vaultite"
+  devicePref, offerPanel, PageHeader, panelSide, SettingRow, useAi, useLive, viewsChanged, whenIdle, viewTarget, fileTarget } from "@vaultite"
 import { awaitsLine } from "../../../core/attention.ts"
 import { agentIn, autoLabel, awaiting, current, dotOf, endForGood, getSessions, iconOf, labelOf, nameSession, needsYou, pinOfTerminal, runningResume, sessionById, stateClass, subscribeSessions, tabClosed, tintOf } from "./sessions"
 import { about, SessionList, Sessions, useSessions } from "./SessionsPanel"
@@ -60,7 +60,7 @@ function AgentsAtWork() {
   const need = `${needs.length} need${needs.length === 1 ? "s" : ""} you`, waits = working.filter(awaiting).length
   const tip = [working.length - waits && `${working.length - waits} working`, waits && `${waits} waiting on background work`, needs.length && need].filter(Boolean).join(", ")
   return <AmbientButton icon={Bot} text={needs.length ? `${working.length} · ${need}` : working.length} tip={`Agents: ${tip}`}
-    tint={needs.length ? "var(--yellow)" : undefined} onClick={() => openTab(needs.length ? `view:terminal/${needs[0].id}` : "view:terminals")} />
+    tint={needs.length ? "var(--yellow)" : undefined} onClick={() => openTab(needs.length ? viewTarget("terminal", needs[0].id) : "view:terminals")} />
 }
 
 function Instructions() {
@@ -108,7 +108,7 @@ export default definePlugin({
       iconBadge: (arg) => { const s = sessionById(arg); return !!s && dotOf(s) },
       iconTip: (arg) => { const s = sessionById(arg); return s?.awaits && awaiting(s) && agentIn(s) ? awaitsLine(s.awaits) : undefined },
       tabPicture: (arg) => (sessionById(arg || "main") ? <TerminalPicture id={arg || "main"} /> : null),
-      opensBeside: (arg) => { const n = sessionById(arg)?.note; return n ? `file:${n}` : null },
+      opensBeside: (arg) => { const n = sessionById(arg)?.note; return n ? fileTarget(n) : null },
       full: true,
       keepsTab: true,
       pinAs: pinOfTerminal,
@@ -151,7 +151,7 @@ export default definePlugin({
       return {
         id: `terminal-${s.id}`, title: label, kind: "Terminal", icon: a?.icon ?? SquareTerminal, tint: tintOf(s, a) ?? "var(--muted-foreground)",
         meta: [a && label !== a.label && a.label, about(s, a)].filter(Boolean).join(" · "),
-        to: `view:terminal/${s.id}`, text: [a?.label, s.process, s.machineLabel, s.name && autoLabel(s, a)].filter(Boolean).join(" "), recent: s.started, weight: 7,
+        to: viewTarget("terminal", s.id), text: [a?.label, s.process, s.machineLabel, s.name && autoLabel(s, a)].filter(Boolean).join(" "), recent: s.started, weight: 7,
       }
     }),
   },
