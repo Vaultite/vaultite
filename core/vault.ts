@@ -1255,12 +1255,16 @@ export class Vault {
 
   private kindsVersion = 0
   private kindsSeen = ""
+  private kindsChanged() {
+    this.kindsVersion++
+    this.stale = true
+  }
 
   register(kind: Kind) {
     this.kinds.push(kind)
     this.ordered.clear()
     this.types = null
-    this.kindsVersion++
+    this.kindsChanged()
     return kind
   }
 
@@ -1268,7 +1272,7 @@ export class Vault {
     this.kinds = this.kinds.filter((k) => k !== kind)
     this.ordered.clear()
     this.types = null
-    this.kindsVersion++
+    this.kindsChanged()
     for (const key of [...this.byId.keys()]) if (key.startsWith(kind.collection + "\0")) this.byId.delete(key)
   }
 
