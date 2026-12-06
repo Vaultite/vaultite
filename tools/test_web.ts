@@ -58,7 +58,6 @@ const COTYPE_STUBS: Record<string, string> = {
   "y-codemirror.next": "export const ySyncAnnotation = {}; export const yCollab = (ytext) => ({ ytext })",
   "./text": `export * from ${JSON.stringify(pathToFileURL(path.join(ROOT, "plugins", "core", "companion", "text.ts")).href)}`,
 }
-// The terminal page's connection (plugins/core/terminal/live.ts): its app, terminal and socket are the made-up ones on globalThis.__term.
 const TERMINAL_LIVE_STUBS = new Map([
   ["@vaultite", `const f = () => globalThis.__term; export const agentOfTerminal = () => f().agent; export const appShortcut = () => false; export const askedAt = () => undefined
     export const closeView = (v) => f().trace.push("closeView " + v); export const isMac = true; export const isWindows = false; export const mintedHere = () => f().minted

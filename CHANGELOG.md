@@ -34,6 +34,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   folder (`.vaultite`, `.claude`, `.git`) is refused like the folder itself, one out of the vault is followed only for
   the owner, and an AI app writing through one asks first. Over Vaultite Connect without owner tools, agents' and
   apps' hidden folders and vault plugins' code stay this Mac's even with hidden files shown.
+- Terminals: each open terminal takes about 8 MB less memory in the terminal server (40 of them: 888 MB to 566 MB),
+  and new ones start faster. A terminal server already running takes it from its next start.
 - Terminals: a terminal whose screen couldn't be pictured (its screen's thread restarting, an older terminal server's
   failing) no longer goes silent or stops answering its program when a page attaches again: the page gets an empty
   picture and carries on from there.
