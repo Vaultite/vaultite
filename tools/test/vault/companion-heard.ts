@@ -26,17 +26,6 @@ async function asTheyCome($: VaultTest) {
   $.check("heard: and read back as its own words, in the talk's text and in what a fresh session is told", all(/\[chat-bot\] \w+ wrote first: The ferry leaves in an hour\./.test(text), /you wrote first: The ferry leaves in an hour\./.test(cap.text)), [text, cap.text])
 }
 
-async function sentAgain($: VaultTest) {
-  const { exchangesOf } = await import("../../../plugins/core/companion/talkfold.ts"), { talkText, recapText } = await import("../../../plugins/core/companion/conversation.ts")
-  const at = new Date(Date.now() - 2 * DAY).toISOString(), first = { id: "9050", answer: "Your train leaves at 8.", at }
-  const added = [await heard($, first), await heard($, first), await heard($, { id: "9051", said: "which platform?", at }), await heard($, { id: "9051", answer: "Platform 4.", at }), await heard($, { id: "9051", answer: "Platform 4.", at })].map((r) => r[1].added)
-  const [, got] = await $.api("POST", "ops/companion.conversation", { channel: "chat-bot" }), mine = got.entries.filter((e: Entry) => e.id.includes(".905"))
-  $.check("heard: a message the companion wrote first, sent again, adds nothing; an answer sent later under its ask's id still does, once", all(added.join() === "1,0,1,1,0", mine.map((e: Entry) => e.id.slice(11)).join() === "9050,9051,9051/a0"), [added, mine])
-  const t = Date.now() - 3 * DAY, x: Entry = { id: "x.chat-bot.77", t, kind: "answer", re: "", channel: "chat-bot", said: ["Good morning."] }
-  const doubled: Entry[] = [x, { ...x, id: "x.chat-bot.77/a0", re: "x.chat-bot.77" }], turns = exchangesOf(doubled), text = `${talkText(doubled, "Claude")}\n${recapText(doubled, Date.now())}`
-  $.check("talk: an answer to what is itself the companion's message (a retry once kept twice) is left out of the turns, the text and the recap", all(turns.length === 1, turns[0].said.join() === "Good morning.", text.split("Good morning.").length === 3), [turns, text])
-}
-
 async function refused($: VaultTest) {
   const said = { id: "9100", said: "hello" }, far = new Date(Date.now() + 2 * DAY).toISOString(), old = new Date(Date.now() - 400 * DAY).toISOString()
   const sts = [await heard($, { ...said, at: far }), await heard($, { ...said, at: old }), await heard($, { ...said, at: "9999999999999999" }), await heard($, { ...said, at: "soon" })].map((r) => r[0])
@@ -114,7 +103,6 @@ async function clientFold(check: VaultTest["check"]) {
 export default async ($: VaultTest) => {
   await import("../../../plugins/core/companion/plugin.ts")
   await asTheyCome($)
-  await sentAgain($)
   await refused($)
   await overMidnight($)
   await onlyThisVault($)

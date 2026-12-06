@@ -56,6 +56,7 @@ const KEEP = 32
 
 type Snap = { v: string; state: Item; piece: SP.Piece; whole?: Buffer; patches: Map<string, string>; tree?: SC.ChunkNode }
 const CHUNK_KEEP = 4
+const HELD = 30_000
 
 
 function writerAs(who: Who): Writer {
@@ -71,6 +72,7 @@ export class App {
   index: PluginIndex
   private stated: { version: string; plugins: Plugin[]; state: Item } | null = null
   private snaps: Snap[] = []
+  private wholeLetGo: ReturnType<typeof setTimeout> | null = null
   private chunks = new Map<string, string>()
   private chunked: Set<string>[] = []
   private boot = Date.now().toString(36)
@@ -352,7 +354,10 @@ export class App {
       out = `{"v":${v},"since":${JSON.stringify(since)},"patch":${patch}}`
     } else if (since !== "0" && SC.sizeOf(now.piece) >= SC.WHOLE_UNDER) return this.stateManifest(http)
     // (kept as UTF-8 bytes: half a string's size when a character outside Latin-1 makes it two bytes a character)
-    else out = now.whole ??= Buffer.from(`{"v":${v},"state":${SP.jsonOf(now.piece)}}`)
+    else {
+      out = now.whole ??= Buffer.from(`{"v":${v},"state":${SP.jsonOf(now.piece)}}`)
+      this.wholeLetGo ??= setTimeout(() => { this.wholeLetGo = null; for (const snap of this.snaps) snap.whole = undefined }, HELD).unref()
+    }
     const extra = [mark ? `"live":${JSON.stringify(mark)}` : "", http && CONNECT_HEADER in http.headers ? `"here":"connect"` : ""].filter(Boolean)
     if (extra.length) out = Buffer.concat([Buffer.from(`{${extra.join(",")},`), (typeof out === "string" ? Buffer.from(out) : out).subarray(1)])
     return new Text(out, "application/json")
@@ -894,11 +899,25 @@ function settingsFiles(vaultPath: string) {
 }
 
 const serialized = new WeakMap<object, Buffer>()
+const made: { body: WeakRef<object>; at: number }[] = []
+let letGo: ReturnType<typeof setTimeout> | null = null
+function letGoOfOld() {
+  const now = Date.now()
+  while (made.length && now - made[0].at >= HELD) {
+    const body = made.shift()!.body.deref()
+    if (body) serialized.delete(body)
+  }
+  letGo = made.length ? setTimeout(letGoOfOld, HELD - (now - made[0].at)).unref() : null
+}
 
 export function jsonOf(body: unknown): string | Buffer {
   if (body === null || typeof body !== "object" || !Object.isFrozen(body)) return JSON.stringify(publicOf(body) ?? null)
   let data = serialized.get(body)
-  if (!data) serialized.set(body, data = Buffer.from(SP.jsonOf(SP.snapshot(publicOf(body)))))
+  if (!data) {
+    serialized.set(body, data = Buffer.from(SP.jsonOf(SP.snapshot(publicOf(body)))))
+    made.push({ body: new WeakRef(body), at: Date.now() })
+    letGo ??= setTimeout(letGoOfOld, HELD).unref()
+  }
   return data
 }
 
