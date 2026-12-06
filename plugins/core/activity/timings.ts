@@ -74,9 +74,13 @@ export function rollMinute(force = false) {
   while (list.length && Date.now() - list[0].t > DAY) list.shift()
   logs.perf.append(m.t, [m])
 }
-const roller = setInterval(() => { if (plugin.loaded) rollMinute() }, 15_000)
-roller.unref()
-plugin.onUnload(() => clearInterval(roller))
+let roller: ReturnType<typeof setTimeout>
+function rollAtNextMinute() {
+  roller = setTimeout(() => { if (plugin.loaded) rollMinute(); rollAtNextMinute() }, MINUTE - (Date.now() % MINUTE) + 250)
+  roller.unref()
+}
+rollAtNextMinute()
+plugin.onUnload(() => clearTimeout(roller))
 
 export function perf(window: number): Perf {
   rollMinute()
