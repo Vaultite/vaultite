@@ -1,6 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
-import { ECHO_DIR } from "./listing.ts"
+import { ECHO_DIR, looks } from "./listing.ts"
 import { type TreeWatcher, watchTree } from "./treewatch.ts"
 
 const ECHO_WAIT = 500, ECHO_REST = 10_000, ECHO_REST_MOST = 320_000
@@ -26,14 +26,14 @@ export function watchVault(root: string, unwatched: (rel: string) => boolean, te
       heard(rel)
     })
   const echo = (): Promise<boolean> => {
-    if (Date.now() < deafUntil) return Promise.resolve(false)
+    if (Date.now() < deafUntil) { looks.unheard++; return Promise.resolve(false) }
     const rel = `${ECHO_DIR}/.~${process.pid}-${++written}.tmp-`, abs = path.join(root, rel)
     return new Promise((done) => {
       const end = (ok: boolean) => {
         clearTimeout(timer)
         if (!echoes.delete(rel)) return
         if (ok) rest = restFirst
-        else { deafUntil = Date.now() + rest; rest = Math.min(rest * 2, Math.max(restFirst, ECHO_REST_MOST)) }
+        else { looks.unheard++; deafUntil = Date.now() + rest; rest = Math.min(rest * 2, Math.max(restFirst, ECHO_REST_MOST)) }
         fs.promises.rm(abs, { force: true }).catch(() => {})
         done(ok)
       }

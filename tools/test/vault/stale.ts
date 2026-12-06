@@ -155,6 +155,21 @@ async function unknown($: VaultTest, told: string) {
   check(`stale${told}: a watcher that can't say what changed (Windows' buffer ran over) is a walk`, looks.walks - walks === 1, looks.walks - walks)
 }
 
+async function together($: VaultTest, told: string) {
+  const { vault, check, write, VAULT } = $, note = "Stale/Beside.md", kept = ".vaultite/plugins/provenance/authorship/Stale/Beside.md.json"
+  write(note, "First.\n")
+  await asked($)
+  const walks = looks.walks, unknown = looks.stale["unknown file"], settings = vault.settingsVersion
+  write(note, "Edited.\n")
+  write(kept, '{ "spans": [] }\n')
+  await vault.hear([kept, note])
+  const got = [looks.walks - walks, looks.stale["unknown file"] - unknown, vault.entries.get(note)?.body.trim(), vault.settingsVersion - settings, vault.entries.has(kept), vault.others.has(kept)]
+  check(`stale${told}: a settings file heard with a note (an agent's write, and its authorship kept beside it) is no unknown file: both are read, without a walk`,
+    JSON.stringify(got) === '[0,0,"Edited.",1,false,false]', got)
+  fs.rmSync(path.join(VAULT, ".vaultite/plugins/provenance/authorship/Stale"), { recursive: true })
+  await asked($)
+}
+
 async function joined($: VaultTest, told: string) {
   const { vault, check, write, sleep } = $, rel = "Stale joined.md"
   await asked($)
@@ -232,7 +247,7 @@ async function watched($: VaultTest, late: boolean) {
   try {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
-    for (const part of [kinds, patterns, folders, swapped, cases, links, unknown, joined, clock]) await part($, told)
+    for (const part of [kinds, patterns, folders, swapped, cases, links, unknown, together, joined, clock]) await part($, told)
     await flooded($, told, live)
   } finally {
     live.close()

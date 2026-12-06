@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the
+  whole vault again when both files are heard at once.
 - MCP from the internet: turning a plugin off, letting a plugin write on its own and the Use AI switch wait for your
   yes on your phone, as turning a plugin on does.
 - Plugins: an opt-in plugin that `.vaultite/plugins.json` lists as both on and off (a hand edit) is on for the
