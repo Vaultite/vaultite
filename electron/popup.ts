@@ -176,6 +176,7 @@ function popupWindow(page: WebContents, webPreferences: WebPreferences | undefin
     else { const css = darkCss; darkCss = null; void css?.then((k) => { if (!page.isDestroyed()) void page.removeInsertedCSS(k) }).catch(() => {}) }
   }
   setDark(look.dark)
+  page.on("dom-ready", () => { if (darkCss) darkCss = page.insertCSS(DARK, { cssOrigin: "user" }) })
   const title = MAC ? new WebContentsView({ webPreferences: { partition: "vaultite-player-bar", sandbox: true, contextIsolation: true, spellcheck: false } }) : null
   let named = ""
   const said = () => { if (title && !title.webContents.isDestroyed()) void title.webContents.executeJavaScript(`document.getElementById("t").textContent = ${JSON.stringify(named)}; document.body.classList.toggle("away", ${!win.isFocused()})`).catch(() => {}) }
