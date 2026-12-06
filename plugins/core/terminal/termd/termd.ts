@@ -16,6 +16,8 @@ const WIN = process.platform === "win32"
 const SELF = fileURLToPath(import.meta.url)
 
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a)
+// A thread loading TypeScript loads Node's stripper (8 MB), and each screen is one: from a compile cache none does.
+process.env.NODE_COMPILE_CACHE ??= path.join(path.dirname(FILES), "vaultite-termd-code")
 // node-pty's ptys aren't close-on-exec: on Linux this one inherits those its starter held, and would keep them (and
 // their shells' hangup) for as long as it runs. macOS' libuv spawns closing them.
 if (process.platform === "linux") {
