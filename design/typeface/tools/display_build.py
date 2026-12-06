@@ -26,6 +26,17 @@ ROUNDS = {
     3: dict(wght=455, opsz=32, sx=1.04, cap=700, xh=530, asc=790, desc=-235, serif=0.62, tip=0.68, flag=0.72, tight=10, kern_keep=0.4, dot=0.4, space=0.88),
     4: dict(wght=455, opsz=32, sx=1.04, cap=700, xh=530, asc=790, desc=-235, serif=0.62, tip=0.68, flag=0.72, tight=10, tight_caps=5, tight_diag=5, tight_figs=6, kern_keep=0.4, dot=0.4, space=0.88),
 }
+# Round 5: wider set, closer to Anthropic Serif. Units added inside each letter's counters (final units),
+# so stems and serifs keep their weight while the round letters broaden.
+WIDE = {'n': 55, 'h': 50, 'm': 64, 'u': 45, 'o': 22, 'a': 30, 'e': 14, 'c': 16, 'b': 38, 'd': 38, 'p': 42, 'q': 38, 'g': 34,
+        'H': 78, 'N': 82, 'U': 70, 'O': 76, 'Q': 70, 'D': 78, 'C': 56, 'G': 64, 'B': 46, 'R': 60, 'P': 46, 'E': 40, 'F': 36, 'L': 30, 'K': 30, 'M': 60}
+ROUNDS[5] = dict(ROUNDS[4], sx=1.07, wide=WIDE, wide_scale=1.0)
+# Round 6: letters without a counter to open (diagonals, s, r, t, z) widen by scale, so they keep pace with n and o.
+HSCALE = {'v': 1.08, 'w': 1.08, 'y': 1.07, 'x': 1.06, 'k': 1.04, 's': 1.05, 'z': 1.05, 'r': 1.04, 't': 1.03, 'f': 1.02,
+          'A': 1.06, 'V': 1.06, 'W': 1.05, 'Y': 1.06, 'X': 1.06, 'T': 1.06, 'S': 1.06, 'Z': 1.06, 'I': 1.02, 'J': 1.03}
+ROUNDS[6] = dict(ROUNDS[4], wght=465, sx=1.07, wide=WIDE, wide_scale=1.0, hscale=HSCALE)
+# Round 7: word space back to Anthropic-like closeness after the wider set; a rounder O and Q.
+ROUNDS[7] = dict(ROUNDS[6], space=0.8, wide=dict(WIDE, O=100, Q=94))
 DIAGONALS = set('vwxyAVWXY')
 LOWER_FLAGS = set('bdhijklmnpqru')
 
@@ -105,6 +116,45 @@ def shorten_serifs(char, cs, zones, r, log):
             return x, y
         map_points(cs, fn, {i})
         log.append(f"{char}:{'foot' if foot else 'head'}")
+
+
+def ink_intervals(cs, y):
+    band = pathops.Path(); band.moveTo(-500, y); band.lineTo(2000, y); band.lineTo(2000, y + 2); band.lineTo(-500, y + 2); band.close()
+    hit = pathops.op(to_path(cs), band, pathops.PathOp.INTERSECTION)
+    spans = sorted((c.bounds[0], c.bounds[2]) for c in hit.contours)
+    merged = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def widen(char, cs, zones, r):
+    """Open a letter's counters: a piecewise x map, linear inside each counter, so stems are only moved."""
+    extra = r.get('wide', {}).get(char, 0) * r.get('wide_scale', 1) / r['sx']
+    if not extra:
+        return
+    y = 0.42 * (zones['xh'] if char.islower() else zones['cap'])
+    spans = ink_intervals(cs, y)
+    gaps = [(a[1] + 6, b[0] - 6) for a, b in zip(spans, spans[1:]) if b[0] - a[1] > 40]
+    if not gaps and spans:
+        x1 = max(bbox(c)[2] for c in cs); a = spans[0][1] + 6
+        gaps = [(a, a + 0.6 * (x1 - a))]
+    total = sum(b - a for a, b in gaps)
+    if total <= 0:
+        return
+    marks = [(a, b, extra * (b - a) / total) for a, b in gaps]
+    def fn(x, y):
+        dx = 0
+        for a, b, e in marks:
+            if x >= b:
+                dx += e
+            elif x > a:
+                dx += e * (x - a) / (b - a)
+        return x + dx, y
+    map_points(cs, fn)
 
 
 def shorten_flags(char, cs, r):
@@ -222,6 +272,11 @@ def build(rnd, out):
         cs = contours(rec)
         shorten_serifs(char, cs, z, r, serif_log)
         shorten_flags(char, cs, r)
+        widen(char, cs, z, r)
+        k = r.get('hscale', {}).get(char)
+        if k:
+            gx0 = min(bbox(c)[0] for c in cs)
+            map_points(cs, lambda x, y: (gx0 + (x - gx0) * k, y))
         lower = char.islower()
         map_points(cs, lambda x, y: (x * r['sx'], ymap(y, lower)))
         pen_rec = RecordingPen()

@@ -11,20 +11,20 @@
       <key>measuredBase</key>
       <dict>
         <key>asc</key>
-        <real>739.4755249023438</real>
+        <real>739.1624145507812</real>
         <key>cap</key>
-        <real>668.3663330078125</real>
+        <real>668.0697021484375</real>
         <key>desc</key>
-        <real>-244.03887439891696</real>
+        <real>-243.7372998930514</real>
         <key>hair</key>
-        <real>39.26268532127142</real>
+        <real>39.40111345797777</real>
         <key>stem</key>
-        <real>88.16674041748047</real>
+        <real>89.84929656982422</real>
         <key>xh</key>
-        <real>469.0804853886366</real>
+        <real>469.2584647089243</real>
       </dict>
       <key>round</key>
-      <integer>4</integer>
+      <integer>7</integer>
       <key>serifsShortened</key>
       <integer>75</integer>
       <key>settings</key>
@@ -39,6 +39,49 @@
         <real>0.4</real>
         <key>flag</key>
         <real>0.72</real>
+        <key>hscale</key>
+        <dict>
+          <key>A</key>
+          <real>1.06</real>
+          <key>I</key>
+          <real>1.02</real>
+          <key>J</key>
+          <real>1.03</real>
+          <key>S</key>
+          <real>1.06</real>
+          <key>T</key>
+          <real>1.06</real>
+          <key>V</key>
+          <real>1.06</real>
+          <key>W</key>
+          <real>1.05</real>
+          <key>X</key>
+          <real>1.06</real>
+          <key>Y</key>
+          <real>1.06</real>
+          <key>Z</key>
+          <real>1.06</real>
+          <key>f</key>
+          <real>1.02</real>
+          <key>k</key>
+          <real>1.04</real>
+          <key>r</key>
+          <real>1.04</real>
+          <key>s</key>
+          <real>1.05</real>
+          <key>t</key>
+          <real>1.03</real>
+          <key>v</key>
+          <real>1.08</real>
+          <key>w</key>
+          <real>1.08</real>
+          <key>x</key>
+          <real>1.06</real>
+          <key>y</key>
+          <real>1.07</real>
+          <key>z</key>
+          <real>1.05</real>
+        </dict>
         <key>kern_keep</key>
         <real>0.4</real>
         <key>opsz</key>
@@ -46,9 +89,9 @@
         <key>serif</key>
         <real>0.62</real>
         <key>space</key>
-        <real>0.88</real>
+        <real>0.8</real>
         <key>sx</key>
-        <real>1.04</real>
+        <real>1.07</real>
         <key>tight</key>
         <integer>10</integer>
         <key>tight_caps</key>
@@ -60,7 +103,70 @@
         <key>tip</key>
         <real>0.68</real>
         <key>wght</key>
-        <integer>455</integer>
+        <integer>465</integer>
+        <key>wide</key>
+        <dict>
+          <key>B</key>
+          <integer>46</integer>
+          <key>C</key>
+          <integer>56</integer>
+          <key>D</key>
+          <integer>78</integer>
+          <key>E</key>
+          <integer>40</integer>
+          <key>F</key>
+          <integer>36</integer>
+          <key>G</key>
+          <integer>64</integer>
+          <key>H</key>
+          <integer>78</integer>
+          <key>K</key>
+          <integer>30</integer>
+          <key>L</key>
+          <integer>30</integer>
+          <key>M</key>
+          <integer>60</integer>
+          <key>N</key>
+          <integer>82</integer>
+          <key>O</key>
+          <integer>100</integer>
+          <key>P</key>
+          <integer>46</integer>
+          <key>Q</key>
+          <integer>94</integer>
+          <key>R</key>
+          <integer>60</integer>
+          <key>U</key>
+          <integer>70</integer>
+          <key>a</key>
+          <integer>30</integer>
+          <key>b</key>
+          <integer>38</integer>
+          <key>c</key>
+          <integer>16</integer>
+          <key>d</key>
+          <integer>38</integer>
+          <key>e</key>
+          <integer>14</integer>
+          <key>g</key>
+          <integer>34</integer>
+          <key>h</key>
+          <integer>50</integer>
+          <key>m</key>
+          <integer>64</integer>
+          <key>n</key>
+          <integer>55</integer>
+          <key>o</key>
+          <integer>22</integer>
+          <key>p</key>
+          <integer>42</integer>
+          <key>q</key>
+          <integer>38</integer>
+          <key>u</key>
+          <integer>45</integer>
+        </dict>
+        <key>wide_scale</key>
+        <real>1.0</real>
         <key>xh</key>
         <integer>530</integer>
       </dict>

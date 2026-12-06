@@ -18,7 +18,8 @@ SITES = [
 MEASURE = '''([fam,w])=>{const c=document.createElement('canvas').getContext('2d');c.font=`${w} 1000px ${fam}`;
 const m=s=>c.measureText(s);return {xHeight:m('x').actualBoundingBoxAscent/1000,capHeight:m('H').actualBoundingBoxAscent/1000,
 ascender:m('d').actualBoundingBoxAscent/1000,descender:m('p').actualBoundingBoxDescent/1000,
-widthOwn:m('Own your notes.').width/1000,widthAgate:m('agate gathering').width/1000,widthN:m('n').width/1000,widthO:m('o').width/1000}}'''
+widthOwn:m('Own your notes.').width/1000,widthAgate:m('agate gathering').width/1000,widthN:m('n').width/1000,widthO:m('o').width/1000,
+letters:Object.fromEntries([...'nohaemucdpgsHODNRE'].map(ch=>[ch,Math.round(m(ch).width)]))}}'''
 
 
 def main():
@@ -46,7 +47,7 @@ document.body.innerHTML='';const d=document.createElement('div');d.id='vd';d.inn
             page.close()
         b.close()
     (OUT / 'observation.json').write_text(json.dumps({
-        'date': '2026-12-06', 'background': BG,
+        'date': '2026-12-06 (round 5 recapture)', 'background': BG,
         'method': 'Live browser render only: specimen text injected into each site, screenshotted. No proprietary font file saved, parsed, traced or used as a build input. Metrics come from the browser canvas (measureText), not the font files.',
         'references': report}, indent=2) + '\n')
     print(json.dumps(report, indent=1))

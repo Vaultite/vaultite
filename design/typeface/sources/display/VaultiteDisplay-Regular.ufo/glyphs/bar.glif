@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <glyph name="bar" format="2">
-  <advance width="284"/>
+  <advance width="292"/>
   <unicode hex="007C"/>
   <outline>
     <contour>
-      <point x="110.68919953137636" y="-262.4608306057597" type="line"/>
-      <point x="110.68919953137636" y="784.8690024961386" type="line"/>
-      <point x="172.5911929243803" y="784.8690024961386" type="line"/>
-      <point x="172.5911929243803" y="-262.4608306057597" type="line"/>
+      <point x="113.9466787140444" y="-262.5773663227432" type="line"/>
+      <point x="113.9466787140444" y="785.2174936280645" type="line"/>
+      <point x="178.3766674720496" y="785.2174936280645" type="line"/>
+      <point x="178.3766674720496" y="-262.5773663227432" type="line"/>
     </contour>
   </outline>
 </glyph>

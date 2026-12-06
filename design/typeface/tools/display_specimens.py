@@ -124,7 +124,7 @@ def main():
         native16(out, ''.join(f"@font-face{{font-family:'{fam}';src:url('{p.as_uri()}');font-display:block}}" for _, fam, p, _ in OURS))
     shutil.rmtree(rows)
     for k, v in report.items():
-        print(k, {s: (v['ink'][s]['colour'], v['ink'][s]['inkWidth']) for s in v.get('ink', {})}, {m: round(x, 3) for m, x in v['metrics'].items()})
+        print(k, {s: (v['ink'][s]['colour'], v['ink'][s]['inkWidth']) for s in v.get('ink', {})}, {m: round(x, 3) for m, x in v['metrics'].items() if m != 'letters'})
 
 
 if __name__ == '__main__':

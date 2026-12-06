@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-06",
+  "date": "2026-12-06 (round 5 recapture)",
   "background": "#f7f5f0",
   "method": "Live browser render only: specimen text injected into each site, screenshotted. No proprietary font file saved, parsed, traced or used as a build input. Metrics come from the browser canvas (measureText), not the font files.",
   "references": [
@@ -28,7 +28,27 @@
         "widthOwn": 7.51151611328125,
         "widthAgate": 7.1125146484375,
         "widthN": 0.6415011596679687,
-        "widthO": 0.5780012817382812
+        "widthO": 0.5780012817382812,
+        "letters": {
+          "n": 642,
+          "o": 578,
+          "h": 642,
+          "a": 544,
+          "e": 521,
+          "m": 955,
+          "u": 637,
+          "c": 502,
+          "d": 626,
+          "p": 626,
+          "g": 566,
+          "s": 453,
+          "H": 854,
+          "O": 841,
+          "D": 812,
+          "N": 849,
+          "R": 774,
+          "E": 674
+        }
       }
     },
     {
@@ -52,7 +72,27 @@
         "widthOwn": 6.92198828125,
         "widthAgate": 6.5209892578125,
         "widthN": 0.5779991455078125,
-        "widthO": 0.5179991455078125
+        "widthO": 0.5179991455078125,
+        "letters": {
+          "n": 578,
+          "o": 518,
+          "h": 575,
+          "a": 492,
+          "e": 462,
+          "m": 869,
+          "u": 552,
+          "c": 440,
+          "d": 559,
+          "p": 559,
+          "g": 494,
+          "s": 432,
+          "H": 771,
+          "O": 696,
+          "D": 707,
+          "N": 739,
+          "R": 674,
+          "E": 614
+        }
       }
     }
   ]

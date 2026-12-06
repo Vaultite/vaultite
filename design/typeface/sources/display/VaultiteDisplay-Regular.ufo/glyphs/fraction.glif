@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <glyph name="fraction" format="2">
-  <advance width="133"/>
+  <advance width="137"/>
   <outline>
     <contour>
-      <point x="-159.29628280997278" y="-25.877050154905973" type="line"/>
-      <point x="-191.21134628653527" y="-1.256744660570271" type="line"/>
-      <point x="290.3125840649009" y="698.3618159573422" type="line"/>
-      <point x="321.94397597908977" y="673.4558396071637" type="line"/>
+      <point x="-163.13161126598717" y="-26.06121114371055" type="line"/>
+      <point x="-196.37286187633873" y="-1.2573026700825733" type="line"/>
+      <point x="298.5950657328591" y="698.4249771656794" type="line"/>
+      <point x="331.5497516490519" y="673.3404509223477" type="line"/>
     </contour>
   </outline>
 </glyph>
