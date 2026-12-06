@@ -1,6 +1,7 @@
 // Only the owner may reach this machine's shell or screen: from loopback with no proxy headers, or through Tailscale Serve
 // whose Tailscale-User-Login (Serve strips client-sent ones; loopback required so none is forged) is the owner's.
 import { execFile } from "node:child_process"
+import dns from "node:dns"
 import fs from "node:fs"
 import type { IncomingMessage } from "node:http"
 import os from "node:os"
@@ -29,11 +30,45 @@ export function setTailscaleStatus(st: Awaited<NonNullable<typeof status>> | nul
 /** An address on the tailnet (a .ts.net name, a 100.64/10 or fd7a:115c:a1e0:: address) or this machine's loopback: one a
  *  vault file or a caller names, so never a host its writer picks. */
 export function onTailnet(url: string) {
-  let h: string
-  try { const u = new URL(url); if (!/^https?:$/.test(u.protocol) || u.username || u.password) return false; h = u.hostname.toLowerCase().replace(/^\[|\]$/g, "") } catch { return false }
+  const h = tailnetHost(url)
+  if (h === null) return false
+  if (!h.endsWith(".ts.net")) return tailnetAddress(h)
+  void namedOffTailnet(h)
+  return !onFunnel.has(h)
+}
+
+function tailnetHost(url: string) {
+  try { const u = new URL(url); return !/^https?:$/.test(u.protocol) || u.username || u.password ? null : u.hostname.toLowerCase().replace(/^\[|\]$/g, "") } catch { return null }
+}
+function tailnetAddress(h: string) {
   const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h)
   if (v4) return v4[1] === "127" || (v4[1] === "100" && Number(v4[2]) >= 64 && Number(v4[2]) <= 127)
   return h.endsWith(".ts.net") || h === "localhost" || h === "::1" || h.startsWith("fd7a:115c:a1e0:")
+}
+
+type Resolve = (host: string) => Promise<string[]>
+const system: Resolve = async (host) => (await dns.promises.lookup(host, { all: true })).map((a) => a.address)
+let resolve = system
+export function setTailnetResolve(to: Resolve | null) { resolve = to ?? system; asked.clear(); onFunnel.clear() }
+
+const RECHECK_MS = 60_000
+const asked = new Map<string, Promise<boolean>>(), onFunnel = new Set<string>()
+function namedOffTailnet(h: string) {
+  let is = asked.get(h)
+  if (is) return is
+  is = resolve(h).then((found) => found.length > 0 && !found.some((a) => tailnetAddress(a.toLowerCase())), () => false)
+  asked.set(h, is)
+  void is.then((off) => {
+    if (off) onFunnel.add(h); else onFunnel.delete(h)
+    setTimeout(() => asked.delete(h), RECHECK_MS).unref()
+  })
+  return is
+}
+
+export async function reachedOnTailnet(url: string) {
+  const h = tailnetHost(url)
+  if (h === null || !onTailnet(url)) return false
+  return !h.endsWith(".ts.net") || !(await namedOffTailnet(h))
 }
 
 async function ownerLogin(): Promise<string> {

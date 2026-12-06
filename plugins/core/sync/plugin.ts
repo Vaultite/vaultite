@@ -4,7 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { pipeline } from "node:stream/promises"
 import { setImmediate as turn } from "node:timers/promises"
-import { type Conflict, type Entry, FileAnswer, HTTPError, LOCAL, localDate, localTime, logger, MACHINE_CLIENT, onTailnet, Plugin, Replica, sha256hex as sha, SYNC_PROTOCOL as PROTOCOL, unsynced, type Vector } from "../../../core/plugins.ts"
+import { type Conflict, type Entry, FileAnswer, HTTPError, LOCAL, localDate, localTime, logger, MACHINE_CLIENT, onTailnet, Plugin, reachedOnTailnet, Replica, sha256hex as sha, SYNC_PROTOCOL as PROTOCOL, unsynced, type Vector } from "../../../core/plugins.ts"
 import { DiskFolder, DiskStore } from "./disk.ts"
 import { Mailbox } from "./mailbox.ts"
 import { Mirror, snapshot } from "./hub.ts"
@@ -188,7 +188,8 @@ class SyncSet {
     }
     for (const p of [...await machineList(), ...listed(plugin.vault.path), ...listed(this.folder.root)]) if (!out.has(p.id)) out.set(p.id, p)
     out.delete(this.device)
-    return [...out.values()]
+    const reached = await Promise.all([...out.values()].map(async (p) => ((await reachedOnTailnet(p.url)) ? [p] : [])))
+    return reached.flat()
   }
   private lastPeers = -1
   async exchangeAll() {

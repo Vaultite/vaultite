@@ -1,7 +1,7 @@
 import crypto from "node:crypto"
 import { z } from "zod"
 import os from "node:os"
-import { API_VERSION, APP_VERSION, bullets, HTTPError, inDesktop, LOADED, localDate, logger, noDesktop, MACHINE_CLIENT, onTailnet, Plugin, replyWithin, reply, running, section, Text } from "../../../core/plugins.ts"
+import { API_VERSION, APP_VERSION, bullets, HTTPError, inDesktop, LOADED, localDate, logger, noDesktop, MACHINE_CLIENT, onTailnet, Plugin, reachedOnTailnet, replyWithin, reply, running, section, Text } from "../../../core/plugins.ts"
 import { dialIn, type DialEntry, Entries } from "./dial.ts"
 import { shareKept } from "./kept.ts"
 import { alerts, duration, EVERY, KEEP_DAYS, machineNow, type Now, report, reportText, sample, SampleRow, watch, type Report, type Sample } from "./health.ts"
@@ -90,6 +90,7 @@ async function probeDirect(m: DialEntry, own: string): Promise<Probed> {
     return { machine: { ...m, online: true, self: true, host: s.host, platform: s.platform, version: s.version, commit: s.commit || undefined, plugins: s.plugins,
       vault: s.vault || undefined, desktop: s.desktop, standalone: s.standalone, cores: s.cores, load: s.load, memory: s.memory, display: s.display } }
   }
+  if (!(await reachedOnTailnet(m.url))) return { machine: { ...m, online: false, self: false, error: "its name leads off the tailnet" } }
   try {
     const r = await fetch(`${m.url}/api/machines/self`, { headers: MACHINE_CLIENT, signal: AbortSignal.timeout(3000) })
     if (!r.ok) return { machine: { ...m, online: false, self: false, error: `answered ${r.status}` } }

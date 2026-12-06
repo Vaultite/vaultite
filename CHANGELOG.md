@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: a machine in the Machines list whose `.ts.net` name leads to the internet (another tailnet's Funnel), not
+  to the tailnet, is never asked or sent anything. Your own machines are reached as before.
 - Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the
   whole vault again when both files are heard at once.
 - MCP from the internet: turning a plugin off, letting a plugin write on its own and the Use AI switch wait for your

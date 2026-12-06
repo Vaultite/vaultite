@@ -57,6 +57,13 @@ export default async ($: VaultTest) => {
       check("machines: another machine's API only for this one's owner", r.status === 403, r.status)
       check("machines: only addresses on the tailnet (or this machine's)", ["https://studio.tail1234.ts.net:8447", "http://100.101.2.3:8793", "http://127.0.0.1:8794", "http://[fd7a:115c:a1e0::1]:8793"].every(onTailnet) &&
         !["https://evil.example.com", "http://192.168.1.5", "http://100.200.1.1", "https://ts.net.evil.example", "https://a@studio.tail1234.ts.net", "file:///etc"].some(onTailnet))
+      const { reachedOnTailnet, setTailnetResolve } = await import("../../../core/owner.ts")
+      const FUNNEL = "https://funnel.tail9999.ts.net", addresses = new Map([["funnel.tail9999.ts.net", ["203.0.113.7"]], ["studio.tail1234.ts.net", ["100.101.2.3"]], ["both.tail1234.ts.net", ["203.0.113.7", "fd7a:115c:a1e0::9"]]])
+      setTailnetResolve(async (h) => addresses.get(h) ?? Promise.reject(new Error("ENOTFOUND")))
+      const reached = await Promise.all([FUNNEL, "https://studio.tail1234.ts.net:8447", "https://both.tail1234.ts.net", "https://unknown.tail1234.ts.net", "http://100.101.2.3:8793", "https://evil.example.com"].map(reachedOnTailnet))
+      check("machines: a .ts.net name that leads to the internet (another tailnet's Funnel) is no machine of the tailnet; one that doesn't resolve is as before",
+        reached.join() === "false,true,true,true,true,false" && !onTailnet(FUNNEL) && onTailnet("https://studio.tail1234.ts.net:8447"), reached)
+      setTailnetResolve(null)
     }
     {
       // (other machines ask it who it is: a machine with Machines off is still one, the mini PC's case)
