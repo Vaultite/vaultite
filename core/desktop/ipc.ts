@@ -1,9 +1,10 @@
 import type { z } from "zod"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
+import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...FILES, ...DIALOGS, ...WINDOWS }
+export const IPC = { ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -31,6 +32,9 @@ export const BRIDGE = {
   pdfZoom: maybeMissing("pdf:zoom"),
   lookUp: maybeMissing("text:look-up"),
   learnWord: maybeMissing("text:learn"),
+  restartToUpdate: "app:update-restart",
+  updates: maybeMissing({ get: "app:updates", set: "app:updates-set", safe: "app:update-safe" }),
+  login: maybeMissing({ get: "app:login", set: "app:login-set" }),
 } satisfies Bridge
 
 type Sync<R extends Row> = (...args: z.input<R["args"]>) => z.output<R["result"]>

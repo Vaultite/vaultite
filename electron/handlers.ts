@@ -15,7 +15,7 @@ import { plainText } from "../core/plainerror.ts"
 import * as Setup from "./setup.ts"
 import { MAC, WIN } from "./mainbase.ts"
 import { applyLights, bare, BUTTONS, CONTROLS_HEIGHT, LIGHTS, setLights } from "./titlebar.ts"
-import { buildMenu, find, helperPrefs, known, learnNames, listedNames, remotes, save, setHelperPrefs, setKnown, setRemotes, setUpdates, UPDATE_MODES, updates, type UpdateMode, zoom } from "./vaultlist.ts"
+import { buildMenu, find, helperPrefs, known, learnNames, listedNames, remotes, save, setHelperPrefs, setKnown, setRemotes, setUpdates, updates, zoom } from "./vaultlist.ts"
 import { macPermissions, popouts, wins } from "./servers.ts"
 import { shellReady } from "./shellready.ts"
 import { focusedVault, manager, openVault, sandbox, showManager, waiting } from "./vaultwindow.ts"
@@ -23,6 +23,7 @@ import { openRemote, probe, remoteWins } from "./remotewin.ts"
 import { folderName, handle, serve, serveSync, str, who } from "./handle.ts"
 import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
 import { WINDOWS } from "../core/desktop/ipcwindows.ts"
+import { UPDATES } from "../core/desktop/ipcupdates.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -132,24 +133,22 @@ handle("app:ready", (w) => {
   return w.queue.splice(0)
 })
 handle("app:drawn", (w) => { if (w) pageDrawn(w.win) })
-handle("app:update-restart", () => restartToUpdate(true))
-handle("app:updates", () => ({ mode: updates, available: updatable() }))
-handle("app:updates-set", (_w, mode: UpdateMode) => {
-  if (!UPDATE_MODES.includes(mode) || mode === updates) return
-  setUpdates(mode)
-  save()
-  modeChanged()
-})
-handle("app:login", () => ({ on: app.getLoginItemSettings().openAtLogin }))
-handle("app:login-set", (_w, on: boolean) => {
-  if (typeof on !== "boolean") return
-  if (app.getLoginItemSettings().openAtLogin !== on) app.setLoginItemSettings({ openAtLogin: on })
-  setHelperPrefs({ ...helperPrefs, login: on })
-  save()
-})
-ipcMain.handle("app:update-safe", (e, safe: boolean) => {
-  if (!who(e)) return
-  pageSafe(e.sender, safe === true)
+serve(UPDATES, {
+  "app:update-restart": () => restartToUpdate(true),
+  "app:updates": () => ({ mode: updates, available: updatable() }),
+  "app:updates-set": (_, mode) => {
+    if (mode === updates) return
+    setUpdates(mode)
+    save()
+    modeChanged()
+  },
+  "app:update-safe": ({ w, e }, safe) => { if (w) pageSafe(e.sender, safe) },
+  "app:login": () => ({ on: app.getLoginItemSettings().openAtLogin }),
+  "app:login-set": (_, on) => {
+    if (app.getLoginItemSettings().openAtLogin !== on) app.setLoginItemSettings({ openAtLogin: on })
+    setHelperPrefs({ ...helperPrefs, login: on })
+    save()
+  },
 })
 handle("menu:sync", (w, snap: MenuSnapshot) => {
   const menu = MENU.safeParse(snap).data

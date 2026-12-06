@@ -5,6 +5,7 @@ import { isMac, showLabel } from "@/core/platform"
 import type { BRIDGE, Bridged } from "../../../core/desktop/ipc.ts"
 import type { Lights, LightsFrame, Translucency } from "../../../core/desktop/ipcwindows.ts"
 export type { Lights, LightsFrame, Translucency }
+export type { UpdateMode } from "../../../core/desktop/ipcupdates.ts"
 
 export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
@@ -25,9 +26,6 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   pathOf: (file: File) => string
   ready: () => Promise<string[]>
   drawn?: () => Promise<void>
-  restartToUpdate: () => Promise<unknown>
-  updates?: { get: () => Promise<{ mode: UpdateMode; available: boolean }>; set: (mode: UpdateMode) => Promise<unknown>; safe: (safe: boolean) => Promise<unknown> }
-  login?: { get: () => Promise<{ on: boolean }>; set: (on: boolean) => Promise<unknown> }
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
   syncMenu?: (snap: MenuSnapshot) => Promise<unknown>
   /** macOS asks for the microphone once; later answers come from System Settings. */
@@ -42,8 +40,6 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   dictation?: DictationSource
   onboarding?: SetupApi
 }
-
-export type UpdateMode = "automatic" | "notify" | "off"
 
 export type MenuSnapshot = {
   commands: { id: string; name: string; keys: string[]; custom: boolean; on: boolean; checked?: boolean }[]
