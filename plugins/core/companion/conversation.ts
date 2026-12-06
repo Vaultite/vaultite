@@ -6,9 +6,9 @@ import { titleOf } from "./drawings.ts"
 
 import type { KeptDrawing, Link, PressLine } from "./talkentry.ts"
 import { CHANNELS, type Entry, type SummaryEntry } from "./talkentry.ts"
-import { type Exchange as Turn, exchangesOf, sessionsOf } from "./talkfold.ts"
+import { type Exchange, exchangesOf, sessionsOf, SPOKE } from "./talkfold.ts"
 export type { KeptDrawing, PressLine } from "./talkentry.ts"
-export type Exchange = Turn & { link?: Link }
+export type { Exchange } from "./talkfold.ts"
 type DrawnRow = { t: number; drawing: Drawing }
 
 const DOES: Record<string, string> = { look: "pointed", draw: "drew", highlight: "highlighted", act: "acted", open: "opened", handoff: "handed off",
@@ -123,7 +123,7 @@ export function talkSoFar(xs: Exchange[], now: number, budget = 6000, whole = 8)
   for (let i = xs.length - 1; i >= 0; i--) {
     const e = xs[i], n = xs.length - 1 - i < whole ? 600 : 160
     const did = [...(e.results ?? []).map((r) => one(r, n === 600 ? 300 : 120)), ...(e.results?.length ? [] : e.did)]
-    const line = [e.kind === "shown" ? `- ${ago(now, e.t)}, a job's proof played (${one(e.text, n)}), not an answer to anything they asked` : `- ${ago(now, e.t)}${placeOf(e)}, they ${e.voice ? "said" : "asked"}: ${one(e.text, n) || "(pointed, no words)"}`,
+    const line = e.kind === SPOKE ? `- ${ago(now, e.t)}${placeOf(e)}, you wrote first: ${one(e.said.join(" "), n)}` : [e.kind === "shown" ? `- ${ago(now, e.t)}, a job's proof played (${one(e.text, n)}), not an answer to anything they asked` : `- ${ago(now, e.t)}${placeOf(e)}, they ${e.voice ? "said" : "asked"}: ${one(e.text, n) || "(pointed, no words)"}`,
       ...(e.said.length ? [`  you: ${one(e.said.join(" "), n)}`] : []), ...(did.length ? [`  you did: ${did.join("; ")}`] : [])].join("\n")
     if (used + line.length > budget) break
     lines.unshift(line); used += line.length + 1
@@ -140,9 +140,11 @@ export function recapText(entries: Entry[], now: number, budget = 6000, whole = 
 const two = (n: number) => String(n).padStart(2, "0")
 const stamp = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}` }
 const WORD = new Map([["reply", "replied"], ["edit", "edited"], ["accept", "accepted"], ["reject", "turned down"], ["dismiss", "dismissed"], ["point", "pointed"], ["shown", "proof played"]])
+const flat = (s: string) => s.replace(/\s+/g, " ")
+const turnText = (e: Exchange, name: string) => [`${stamp(e.t)} [${e.channel ?? "app"}] ${WORD.get(e.kind) ?? "asked"}${[e.vault && `in the vault ${e.vault}`, e.where].flatMap((w) => (w ? [` (${w})`] : [])).join("")}: ${flat(e.text)}`,
+  ...(e.said.length ? [`  ${name}: ${flat(e.said.join(" "))}`] : []), ...(e.did.length ? [`  did: ${e.did.join("; ")}`] : [])].join("\n")
 export function talkText(entries: Entry[], name: string) {
-  const turns = exchangesOf(entries).map((e) => ({ t: e.t, text: [`${stamp(e.t)} [${e.channel ?? "app"}] ${WORD.get(e.kind) ?? "asked"}${[e.vault && `in the vault ${e.vault}`, e.where].flatMap((w) => (w ? [` (${w})`] : [])).join("")}: ${e.text.replace(/\s+/g, " ")}`,
-    ...(e.said.length ? [`  ${name}: ${e.said.join(" ").replace(/\s+/g, " ")}`] : []), ...(e.did.length ? [`  did: ${e.did.join("; ")}`] : [])].join("\n") }))
+  const turns = exchangesOf(entries).map((e) => ({ t: e.t, text: e.kind === SPOKE ? `${stamp(e.t)} [${e.channel ?? "app"}] ${name} wrote first: ${flat(e.said.join(" "))}` : turnText(e, name) }))
   const sessions = sessionsOf(entries).map((c) => ({ t: c.at, text: `${stamp(c.at)} [session] ${c.title} (${c.where}; started by ${c.by === "user" ? "you" : c.by === "companion" ? name : "another agent"}): ${c.state}${c.result || c.now ? `: ${one(c.result || c.now || "", 300)}` : ""}` }))
   const sums = entries.flatMap((e) => (e.kind === "summary" ? [{ t: e.t, text: `${stamp(e.t)} [summary] ${stamp(e.from)} to ${stamp(e.to)}: ${e.text}` }] : []))
   return [...turns, ...sessions, ...sums].sort((a, b) => a.t - b.t).map((x) => x.text).join("\n")

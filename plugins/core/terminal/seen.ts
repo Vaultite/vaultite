@@ -2,7 +2,7 @@ import { z } from "zod"
 import { agentName } from "../../../core/agents.ts"
 import { requestWriter, str } from "../../../core/vault.ts"
 import { plugin } from "./shared.ts"
-import { agentHere, metas } from "./terms.ts"
+import { agentHere, metas, terms } from "./terms.ts"
 
 const startedBy = new Map<string, { by: "user" | "agent"; parent?: string }>(), starting = new Set<Promise<unknown>>()
 const Started = z.looseObject({ id: z.string() })
@@ -22,7 +22,7 @@ const SEEN = new Map([["working", "working"], ["blocked", "needs you"], ["idle",
 const titleOf = async (id: string) => metas.get(id)?.name || (await plugin.ask<{ title?: string } | null>("terminal:info", null, id).catch(() => null))?.title || ""
 async function seen(id: string, state: string | undefined, text?: string) {
   const agent = agentHere(id), tell = plugin.service("sessions:seen")
-  if (!tell || !agent || !state) return
+  if (!tell || !agent || !state || !terms.has(id)) return
   await Promise.allSettled(starting)
   const s = startedBy.get(id)
   tell({ session: `terminal:${id}`, state, title: state === "stopped" ? "" : await titleOf(id), by: s?.by ?? "user", parent: s?.parent && `terminal:${s.parent}`,
