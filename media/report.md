@@ -38,7 +38,7 @@ Proposals for Lucas, my recommendation first: don't share screen threads now; le
 - Measured as B did: 6 terminals in 6 tabs, 30,000 lines each, 1440x900, headless Chrome with software GL. `scripts/hidden.mjs`, `numbers/hidden-*.json`.
 - Before: 5 hidden terminals added 175 MB to the page's process and 172 MB to the GPU's. After: 63 MB and 0 MB.
 - Per hidden terminal: 35 + 34 = 69 MB before, 13 + 0 = 13 MB after. The shown one is unchanged (51 MB page with the app's first GL, 61 MB GPU).
-- WebGL contexts alive with 6 terminals: 6 before (up to 9 in use), 1 after. The browser's limit of about 16 is out of reach.
+- WebGL contexts alive, counted with 2 terminals (the QA check): 2 before, 1 after. Only the shown terminals hold one now, so the browser's limit of about 16 is out of reach. With 6 I measured memory, not the count.
 - Time from the click on a tab to the hidden terminal drawn, 20 switches: median 94 → 83 ms, p90 112 → 101 ms, worst 119 → 110 ms. No slower.
 - How: a terminal whose view is taken down (parked) or hidden in its pane rests. It gives up its renderer and canvas and keeps its screen. It is drawn again before the first frame it is shown in.
 - A hidden terminal no longer draws at all while its program prints.
@@ -69,7 +69,7 @@ Proposals for Lucas, my recommendation first: don't share screen threads now; le
 A busy agent does not hold the others up: the server's loop stayed under 28 ms through the worst flood.
 
 ## Needs a real device
-- A Mac's GPU: the 34 MB of GPU memory per hidden terminal was software GL here. The count of contexts (6 → 1) holds anywhere.
+- A Mac's GPU: the 34 MB of GPU memory per hidden terminal was software GL here. The count of contexts (one per shown terminal) holds anywhere.
 - A phone: the keyboard and the held grid after a reattach. Only headless phone size was run here (the pictures).
 - A Mac with real login files: how long the first terminal takes now that no spare waits before it. Here it was 88 ms with an empty zsh.
 - macOS memory: the 8 MB per terminal was measured on Linux.
