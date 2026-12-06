@@ -103,6 +103,7 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `alwaysOn`: Part of the app itself (built-in only): always on, no switch, not on the Plugins page; its settings are in Settings. Neither `essential` nor `offByDefault`.
 - `group`: Listed on the Plugins page in one row with the rest of its group ("coding-agents": core/categories.ts GROUPS), which says which are on and opens a sheet of their switches; each keeps its own.
 - `switchIn`: Its switch is a row in a Settings section instead of on the Plugins page ({"section": "editor", "label": "Vim keys"}: core/categories.ts SWITCH_SECTIONS), its settings a gear away (built-in only).
+- `settingsIn`: The Settings section its settings are in (`alwaysOn`), where its category's isn't the one: "terminal", "files".
 - `settingsAdvanced`: Its settings, in its Settings section (`alwaysOn`), fold under that page's Advanced: what few people change.
 - `replaces`: Other apps' plugins it stands in for, by app ({"obsidian": ["dataview"]}; "*": it runs any of them). Two opt-in plugins standing in for the same one are alternatives: turning one on turns the other off.
 - `marks`: Frontmatter keys that type a file without `type:` ({"kanban-plugin": "kanban"}: core/fileprops.ts setMarks).
@@ -133,6 +134,7 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `timeline`: Kinds of timeline entries it knows ("call": a phone icon), for the `## Timeline` sections kinds draw (a person's).
 - `views`: Tabs it can open that aren't files (see ViewDef), by name: `view:<name>`.
 - `agents`: Coding agents it brings, by name (see AgentDef): the Terminal plugin runs them.
+- `firstAgent`: The welcome turned coding agents on: the first one's name, for a plugin that runs one to start with it.
 - `commands`: Its commands, listed in the command palette while it's on. One that switches something says what it does now (`on`, `nameWhenOn`), never "Toggle"; its manifest's boolean and enum `settings` get their commands on their own.
 - `editor`: What it adds to every editor (see EditorExtension).
 - `reading`: How a note's blocks draw while it's read (see ReadingBlocks).
@@ -164,7 +166,7 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `fileRows`: Rows of the file tree it draws into itself, by path (see FileRow); call `fileRowsChanged()` when they change. Keep a row's object the same while it says the same: only rows whose object changed are drawn again.
 - `home`: Where a device's first tab goes and where a phone with nowhere to be goes: a tab target, or null. The first plugin that's on and answers wins; with none, a new tab.
 - `newTab`: Sections it adds to a blank tab's page, by name ("<plugin id>:<name>", arranged in newtab.json).
-- `settingsPages`: Its pages in Settings' list (an alwaysOn or essential one's after AI): setting the app up, or how it looks. `in: "ai"`: a part of Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on.
+- `settingsPages`: Its pages in Settings (see SettingsPageDef).
 - `settingsPanel`: Its settings, for what a form from its manifest's `settings` can't say: `SettingRow`s in `Group`s, no `Panel`s. Drawn after its declared settings (a short option above a list that grows), unless `settingsPanelFirst`.
 - `settingsPanelFirst`: Its settingsPanel above its declared settings: when the panel is what the sheet is for (Import, Connect).
 - `settingsPanelDraws`: Declared settings its settingsPanel draws its own way (Editing's keys over the keyboard, as they'll show), left out of the form; still found by search, the palette and agents as declared.

@@ -685,10 +685,11 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `SettingChoice`: One of the choices a setting offers: what's saved, and what the form shows for it.
 - `SettingDecl`: A plugin's settings declared like a block's options plus `label`, `labels` and `local` (this machine's own: bundles skip it).
 - `SettingDecls`
+- `settingDefault(id, key, d)`
 - `SettingField({ offer, … })`: One setting as a form row, by its declaration (a panel's own too: File explorer's, in files.json); `set(undefined)` puts the default back; `sub`: what it's doing now, in place of its description.
 - `SettingRow({ label, sub, stack, below, value, onClick, chevron, preview, children, className, … })`: A setting: name and line on the left, control on the right (`stack`: under it on phones; `below`: always, a chip list); `onClick`: a button with `value` and a chevron; `preview`: pictures of what…
 - `settingsFile(id)`: Where a plugin's settings are kept.
-- `SettingsSearchEntry`: A row of its settings panel, for the Settings page's search: what it says, and `key`, the row's `data-setting`, to go to it.
+- `SettingsSearchEntry`
 - `settleFile(path)`: Save what's typed in `path`'s open editors, once a conflict there is settled, before typing in it together: the text the server has then, as the first editor knows it (undefined: none open; a…
 - `setUiMarks(owner, marks)`: `owner`'s marks now, by data-ui id (an empty map takes them all down).
 - `severalMachines()`: Whether this vault runs on another machine too (a command about machines is offered only then): false until known, asked once in the background.
@@ -910,6 +911,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useVisibleArea(on)`: The part of the window the user sees (above the on-screen keyboard), followed while `on`.
 - `useWorkspaceVersion()`: Redraws when the current workspace or what's kept in it changes; answers a number that changes then.
 - `useZoomTarget(ref, zoom, { fit, keyboardIn }?)`: ⌘+ ⌘- ⌘0 zoom what `ref` draws while the keyboard is in it or (but for one part of a page: `keyboardIn`) it's in the focused pane (null: they don't).
+- `valueLabel(d, v)`
 - `vaultSidebars(prefs?)`: sidebars.json's setup: as saved, or the default while it's unset (what a workspace without its own shows).
 - `ViewCtx`
 - `ViewDef`: A kind of tab it opens that isn't a file (a terminal), desktop only.

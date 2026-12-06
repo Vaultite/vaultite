@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Check, Feather, Monitor, Moon, MousePointerClick, ScanEye, Sun } from "lucide-react"
-import { aiOn, codingAgents, setAi, setCompanion, type CodingAgent } from "@/core/ai"
+import { aiOn, codingAgents, setAi, startWithAgent, type CodingAgent } from "@/core/ai"
 import { skipOnboarding } from "@/core/bundles"
 import { appShortcut, firstKeys, keyCaps, keyHint, runCommandById, sameKeys, shortcutOf, typingIn } from "@/core/commands"
 import { getStore } from "@/core/data"
@@ -75,7 +75,7 @@ function Welcome({ ask }: { ask: WelcomeAsk }) {
       await Promise.all(found.map((a) => { const p = pluginById(a.id); return p && !switchedOn(p, getPrefs()) ? setSwitch(p, true, true) : null }))
       const lead = found.find((a) => Object.keys(pluginById(a.id)?.agents ?? {})[0]) ?? found[0]
       const first = Object.keys(pluginById(lead.id)?.agents ?? {})[0]
-      if (first && pluginById("companion")) await setCompanion(first)
+      if (first) await startWithAgent(first)
       if (ask.firstRun || ask.newVault) await op("vault.starter", { agent: lead.id })
       go(await permissionsWanted() ? "permissions" : "done")
     } catch (e) { notifyError(e, "Couldn't turn on the agents") } finally { setBusy(false) }
