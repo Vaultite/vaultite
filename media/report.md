@@ -91,3 +91,23 @@ Nightly QA, by the 12-05 night's 13 failures: 7 fixed or skipped here. Left: `pr
 - X: 9 macOS jobs were cancelled after 15 min with no runner; main shows red for it (2 runs).
 - Companion's owners: `jobs` "job-stop by an agent" (2 reds, macOS), `inbox` "report: the turn ending" (2, Windows), `inboxtabs` (2 nights), `screencursor` (2 nights), `tabgroups` (2 nights). Reported, not touched.
 - M: `test_vt`'s timing checks were the top flake (18 jobs) until 28c4174c1; none since.
+
+## Second branch: `pass/I2-tests` (2 commits on main at its tip, verify passes, not landed)
+
+| Change | Before | After |
+| --- | --- | --- |
+| QA `wakeups` counts what the server's loop itself runs (timer, file and socket callbacks, counted inside the server), over 60 s shown and 30 s hidden | The main thread's sleeps as the kernel counts them, 20 s times 3. Same build, this VM: 480 to 759 a minute, limit 600 | 2043, 2044, 2044 shown and 364, 362, 362 hidden over 3 runs. The same beside 4 other scripts (2043, 364), under 6 busy loops (2043, 360) and with an empty home (2044, 362). Limits 2200 (200 timers) and 400 (140 timers). The script takes 110 s, was 60 s |
+| QA `inboxtabs` settles the second session once the first has landed | 0 of 4 under ten busy loops | 5 of 5 under the same load; 3 of 3 cold |
+
+What the wakeups numbers were, in order:
+- The 20 s sample was most of the swing. A tick the server runs every few minutes landed in some samples and was tripled. Over 60 s the old count is steady: 644, 645, 654 alone.
+- It was never the machine's load. Beside other scripts and under busy loops the old count moved by 12% at most.
+- It is the machine. The same build reads a steady 645 here and under 600 on GitHub's runner (5 nightly passes), also on the commit the nightly last passed (642, 663). Not the home folder (630), not the process list (635), not io_uring (627 off, 642 on). So one limit on the kernel's count can't hold across machines.
+- An event-loop turn count is not a wake count either: 3,244 and 7,722 a minute in the same sandbox. Tried and dropped.
+- The new limits pin today's level in a new unit. Lower them when stream C cuts the polling.
+
+For stream C, from the new count: a shown window makes the server run 1,469 file requests a minute through promises (194 hidden), 189 more by callback, 185 timers and 36 HTTP requests.
+
+For the Inbox's owners (off limits, not fixed): settle two sessions quickly, one after the other, and the sheet goes back to the first, already settled one and stays (`plugins/core/inbox/keyboard.ts:85` `leaveSheet` picks a neighbour from a list that still holds it). Seen 5 of 5 under load: the sheet showed the first session while the server listed none open. The script no longer hits it, so nothing in QA covers it now.
+
+Needs a real device: `wakeups`' server check now runs on a Mac too (it was Linux only). The count should be the same there; I could not run it.
