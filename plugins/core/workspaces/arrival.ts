@@ -1,4 +1,4 @@
-import { allPanes, getTabLayout, isViewOpen, openFile, openView, placesIn, replaceHash, tabsOpenedSinceLoad, type TabLayout } from "@vaultite"
+import { allPanes, getTabLayout, isViewOpen, openFile, openView, placesIn, replaceHash, tabsOpenedSinceLoad, type TabLayout, fileTarget } from "@vaultite"
 
 const arrival = location.hash
 let wentTo: string | null = null
@@ -31,7 +31,7 @@ export function arrive() {
   if (m) {
     try {
       const to = decodeURIComponent(m[2])
-      if (m[1] === "file") openFile(to, { newTab: ![now, ...(now.windows ?? [])].flatMap(allPanes).some((p) => p.to === `file:${to}`) })
+      if (m[1] === "file") openFile(to, { newTab: ![now, ...(now.windows ?? [])].flatMap(allPanes).some((p) => p.to === fileTarget(to)) })
       else openView(to, { newTab: !isViewOpen(to) })
     } catch {}
   } else if (at.length > 1 && location.hash !== at) replaceHash(at)

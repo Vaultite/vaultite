@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent } from "react"
 import { Ellipsis, Pin, Plus, X } from "lucide-react"
 import {
   Button, closeTab, cn, colorVar, dragTab, Empty, groupName, INCOMING, startDrag, tabPreviewOrder, useSlide, FilterField, focusedPane, foldGroupMoving, groupMenu, HeadingButton, isPopout, menuFor, PageHeader, panesOf, placesIn, plural, selectPane, SidebarRow,
-  rightClickBelow, tabMenuOf, useGroupIn, useGroupLines, useGrowIn, useShrinkOut, useTabLabels, useTabLayout, type MenuItem, type Pane, type Store, type Tab, type TabGroup, type TabInfo, type TabList,
+  rightClickBelow, tabMenuOf, useGroupIn, useGroupLines, useGrowIn, useShrinkOut, useTabLabels, useTabLayout, type MenuItem, type Pane, type Store, type Tab, type TabGroup, type TabInfo, type TabList, viewTarget
 } from "@vaultite"
 import { TabGroupRow } from "@plugins/tabs/grouprow"
 import { Mark, markIcon } from "./Mark"
@@ -32,7 +32,7 @@ type Where = { n: number; thisWindow: boolean; otherWorkspace: boolean }
 type Run = { group?: TabGroup; tabs: Tab[] }
 
 const hasWords = (q: string, text: string) => { const t = text.toLowerCase(); return q.toLowerCase().split(/\s+/).every((w) => t.includes(w)) }
-const listed = (t: Tab) => placesIn(t).some((p) => !["new", `view:${ALL_TABS}`].includes(p.to))
+const listed = (t: Tab) => placesIn(t).some((p) => !["new", viewTarget(ALL_TABS)].includes(p.to))
 const groupOf = (l: TabList, t: Tab) => (t.group ? l.groups?.find((g) => g.id === t.group) : undefined)
 
 function runsOf({ l, tabs }: Shown): Run[] {
