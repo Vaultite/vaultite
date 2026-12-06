@@ -1,3 +1,5 @@
+import os from "node:os"
+import path from "node:path"
 import { check } from "../lib.ts"
 
 {
@@ -13,6 +15,10 @@ import { check } from "../lib.ts"
     ["file:/Users/alice/Pictures/Lighthouse.png", { kind: "outside", abs: "/Users/alice/Pictures/Lighthouse.png" }],
     ["file:/x/b.pdf", { kind: "outside", abs: "/x/b.pdf" }],
     ["file:/", { kind: "outside", abs: "/" }],
+    ["file:C:\\Users\\alice\\Lighthouse.pdf", { kind: "outside", abs: "C:\\Users\\alice\\Lighthouse.pdf" }],
+    ["file:c:/Users/alice/Lighthouse.pdf", { kind: "outside", abs: "c:/Users/alice/Lighthouse.pdf" }],
+    ["file:\\\\studio\\share\\a.md", { kind: "outside", abs: "\\\\studio\\share\\a.md" }],
+    ["file:C:notes.md", { kind: "file", path: "C:notes.md" }],
     ["view:inbox", { kind: "view", name: "inbox" }],
     ["view:terminal-instructions", { kind: "view", name: "terminal-instructions" }],
     ["view:folder", { kind: "view", name: "folder" }],
@@ -66,6 +72,13 @@ import { check } from "../lib.ts"
     && same(T.webPlace("view:web/https://example.com/@alice"), { url: "https://example.com/@alice" }) && same(T.webPlace("view:web/"), { url: "" })
     && T.webPlace("view:web") === null && T.webPlace("view:webs/x") === null && T.webPlace("file:web/x") === null
     && T.webTarget("https://a.com") === "view:web/https://a.com" && T.webTarget("https://a.com", "work") === "view:web/@work/https://a.com")
+  const here = path.resolve(os.tmpdir(), "Lighthouse.pdf"), there = T.parseTarget(T.fileTarget(here))
+  check("targets: this machine's own full path is an outside file, never a vault path", there.kind === "outside" && there.abs === here
+    && T.vaultPath(T.fileTarget(here)) === null && T.outsidePath(T.fileTarget(here)) === here && T.tabPath(T.fileTarget(here)) === here, here)
+  check("targets: a Windows path is outside the vault: a drive's, a share's", T.vaultPath("file:C:\\Users\\alice\\a.md") === null && T.vaultPath("file:D:/a.md") === null
+    && T.vaultPath("file:\\\\studio\\share\\a.md") === null && T.outsidePath("file:C:\\Users\\alice\\a.md") === "C:\\Users\\alice\\a.md")
+  const pl = await import("../../../core/desktop/places.ts")
+  check("targets: a pane showing a Windows outside file isn't a vault note", pl.paneSource("file:C:\\Users\\alice\\a.md").kind === "view" && pl.paneSource("file:Notes/a.md").path === "Notes/a.md")
   const HASHES: [string, string][] = [["file:Notes/Idea.md", "file/Notes%2FIdea.md"], ["view:terminal/abc", "view/terminal%2Fabc"], ["new", "new"], ["settings", "settings"],
     ["file:/x/b c.pdf", "file/%2Fx%2Fb%20c.pdf"], ["view:web/https://a.com/?q=1", "view/web%2Fhttps%3A%2F%2Fa.com%2F%3Fq%3D1"], ["view:inbox", "view/inbox"]]
   const off = HASHES.flatMap(([to, hash]) => (T.hashOf(to) === hash && T.targetOf(hash) === to ? [] : [to]))
