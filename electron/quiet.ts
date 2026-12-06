@@ -21,10 +21,11 @@ export function fakePointer() {
 declare global { var vaultiteQuiet: { lookUps: number } | undefined }
 const shownInstead = () => (globalThis.vaultiteQuiet ??= { lookUps: 0 })
 
-/** Page `wc` quiet, under VAULTITE_QUIET: Look up's popover, the system's over the user's work, only counted. */
+/** Page `wc` quiet, under VAULTITE_QUIET: Look up's popover only counted, the user's pointer leaving it never heard. */
 export function quietPage(wc: WebContents) {
   if (!QUIET) return
   wc.showDefinitionForSelection = () => { shownInstead().lookUps++ }
+  wc.on("before-mouse-event", (e, m) => { if (m.type === "mouseLeave") e.preventDefault() })
 }
 
 /** Window `w` takes the pointer, or lets it through to what's under it (its page still hears the moves). The one way a
