@@ -27,12 +27,14 @@ import { openMenu } from "@/components/ContextMenu"
 import type { ReadingBlock, ReadingDrawn } from "@/core/define"
 import type { ReadBlock } from "@/core/plugins"
 import { elementOf, htmlOf } from "@/core/dom"
+import type { LinkedFile } from "@/core/markdown"
 import { endsDrag, viewDiagram, viewerClick } from "@/core/viewer"
 
 export type PreviewConfig = {
   live: boolean
   writable: boolean
   resolves: (target: string) => string | null
+  linked?: (target: string) => (LinkedFile & { file: string }) | null
   asset: (name: string) => string | null
   embedMenu?: (target: string, at: { x: number; y: number }, edit: EmbedEdit) => void
   openImage?: (target: string, src: string) => void
@@ -159,6 +161,27 @@ class Sep extends WidgetType {
   toDOM() { const s = document.createElement("span"); s.className = "cm-wikilink-sep"; s.textContent = " › "; return s }
   ignoreEvent() { return false }
 }
+
+class LinkGlyph extends WidgetType {
+  glyph: NonNullable<LinkedFile["glyph"]>; target: string
+  constructor(glyph: NonNullable<LinkedFile["glyph"]>, target: string) { super(); this.glyph = glyph; this.target = target }
+  eq(o: LinkGlyph) { return o.glyph.src === this.glyph.src && o.glyph.round === this.glyph.round && o.target === this.target }
+  toDOM() {
+    const img = document.createElement("img")
+    Object.assign(img, { className: "link-glyph", src: this.glyph.src, alt: "", loading: "lazy", decoding: "async" })
+    if (this.glyph.round) img.dataset.round = ""
+    img.dataset.wiki = this.target
+    img.setAttribute("aria-hidden", "true")
+    return img
+  }
+  ignoreEvent() { return false }
+}
+
+const linkedOf = (cfg: PreviewConfig, kind: string | null, target: string) => (kind === null ? null : cfg.linked?.(target) ?? null)
+const linkAttrs = (target: string, about: (LinkedFile & { file: string }) | null): Record<string, string> =>
+  ({ "data-wiki": target.trim(), ...(about && { "data-file": about.file }), ...(about?.type && { "data-type": about.type }) })
+const glyphBefore = (about: LinkedFile | null, target: string, at: number) =>
+  (about?.glyph ? [Decoration.widget({ widget: new LinkGlyph(about.glyph, target.trim()), side: -1 }).range(at)] : [])
 
 class Rule extends WidgetType {
   eq() { return true }
@@ -929,13 +952,15 @@ function inline(view: EditorView): DecorationSet {
           continue
         }
         const cls = kind === null ? " is-missing" : kind ? ` ${kind}` : ""
-        const attrs = { "data-wiki": target.trim() }
+        const about = linkedOf(cfg, kind, target)
+        const attrs = linkAttrs(target, about)
         if (!live || touched(state, a, b)) {
           out.push(mark(`cm-wikilink-raw${cls}`, attrs).range(a, b))
           continue
         }
         const shownFrom = alias ? a + bang.length + 2 + target.length + 1 : a + bang.length + 2
         out.push(hide.range(a, shownFrom))
+        out.push(...glyphBefore(about, target, shownFrom))
         out.push(mark(`cm-wikilink${cls}`, attrs).range(shownFrom, b - 2))
         if (!alias) {
           for (let i = target.indexOf("#"); i >= 0; i = target.indexOf("#", i + 1)) {
@@ -1648,7 +1673,6 @@ const newTable = EditorView.updateListener.of((u) => {
   const cell = { r: r > 1 ? r - 1 : 0, c: cellAt(line.text, head.head - line.from) }
   const off = offBlocks(state, head.head)
   if (off === null) return
-  // CodeMirror can't dispatch inside an update.
   setTimeout(() => {
     if (view.state.doc !== state.doc) return
     view.dispatch({ selection: EditorSelection.cursor(off), userEvent: "select" })

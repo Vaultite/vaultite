@@ -114,6 +114,10 @@ export { confirmDialog, type ConfirmOptions, secretDialog, setSecretKeeper, type
 export { copyText, fileMenu, filesMenu, folderMenu, grouped, linkTo, openItem, pluginFileGroups, rowFileMenu } from "@/components/FileActions"
 export { copyBlockLink, linkableHere } from "@/components/blockLink"
 export { deleteFile, restoreFile } from "@/core/files"
+/** A vault file's icon wherever a plugin draws one: FileGlyph by its path, glyphOf for iconAt's answer (a plugin's
+ *  picture of the file when it gives one, FileIcon `image`). */
+export { FileGlyph } from "@/components/FileGlyph"
+export { glyphOf } from "@/core/filepicture"
 // "Move file to…": the folder picker, then the move (with Undo); `before` runs once a folder is picked. Or straight
 // into a folder (a drop on it), one toast with Undo.
 export { askMove, askMoveMany, FileTree, iconAt, moveManyInto, pinsOpen as pinnedFoldersOpen, revealInTree, showInTree, treeShownItems } from "@/components/FileTree"

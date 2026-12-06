@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { FileQuestion, FileText, Globe, NotebookPen, SquareArrowOutUpRight } from "lucide-react"
 import {
-  Bar, cn, createNamed, Foldable, get, getStore, HeadingButton, isDesktop, Loading, newNoteFolder, openDetail, openFile, openInSplit, openView, post, resolver,
+  Bar, cn, createNamed, FileGlyph, Foldable, get, getStore, HeadingButton, isDesktop, Loading, newNoteFolder, openDetail, openFile, openInSplit, openView, post, resolver,
   SidebarHeading, snippet, startDrag, stem, useFocusedFile, useHeldHeight, useKeptCount, useLive, useNearEnd, usePluginSettings, useStore, useVaultChange, viewInfo, type Live, type SidebarCtx, type Store,
 } from "@vaultite"
 import { siteOf } from "./weblinks"
@@ -42,8 +42,11 @@ function useLinks(store: Store, path: string) {
   return { linked, outgoing, unlinked, more, refresh: () => setV(Date.now()), failed: { links: answer ? null : links, unlinked: unlinked ? null : mentions } }
 }
 
+const PlainIcon = ({ icon: Icon, faint }: { icon: typeof FileText; faint?: boolean }) =>
+  <Icon className={cn("size-4 shrink-0", faint ? "text-tertiary" : "text-muted-foreground")} strokeWidth={2} />
+
 function Item({ icon: Icon, title, context, faint, onOpen, action, tip, path }: {
-  icon: typeof FileText; title: string; context?: ReactNode; faint?: boolean; onOpen?: () => void; action?: ReactNode; tip?: string
+  icon?: typeof FileText; title: string; context?: ReactNode; faint?: boolean; onOpen?: () => void; action?: ReactNode; tip?: string
   path?: string
 }) {
   return (
@@ -52,7 +55,7 @@ function Item({ icon: Icon, title, context, faint, onOpen, action, tip, path }: 
       onClick={onOpen} role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined} data-keyrow={onOpen ? "" : undefined} data-tip={tip ?? (path ? undefined : title)} data-tip-trunc={tip ? undefined : ""} data-link-item={title} data-preview={path}
       onKeyDown={(e) => { if (onOpen && e.key === "Enter" && e.target === e.currentTarget) onOpen() }}>
       <div className="flex h-5 min-w-0 items-center gap-2 text-[13px]">
-        <Icon className={cn("size-4 shrink-0", faint ? "text-tertiary" : "text-muted-foreground")} strokeWidth={2} />
+        {Icon || !path ? <PlainIcon icon={Icon ?? FileText} faint={faint} /> : <FileGlyph path={path} />}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {action}
       </div>
@@ -111,7 +114,7 @@ function OutgoingLinks({ outgoing, failed, held, open }: { outgoing: Out[] | nul
         {!outgoing ? <Failed live={failed} count={0} /> : outgoing.length ? outgoing.map((o) => {
           const to = o.file, detail = o.detail
           return (
-            <Item key={o.key} icon={to || detail ? FileText : FileQuestion} title={o.title} faint={!to && !detail}
+            <Item key={o.key} icon={to ? undefined : detail ? FileText : FileQuestion} title={o.title} faint={!to && !detail}
               tip={!to && !detail ? "No file has this name yet" : undefined}
               onOpen={to ? () => open(to) : detail ? () => openDetail(detail) : undefined} path={to || undefined} />
           )
@@ -140,7 +143,7 @@ function LinksList({ store, path, pane, inNote }: { store: Store; path: string; 
       <Foldable data-links-group="linked" keep="links.linked" title="Linked mentions" count={linked ? linked.length : null}>
         <Held id={`links:linked:${at}:${path}`}>
           {!linked ? <Failed live={failed.links} count={lookingLinked} /> : linked.length ? linked.map((l) => (
-            <Item key={l.path} icon={FileText} title={l.title} onOpen={() => open(l.path)} path={l.path} context={l.line && snippet(l.line)} />
+            <Item key={l.path} title={l.title} onOpen={() => open(l.path)} path={l.path} context={l.line && snippet(l.line)} />
           )) : empty("Nothing links here yet.")}
         </Held>
       </Foldable>
@@ -148,7 +151,7 @@ function LinksList({ store, path, pane, inNote }: { store: Store; path: string; 
         {!unlinked ? <Failed live={failed.unlinked} count={looking} /> : unlinked.mentions.length ? <>{unlinked.mentions.map((m) => {
           const key = `${m.path}:${m.line}:${m.nth}:${m.col}`
           return (
-            <Item key={key} icon={FileText} title={stem(m.path)} context={around(m)} onOpen={() => open(m.path)} path={m.path}
+            <Item key={key} title={stem(m.path)} context={around(m)} onOpen={() => open(m.path)} path={m.path}
               action={
                 <button type="button" disabled={busy === key} data-link-action
                   onClick={(e) => { e.stopPropagation(); link(m) }} data-tip={`Make it [[${stem(path)}]]`}
@@ -192,7 +195,7 @@ function WebLinksList({ url, title, pane }: { url: string; title: string; pane?:
       <Foldable data-links-group="page" keep="links.page" title="This page" count={data ? data.about.length + data.linked.length : null}>
         {!data ? <Failed live={live} count={looking} /> : <>
           {data.about.map(({ path }) => <Item key={`a:${path}`} icon={NotebookPen} title={stem(path)} context="A note on this page" onOpen={() => open(path)} path={path} />)}
-          {data.linked.map(({ path, line }) => <Item key={`l:${path}`} icon={FileText} title={stem(path)} context={snippet(line)} onOpen={() => open(path)} path={path} />)}
+          {data.linked.map(({ path, line }) => <Item key={`l:${path}`} title={stem(path)} context={snippet(line)} onOpen={() => open(path)} path={path} />)}
           {!data.about.length && !data.linked.length && empty("No note links here yet.")}
           <button type="button" data-page-note onClick={() => void openPageNote(url, title)}
             className="flex h-6 cursor-pointer items-center gap-2 rounded-[5px] pl-1.5 text-[13px] text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground">

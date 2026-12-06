@@ -435,6 +435,9 @@ html[data-over-pages] .glass-strong { background: linear-gradient(var(--popover)
 :is(.note-prose, .dash-prose, .vau-editor :is(.cm-block-table, .cm-block-callout, .cm-block-details, .cm-block-html)) th { font-weight: 600; color: var(--foreground);
   background: color-mix(in srgb, var(--foreground) 4.5%, transparent); }
 .note-prose img { max-width: 100%; border-radius: 10px; }
+/* A link's target's picture (a person's portrait: FileIcon `image`), before its name, in the editor and in Markdown. */
+img.link-glyph { display: inline-block; width: 1.15em; height: 1.15em; margin-right: 0.25em; vertical-align: -0.22em; object-fit: cover; border-radius: 3px; cursor: pointer; }
+img.link-glyph[data-round] { border-radius: 9999px; }
 /* an https frame from raw HTML (a video): fits the column */
 :is(.note-prose, .vau-editor) iframe { max-width: 100%; border: 0; border-radius: 10px; }
 /* `![[Note]]` in running text: drawn in its place, as on a line of its own */

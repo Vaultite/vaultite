@@ -13,6 +13,7 @@ import { vocabOf } from "@/core/vocab"
 import { assetPath, openEmbedMenu } from "@/components/EmbedMenu"
 import { rawUrl } from "@/components/FileViewers"
 import { Catch } from "@/components/Guard"
+import { linkedFile } from "@/core/filepicture"
 import { EmbedView, noteFor } from "@/components/NoteEmbed"
 import type { Drawn, EmbedEdit, PreviewConfig } from "@/editor/livePreview"
 import type { Anchor, LinkName, Linking } from "@/editor/linkComplete"
@@ -44,6 +45,11 @@ export function imageActions(store: Store): Pick<PreviewConfig, "embedMenu" | "o
 export function drawEmbed(store: Store, target: string, height: number | undefined, el: HTMLElement, from: string, edit?: () => EmbedEdit | null): Drawn | false {
   if (!findEmbed(store, target, from) && !noteFor(store, target, from)) return false
   return island(() => <EmbedView store={store} target={target} height={height} from={from} seen={[from]} edit={edit} />, "", el)
+}
+
+export function linkedTarget(resolve: (t: string) => Target | null, target: string) {
+  const file = target.trim().startsWith("#") ? null : resolve(target)?.file
+  return file ? { file, ...linkedFile(file) } : null
 }
 
 export function linkKind(resolve: (t: string) => Target | null, target: string): string | null {

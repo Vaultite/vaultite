@@ -21,8 +21,18 @@ export function inlineNoteEnd(text: string, i: number) {
 const unwrittenLabel = (n: number) => `inline ${n}`
 export const footnoteText = (s: string) => dropHighlightEmoji(s).replace(/\[\[([^\]|]+\|)?|\]\]|[*_`~]/g, "")
 
-type Resolves = (target: string) => { kind: string } | null
-export type MarkdownOpts = { resolves?: Resolves; asset?: (name: string) => string | null }
+type Resolves = (target: string) => { kind: string; file?: string } | null
+export type LinkedFile = { type: string | null; glyph?: { src: string; round: boolean } }
+export type MarkdownOpts = { resolves?: Resolves; asset?: (name: string) => string | null; linked?: (file: string) => LinkedFile | null }
+
+const linkGlyph = (g: NonNullable<LinkedFile["glyph"]>) =>
+  `<img class="link-glyph"${g.round ? " data-round" : ""} src="${esc(g.src)}" alt="" aria-hidden="true" loading="lazy" decoding="async">`
+
+function aboutFile(file: string | undefined, linked: MarkdownOpts["linked"], embed: boolean) {
+  const about = file && linked ? linked(file) : null
+  const data = file ? ` data-file="${esc(file)}"${about?.type ? ` data-type="${esc(about.type)}"` : ""}` : ""
+  return { data, glyph: about?.glyph && !embed ? linkGlyph(about.glyph) : "" }
+}
 
 const IMAGE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|heic)$/i
 const UNSAFE = /^(javascript|data|vbscript|blob):/i
@@ -36,7 +46,7 @@ type FootnoteDef = Tokens.Generic & { label: string; tokens: Token[] }
 type InlineNote = Tokens.Generic & { text: string; tokens: Token[] }
 type Math = Tokens.Generic & { text: string; display: boolean }
 
-function make({ resolves, asset }: MarkdownOpts = {}) {
+function make({ resolves, asset, linked }: MarkdownOpts = {}) {
   let notes = new Map<string, { text: string; html?: string }>()
   let order: string[] = []
 
@@ -54,7 +64,8 @@ function make({ resolves, asset }: MarkdownOpts = {}) {
     renderer(t) {
       const hit = !resolves || t.target.startsWith("#") ? { kind: "" } : resolves(t.target)
       const kind = hit && !["file", "note"].includes(hit.kind) ? hit.kind : ""
-      const link = `<a class="${esc(["wikilink", kind, hit ? "" : "missing"].filter(Boolean).join(" "))}" data-wiki="${esc(t.target)}"${t.embed ? " data-wiki-embed" : ""}>${esc(t.label)}</a>`
+      const { data, glyph } = aboutFile(hit?.file, linked, t.embed)
+      const link = `<a class="${esc(["wikilink", kind, hit ? "" : "missing"].filter(Boolean).join(" "))}" data-wiki="${esc(t.target)}"${data}${t.embed ? " data-wiki-embed" : ""}>${glyph}${esc(t.label)}</a>`
       if (!t.embed || !hit) return link
       const name = t.target.split("#")[0].trim(), src = asset && IMAGE.test(name) ? asset(name) : null
       const alias = /\|([^\]]*)\]\]$/.exec(t.raw)?.[1] ?? ""
@@ -135,7 +146,6 @@ function make({ resolves, asset }: MarkdownOpts = {}) {
     tokenizer(src: string) {
       const d = /^\$\$([^$]+?)\$\$/.exec(src)
       if (d) return { type: "mathInline", raw: d[0], text: d[1].trim(), display: true } satisfies Math
-      // Pandoc's rule: no space inside the dollars, no digit right after the closing one ($5 and $10 is text).
       const r = /^\$(?![\s$])((?:\\.|[^\\$\n])+?)(?<![\s\\])\$(?!\d)/.exec(src)
       if (r) return { type: "mathInline", raw: r[0], text: r[1], display: false } satisfies Math
     },

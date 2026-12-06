@@ -68,5 +68,5 @@ function OtherVersion({ path }: { path: string }) {
 }
 
 export default definePlugin({
-  noteTop: { version: { render: ({ path }) => <OtherVersion key={path} path={path} /> } },
+  add: { "note.top": { version: { render: ({ path }) => <OtherVersion key={path} path={path} /> } } },
 })

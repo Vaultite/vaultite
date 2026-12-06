@@ -181,3 +181,8 @@ set is `.obsidian/appearance.json`'s when the vault has one (its base theme, the
   `--red`...), so `:root { --primary: #d33682; }` changes the accent; `--line-width` is a note's widest line (700px);
   `--font-heading` the titles' and large headings' font (unset: the font around them). A font file beside the snippets
   (`.woff2`, `.woff`, `.ttf`, `.otf`) loads by its name: `@font-face { src: url("Instrument Serif.woff2") }`.
+  Stable hooks for CSS (a snippet's or a plugin's), kept across updates: a note's page, `article.file-view`, has
+  `data-path` (its vault path), `data-kind` (markdown, code, json...) and `data-type` (its type: its kind's, else its
+  frontmatter `type`), so `.file-view[data-type="person"]` styles people's notes; its regions are
+  `[data-region="note.top"]` (`note.title`, `note.properties`, `note.body`, `note.end`); its title row is `[data-title-row]`;
+  a link to a vault file, in a note and in Markdown, has `data-file` (its path) and `data-type`. Other classes may change.

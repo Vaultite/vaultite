@@ -6,6 +6,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugins: a note's page is regions (`note.top`, `note.title`, `note.properties`, `note.body`, `note.end`) that plugins
+  `add` to and `wrap` (a portrait around the title: renaming by it still works; a banner above it); a file's icon can be a picture from the vault (`fileIcons`' `image`: a person's portrait), shown in
+  the tree, tabs, lists, search, backlinks, the note's title and before links to it. Notes say their type for CSS
+  (`data-type`), links their file. Backlinks show each file's own icon.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs
