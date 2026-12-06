@@ -1,5 +1,7 @@
 # Vaultite type
 
+**Vaultite Display** is the display cut: darker, tighter, a taller x-height and shorter serifs, made to sit beside Anthropic Serif and Tiempos Headline. Read [DISPLAY.md](DISPLAY.md) for the four rounds and the side-by-side; fonts in `fonts/display/`, the editable UFO in `sources/display/`, proofs in `specimens/display/`. Use it from about 20 px up; Vaultite Text stays the reading face.
+
 The current design round is **Vaultite Text**, Astra's explicitly OFL-derived adaptation of Source Serif 4. Start with [ASTRA.md](ASTRA.md) for the blunt Stage 1 diagnosis, the foundation decision, and two documented critique-and-revise rounds. This is a design proof; the app and website do not use it yet.
 
 Best proofs:

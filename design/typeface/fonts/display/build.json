@@ -1,0 +1,40 @@
+{
+  "round": 4,
+  "glyphs": 131,
+  "encoded": 119,
+  "kernPairs": 4281,
+  "settings": {
+    "wght": 455,
+    "opsz": 32,
+    "sx": 1.04,
+    "cap": 700,
+    "xh": 530,
+    "asc": 790,
+    "desc": -235,
+    "serif": 0.62,
+    "tip": 0.68,
+    "flag": 0.72,
+    "tight": 10,
+    "tight_caps": 5,
+    "tight_diag": 5,
+    "tight_figs": 6,
+    "kern_keep": 0.4,
+    "dot": 0.4,
+    "space": 0.88
+  },
+  "measuredBase": {
+    "xh": 469.1,
+    "cap": 668.4,
+    "asc": 739.5,
+    "desc": -244.0,
+    "stem": 88.2,
+    "hair": 39.3
+  },
+  "serifsShortened": 75,
+  "signatureEdits": {
+    "a": "Vaultite Text contour at the display stem",
+    "e": "Vaultite Text raised exit",
+    "g": "Vaultite Text ear",
+    "t": "Vaultite Text contour at the display stem"
+  }
+}

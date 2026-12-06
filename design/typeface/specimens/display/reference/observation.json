@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-06",
+  "background": "#f7f5f0",
+  "method": "Live browser render only: specimen text injected into each site, screenshotted. No proprietary font file saved, parsed, traced or used as a build input. Metrics come from the browser canvas (measureText), not the font files.",
+  "references": [
+    {
+      "key": "anthropic",
+      "label": "Anthropic Serif",
+      "url": "https://www.anthropic.com/",
+      "family": "anthropicSerif",
+      "weight": 400,
+      "fontStatus": [
+        [
+          "normal",
+          "loaded"
+        ],
+        [
+          "normal",
+          "unloaded"
+        ]
+      ],
+      "computedFamily": "anthropicSerif, serif",
+      "metrics": {
+        "xHeight": 0.515625,
+        "capHeight": 0.75,
+        "ascender": 0.765625,
+        "descender": 0.25,
+        "widthOwn": 7.51151611328125,
+        "widthAgate": 7.1125146484375,
+        "widthN": 0.6415011596679687,
+        "widthO": 0.5780012817382812
+      }
+    },
+    {
+      "key": "tiempos",
+      "label": "Tiempos Headline 300",
+      "url": "https://www.appliedcompute.com/",
+      "family": "tiemposHeadline",
+      "weight": 300,
+      "fontStatus": [
+        [
+          "300",
+          "loaded"
+        ]
+      ],
+      "computedFamily": "tiemposHeadline, serif",
+      "metrics": {
+        "xHeight": 0.53125,
+        "capHeight": 0.703125,
+        "ascender": 0.796875,
+        "descender": 0.21875,
+        "widthOwn": 6.92198828125,
+        "widthAgate": 6.5209892578125,
+        "widthN": 0.5779991455078125,
+        "widthO": 0.5179991455078125
+      }
+    }
+  ]
+}
