@@ -1,0 +1,12 @@
+{
+  "allCompanionSettings": "Todos os ajustes do companheiro",
+  "alsoWorksWith": "Também funciona com {agents}.",
+  "codingAgents": "Agentes de programação",
+  "companion": "Companheiro",
+  "couldntLook": "Não foi possível procurá-los neste computador.",
+  "effort": "Esforço",
+  "get": "Obter",
+  "modelEffort": "{model} · esforço {effort}",
+  "noAgent": "Nenhum agente de programação neste computador.",
+  "talkKeyModel": "Modelo da tecla de fala"
+}

@@ -1,0 +1,22 @@
+{
+  "app": "App",
+  "closeAllTabs": "Close all tabs",
+  "closeMenu": "Close menu",
+  "closeOtherTabs": "Close other tabs",
+  "commands": "Commands",
+  "dock": "Dock",
+  "forward": "Forward",
+  "menu": "Menu",
+  "navigation": "Navigation",
+  "newNote": "New note",
+  "newTab": "New tab",
+  "openRightSidebar": "Open right sidebar",
+  "openSidebar": "Open sidebar",
+  "openTabs": "Open tabs: {count}",
+  "paneOf": "Pane {pane} of {count}",
+  "panes": "Panes",
+  "rightSidebar": "Right sidebar",
+  "search": "Search",
+  "sidebar": "Sidebar",
+  "thePanel": "The {name} panel"
+}

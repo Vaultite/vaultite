@@ -7,7 +7,6 @@ import { headerItems, hidePanel, sidebarPanels, sidebars, sideOf, type PanelOf, 
 import { placeKey } from "../../../core/slots.ts"
 
 export type SidebarBar = "header" | "foot"
-export const BAR_NAMES: Record<SidebarBar, string> = { header: "header", foot: "bottom bar" }
 export const PLUGINS_BUTTON = "core:plugins"
 
 type Icon = ComponentType<{ className?: string; strokeWidth?: number }>

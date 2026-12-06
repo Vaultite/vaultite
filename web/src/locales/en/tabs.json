@@ -1,0 +1,125 @@
+{
+  "addToGroup": {
+    "one": "Add tab to group",
+    "other": "Add {count} tabs to group"
+  },
+  "addToGroupHint": "Add to group",
+  "addToNewGroup": {
+    "one": "Add tab to new group",
+    "other": "Add {count} tabs to new group"
+  },
+  "allTabs": "All tabs",
+  "andMore": {
+    "one": "{name} and {count} more",
+    "other": "{name} and {count} more"
+  },
+  "archivedTabs": "Archived tabs",
+  "cancel": "Cancel",
+  "close": "Close",
+  "closeAll": "Close all",
+  "closeAllCount": {
+    "one": "Close all {count} tabs",
+    "other": "Close all {count} tabs"
+  },
+  "closeAllTabs": "Close all tabs",
+  "closeGroup": "Close group",
+  "closeNamed": "Close {name}",
+  "closeOtherTabs": "Close other tabs",
+  "closeOtherTabsInPane": "Close other tabs in pane",
+  "closeOthers": "Close others",
+  "closePane": "Close pane",
+  "closeTab": "Close tab",
+  "closeTabs": {
+    "one": "Close tab",
+    "other": "Close {count} tabs"
+  },
+  "closeTabsToRight": "Close tabs to the right",
+  "collapseNamed": "Collapse {name}",
+  "copyPaths": {
+    "one": "Copy path",
+    "other": "Copy paths"
+  },
+  "currentTab": "Current tab",
+  "dockPane": "Dock pane",
+  "dragToMovePane": "Drag to move this pane",
+  "expandNamed": "Expand {name}",
+  "floatPane": "Float pane",
+  "group": "Group",
+  "groupColour": "Group colour",
+  "groupName": "Group name",
+  "groupWithCount": {
+    "one": "{name}, {count} tab",
+    "other": "{name}, {count} tabs"
+  },
+  "hideTabBar": "Hide tab bar",
+  "hintCloseTab": "to close tab",
+  "hintDismiss": "to dismiss",
+  "hintNavigate": "to navigate",
+  "hintOpen": "to open",
+  "inOtherWorkspaces": "In other workspaces",
+  "more": "More",
+  "moreInPane": {
+    "one": "{count} more in this pane",
+    "other": "{count} more in this pane"
+  },
+  "moveAllToMainWindow": "Move all to main window",
+  "moveThisPane": "Move this pane",
+  "moveToMainWindow": "Move to main window",
+  "moveToNewTab": "Move to new tab",
+  "moveToNewWindow": "Move to new window",
+  "nameThisGroup": "Name this group",
+  "newGroup": "New group",
+  "newPane": "New pane",
+  "newTab": "New tab",
+  "newTabInGroup": "New tab in group",
+  "noTabsMatchQuery": "No tabs match “{query}”",
+  "openInNewWindow": "Open in new window",
+  "openInSplit": "Open in split",
+  "openInSplitDown": "Open in split down",
+  "openInSplitRight": "Open in split right",
+  "openTabs": "Open tabs",
+  "pane": "Pane",
+  "paneNamed": "{name} pane",
+  "pinTab": "Pin tab",
+  "pinTabs": {
+    "one": "Pin tab",
+    "other": "Pin {count} tabs"
+  },
+  "pinned": "Pinned",
+  "pinnedStayOpen": "Pinned tabs stay open: unpin it to close it",
+  "recentlyClosed": "Recently closed",
+  "removeFromGroup": "Remove from group",
+  "renameNamed": "Rename {name}",
+  "renameTab": "Rename tab…",
+  "searchTabs": "Search tabs",
+  "searchTabsEllipsis": "Search tabs…",
+  "selectTabs": "Select tabs",
+  "separatePanes": "Separate panes",
+  "showPanes": "Show panes",
+  "showPanesCount": {
+    "one": "Show {count} pane",
+    "other": "Show {count} panes"
+  },
+  "showTabBar": "Show tab bar",
+  "splitDown": "Split down",
+  "splitRight": "Split right",
+  "swap": "Swap",
+  "swapPanes": "Swap panes",
+  "tabCount": {
+    "one": "{count} tab",
+    "other": "{count} tabs"
+  },
+  "tabs": "Tabs",
+  "tabsInPane": "Tabs in this pane",
+  "ungroup": "Ungroup",
+  "unpinNamed": "Unpin {name}",
+  "unpinTab": "Unpin tab",
+  "unpinTabs": {
+    "one": "Unpin tab",
+    "other": "Unpin {count} tabs"
+  },
+  "unzoomPane": "Unzoom pane",
+  "window": "Window",
+  "workspace": "Workspace",
+  "zoomPane": "Zoom pane"
+}

@@ -1,0 +1,33 @@
+{
+  "bar": "Durum çubuğu",
+  "barFocusedPane": "Durum çubuğu, odaktaki bölme",
+  "barLeft": "Durum çubuğu, sol",
+  "cells": {
+    "other": "{count} hücre"
+  },
+  "changeView": "{view}. Görünümü değiştir",
+  "characters": {
+    "other": "{count} karakter"
+  },
+  "focusItsPane": "{word}, {name}. Bölmesine odaklan",
+  "hideNamed": "{name} öğesini gizle",
+  "lines": {
+    "other": "{count} satır"
+  },
+  "moreItems": "Diğer durum öğeleri",
+  "moveLeft": "Sola taşı",
+  "moveRight": "Sağa taşı",
+  "moveToLeftSidebar": "Sol kenar çubuğuna taşı",
+  "moveToRightSidebar": "Sağ kenar çubuğuna taşı",
+  "navigateBack": "Geri git",
+  "navigateForward": "İleri git",
+  "openAFile": "Görmek için bir dosya açın.",
+  "showAll": "Tümünü göster",
+  "toTopBar": "Üst çubuğa",
+  "viewNowLive": "Geçerli görünüm: canlı önizleme",
+  "viewNowRead": "Geçerli görünüm: okuma görünümü",
+  "viewNowSource": "Geçerli görünüm: kaynak modu",
+  "words": {
+    "other": "{count} sözcük"
+  }
+}

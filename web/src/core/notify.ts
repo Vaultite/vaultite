@@ -1,9 +1,10 @@
 import type { toast as sonnerToast } from "sonner"
-import { plainError, plainText, sentence } from "../../../core/plainerror.ts"
+import { plainError, sentence, type Plain } from "../../../core/plainerror.ts"
 import { isObj } from "../../../core/values.ts"
 import { announce } from "@/core/announce"
 import { keyHint, runCommandById } from "@/core/commands"
 import { noteAppError } from "@/core/errors"
+import { t, tOr } from "@/core/i18n"
 
 export type NotifyOptions = {
   /** One button: "Undo", "Open". A run that throws shows its error as another toast. */
@@ -50,7 +51,7 @@ export function notify(text: string, opts: NotifyOptions = {}) {
     action: action && {
       label: action.label,
       onClick: () => {
-        Promise.resolve().then(action.run).catch((e) => notifyError(e, `Couldn't ${action.label.toLowerCase()}`))
+        Promise.resolve().then(action.run).catch((e) => notifyError(e, action.label === t("common.undo") ? t("common.couldntUndo") : t("common.actionFailed", { action: action.label })))
       },
     },
   }
@@ -64,19 +65,21 @@ export function notify(text: string, opts: NotifyOptions = {}) {
 
 export const dismissNotice = (id: string | number) => { toast?.dismiss(id) }
 
+const reasonOf = (p: Plain) => (p.code && p.reason ? tOr(`reasons.${p.code.toLowerCase()}`, p.reason) : p.reason)
+
 function said(e: unknown) {
   const p = plainError(e)
   const status = Number(isObj(e) ? e.status : undefined) || 0
   if (p.bug && status < 500) noteAppError("shown", e)
-  return p
+  return { ...p, reason: reasonOf(p) }
 }
 
 /** An error as a toast, `what` saying what failed ("Couldn't rename it"): "Couldn't rename it: the disk is full", or,
  *  for a bug, just `what` with Details (Errors, where its text is kept). */
 export function notifyError(e: unknown, what?: string, opts: Pick<NotifyOptions, "action" | "id" | "duration"> = {}) {
   const { reason, bug } = said(e)
-  const text = reason ? (what ? `${what}: ${reason}` : sentence(reason)) : what ?? "Something went wrong"
-  const action = opts.action ?? (bug ? { label: "Details", run: () => { runCommandById("errors:open") } } : undefined)
+  const text = reason ? (what ? t("common.failedBecause", { what, reason }) : sentence(reason)) : what ?? t("common.somethingWentWrong")
+  const action = opts.action ?? (bug ? { label: t("common.details"), run: () => { runCommandById("errors:open") } } : undefined)
   return notify(text, { ...opts, kind: "error", action })
 }
 
@@ -84,6 +87,7 @@ export const errorReason = (e: unknown) => said(e).reason
 
 /** An error as a line of a page or a form (plainText), a bug kept in Errors. */
 export function errorText(e: unknown, what?: string) {
-  said(e)
-  return plainText(e, what)
+  const { reason } = said(e)
+  if (!what) return reason ? sentence(reason) : t("common.somethingWentWrongSentence")
+  return reason ? t("common.failedBecauseSentence", { what, reason }) : `${what}.`
 }

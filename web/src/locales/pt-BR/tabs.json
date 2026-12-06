@@ -1,0 +1,125 @@
+{
+  "addToGroup": {
+    "one": "Adicionar aba ao grupo",
+    "other": "Adicionar {count} abas ao grupo"
+  },
+  "addToGroupHint": "Adicionar ao grupo",
+  "addToNewGroup": {
+    "one": "Adicionar aba a um novo grupo",
+    "other": "Adicionar {count} abas a um novo grupo"
+  },
+  "allTabs": "Todas as abas",
+  "andMore": {
+    "one": "{name} e mais {count}",
+    "other": "{name} e mais {count}"
+  },
+  "archivedTabs": "Abas arquivadas",
+  "cancel": "Cancelar",
+  "close": "Fechar",
+  "closeAll": "Fechar todas",
+  "closeAllCount": {
+    "one": "Fechar {count} aba",
+    "other": "Fechar todas as {count} abas"
+  },
+  "closeAllTabs": "Fechar todas as abas",
+  "closeGroup": "Fechar grupo",
+  "closeNamed": "Fechar {name}",
+  "closeOtherTabs": "Fechar outras abas",
+  "closeOtherTabsInPane": "Fechar outras abas do painel",
+  "closeOthers": "Fechar as outras",
+  "closePane": "Fechar painel",
+  "closeTab": "Fechar aba",
+  "closeTabs": {
+    "one": "Fechar aba",
+    "other": "Fechar {count} abas"
+  },
+  "closeTabsToRight": "Fechar abas à direita",
+  "collapseNamed": "Recolher {name}",
+  "copyPaths": {
+    "one": "Copiar caminho",
+    "other": "Copiar caminhos"
+  },
+  "currentTab": "Aba atual",
+  "dockPane": "Encaixar painel",
+  "dragToMovePane": "Arraste para mover este painel",
+  "expandNamed": "Expandir {name}",
+  "floatPane": "Desencaixar painel",
+  "group": "Agrupar",
+  "groupColour": "Cor do grupo",
+  "groupName": "Nome do grupo",
+  "groupWithCount": {
+    "one": "{name}, {count} aba",
+    "other": "{name}, {count} abas"
+  },
+  "hideTabBar": "Ocultar barra de abas",
+  "hintCloseTab": "para fechar a aba",
+  "hintDismiss": "para dispensar",
+  "hintNavigate": "para navegar",
+  "hintOpen": "para abrir",
+  "inOtherWorkspaces": "Em outros espaços de trabalho",
+  "more": "Mais",
+  "moreInPane": {
+    "one": "Mais {count} neste painel",
+    "other": "Mais {count} neste painel"
+  },
+  "moveAllToMainWindow": "Mover todas para a janela principal",
+  "moveThisPane": "Mover este painel",
+  "moveToMainWindow": "Mover para a janela principal",
+  "moveToNewTab": "Mover para nova aba",
+  "moveToNewWindow": "Mover para nova janela",
+  "nameThisGroup": "Dê um nome a este grupo",
+  "newGroup": "Novo grupo",
+  "newPane": "Novo painel",
+  "newTab": "Nova aba",
+  "newTabInGroup": "Nova aba no grupo",
+  "noTabsMatchQuery": "Nenhuma aba corresponde a “{query}”",
+  "openInNewWindow": "Abrir em nova janela",
+  "openInSplit": "Abrir em divisão",
+  "openInSplitDown": "Abrir em divisão abaixo",
+  "openInSplitRight": "Abrir em divisão à direita",
+  "openTabs": "Abas abertas",
+  "pane": "Painel",
+  "paneNamed": "Painel {name}",
+  "pinTab": "Fixar aba",
+  "pinTabs": {
+    "one": "Fixar aba",
+    "other": "Fixar {count} abas"
+  },
+  "pinned": "Fixada",
+  "pinnedStayOpen": "Abas fixadas ficam abertas: desafixe-a para fechá-la",
+  "recentlyClosed": "Fechadas recentemente",
+  "removeFromGroup": "Remover do grupo",
+  "renameNamed": "Renomear {name}",
+  "renameTab": "Renomear aba…",
+  "searchTabs": "Buscar abas",
+  "searchTabsEllipsis": "Buscar abas…",
+  "selectTabs": "Selecionar abas",
+  "separatePanes": "Separar painéis",
+  "showPanes": "Mostrar painéis",
+  "showPanesCount": {
+    "one": "Mostrar {count} painel",
+    "other": "Mostrar {count} painéis"
+  },
+  "showTabBar": "Mostrar barra de abas",
+  "splitDown": "Dividir para baixo",
+  "splitRight": "Dividir à direita",
+  "swap": "Trocar",
+  "swapPanes": "Trocar painéis",
+  "tabCount": {
+    "one": "{count} aba",
+    "other": "{count} abas"
+  },
+  "tabs": "Abas",
+  "tabsInPane": "Abas neste painel",
+  "ungroup": "Desagrupar",
+  "unpinNamed": "Desafixar {name}",
+  "unpinTab": "Desafixar aba",
+  "unpinTabs": {
+    "one": "Desafixar aba",
+    "other": "Desafixar {count} abas"
+  },
+  "unzoomPane": "Desfazer zoom do painel",
+  "window": "Janela",
+  "workspace": "Espaço de trabalho",
+  "zoomPane": "Ampliar painel"
+}

@@ -1,0 +1,5 @@
+[
+  { "id": "de", "name": "Deutsch", "review": "machine" },
+  { "id": "pt-BR", "name": "Português (Brasil)", "review": "machine" },
+  { "id": "tr", "name": "Türkçe", "review": "machine" }
+]

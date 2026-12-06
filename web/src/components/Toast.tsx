@@ -3,6 +3,7 @@ import { CircleAlert } from "lucide-react"
 import { Toaster as Sonner, toast } from "sonner"
 import { byTab } from "@/core/focus"
 import { toasterDrawn } from "@/core/notify"
+import { t } from "@/core/i18n"
 
 // Tabbing out of a toast, sonner gives the keyboard back to where it came from (the Tab undone): not when the user
 // sent it somewhere (or past the page's end).
@@ -32,6 +33,6 @@ export function Toaster({ desktop }: { desktop: boolean }) {
     <Sonner position={desktop ? "bottom-right" : "bottom-center"} visibleToasts={3} gap={8} duration={4000}
       offset={desktop ? { bottom: "calc(40px + env(safe-area-inset-bottom) + var(--corner-cards) + var(--trial-bar))", right: "calc(16px + env(safe-area-inset-right))" } : phone} mobileOffset={phone} className="vau-toaster"
       icons={{ error: <CircleAlert className="size-4 text-[var(--red)]" strokeWidth={2.25} /> }}
-      toastOptions={{ className: "vau-toast" }} containerAriaLabel="Notifications" ref={quiet} />
+      toastOptions={{ className: "vau-toast" }} containerAriaLabel={t("common.notifications")} ref={quiet} />
   )
 }

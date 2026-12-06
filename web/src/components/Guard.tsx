@@ -2,6 +2,7 @@ import { Component, Fragment, type ReactNode } from "react"
 import { Button } from "@/components/Button"
 import { ErrorDetails } from "@/components/kit"
 import { isStaleBuild, recoverFromStaleBuild } from "@/core/errors"
+import { t } from "@/core/i18n"
 
 type Props = {
   children: ReactNode
@@ -45,23 +46,22 @@ export class Guard extends Component<Props, State> {
     if (size === "small") {
       return (
         <p role="alert" data-guard-failed={what} className="px-2 py-1 text-[13px] text-muted-foreground">
-          {stale === "waiting" ? "Reconnecting…" : <>{what} couldn't be drawn. <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={this.retry}>Try again</button></>}
+          {stale === "waiting" ? t("states.reconnecting") : <>{t("states.couldntDrawSentence", { what })} <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={this.retry}>{t("common.tryAgain")}</button></>}
         </p>
       )
     }
     return (
       <div role="alert" data-guard-failed={what} className="mx-auto max-w-[720px] px-8 pt-12 pb-6">
-        <h2 className="text-[17px] font-semibold">{stale === "waiting" ? "Reconnecting to Vaultite…" : `${what} couldn't be drawn`}</h2>
+        <h2 className="text-[17px] font-semibold">{stale === "waiting" ? t("states.reconnectingToVaultite") : t("states.couldntDraw", { what })}</h2>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          {stale === "waiting" ? "Part of the app didn't load. It reloads once the server answers."
-            : "The rest of the app still works. Try again; if it keeps happening, it's a bug: the details help whoever fixes it."}
+          {t(stale === "waiting" ? "states.partDidntLoad" : "states.restStillWorks")}
         </p>
         {stale !== "waiting" && <>
           <div className="mt-4 flex gap-2">
-            <Button look="outline" onClick={stale === "failed" ? () => location.reload() : this.retry}>{stale === "failed" ? "Reload" : "Try again"}</Button>
-            {close && <Button look="outline" onClick={close}>Close tab</Button>}
+            <Button look="outline" onClick={stale === "failed" ? () => location.reload() : this.retry}>{t(stale === "failed" ? "common.reload" : "common.tryAgain")}</Button>
+            {close && <Button look="outline" onClick={close}>{t("common.closeTab")}</Button>}
           </div>
-          <ErrorDetails className="mt-3" text={`${what} couldn't be drawn\n${message}`} />
+          <ErrorDetails className="mt-3" text={`${t("states.couldntDraw", { what })}\n${message}`} />
         </>}
       </div>
     )

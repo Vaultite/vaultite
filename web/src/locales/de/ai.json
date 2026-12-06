@@ -1,0 +1,12 @@
+{
+  "allCompanionSettings": "Alle Einstellungen des Begleiters",
+  "alsoWorksWith": "Funktioniert auch mit {agents}.",
+  "codingAgents": "Coding-Agents",
+  "companion": "Begleiter",
+  "couldntLook": "Auf diesem Computer konnte nicht nach ihnen gesucht werden.",
+  "effort": "Aufwand",
+  "get": "Holen",
+  "modelEffort": "{model} · Aufwand {effort}",
+  "noAgent": "Kein Coding-Agent auf diesem Computer.",
+  "talkKeyModel": "Modell der Sprechtaste"
+}

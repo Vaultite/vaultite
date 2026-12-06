@@ -1,0 +1,28 @@
+{
+  "aSecret": "Um segredo",
+  "cancel": "Cancelar",
+  "chooseFile": "Escolher um arquivo…",
+  "delete": "Apagar",
+  "deleteForGood": "Será apagado para sempre. Isso não pode ser desfeito.",
+  "deleteManyForGood": "Serão apagados para sempre. Isso não pode ser desfeito.",
+  "deleteManyTitle": {
+    "one": "Apagar {count} item permanentemente?",
+    "other": "Apagar {count} itens permanentemente?"
+  },
+  "deleteTitle": "Apagar “{name}” permanentemente?",
+  "emptyTrash": "Esvaziar lixeira",
+  "emptyTrashBody": "Tudo o que está nela será apagado para sempre. Isso não pode ser desfeito.",
+  "emptyTrashTitle": "Esvaziar a lixeira?",
+  "fromPasswords": "Das suas senhas…",
+  "keepInPasswords": "Guardar nas suas senhas",
+  "noneFound": "Nada encontrado",
+  "notAKeyFile": "Mais de 1 MB: não é um arquivo de chave",
+  "ok": "OK",
+  "passwordsLocked": "Suas senhas estão bloqueadas: desbloqueie-as em Senhas ou digite",
+  "searchPasswords": "Pesquisar suas senhas",
+  "secretAsk": "{from} pede isto. Vai apenas para aquela máquina, nunca para o cofre.",
+  "secretAskAgent": "Um agente pede isto. Vai apenas para aquela máquina, nunca para o cofre.",
+  "send": "Enviar",
+  "touchIdDeclined": "Não fornecido: o Touch ID deste Mac o confirma. Digite em vez disso",
+  "untitled": "(sem título)"
+}

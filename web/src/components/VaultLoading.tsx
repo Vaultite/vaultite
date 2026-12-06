@@ -5,10 +5,11 @@ import { notify } from "@/core/notify"
 import { checkServer } from "@/core/connection"
 import { SLOW } from "@/core/reading"
 import { ReadFailed, ReadSlow } from "@/components/Pending"
+import { t } from "@/core/i18n"
 
 function namesOf(files: string[]) {
   const names = files.slice(0, 3).map((f) => f.slice(f.lastIndexOf("/") + 1).replace(/\.md$/, ""))
-  return files.length > 3 ? `${names.join(", ")} and ${files.length - 3} more` : names.join(", ")
+  return files.length > 3 ? t("states.namesAndMore", { names: names.join(", "), count: files.length - 3 }) : names.join(", ")
 }
 
 export function VaultLoading({ error }: { error: unknown }) {
@@ -36,11 +37,11 @@ export function VaultLoading({ error }: { error: unknown }) {
     return () => { on = false; clearTimeout(timer) }
   }, [failed])
   const read = { value: undefined, error, slow, retry: () => { setRetried(error); tried(); checkServer(); void reload() } }
-  if (failed) return <ReadFailed read={read} what="Couldn't load the vault" className="mt-10" />
+  if (failed) return <ReadFailed read={read} what={t("states.couldntLoadVault")} className="mt-10" />
   return (
     <div aria-busy data-vault-loading className="loading-in mt-10 space-y-1 text-[17px] text-muted-foreground md:text-[15px]" style={{ animationDelay: "500ms" }}>
-      <p>Reading the vault…</p>
-      {files.length > 0 && <p>Waiting for iCloud to download {files.length === 1 ? "a file" : `${files.length} files`}: {namesOf(files)}</p>}
+      <p>{t("states.readingVault")}</p>
+      {files.length > 0 && <p>{t("states.waitingForICloud", { count: files.length, names: namesOf(files) })}</p>}
       <ReadSlow read={read} className="mt-6" />
     </div>
   )
@@ -52,7 +53,7 @@ export function DownloadingNotice({ store }: { store: Store | null }) {
     if (!store || told) return
     told = true
     const files = store.vault.downloading ?? []
-    if (files.length) notify(`iCloud is still downloading ${files.length === 1 ? "a file" : `${files.length} files`} (${namesOf(files)}): they show when they arrive`, { duration: 8000 })
+    if (files.length) notify(t("states.stillDownloading", { count: files.length, names: namesOf(files) }), { duration: 8000 })
   }, [store])
   return null
 }

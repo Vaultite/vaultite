@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { Command as CommandIcon, Keyboard, Plus, RotateCcw, X } from "lucide-react"
-import { canonical, isCustom, isSeeded, keyCaps, keyHint, keysOf, sameKeys, setHotkeys, shortcutOf, useCommandList, useKnownCommands } from "@/core/commands"
+import { canonical, commandName, isCustom, isSeeded, keyCaps, keyHint, keysOf, sameKeys, setHotkeys, shortcutOf, useCommandList, useKnownCommands } from "@/core/commands"
 import { bindable, heldOf, keyHolders } from "@/core/keyholders"
 import { desktop } from "@/core/desktop"
 import { isMac } from "@/core/platform"
 import { commandIcon } from "@/core/pages"
 import { pluginById } from "@/core/plugins"
 import { FilterField, Segmented, SheetHead } from "@/components/kit"
-import { capitalize, cn, plural } from "@/lib/utils"
+import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 // Shortcuts a browser keeps for itself (a page never sees them); the desktop app has them.
 const BROWSER = ["Mod+N", "Mod+T", "Mod+W", "Mod+Q", "Mod+Shift+N", "Mod+Shift+T", "Mod+Shift+W", "Ctrl+Tab", "Ctrl+Shift+Tab",
@@ -15,19 +16,23 @@ const BROWSER = ["Mod+N", "Mod+T", "Mod+W", "Mod+Q", "Mod+Shift+N", "Mod+Shift+T
 
 type Known = ReturnType<typeof useKnownCommands>[number]
 
-const AREAS: Record<string, string> = {
-  editor: "Editing", list: "Editing", tab: "Tabs and panes", tabs: "Tabs and panes", pane: "Tabs and panes", split: "Tabs and panes",
-  sidebar: "Tabs and panes", workspace: "Tabs and panes", nav: "Tabs and panes", newtab: "Tabs and panes", page: "Tabs and panes",
-  switcher: "Tabs and panes", focus: "Tabs and panes", area: "Tabs and panes", file: "Files", vault: "Files", web: "Browser",
-  theme: "Appearance", scheme: "Appearance", font: "Appearance", density: "Appearance", layouts: "Appearance", bundles: "Appearance",
-  sidebars: "Appearance", "status-bar": "Appearance", icon: "Appearance", "plugin-settings": "Settings",
+type Area = "editing" | "tabs" | "files" | "browser" | "appearance" | "settings"
+const AREAS: Record<string, Area> = {
+  editor: "editing", list: "editing", tab: "tabs", tabs: "tabs", pane: "tabs", split: "tabs",
+  sidebar: "tabs", workspace: "tabs", nav: "tabs", newtab: "tabs", page: "tabs",
+  switcher: "tabs", focus: "tabs", area: "tabs", file: "files", vault: "files", web: "browser",
+  theme: "appearance", scheme: "appearance", font: "appearance", density: "appearance", layouts: "appearance", bundles: "appearance",
+  sidebars: "appearance", "status-bar": "appearance", icon: "appearance", "plugin-settings": "settings",
 }
-const SETTINGS = "Settings"
+const areaName = (a: Area) => ({ editing: t("hotkeys.areaEditing"), tabs: t("hotkeys.areaTabs"), files: t("hotkeys.areaFiles"), browser: t("hotkeys.areaBrowser"),
+  appearance: t("hotkeys.areaAppearance"), settings: t("hotkeys.areaSettings") })[a]
 const areaOf = (c: Known) => {
-  if (c.where) return SETTINGS
-  const head = c.id.split(":")[0]
-  return pluginById(head)?.name ?? AREAS[head] ?? "General"
+  if (c.where) return areaName("settings")
+  const head = c.id.split(":")[0], area = AREAS[head]
+  return pluginById(head)?.name ?? (area ? areaName(area) : t("hotkeys.areaGeneral"))
 }
+const SLOT = "\u0000"
+const around = (text: string) => { const [before = "", after = ""] = text.split(SLOT); return { before, after } }
 
 const ROWS = [
   ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="],
@@ -46,8 +51,8 @@ const iconBtn = "grid size-6 shrink-0 cursor-pointer place-items-center rounded-
 function Caps({ id, keys, onRemove }: { id: string; keys: string; onRemove: () => void }) {
   return (
     <span data-hotkey-keys={keys} className="group/key flex items-center gap-0.5 rounded-[6px] border-[0.5px] border-border bg-card py-0.5 pr-0.5 pl-1 text-[12px] shadow-[0_1px_0_var(--border)]">
-      <span data-rebind={id} data-rebind-keys={keys} data-tip="Change shortcut" className="flex gap-0.5 rounded-[4px] px-0.5">{keyCaps(keys).map((k, i) => <kbd key={i} className="font-keys">{k}</kbd>)}</span>
-      <button type="button" aria-label={`Remove ${keys}`} data-tip="Remove" onClick={onRemove}
+      <span data-rebind={id} data-rebind-keys={keys} data-tip={t("hotkeys.changeShortcut")} className="flex gap-0.5 rounded-[4px] px-0.5">{keyCaps(keys).map((k, i) => <kbd key={i} className="font-keys">{k}</kbd>)}</span>
+      <button type="button" aria-label={t("settings.removeNamed", { name: keys })} data-tip={t("settings.remove")} onClick={onRemove}
         className="ml-0.5 grid size-4 cursor-pointer place-items-center rounded-[3px] text-muted-foreground opacity-40 group-hover/key:opacity-100 hover:bg-foreground/[0.1]">
         <X className="size-3" strokeWidth={2.5} />
       </button>
@@ -106,37 +111,38 @@ export function HotkeysSheet() {
       if (onKey && !keys.some((k) => sameKeys(k, onKey))) return false
       if (show === "keys" && !keys.length) return false
       if (show === "changed" && !isCustom(c.id)) return false
-      return words.every((w) => `${c.name} ${c.nameWhenOn ?? ""} ${c.where ?? ""} ${c.id} ${areaOf(c)} ${keys.map(keyHint).join(" ")}`.toLowerCase().includes(w))
+      return words.every((w) => `${commandName(c)} ${c.name} ${c.nameWhenOn ?? ""} ${c.where ?? ""} ${c.id} ${areaOf(c)} ${keys.map(keyHint).join(" ")}`.toLowerCase().includes(w))
     })
     const by = new Map<string, Known[]>()
     for (const c of rows) by.set(areaOf(c), [...(by.get(areaOf(c)) ?? []), c])
     return [...by.entries()].map(([area, list]) => [area, list.sort((a, b) => a.name.localeCompare(b.name))] as const)
-      .sort(([a], [b]) => (a === SETTINGS ? 1 : b === SETTINGS ? -1 : a === "General" ? -1 : b === "General" ? 1 : a.localeCompare(b)))
+      .sort(([a], [b]) => { const last = areaName("settings"), first = t("hotkeys.areaGeneral"); return a === last ? 1 : b === last ? -1 : a === first ? -1 : b === first ? 1 : a.localeCompare(b) })
   }, [known, query, show, onKey])
   const count = groups.reduce((n, [, l]) => n + l.length, 0)
+  const keysOn = around(t("hotkeys.commandsOn", { keys: SLOT }))
   const changed = known.filter((c) => isCustom(c.id)).length
 
   return (
     <>
-      <SheetHead icon={Keyboard} tint="var(--gray)" title="Hotkeys" sub="Every command's keys" />
+      <SheetHead icon={Keyboard} tint="var(--gray)" title={t("settings.hotkeys")} sub={t("hotkeys.sub")} />
       <KeyMap known={known} mods={mods} setMods={setMods} picked={onKey} pick={(k) => { setOnKey(k && onKey && sameKeys(k, onKey) ? null : k); setQuery("") }} />
       <div className="sticky top-0 z-10 -mx-1 mb-1 flex flex-wrap items-center gap-2 bg-background/95 px-1 py-2 backdrop-blur" data-hotkeys-bar>
         {onKey ? (
           <span className="flex h-7.5 items-center gap-1.5 rounded-[8px] bg-primary/10 pr-1 pl-2.5 text-[13px] text-primary" data-hotkeys-on-key={onKey}>
-            Commands on <kbd className="font-keys font-semibold">{keyHint(onKey)}</kbd>
-            <button type="button" aria-label="Show every command" data-tip="Show every command" onClick={() => setOnKey(null)} className="grid size-5 cursor-pointer place-items-center rounded-[4px] hover:bg-primary/15">
+            {keysOn.before}<kbd className="font-keys font-semibold">{keyHint(onKey)}</kbd>{keysOn.after}
+            <button type="button" aria-label={t("hotkeys.showEvery")} data-tip={t("hotkeys.showEvery")} onClick={() => setOnKey(null)} className="grid size-5 cursor-pointer place-items-center rounded-[4px] hover:bg-primary/15">
               <X className="size-3.5" strokeWidth={2.25} />
             </button>
           </span>
-        ) : <FilterField value={query} onChange={setQuery} placeholder="Filter commands" className="min-w-40" autoFocus />}
+        ) : <FilterField value={query} onChange={setQuery} placeholder={t("hotkeys.filter")} className="min-w-40" autoFocus />}
         <button type="button" onClick={() => setRec(rec?.id === FIND ? null : { id: FIND })} data-hotkeys-find aria-pressed={rec?.id === FIND}
           className={cn("flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] border-[0.5px] border-border bg-card px-2.5 text-[13px] hover:bg-foreground/[0.04]",
             rec?.id === FIND && "text-primary ring-1 ring-primary")}>
           <CommandIcon className="size-3.5" strokeWidth={2} />
-          {rec?.id === FIND ? (held ? `${heldCaps(held)}…` : "Press keys…") : "Find by keys"}
+          {rec?.id === FIND ? (held ? `${heldCaps(held)}…` : t("hotkeys.pressKeys")) : t("hotkeys.findByKeys")}
         </button>
-        <Segmented<"all" | "keys" | "changed"> label="Which commands" value={show} onChange={setShow} className="shrink-0"
-          options={[{ value: "all", label: "All" }, { value: "keys", label: "With keys" }, { value: "changed", label: changed ? `Changed (${changed})` : "Changed" }]} />
+        <Segmented<"all" | "keys" | "changed"> label={t("hotkeys.which")} value={show} onChange={setShow} className="shrink-0"
+          options={[{ value: "all", label: t("hotkeys.all") }, { value: "keys", label: t("hotkeys.withKeys") }, { value: "changed", label: changed ? t("hotkeys.changedCount", { count: changed }) : t("hotkeys.changed") }]} />
       </div>
       <div data-hotkeys>
         {groups.map(([area, list]) => (
@@ -151,7 +157,7 @@ export function HotkeysSheet() {
             </div>
           </section>
         ))}
-        {!count && <div className="py-3 text-[13px] text-muted-foreground">{onKey ? `Nothing is on ${keyHint(onKey)} yet: pick a command's + to give it these keys.` : query.trim() ? `No command matches “${query.trim()}”` : "None yet."}</div>}
+        {!count && <div className="py-3 text-[13px] text-muted-foreground">{onKey ? t("hotkeys.nothingOn", { keys: keyHint(onKey) }) : query.trim() ? t("hotkeys.noMatch", { query: query.trim() }) : t("hotkeys.noneYet")}</div>}
       </div>
     </>
   )
@@ -166,44 +172,45 @@ function Row({ c, rec, held, holders, record, cancel, replace, both }: {
   const notes = keys.flatMap((k) => {
     const o = holders(k, c.id)
     return [
-      ...(o.length ? [`${keyHint(k)} is also ${o.map((x) => x.name).join(", ")}`] : []),
-      ...(!desktop && BROWSER.some((b) => sameKeys(b, k)) ? [`${keyHint(k)} is kept by the browser (the desktop app has it)`] : []),
+      ...(o.length ? [t("hotkeys.alsoOn", { keys: keyHint(k), commands: o.map((x) => x.name).join(", ") })] : []),
+      ...(!desktop && BROWSER.some((b) => sameKeys(b, k)) ? [t("hotkeys.keptByBrowser", { keys: keyHint(k) })] : []),
     ]
   })
   const asking = rec && "keys" in rec ? rec : null
+  const taken = asking && around(t("hotkeys.keysAre", { keys: SLOT, commands: asking.others.map((o) => o.name).join(", ") }))
   return (
     <div data-hotkey={c.id} className="group/row flex min-h-10 flex-col justify-center py-1">
       <div className="flex items-center gap-2.5">
         <span className="grid size-5 shrink-0 place-items-center text-muted-foreground">{Icon && <Icon className="size-4" strokeWidth={2} />}</span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px]">{c.name}{c.where && <span className="text-muted-foreground"> · {c.where}</span>}
-            {isSeeded(c.id) && <span data-hotkey-seeded className="text-muted-foreground"> · Obsidian's keys</span>}</div>
+          <div className="truncate text-[14px]">{commandName(c)}{c.where && <span className="text-muted-foreground"> · {c.where}</span>}
+            {isSeeded(c.id) && <span data-hotkey-seeded className="text-muted-foreground">{" · "}{t("hotkeys.obsidianKeys")}</span>}</div>
           {notes.map((n) => <div key={n} data-hotkey-conflict className="truncate text-[12px] text-ink-(--red)">{n}</div>)}
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           {keys.map((k) => <Caps key={k} id={c.id} keys={k} onRemove={() => setHotkeys(c.id, keys.filter((x) => x !== k))} />)}
           {rec && !asking && (
             <span data-recording className="rounded-[6px] px-2 py-0.5 text-[12px] text-primary ring-1 ring-primary">
-              {held ? <kbd className="font-keys">{heldCaps(held)}…</kbd> : "Press keys…"}
+              {held ? <kbd className="font-keys">{heldCaps(held)}…</kbd> : t("hotkeys.pressKeys")}
             </span>
           )}
           {isCustom(c.id) && (
-            <button type="button" className={cn(iconBtn, "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-md:opacity-100")} aria-label="Restore default" data-tip="Restore default" onClick={() => setHotkeys(c.id, null)} data-hotkey-reset>
+            <button type="button" className={cn(iconBtn, "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-md:opacity-100")} aria-label={t("settings.restoreDefault")} data-tip={t("settings.restoreDefault")} onClick={() => setHotkeys(c.id, null)} data-hotkey-reset>
               <RotateCcw className="size-3.5" strokeWidth={2} />
             </button>
           )}
           <button type="button" className={cn(iconBtn, rec ? "text-primary" : !keys.length ? "" : "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-md:opacity-100")}
-            aria-label={`Add a hotkey to ${c.name}`} data-tip={rec ? "Cancel" : "Add a hotkey"} onClick={record}>
+            aria-label={t("hotkeys.addTo", { name: commandName(c) })} data-tip={rec ? t("settings.cancel") : t("hotkeys.add")} onClick={record}>
             {rec ? <X className="size-4" strokeWidth={2} /> : <Plus className="size-4" strokeWidth={2} />}
           </button>
         </div>
       </div>
-      {asking && (
+      {asking && taken && (
         <div className="mt-1 mb-1 ml-7.5 flex flex-wrap items-center gap-2 rounded-[8px] bg-foreground/[0.04] px-2.5 py-1.5 text-[13px]" data-hotkey-taken={asking.keys}>
-          <span className="min-w-0 flex-1"><kbd className="font-keys font-semibold">{keyHint(asking.keys)}</kbd> is {asking.others.map((o) => o.name).join(", ")}</span>
-          <button type="button" onClick={() => replace(asking.keys, asking.others)} data-hotkey-replace className="h-7 cursor-pointer rounded-[6px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground">Replace</button>
-          <button type="button" onClick={() => both(asking.keys)} className="h-7 cursor-pointer rounded-[6px] border-[0.5px] border-border bg-card px-2.5 text-[13px] hover:bg-foreground/[0.05]">Keep both</button>
-          <button type="button" onClick={cancel} className="h-7 cursor-pointer rounded-[6px] px-2 text-[13px] text-muted-foreground hover:text-foreground">Cancel</button>
+          <span className="min-w-0 flex-1">{taken.before}<kbd className="font-keys font-semibold">{keyHint(asking.keys)}</kbd>{taken.after}</span>
+          <button type="button" onClick={() => replace(asking.keys, asking.others)} data-hotkey-replace className="h-7 cursor-pointer rounded-[6px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground">{t("hotkeys.replace")}</button>
+          <button type="button" onClick={() => both(asking.keys)} className="h-7 cursor-pointer rounded-[6px] border-[0.5px] border-border bg-card px-2.5 text-[13px] hover:bg-foreground/[0.05]">{t("hotkeys.keepBoth")}</button>
+          <button type="button" onClick={cancel} className="h-7 cursor-pointer rounded-[6px] px-2 text-[13px] text-muted-foreground hover:text-foreground">{t("settings.cancel")}</button>
         </div>
       )}
     </div>
@@ -235,11 +242,11 @@ function KeyMap({ known, mods, setMods, picked, pick }: { known: Known[]; mods: 
           )
         })}
         <span className="ml-1 flex-1 text-[12px] text-muted-foreground">
-          {mods.length ? `${capitalize(plural(used, "key"))} in use with ${mods.map(glyph).join(isMac ? "" : "+")}, ${free} free` : "Pick a modifier to see its keys"}
+          {mods.length ? t("hotkeys.inUseWith", { count: used, mods: mods.map(glyph).join(isMac ? "" : "+"), free }) : t("hotkeys.pickModifier")}
         </span>
         <span className="flex items-center gap-3 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1"><i className="size-2.5 rounded-[3px] bg-primary/25" />In use</span>
-          <span className="flex items-center gap-1"><i className="size-2.5 rounded-[3px] bg-[var(--red)]/30" />Two commands</span>
+          <span className="flex items-center gap-1"><i className="size-2.5 rounded-[3px] bg-primary/25" />{t("hotkeys.inUse")}</span>
+          <span className="flex items-center gap-1"><i className="size-2.5 rounded-[3px] bg-[var(--red)]/30" />{t("hotkeys.twoCommands")}</span>
         </span>
       </div>
       <div className="flex flex-col gap-1">
@@ -249,7 +256,7 @@ function KeyMap({ known, mods, setMods, picked, pick }: { known: Known[]; mods: 
               const cs = on.get(k) ?? [], at = combo(mods, k), lit = !!picked && sameKeys(picked, at)
               return (
                 <button key={k} type="button" disabled={!mods.length} onClick={() => pick(at)} data-hotkeys-key={k} data-used={cs.length || undefined}
-                  data-tip={cs.length ? `${keyHint(at)}: ${cs.map((c) => c.name).join(", ")}` : `${keyHint(at)}: free`}
+                  data-tip={cs.length ? `${keyHint(at)}: ${cs.map(commandName).join(", ")}` : t("hotkeys.free", { keys: keyHint(at) })}
                   className={cn("relative flex h-9 min-w-0 flex-1 cursor-pointer flex-col items-start justify-between rounded-[6px] border-[0.5px] px-1.5 py-1 text-left shadow-[0_1px_0_var(--border)] transition-colors disabled:cursor-default",
                     cs.length > 1 ? "border-[var(--red)]/40 bg-[var(--red)]/15" : cs.length ? "border-primary/30 bg-primary/12 hover:bg-primary/20" : "border-border bg-card hover:bg-foreground/[0.04]",
                     lit && "ring-2 ring-primary")}>

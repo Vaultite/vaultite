@@ -1,0 +1,12 @@
+{
+  "allCompanionSettings": "Tüm yardımcı ayarları",
+  "alsoWorksWith": "{agents} ile de çalışır.",
+  "codingAgents": "Kodlama ajanları",
+  "companion": "Yardımcı",
+  "couldntLook": "Bu bilgisayarda aranamadılar.",
+  "effort": "Çaba",
+  "get": "Al",
+  "modelEffort": "{model} · {effort} çaba",
+  "noAgent": "Bu bilgisayarda kodlama ajanı yok.",
+  "talkKeyModel": "Konuşma tuşu modeli"
+}

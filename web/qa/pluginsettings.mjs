@@ -229,8 +229,8 @@ try {
     const ib = sheet(page, "inbox")
     await until(() => ib.locator("[data-setting]").count(), 4000)
     const groups = await ib.locator("[data-settings-group]").evaluateAll((els) => els.map((el) => [el.dataset.settingsGroup, [...el.querySelectorAll("[data-setting]")].map((r) => r.dataset.setting)]))
-    check("form: grouped under headings, in the manifest's order", JSON.stringify(groups.map(([g]) => g)) === JSON.stringify(["Notifications", "Voice notes", "History"]) &&
-      groups[0][1].includes("toasts") && groups[1][1].includes("dispatch") && !(await ib.innerText()).includes("Options"), groups)
+    check("form: grouped under headings, in the manifest's order", JSON.stringify(groups.map(([g]) => g)) === JSON.stringify(["Notifications", "Agents", "Voice notes", "History"]) &&
+      groups[0][1].includes("toasts") && groups[1][1].includes("showSessions") && groups[2][1].includes("dispatch") && !(await ib.innerText()).includes("Options"), groups)
     check("form: its one folder in a group of its own, no Folders heading, said right", await ib.locator('[data-setting="folder-inbox"]').count() === 1 &&
       !(await ib.innerText()).includes("Folders") && (await ib.locator('[data-setting="folder-inbox"]').innerText()).includes("Where its new files go"), await ib.innerText())
     check("form: no field asks for commas", !(await ib.innerText()).includes("commas") && await ib.locator("[data-setting=muted] [data-list-add]").count() === 1)

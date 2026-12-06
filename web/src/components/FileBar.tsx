@@ -8,6 +8,7 @@ import { getDrag, startDrag, useDragItem, useDropHit, useDropTarget } from "@/co
 import { dockAtEnd, fileBarItems, hideBarItem, isBarItem, moveBarItem, setBarItemDrawer, sideOf, useSidebars, usePluginsVersion } from "@/core/plugins"
 import { usePrefs } from "@/core/prefs"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 import { INCOMING, reorder, slotAt, useSlide } from "@/core/slide"
 
 type Gap = { before: string | null; order: string[] }
@@ -31,17 +32,17 @@ export function FileBar({ head, place }: { head: FileHead; place: "bar" | "line"
     const slots = [...el.querySelectorAll<HTMLElement>(":scope > [data-file-bar-key]")].filter((s) => s.offsetWidth)
     const { order, before, same } = reorder(slots.map((s) => s.dataset.fileBarKey!), [key], slotAt(el, slots, x, y, place === "bar" ? "x" : "wrap"))
     return same ? null : { before, order }
-  }, (item, g) => moveBarItem(item.panel!, g.before), { hint: () => (sideOf(getDrag()?.item.panel ?? "") ? "To the top bar" : undefined) })
+  }, (item, g) => moveBarItem(item.panel!, g.before), { hint: () => (sideOf(getDrag()?.item.panel ?? "") ? t("status.toTopBar") : undefined) })
   useSlide(box, hit?.order ?? null, place === "bar" ? "x" : "wrap")
   const keys = items.map((x) => x.key)
   const rows = (key: string, i: number, title: string): MenuItem[] => [
     ...(keys.length > 1 ? [
-      { label: "Move left", icon: ArrowLeft, disabled: i === 0, run: () => moveBarItem(key, keys[i - 1]) },
-      { label: "Move right", icon: ArrowRight, disabled: i === keys.length - 1, run: () => moveBarItem(key, keys[i + 2] ?? null) },
+      { label: t("status.moveLeft"), icon: ArrowLeft, disabled: i === 0, run: () => moveBarItem(key, keys[i - 1]) },
+      { label: t("status.moveRight"), icon: ArrowRight, disabled: i === keys.length - 1, run: () => moveBarItem(key, keys[i + 2] ?? null) },
     ] : []),
-    { label: "Move to right sidebar", icon: PanelRight, sep: keys.length > 1, run: () => dockAtEnd(key, "right") },
-    { label: "Move to left sidebar", icon: PanelLeft, run: () => dockAtEnd(key, "left") },
-    { label: `Hide ${title}`, icon: EyeOff, sep: true, run: () => hideBarItem(key) },
+    { label: t("status.moveToRightSidebar"), icon: PanelRight, sep: keys.length > 1, run: () => dockAtEnd(key, "right") },
+    { label: t("status.moveToLeftSidebar"), icon: PanelLeft, run: () => dockAtEnd(key, "left") },
+    { label: t("status.hideNamed", { name: title }), icon: EyeOff, sep: true, run: () => hideBarItem(key) },
   ]
   return (
     <div ref={box} data-file-bar={place} className={cn("relative flex items-center empty:hidden", dragging && "min-h-6 min-w-6 empty:flex",
@@ -62,7 +63,7 @@ function Docked({ item, ctx }: { item: FileBarItem; ctx: SidebarCtx }) {
   const place = ctx.phone ? "line" : "bar"
   const file = useMemo(() => (head ? { ...head, place } as const : null), [head, place])
   if (!ctx.open) return null
-  if (!file) return <p className="h-7 pl-1.5 text-[13px] leading-7 text-tertiary">Open a file to see it.</p>
+  if (!file) return <p className="h-7 pl-1.5 text-[13px] leading-7 text-tertiary">{t("status.openAFile")}</p>
   return (
     <div data-docked-bar-item className="flex min-h-7 flex-wrap items-center gap-2 pl-1.5">
       <Catch reset={file.path} fallback={() => null}><Drawn draw={() => item.render(file)} /></Catch>

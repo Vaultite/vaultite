@@ -5,8 +5,8 @@ import { notifyError } from "@/core/notify"
 import { pluginById, usePluginsVersion } from "@/core/plugins"
 import { pluginSettings, settingAsked } from "@/core/pluginSettings"
 import { applies, depthOf, formGroups, summaryOf, type FormGroup } from "@/core/settingsform"
-import { AND } from "@/core/bundlenames"
 import { cn } from "@/lib/utils"
+import { currentLanguage, t } from "@/core/i18n"
 import { Group, Section, SettingRow } from "@/components/kit"
 import { Field } from "@/components/SettingField"
 import type { Offer } from "@/components/settingKit"
@@ -19,7 +19,7 @@ function useSettings(id: string, decls: SettingDecls) {
   const declOf = (k: string): SettingDecl => (seeds && Object.hasOwn(seeds, k) ? { ...decls[k], default: seeds[k] } : decls[k])
   const set = (k: string, v: unknown) => {
     const next = v === undefined || v === null || v === "" || JSON.stringify(v) === JSON.stringify(declOf(k).default) ? null : v
-    pluginSettings(id).set({ [k]: next }).catch((e) => notifyError(e, "Couldn't save it"))
+    pluginSettings(id).set({ [k]: next }).catch((e) => notifyError(e, t("settings.couldntSave")))
   }
   return { data, declOf, set, textOf: (k: string) => String(data[k] ?? declOf(k).default ?? "") }
 }
@@ -56,7 +56,8 @@ export function SettingsForm({ id, decls, offers, lead }: FormProps) {
   )
 }
 
-const namesOf = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : AND.format(names))
+const namesOf = (names: string[]) => (names.length > 3 ? t("settings.namesAndMore", { first: names[0], second: names[1], count: names.length - 2 })
+  : new Intl.ListFormat(currentLanguage(), { type: "conjunction" }).format(names))
 
 function GroupRows({ g, s, decls, field, lead, plugin }: { g: FormGroup; s: Settings; decls: SettingDecls; field: (k: string, inFold?: boolean) => ReactNode; lead: ReactNode; plugin: string }) {
   const [open, setOpen] = useState(false)
@@ -64,7 +65,7 @@ function GroupRows({ g, s, decls, field, lead, plugin }: { g: FormGroup; s: Sett
   if (asked && !open) setOpen(true)
   const folded = g.advanced.filter((k) => applies(decls, k, s.textOf))
   const fold = (g.folded || folded.length > 0) && (
-    <SettingRow label={g.folded ? g.title : "Advanced"} onClick={() => setOpen(!open)} chevron={open ? ChevronDown : ChevronRight} aria-expanded={open}
+    <SettingRow label={g.folded ? g.title : t("settings.advanced")} onClick={() => setOpen(!open)} chevron={open ? ChevronDown : ChevronRight} aria-expanded={open}
       data-settings-fold={g.title || "Advanced"}
       sub={open || g.folded ? undefined : namesOf(folded.map((k) => decls[k].label))}
       value={!open && g.folded ? summaryOf(decls, g.advanced, s.textOf) : undefined} />

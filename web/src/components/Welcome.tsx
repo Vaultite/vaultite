@@ -22,12 +22,13 @@ import { Dots, PageFoot } from "@/components/WelcomeParts"
 import { cn } from "@/lib/utils"
 import type { Permission, PermissionReport } from "../../../core/permissions.ts"
 import { closestOf, focusableOf } from "@/core/dom"
+import { currentLanguage, t, type Key } from "@/core/i18n"
+import { Phrase } from "@/components/Phrase"
 
 type Page = "look" | "ai" | "permissions" | "done"
 const DOT: Record<Page, number> = { look: 0, ai: 1, permissions: 1, done: 2 }
 const LEARN = "switcher:open"
-const computer = isMac ? "Mac" : "computer"
-const listed = (names: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(names)
+const listed = (names: string[]) => new Intl.ListFormat(currentLanguage(), { type: "conjunction" }).format(names)
 
 export const WelcomeCards = memo(function WelcomeCards() {
   const ask = useWelcome()
@@ -59,7 +60,7 @@ function Welcome({ ask }: { ask: WelcomeAsk }) {
 
   const ending = useRef<Promise<unknown> | null>(null)
   const endOffer = () => (ending.current ??= getStore()?.bundles?.onboarding
-    ? skipOnboarding().catch((e) => notifyError(e, "Couldn't set up the vault")) : Promise.resolve())
+    ? skipOnboarding().catch((e) => notifyError(e, t("welcome.couldntSetUp"))) : Promise.resolve())
   const finish = (how: "done" | "skip") => {
     closeWelcome()
     const off = how === "skip" && ask.newVault && !answer
@@ -78,7 +79,7 @@ function Welcome({ ask }: { ask: WelcomeAsk }) {
       if (first && pluginById("companion")) await setCompanion(first)
       if (ask.firstRun || ask.newVault) await op("vault.starter", { agent: lead.id })
       go(await permissionsWanted() ? "permissions" : "done")
-    } catch (e) { notifyError(e, "Couldn't turn on the agents") } finally { setBusy(false) }
+    } catch (e) { notifyError(e, t("welcome.couldntTurnOnAgents")) } finally { setBusy(false) }
   }
   const notNow = () => { setAnswer("not-now"); void endOffer().then(() => { if (aiOn()) return setAi(false) }); go("done") }
   const without = () => { if (ask.firstRun || ask.newVault) notNow(); else go("done") }
@@ -107,7 +108,7 @@ function Welcome({ ask }: { ask: WelcomeAsk }) {
       <div ref={card} role="dialog" aria-modal="true" aria-labelledby="welcome-title" tabIndex={-1} onKeyDown={keys} data-welcome={ask.firstRun ? "first-run" : ask.newVault ? "new-vault" : "again"}
         className="relative flex w-full max-w-[492px] flex-col overflow-hidden rounded-[16px] border-[0.5px] border-border bg-card text-[13px] shadow-[0_32px_80px_-16px_rgb(0_0_0/0.4),0_4px_14px_rgb(0_0_0/0.1)] outline-none animate-in fade-in zoom-in-[0.97] duration-(--motion)">
         {page !== "done" && (
-          <Button size="small" look="quiet" className="absolute top-3 right-3 z-[1] h-6.5 px-2 text-[12.5px]" onClick={() => finish("skip")} data-welcome-skip>Skip</Button>
+          <Button size="small" look="quiet" className="absolute top-3 right-3 z-[1] h-6.5 px-2 text-[12.5px]" onClick={() => finish("skip")} data-welcome-skip>{t("common.skip")}</Button>
         )}
         <div key={page} className={cn("flex min-h-[300px] flex-col justify-center px-[32px] pt-9 pb-3 animate-in fade-in duration-(--motion)", dir > 0 ? "slide-in-from-right-3" : "slide-in-from-left-3")} data-welcome-body={page}>
           {page === "look" && <LookPage />}
@@ -116,18 +117,18 @@ function Welcome({ ask }: { ask: WelcomeAsk }) {
           {page === "done" && <DonePage pressed={pressed} finish={() => finish("done")} />}
         </div>
         <PageFoot className="px-5 pt-2 pb-5"
-          left={back && <Button look="quiet" className="h-8 px-3 text-[13px]" disabled={busy} onClick={back} data-welcome-back>Back</Button>}
+          left={back && <Button look="quiet" className="h-8 px-3 text-[13px]" disabled={busy} onClick={back} data-welcome-back>{t("common.back")}</Button>}
           dots={<Dots count={count} at={at} />}
           right={page === "ai" ? (
             !agents ? <span className="skeleton h-8 w-[92px] rounded-[8px]" />
               : found.length ? <>
-                <Button look="secondary" className="h-8 px-3.5 text-[13px]" disabled={busy} onClick={notNow} data-welcome-not-now>Not now</Button>
-                <Button look="primary" className="h-8 px-3.5 text-[13px]" busy={busy} onClick={() => void use()} data-welcome-use>{found.length > 1 ? "Use them" : "Use it"}</Button>
+                <Button look="secondary" className="h-8 px-3.5 text-[13px]" disabled={busy} onClick={notNow} data-welcome-not-now>{t("common.notNow")}</Button>
+                <Button look="primary" className="h-8 px-3.5 text-[13px]" busy={busy} onClick={() => void use()} data-welcome-use>{t("welcome.use", { count: found.length })}</Button>
               </>
-                : <Button look="primary" className="h-8 min-w-[92px] px-4 text-[13px]" onClick={without} data-primary data-welcome-next>Continue</Button>
+                : <Button look="primary" className="h-8 min-w-[92px] px-4 text-[13px]" onClick={without} data-primary data-welcome-next>{t("common.continue")}</Button>
           ) : (
             <Button look="primary" className="h-8 min-w-[92px] px-4 text-[13px]" onClick={() => next?.()} data-primary data-welcome-next>
-              {page === "done" ? "Done" : page === "permissions" ? "Continue" : "Next"}
+              {t(page === "done" ? "common.done" : page === "permissions" ? "common.continue" : "common.next")}
             </Button>
           )} />
       </div>
@@ -145,15 +146,16 @@ function Head({ title, children, art }: { title: string; children?: ReactNode; a
   )
 }
 
-const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [{ value: "light", label: "Light", icon: Sun }, { value: "dark", label: "Dark", icon: Moon }, { value: "system", label: "System", icon: Monitor }]
+const themes = (): { value: Theme; label: string; icon: typeof Sun }[] => [
+  { value: "light", label: t("welcome.light"), icon: Sun }, { value: "dark", label: t("welcome.dark"), icon: Moon }, { value: "system", label: t("welcome.system"), icon: Monitor }]
 
 function LookPage() {
   const { theme } = usePrefs()
   return (
     <>
-      <Head title="Choose a layout">It changes behind this card as you pick. {"Settings > Appearance"} has it too.</Head>
+      <Head title={t("welcome.chooseLayout")}>{t("welcome.chooseLayoutSub")}</Head>
       <LayoutPicker builtInOnly menus={false} open="none" silent describe="center" fitOneRow className="justify-center gap-x-[12px]" />
-      <Segmented<Theme> label="Theme" value={theme} onChange={(t) => setPrefs({ theme: t })} options={THEMES.map((t) => ({ ...t, attrs: { "data-welcome-theme": t.value } }))}
+      <Segmented<Theme> label={t("welcome.theme")} value={theme} onChange={(v) => setPrefs({ theme: v })} options={themes().map((o) => ({ ...o, attrs: { "data-welcome-theme": o.value } }))}
         className="mx-auto mt-4 w-full max-w-[300px]" />
     </>
   )
@@ -171,20 +173,19 @@ function AiPage({ agents }: { agents: CodingAgent[] | null }) {
   )
   const found = usable(agents)
   const more = agents.filter((a) => a.path && !a.plugin).map((a) => a.name)
-  const also = more.length ? `${listed(more)} ${more.length === 1 ? "is" : "are"} here too: Settings > AI can add ${more.length === 1 ? "it" : "them"}.` : ""
+  const also = more.length ? t("welcome.alsoHere", { count: more.length, names: listed(more) }) : ""
   if (!found.length) return (
     <div data-welcome-ai="none">
-      <Head title="Vaultite works fully without AI" art={<Art><Feather className="size-5.5" strokeWidth={1.75} /></Art>}>
-        {more.length ? `${listed(more)} ${more.length === 1 ? "is" : "are"} on this ${computer}: Settings > AI can add ${more.length === 1 ? "it" : "them"}, and connect the Claude or ChatGPT app.` : "You can connect the Claude or ChatGPT app, or a coding agent, any time in Settings."}
+      <Head title={t("welcome.withoutAi")} art={<Art><Feather className="size-5.5" strokeWidth={1.75} /></Art>}>
+        {more.length ? t(isMac ? "welcome.notAddedMac" : "welcome.notAdded", { count: more.length, names: listed(more) }) : t("welcome.connectLater")}
       </Head>
     </div>
   )
-  const one = found.length === 1
   return (
     <div data-welcome-ai="found">
-      <Head title={`${listed(found.map((a) => a.name))} ${one ? "is" : "are"} on this ${computer}`}
+      <Head title={t(isMac ? "welcome.foundMac" : "welcome.found", { count: found.length, names: listed(found.map((a) => a.name)) })}
         art={<span className="mb-4 flex gap-2">{found.slice(0, 4).map((a) => <AgentMark key={a.id} a={a} />)}</span>}>
-        Use {one ? "it" : "them"} in Vaultite? {one ? "It works" : "They work"} in its terminals and on your notes, when you ask. {also || "You can change this in Settings."}
+        {t("welcome.useInVaultite", { count: found.length })} {also || t("welcome.changeLater")}
       </Head>
     </div>
   )
@@ -199,9 +200,9 @@ function AgentMark({ a }: { a: CodingAgent }) {
   return <Art>{Icon ? <Icon className="size-5.5 text-foreground" strokeWidth={1.75} /> : <span className="text-[15px] font-semibold text-foreground">{a.name[0]}</span>}</Art>
 }
 
-const WANT: Record<string, { icon: typeof Sun; why: string }> = {
-  accessibility: { icon: MousePointerClick, why: "To click and type in your apps" },
-  screen: { icon: ScanEye, why: "To see what's on your screen" },
+const WANT: Record<string, { icon: typeof Sun; why: Key }> = {
+  accessibility: { icon: MousePointerClick, why: "welcome.whyAccessibility" },
+  screen: { icon: ScanEye, why: "welcome.whyScreen" },
 }
 const readReport = () => op<PermissionReport>("app.permissions")
 const press = (id: string) => desktop!.permission!(id)
@@ -219,13 +220,13 @@ function PermissionsPage() {
   const allow = (id: string) => {
     if (!asked.current && desktop?.computerUse) {
       asked.current = true
-      desktop.computerUse().then((failed) => { const f = Object.values(failed)[0]; if (f) notifyError(new Error(f), "Couldn't turn on computer use") }, (e) => notifyError(e, "Couldn't turn on computer use"))
+      desktop.computerUse().then((failed) => { const f = Object.values(failed)[0]; if (f) notifyError(new Error(f), t("welcome.couldntComputerUse")) }, (e) => notifyError(e, t("welcome.couldntComputerUse")))
     }
-    grant(id).catch((e) => notifyError(e, "Couldn't open System Settings"))
+    grant(id).catch((e) => notifyError(e, t("welcome.couldntOpenSystemSettings")))
   }
   return (
     <div data-welcome-permissions>
-      <Head title={`Let agents use your ${computer}`}>Optional. With these, agents can see your screen and use your apps, only when you ask.</Head>
+      <Head title={t("welcome.permissionsTitle")}>{t("welcome.permissionsSub")}</Head>
       <div className="flex flex-col gap-2">
         {!rows ? [0, 1].map((i) => (
           <div key={i} className="loading-in flex h-[58px] items-center gap-3 rounded-[11px] px-3.5 shadow-[inset_0_0_0_0.5px_var(--border)]" aria-busy>
@@ -246,11 +247,11 @@ function PermissionRow({ p, busy, onAllow }: { p: Permission; busy: boolean; onA
       <Icon className={cn("size-5 shrink-0 transition-colors", on ? "text-ink-(--green)" : "text-muted-foreground")} strokeWidth={1.75} />
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{p.name}</span>
-        <span className="block text-[12px] leading-[16px] text-muted-foreground">{why}</span>
+        <span className="block text-[12px] leading-[16px] text-muted-foreground">{t(why)}</span>
       </span>
       {on
-        ? <span className="dot-in flex items-center gap-1 text-[12.5px] font-medium text-ink-(--green)" data-allowed><Check className="size-3.5" strokeWidth={2.75} />Allowed</span>
-        : <Button size="small" look="secondary" busy={busy} onClick={onAllow} data-act={p.id}>Allow…</Button>}
+        ? <span className="dot-in flex items-center gap-1 text-[12.5px] font-medium text-ink-(--green)" data-allowed><Check className="size-3.5" strokeWidth={2.75} />{t("welcome.allowed")}</span>
+        : <Button size="small" look="secondary" busy={busy} onClick={onAllow} data-act={p.id}>{t("welcome.allow")}</Button>}
     </div>
   )
 }
@@ -271,13 +272,14 @@ function DonePage({ pressed, finish }: { pressed: boolean; finish: () => void })
           ))}
         </span>
       )}
-      <h2 id="welcome-title" className="text-[19px] leading-[24px] font-semibold tracking-[-0.01em]">{pressed ? "That's the one" : "You're all set"}</h2>
+      <h2 id="welcome-title" className="text-[19px] leading-[24px] font-semibold tracking-[-0.01em]">{t(pressed ? "welcome.thatsTheOne" : "welcome.allSet")}</h2>
       <p className="mt-1.5 text-[13px] leading-[18px] text-muted-foreground" aria-live="polite">
-        {keys ? (pressed ? "It finds any note in a moment." : <>Press {keyHint(keys)} to find any note.</>) : "Your vault is ready."}
+        {keys ? t(pressed ? "welcome.findsAnyNote" : "welcome.pressToFind", { keys: keyHint(keys) }) : t("welcome.vaultReady")}
       </p>
       </div>
       <p className="pt-6 pb-1 text-[12px] leading-[16px] text-muted-foreground">
-        Change the layout in <TextLink onClick={settings}>Settings</TextLink>, and add features in <TextLink onClick={plugins}>Plugins</TextLink>.
+        <Phrase text={t("welcome.whereToChange")} parts={{
+          settings: <TextLink onClick={settings}>{t("welcome.settings")}</TextLink>, plugins: <TextLink onClick={plugins}>{t("welcome.plugins")}</TextLink> }} />
       </p>
     </div>
   )

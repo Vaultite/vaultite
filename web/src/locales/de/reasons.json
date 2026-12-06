@@ -1,0 +1,23 @@
+{
+  "eacces": "Vaultite darf es nicht öffnen",
+  "eaddrinuse": "eine andere App verwendet den Port",
+  "eai_again": "das Netzwerk ist nicht erreichbar",
+  "ebusy": "eine andere App verwendet es",
+  "econnrefused": "der Server hat nicht geantwortet",
+  "econnreset": "die Verbindung wurde getrennt",
+  "edquot": "das Volume ist voll",
+  "eexist": "es gibt bereits etwas mit diesem Namen",
+  "eisdir": "es ist ein Ordner",
+  "emfile": "zu viele Dateien sind geöffnet; versuch es gleich noch einmal",
+  "enametoolong": "der Name ist zu lang",
+  "enetunreach": "das Netzwerk ist nicht erreichbar",
+  "enoent": "es ist nicht mehr da",
+  "enospc": "das Volume ist voll",
+  "enotdir": "es ist kein Ordner",
+  "enotempty": "der Ordner ist nicht leer",
+  "enotfound": "die Adresse wurde nicht gefunden; prüf das Netzwerk",
+  "eperm": "macOS hat es nicht erlaubt",
+  "erofs": "es liegt auf einem schreibgeschützten Volume",
+  "etimedout": "der Server hat nicht rechtzeitig geantwortet",
+  "network": "der Server hat nicht geantwortet"
+}

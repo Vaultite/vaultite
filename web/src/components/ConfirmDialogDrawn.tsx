@@ -5,6 +5,7 @@ import { fadeAway } from "@/core/animation"
 import { usePageLock } from "@/core/pagelock"
 import { cn } from "@/lib/utils"
 import { focusableOf } from "@/core/dom"
+import { t } from "@/core/i18n"
 
 async function readGiven(f: File): Promise<Given> {
   const bytes = new Uint8Array(await f.arrayBuffer())
@@ -39,11 +40,11 @@ function Dialog({ a }: { a: Ask }) {
   const pick = async () => {
     const list = await kept?.entries().catch(() => null)
     if (list) setPicking(list)
-    else setUnpicked("Your passwords are locked: unlock them in Passwords, or type it")
+    else setUnpicked(t("dialogs.passwordsLocked"))
   }
   const chosen = async (id: string) => {
     const v = await kept?.value(id).catch(() => "")
-    if (!v) { setPicking(null); setUnpicked("Not given: Touch ID on this Mac confirms it. Type it instead"); return }
+    if (!v) { setPicking(null); setUnpicked(t("dialogs.touchIdDeclined")); return }
     if (!input.current) return
     input.current.value = v
     setGiven({ value: v, base64: false })
@@ -96,25 +97,25 @@ function Dialog({ a }: { a: Ask }) {
         {kept && !picking && (
           <div className="mt-2 flex items-center justify-between gap-2 text-[15px] md:text-[13px]">
             <label className="flex cursor-pointer items-center gap-1.5 text-muted-foreground">
-              <input type="checkbox" checked={keepIt} onChange={(e) => setKeepIt(e.target.checked)} data-secret-keep />Keep in your passwords
+              <input type="checkbox" checked={keepIt} onChange={(e) => setKeepIt(e.target.checked)} data-secret-keep />{t("dialogs.keepInPasswords")}
             </label>
-            <button type="button" onClick={() => void pick()} className="cursor-pointer text-primary hover:underline" data-secret-pick>From your passwords…</button>
+            <button type="button" onClick={() => void pick()} className="cursor-pointer text-primary hover:underline" data-secret-pick>{t("dialogs.fromPasswords")}</button>
           </div>
         )}
         {kept && unpicked && !picking && <p className="mt-1.5 text-[15px] text-muted-foreground md:text-[13px]" data-secret-unpicked>{unpicked}</p>}
         {picking && (
           <div className="mt-2 text-left" data-secret-picking>
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your passwords" aria-label="Search your passwords"
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dialogs.searchPasswords")} aria-label={t("dialogs.searchPasswords")}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (shown?.[0]) void chosen(shown[0].id) } }}
               className="h-9 w-full rounded-[8px] border-[0.5px] border-border bg-background px-3 text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-7 md:text-[13px]" />
             <div className="mt-1 flex flex-col">
               {shown?.map((e) => (
                 <button key={e.id} type="button" onClick={() => void chosen(e.id)} data-secret-entry={e.title}
                   className="flex h-9 cursor-pointer items-baseline gap-2 rounded-[6px] px-2 text-left text-[15px] hover:bg-foreground/[0.06] md:h-7 md:text-[13px]">
-                  <span className="truncate">{e.title || "(untitled)"}</span><span className="truncate text-muted-foreground">{e.username}</span>
+                  <span className="truncate">{e.title || t("dialogs.untitled")}</span><span className="truncate text-muted-foreground">{e.username}</span>
                 </button>
               ))}
-              {shown && !shown.length && <p className="px-2 py-1.5 text-[15px] text-muted-foreground md:text-[13px]">None found</p>}
+              {shown && !shown.length && <p className="px-2 py-1.5 text-[15px] text-muted-foreground md:text-[13px]">{t("dialogs.noneFound")}</p>}
             </div>
           </div>
         )}
@@ -125,23 +126,23 @@ function Dialog({ a }: { a: Ask }) {
                 const f = e.target.files?.[0]
                 setGiven(null); setFile("")
                 if (!f) return
-                if (f.size > 1 << 20) { setFile("Over 1 MB: not a key file"); return }
+                if (f.size > 1 << 20) { setFile(t("dialogs.notAKeyFile")); return }
                 setGiven(await readGiven(f)); setFile(f.name)
               }} />
-            <span className="truncate">{file || "Choose a file…"}</span>
+            <span className="truncate">{file || t("dialogs.chooseFile")}</span>
           </label>
         )}
       </div>
       <div className="flex border-t-[0.5px] border-border md:justify-end md:gap-2 md:border-0 md:px-5 md:pb-4">
         <button type="button" data-cancel onClick={() => finish(false)}
           className="h-11 flex-1 cursor-pointer text-[17px] text-primary focus-visible:outline-none max-md:hover:bg-foreground/[0.05] max-md:focus-visible:bg-foreground/[0.07] md:h-7 md:flex-none md:rounded-[6px] md:bg-foreground/[0.06] md:px-3 md:text-[13px] md:font-medium md:text-foreground md:hover:bg-foreground/[0.1] md:focus-visible:ring-2 md:focus-visible:ring-ring">
-          {a.cancel ?? "Cancel"}
+          {a.cancel ?? t("dialogs.cancel")}
         </button>
         <button ref={ok} type="button" data-confirm-ok onClick={() => finish(true)} disabled={!!a.field && !given}
           className={cn("h-11 flex-1 cursor-pointer border-l-[0.5px] border-border text-[17px] font-semibold focus-visible:outline-none max-md:hover:bg-foreground/[0.05] max-md:focus-visible:bg-foreground/[0.07]",
             "md:h-7 md:flex-none md:rounded-[6px] md:border-0 md:px-3 md:text-[13px] md:font-medium md:text-white md:focus-visible:ring-2 md:focus-visible:ring-ring md:focus-visible:ring-offset-1 md:focus-visible:ring-offset-card disabled:cursor-default disabled:opacity-50",
             a.danger ? "text-destructive md:bg-destructive md:hover:bg-destructive/90" : "text-primary md:bg-primary md:hover:bg-primary/90")}>
-          {a.confirm ?? "OK"}
+          {a.confirm ?? t("dialogs.ok")}
         </button>
       </div>
     </dialog>

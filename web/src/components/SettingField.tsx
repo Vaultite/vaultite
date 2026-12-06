@@ -6,6 +6,7 @@ import type { SettingChoice } from "@/core/define"
 import { valueLabel } from "@/core/pluginSettings"
 import { capitalize, cn } from "@/lib/utils"
 import { brief } from "@/core/brief"
+import { t } from "@/core/i18n"
 import { Segmented, SettingRow, Slider } from "@/components/kit"
 import { Switch } from "@/components/Switch"
 import { Chips, FolderField, Folders, ListField } from "@/components/SettingLists"
@@ -39,7 +40,7 @@ const ONE = {
 function kindOf(d: SettingDecl, value: unknown): Kind {
   const ts = types(d)
   if (ts.length === 1) return ONE[ts[0]](d, value)
-  return ts.every((t) => t === "string" || t === "list") && words(value) ? "text" : "file"
+  return ts.every((x) => x === "string" || x === "list") && words(value) ? "text" : "file"
 }
 const words = (v: unknown) => !Array.isArray(v) || v.every((x) => typeof x === "string" || typeof x === "number")
 const isSliding = ({ min, max, step }: SettingDecl) => min !== undefined && max !== undefined && step !== undefined
@@ -63,7 +64,7 @@ export function Field({ offer, ...p }: FieldProps & { offer?: Offer }) {
       </SettingRow>
     )
   }
-  if (kind === "file") return <SettingRow label={p.d.label} sub={<>{sub}{sub && ". "}Change it with Edit as JSON, below</>} data-setting={p.k} />
+  if (kind === "file") return <SettingRow label={p.d.label} sub={<>{sub}{sub && ". "}{t("settings.changeWithJson")}</>} data-setting={p.k} />
   return FIELDS[kind]({ ...p, sub })
 }
 
@@ -71,7 +72,7 @@ function OfferedChoice({ offer, ...p }: FieldProps & { offer: Offer }) {
   const list = offer()
   if (!list) return <Field {...p} />
   const shown = textOf(p.value) || textOf(p.d.default)
-  const all = list.some((c) => c.value === shown) || !shown ? list : [...list, { value: shown, label: p.d.labels?.[shown] ?? `${shown} (not connected)` }]
+  const all = list.some((c) => c.value === shown) || !shown ? list : [...list, { value: shown, label: p.d.labels?.[shown] ?? t("settings.notConnected", { value: shown }) }]
   return <Choice {...p} d={choicesOf(p.d, all)} value={shown} />
 }
 
@@ -91,11 +92,11 @@ function Presets(p: FieldProps) {
   const values = (p.d.values ?? []).map(String), shown = textOf(p.value ?? p.d.default)
   const [own, setOwn] = useState(false)
   const custom = own || !values.includes(shown)
-  const choices: SettingDecl = { ...p.d, type: "enum", values: [...values, CUSTOM], labels: { ...p.d.labels, [CUSTOM]: "Custom" } }
+  const choices: SettingDecl = { ...p.d, type: "enum", values: [...values, CUSTOM], labels: { ...p.d.labels, [CUSTOM]: t("settings.custom") } }
   return (
     <>
       <Choice {...p} d={choices} value={custom ? CUSTOM : shown} set={(v) => { setOwn(v === CUSTOM); if (v !== CUSTOM) p.set(v) }} />
-      {custom && <TextField k={`${p.k}-custom`} d={{ ...p.d, label: "Custom", description: "", default: undefined }} value={values.includes(shown) ? "" : shown} set={p.set} />}
+      {custom && <TextField k={`${p.k}-custom`} d={{ ...p.d, label: t("settings.custom"), description: "", default: undefined }} value={values.includes(shown) ? "" : shown} set={p.set} />}
     </>
   )
 }
@@ -158,7 +159,7 @@ function useTyped(value: unknown, d: SettingDecl, sep = ", ") {
 function NumberField({ k, d, value, set, sub }: FieldProps) {
   const { typed, setTyped, text, muted } = useTyped(value, d)
   const n = (typed ?? "").trim() === "" ? null : Number(typed)
-  const why = typed === null || n === null ? "" : Number.isNaN(n) ? "should be a number" : valueProblem(d, n)
+  const why = typed === null || n === null ? "" : Number.isNaN(n) ? t("settings.shouldBeNumber") : valueProblem(d, n)
   const save = () => { if (typed !== null && !why) set(n); if (!why) setTyped(null) }
   return (
     <SettingRow label={d.label} sub={why ? <span className="text-ink-(--red)">{capitalize(why)}</span> : sub} data-setting={k}>
@@ -198,8 +199,8 @@ export function TextField({ k, d, value, set, sub }: FieldProps) {
   const { typed, setTyped, text, muted } = useTyped(value, d, sep)
   const save = () => {
     if (typed === null) return
-    const t = typed.trim()
-    set(list && t ? t.split(lines ? /\r?\n/ : ",").map((s) => s.trim()).filter(Boolean) : t)
+    const text = typed.trim()
+    set(list && text ? text.split(lines ? /\r?\n/ : ",").map((s) => s.trim()).filter(Boolean) : text)
     setTyped(null)
   }
   const keys = (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -210,9 +211,9 @@ export function TextField({ k, d, value, set, sub }: FieldProps) {
   return (
     <SettingRow stack={!area && !short} below={area} label={d.label} sub={sub} data-setting={k}>
       {area
-        ? <textarea {...common} placeholder={lines ? "One per line" : d.unset} rows={Math.min(8, Math.max(3, Math.ceil(text.length / 70) + text.split("\n").length))}
+        ? <textarea {...common} placeholder={lines ? t("settings.onePerLine") : d.unset} rows={Math.min(8, Math.max(3, Math.ceil(text.length / 70) + text.split("\n").length))}
           className={cn(field, "h-auto w-full resize-y py-1.5 md:h-auto", lines && "font-mono", tone)} />
-        : <input {...common} placeholder={d.unset ?? "Not set"} className={cn(field, short ? "w-36 text-right sm:w-60 sm:shrink-0 sm:text-left" : beside, tone)} />}
+        : <input {...common} placeholder={d.unset ?? t("settings.notSet")} className={cn(field, short ? "w-36 text-right sm:w-60 sm:shrink-0 sm:text-left" : beside, tone)} />}
     </SettingRow>
   )
 }

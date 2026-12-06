@@ -116,6 +116,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `Captioned(p)`
 - `captureWindow()`: The window as a PNG (base64), or null: a browser, or a build without it.
 - `CardPlace`
+- `Catalogs`
 - `cell(initial)`: One value that hooks and subscribers follow: `set` a new one (the same one changes nothing), `use()` it in React (`use(pick)`: a part of it, drawn again only when that part changes).
 - `Cell`
 - `changedFiles(store, n, skip?)`: The vault's recently changed files, newest first, at most `n`, without those in `skip`.
@@ -169,6 +170,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `csvRecords(text)`: The records of a CSV with a header row, as objects keyed by the header's names.
 - `currentEditor()`: The editor the user means now, or null (the focused tab isn't a text file: a dashboard's grid, a terminal).
 - `currentFile()`: The vault file in the focused pane ("" when it shows something else, or a file from outside the vault).
+- `currentLanguage()`
 - `currentRow()`: The row that has the keyboard, or null.
 - `currentWorkspace()`: The current workspace (null: no plugin keeps workspaces).
 - `CURSOR_SPRING`: An agent's cursor, in the window and over the screen alike: one cursor, one motion.
@@ -416,6 +418,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `merge3`
 - `mergeIntoFile(path, base, text, who)`: Merge `text`, another device's version of `path` (iCloud's, from `who`), into its open editor from `base` (autosave's mergeIn), answering once it's saved; "closed" when no editor has the file open.
 - `mergeTabsSeen(other)`: Another copy of these tabs (the workspace's file, from another device): where it saw a pane later, that's taken.
+- `messages(plugin, own?)`
 - `MicList`: The Mac's microphones (electron/dictation.ts): the system's input first (`input`, its uid), and the one the setting Microphone's `auto` takes now (its name).
 - `mintedHere(id)`: Whether this page made terminal `id` ("claude-k3j2h1g0@studio" too) just now, so its tab may start it: a tab put back (a reload, the app reopened, another device) only attaches, and never starts…
 - `modifiedSteps()`: The first steps of the commands' keys that hold ⌘, ⌃ or ⌥: what a widget keeping the keyboard outside the page (the desktop Browser) hands back as keydowns for `runShortcut`.
@@ -833,6 +836,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useCommands(make, deps)`: Register commands while a component is mounted (again whenever `deps` change).
 - `useCornerDrag(corner, setCorner)`: Dragging a corner card anywhere (a click still clicks), and where it lands: the corner it was thrown towards, as iOS's and browsers' picture in picture do.
 - `useCornerStack(id, corner, rank, ref)`: Cards in one corner stack, the lower `rank` nearest it (the mini player 0, agents' pages 1, pages playing 2): this card's place in it, as a margin from its corner (CORNERS' top or bottom stays;…
+- `useCurrentLanguage()`
 - `useDefaultPlace()`
 - `useDesktop()`: isDesktop that follows the window: a computer's window resized as narrow as a phone's takes the phone's layout.
 - `useDictation`: The session in React (`pick`: the part drawn from, so the voice's level doesn't redraw what doesn't show it).
@@ -910,6 +914,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useVisibleArea(on)`: The part of the window the user sees (above the on-screen keyboard), followed while `on`.
 - `useWorkspaceVersion()`: Redraws when the current workspace or what's kept in it changes; answers a number that changes then.
 - `useZoomTarget(ref, zoom, { fit, keyboardIn }?)`: ⌘+ ⌘- ⌘0 zoom what `ref` draws while the keyboard is in it or (but for one part of a page: `keyboardIn`) it's in the focused pane (null: they don't).
+- `Vars`
 - `vaultSidebars(prefs?)`: sidebars.json's setup: as saved, or the default while it's unset (what a workspace without its own shows).
 - `ViewCtx`
 - `ViewDef`: A kind of tab it opens that isn't a file (a terminal), desktop only.

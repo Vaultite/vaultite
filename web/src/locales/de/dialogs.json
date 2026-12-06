@@ -1,0 +1,28 @@
+{
+  "aSecret": "Ein Geheimnis",
+  "cancel": "Abbrechen",
+  "chooseFile": "Datei wählen …",
+  "delete": "Löschen",
+  "deleteForGood": "Es wird endgültig gelöscht. Das kann nicht widerrufen werden.",
+  "deleteManyForGood": "Sie werden endgültig gelöscht. Das kann nicht widerrufen werden.",
+  "deleteManyTitle": {
+    "one": "{count} Objekt endgültig löschen?",
+    "other": "{count} Objekte endgültig löschen?"
+  },
+  "deleteTitle": "„{name}“ endgültig löschen?",
+  "emptyTrash": "Papierkorb leeren",
+  "emptyTrashBody": "Alles darin wird endgültig gelöscht. Das kann nicht widerrufen werden.",
+  "emptyTrashTitle": "Papierkorb leeren?",
+  "fromPasswords": "Aus deinen Passwörtern …",
+  "keepInPasswords": "In deinen Passwörtern sichern",
+  "noneFound": "Nichts gefunden",
+  "notAKeyFile": "Über 1 MB: keine Schlüsseldatei",
+  "ok": "OK",
+  "passwordsLocked": "Deine Passwörter sind gesperrt: Entsperre sie in Passwörter oder tippe es ein",
+  "searchPasswords": "Passwörter durchsuchen",
+  "secretAsk": "{from} bittet darum. Es geht nur an diesen Rechner, nie in den Tresor.",
+  "secretAskAgent": "Ein Agent bittet darum. Es geht nur an diesen Rechner, nie in den Tresor.",
+  "send": "Senden",
+  "touchIdDeclined": "Nicht gegeben: Touch ID auf diesem Mac bestätigt es. Tippe es stattdessen ein",
+  "untitled": "(ohne Titel)"
+}

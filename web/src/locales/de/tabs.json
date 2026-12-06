@@ -1,0 +1,125 @@
+{
+  "addToGroup": {
+    "one": "Tab zu Gruppe hinzufügen",
+    "other": "{count} Tabs zu Gruppe hinzufügen"
+  },
+  "addToGroupHint": "Zur Gruppe hinzufügen",
+  "addToNewGroup": {
+    "one": "Tab zu neuer Gruppe hinzufügen",
+    "other": "{count} Tabs zu neuer Gruppe hinzufügen"
+  },
+  "allTabs": "Alle Tabs",
+  "andMore": {
+    "one": "{name} und {count} weiterer",
+    "other": "{name} und {count} weitere"
+  },
+  "archivedTabs": "Archivierte Tabs",
+  "cancel": "Abbrechen",
+  "close": "Schließen",
+  "closeAll": "Alle schließen",
+  "closeAllCount": {
+    "one": "{count} Tab schließen",
+    "other": "Alle {count} Tabs schließen"
+  },
+  "closeAllTabs": "Alle Tabs schließen",
+  "closeGroup": "Gruppe schließen",
+  "closeNamed": "{name} schließen",
+  "closeOtherTabs": "Andere Tabs schließen",
+  "closeOtherTabsInPane": "Andere Tabs im Bereich schließen",
+  "closeOthers": "Andere schließen",
+  "closePane": "Bereich schließen",
+  "closeTab": "Tab schließen",
+  "closeTabs": {
+    "one": "Tab schließen",
+    "other": "{count} Tabs schließen"
+  },
+  "closeTabsToRight": "Tabs rechts schließen",
+  "collapseNamed": "{name} einklappen",
+  "copyPaths": {
+    "one": "Pfad kopieren",
+    "other": "Pfade kopieren"
+  },
+  "currentTab": "Aktueller Tab",
+  "dockPane": "Bereich andocken",
+  "dragToMovePane": "Ziehen, um diesen Bereich zu bewegen",
+  "expandNamed": "{name} ausklappen",
+  "floatPane": "Bereich schweben lassen",
+  "group": "Gruppieren",
+  "groupColour": "Gruppenfarbe",
+  "groupName": "Gruppenname",
+  "groupWithCount": {
+    "one": "{name}, {count} Tab",
+    "other": "{name}, {count} Tabs"
+  },
+  "hideTabBar": "Tableiste ausblenden",
+  "hintCloseTab": "zum Schließen des Tabs",
+  "hintDismiss": "zum Schließen",
+  "hintNavigate": "zum Navigieren",
+  "hintOpen": "zum Öffnen",
+  "inOtherWorkspaces": "In anderen Arbeitsbereichen",
+  "more": "Mehr",
+  "moreInPane": {
+    "one": "{count} weiterer in diesem Bereich",
+    "other": "{count} weitere in diesem Bereich"
+  },
+  "moveAllToMainWindow": "Alle ins Hauptfenster bewegen",
+  "moveThisPane": "Diesen Bereich bewegen",
+  "moveToMainWindow": "Ins Hauptfenster bewegen",
+  "moveToNewTab": "In neuen Tab bewegen",
+  "moveToNewWindow": "In neues Fenster bewegen",
+  "nameThisGroup": "Gruppe benennen",
+  "newGroup": "Neue Gruppe",
+  "newPane": "Neuer Bereich",
+  "newTab": "Neuer Tab",
+  "newTabInGroup": "Neuer Tab in Gruppe",
+  "noTabsMatchQuery": "Keine Tabs passen zu „{query}“",
+  "openInNewWindow": "In neuem Fenster öffnen",
+  "openInSplit": "In geteilter Ansicht öffnen",
+  "openInSplitDown": "Unten geteilt öffnen",
+  "openInSplitRight": "Rechts geteilt öffnen",
+  "openTabs": "Offene Tabs",
+  "pane": "Bereich",
+  "paneNamed": "Bereich {name}",
+  "pinTab": "Tab anheften",
+  "pinTabs": {
+    "one": "Tab anheften",
+    "other": "{count} Tabs anheften"
+  },
+  "pinned": "Angeheftet",
+  "pinnedStayOpen": "Angeheftete Tabs bleiben offen: Löse ihn, um ihn zu schließen",
+  "recentlyClosed": "Zuletzt geschlossen",
+  "removeFromGroup": "Aus Gruppe entfernen",
+  "renameNamed": "{name} umbenennen",
+  "renameTab": "Tab umbenennen …",
+  "searchTabs": "Tabs durchsuchen",
+  "searchTabsEllipsis": "Tabs durchsuchen …",
+  "selectTabs": "Tabs auswählen",
+  "separatePanes": "Bereiche trennen",
+  "showPanes": "Bereiche anzeigen",
+  "showPanesCount": {
+    "one": "{count} Bereich anzeigen",
+    "other": "{count} Bereiche anzeigen"
+  },
+  "showTabBar": "Tableiste einblenden",
+  "splitDown": "Nach unten teilen",
+  "splitRight": "Nach rechts teilen",
+  "swap": "Tauschen",
+  "swapPanes": "Bereiche tauschen",
+  "tabCount": {
+    "one": "{count} Tab",
+    "other": "{count} Tabs"
+  },
+  "tabs": "Tabs",
+  "tabsInPane": "Tabs in diesem Bereich",
+  "ungroup": "Gruppierung aufheben",
+  "unpinNamed": "{name} lösen",
+  "unpinTab": "Tab lösen",
+  "unpinTabs": {
+    "one": "Tab lösen",
+    "other": "{count} Tabs lösen"
+  },
+  "unzoomPane": "Bereichszoom beenden",
+  "window": "Fenster",
+  "workspace": "Arbeitsbereich",
+  "zoomPane": "Bereich zoomen"
+}

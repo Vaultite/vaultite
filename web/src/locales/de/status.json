@@ -1,0 +1,37 @@
+{
+  "bar": "Statusleiste",
+  "barFocusedPane": "Statusleiste, aktiver Bereich",
+  "barLeft": "Statusleiste, links",
+  "cells": {
+    "one": "{count} Zelle",
+    "other": "{count} Zellen"
+  },
+  "changeView": "{view}. Ansicht ändern",
+  "characters": {
+    "one": "{count} Zeichen",
+    "other": "{count} Zeichen"
+  },
+  "focusItsPane": "{word}, {name}. Bereich aktivieren",
+  "hideNamed": "{name} ausblenden",
+  "lines": {
+    "one": "{count} Zeile",
+    "other": "{count} Zeilen"
+  },
+  "moreItems": "Weitere Statusobjekte",
+  "moveLeft": "Nach links bewegen",
+  "moveRight": "Nach rechts bewegen",
+  "moveToLeftSidebar": "In linke Seitenleiste bewegen",
+  "moveToRightSidebar": "In rechte Seitenleiste bewegen",
+  "navigateBack": "Zurück",
+  "navigateForward": "Vorwärts",
+  "openAFile": "Öffne eine Datei, um sie zu sehen.",
+  "showAll": "Alle einblenden",
+  "toTopBar": "In die obere Leiste",
+  "viewNowLive": "Aktuelle Ansicht: Live-Vorschau",
+  "viewNowRead": "Aktuelle Ansicht: Leseansicht",
+  "viewNowSource": "Aktuelle Ansicht: Quelltextmodus",
+  "words": {
+    "one": "{count} Wort",
+    "other": "{count} Wörter"
+  }
+}

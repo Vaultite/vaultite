@@ -1,0 +1,58 @@
+{
+  "allSet": "Alles bereit",
+  "allow": "Erlauben …",
+  "allowed": "Erlaubt",
+  "alsoHere": {
+    "one": "{names} ist auch da: Einstellungen > KI kann es hinzufügen.",
+    "other": "{names} sind auch da: Einstellungen > KI kann sie hinzufügen."
+  },
+  "changeLater": "Du kannst das in den Einstellungen ändern.",
+  "chooseLayout": "Wähle ein Layout",
+  "chooseLayoutSub": "Es ändert sich hinter dieser Karte, während du wählst. Auch unter Einstellungen > Darstellung.",
+  "connectLater": "Du kannst die Claude- oder ChatGPT-App oder einen Coding-Agent jederzeit in den Einstellungen verbinden.",
+  "couldntComputerUse": "Computernutzung konnte nicht aktiviert werden",
+  "couldntOpenSystemSettings": "Systemeinstellungen konnten nicht geöffnet werden",
+  "couldntSetUp": "Tresor konnte nicht eingerichtet werden",
+  "couldntTurnOnAgents": "Agents konnten nicht aktiviert werden",
+  "dark": "Dunkel",
+  "findsAnyNote": "Damit findest du jede Notiz im Nu.",
+  "found": {
+    "one": "{names} ist auf diesem Computer",
+    "other": "{names} sind auf diesem Computer"
+  },
+  "foundMac": {
+    "one": "{names} ist auf diesem Mac",
+    "other": "{names} sind auf diesem Mac"
+  },
+  "light": "Hell",
+  "notAdded": {
+    "one": "{names} ist auf diesem Computer: Einstellungen > KI kann es hinzufügen und die Claude- oder ChatGPT-App verbinden.",
+    "other": "{names} sind auf diesem Computer: Einstellungen > KI kann sie hinzufügen und die Claude- oder ChatGPT-App verbinden."
+  },
+  "notAddedMac": {
+    "one": "{names} ist auf diesem Mac: Einstellungen > KI kann es hinzufügen und die Claude- oder ChatGPT-App verbinden.",
+    "other": "{names} sind auf diesem Mac: Einstellungen > KI kann sie hinzufügen und die Claude- oder ChatGPT-App verbinden."
+  },
+  "pageOf": "Seite {page} von {count}",
+  "permissionsSub": "Optional. Damit können Agents deinen Bildschirm sehen und deine Apps verwenden, nur wenn du darum bittest.",
+  "permissionsTitle": "Agents deinen Mac verwenden lassen",
+  "plugins": "Plugins",
+  "pressToFind": "Drück {keys}, um jede Notiz zu finden.",
+  "settings": "Einstellungen",
+  "system": "System",
+  "thatsTheOne": "Genau die",
+  "theme": "Erscheinungsbild",
+  "use": {
+    "one": "Verwenden",
+    "other": "Verwenden"
+  },
+  "useInVaultite": {
+    "one": "In Vaultite verwenden? Es arbeitet in den Terminals und an deinen Notizen, wenn du darum bittest.",
+    "other": "In Vaultite verwenden? Sie arbeiten in den Terminals und an deinen Notizen, wenn du darum bittest."
+  },
+  "vaultReady": "Dein Tresor ist bereit.",
+  "whereToChange": "Ändere das Layout in den {settings} und füge Funktionen unter {plugins} hinzu.",
+  "whyAccessibility": "Um in deinen Apps zu klicken und zu tippen",
+  "whyScreen": "Um zu sehen, was auf deinem Bildschirm ist",
+  "withoutAi": "Vaultite funktioniert auch ganz ohne KI"
+}

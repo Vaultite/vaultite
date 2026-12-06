@@ -3,6 +3,7 @@ import { X, type LucideIcon } from "lucide-react"
 import { dropLeaving, fadeAway } from "@/core/animation"
 import { keyCaps } from "@/core/commands"
 import { isMac } from "@/core/platform"
+import { t } from "@/core/i18n"
 import { useHeldFocus } from "@/core/focus"
 import { useNearEnd } from "@/core/near"
 import { dismissKeyboardOnDrag, usePageLock } from "@/core/pagelock"
@@ -36,7 +37,7 @@ export function marked(text: string, marks: number[]): ReactNode {
     if (last && last[1] === m) last[0] += text[i]
     else runs.push([text[i], m])
   }
-  return <>{runs.map(([t, m], i) => (m ? <mark key={i} className="bg-transparent font-semibold text-primary">{t}</mark> : t))}</>
+  return <>{runs.map(([run, m], i) => (m ? <mark key={i} className="bg-transparent font-semibold text-primary">{run}</mark> : run))}</>
 }
 
 export function Keys({ keys, small = false }: { keys: string; small?: boolean }) {
@@ -50,10 +51,10 @@ export function Keys({ keys, small = false }: { keys: string; small?: boolean })
   )
 }
 
-export function NoMatches({ what, query, then }: { what: string; query: string; then?: string }) {
+export function NoMatches({ text, then }: { text: string; then?: string }) {
   return (
     <p className="px-3 py-6 text-center text-[15px] text-muted-foreground" data-no-matches>
-      {what} “{query.trim()}”{then && <><br />{then}</>}
+      {text}{then && <><br />{then}</>}
     </p>
   )
 }
@@ -98,7 +99,7 @@ const Hints = memo(function Hints({ hints }: { hints: [string, string][] }) {
 
 const Clear = memo(function Clear({ onClear }: { onClear: () => void }) {
   return (
-    <button type="button" aria-label="Clear" onClick={onClear}
+    <button type="button" aria-label={t("palette.clear")} onClick={onClear}
       className="group relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-full after:absolute after:-inset-2">
       <span className="grid size-7 place-items-center rounded-full bg-muted-foreground text-card group-hover:bg-foreground/80 md:size-[16px] md:bg-muted-foreground/70">
         <X className="size-4 md:size-[10px]" strokeWidth={3} />
@@ -268,7 +269,7 @@ export function PaletteFrame({ label, onClose, onKeyDown, aside, children }: { l
   const overlay = (
     <div ref={box} data-overlay data-palette className="fixed inset-x-0 z-50 flex items-start justify-center px-3 pt-[max(env(safe-area-inset-top),0.75rem)] md:pt-[12vh]"
       style={{ top: "var(--vvtop, 0px)", height: "var(--vvh, 100dvh)" }}>
-      <button type="button" aria-label={`Close ${label.toLowerCase()}`} tabIndex={-1} onClick={onClose}
+      <button type="button" aria-label={t("palette.close")} tabIndex={-1} onClick={onClose}
         className={cn("absolute inset-0 cursor-default bg-black/30", !swapped && "animate-in fade-in duration-(--motion-fast)")} />
       <div className="relative w-full max-w-[680px]">
         <div role="dialog" aria-modal="true" aria-label={label} onKeyDown={onKey}

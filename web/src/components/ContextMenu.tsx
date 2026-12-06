@@ -11,6 +11,7 @@ import { usePageLock } from "@/core/pagelock"
 import { cn } from "@/lib/utils"
 import { Segmented } from "@/components/kit"
 import { signal } from "@/core/signal"
+import { t } from "@/core/i18n"
 import { trackSoon } from "@/core/unsaved"
 import { isDesktop, isMac } from "@/core/platform"
 import { COLOR_NAMES, COLORS, colorVar, type Color } from "../../../core/colors.ts"
@@ -144,7 +145,7 @@ export function checklist(id: string, { on, off = [], set }: {
   })
   const list = rows.map((c, i) => row(c, () => rows.slice(i + 1).find((r) => isOn(r.key))?.key ?? null))
   const extra = more.filter((g) => g.length).flatMap((g, gi) => g.map((c, i) => row(c, () => null, gi > 0 && i === 0)))
-  if (extra.length) list.push({ label: "More", icon: Ellipsis, sep: list.length > 0, run: () => {}, items: extra })
+  if (extra.length) list.push({ label: t("menus.more"), icon: Ellipsis, sep: list.length > 0, run: () => {}, items: extra })
   return list
 }
 
@@ -172,14 +173,14 @@ function watchHolds() {
   const lift = (e: globalThis.PointerEvent | TouchEvent) => { if (!("touches" in e && e.touches.length)) { stop(); mark(false) } }
   const down = (e: globalThis.PointerEvent) => {
     stop()
-    const t = e.target
-    if (e.pointerType !== "touch" || !e.isPrimary || !(t instanceof Element)) return
+    const el = e.target
+    if (e.pointerType !== "touch" || !e.isPrimary || !(el instanceof Element)) return
     mark(false)
-    if (ownHold(t)) return
+    if (ownHold(el)) return
     from = { x: e.clientX, y: e.clientY }
-    target = t
+    target = el
     // Marked as the finger lands: that's when WebKit judges whether the text under it is selectable.
-    if (holdMenu(t)) mark(true)
+    if (holdMenu(el)) mark(true)
     timer = window.setTimeout(() => {
       timer = 0
       // A press during a view transition targets the document itself: look again at what's under the finger.
@@ -249,8 +250,8 @@ export const menuAbove = (e: MouseEvent, items: MenuItem[]) => {
   openMenu({ x: r.left, y: r.top - 4, flip: r.bottom + 4 }, items, true)
 }
 
-const typing = (t: EventTarget | null) =>
-  t instanceof Element && !!t.closest("input, textarea, [contenteditable=''], [contenteditable='true'], .cm-content")
+const typing = (el: EventTarget | null) =>
+  el instanceof Element && !!el.closest("input, textarea, [contenteditable=''], [contenteditable='true'], .cm-content")
 
 export const ContextMenus = memo(function ContextMenus() {
   const o = subs.use(() => open)
@@ -300,7 +301,7 @@ function Menu({ at, items, up, again }: { at: MenuAt; items: MenuItem[]; up?: bo
   useLayoutEffect(() => { if (over) { layer.current?.showModal(); setReady(true) } }, [over])
   const body = (
     <>
-      <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-[60] cursor-default" onClick={() => closeMenu()}
+      <button type="button" aria-label={t("menus.closeMenu")} tabIndex={-1} className="fixed inset-0 z-[60] cursor-default" onClick={() => closeMenu()}
         onContextMenu={(e) => { e.preventDefault(); closeMenu() }} />
       <MenuList items={items} at={at} up={up} again={again} focus />
     </>
@@ -450,13 +451,13 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
       {(query || (!drill && shown.length >= LONG && !shown.some((it) => it.sep))) && <>
         <div data-menu-filter className="flex h-11 items-center gap-3 px-3 text-[17px] whitespace-nowrap md:h-7 md:gap-2.5 md:px-2.5 md:text-[13px]">
           <Search className={cn(icon, "text-muted-foreground")} strokeWidth={2} />
-          <input ref={field} value={query} placeholder="Type to filter" aria-label="Filter" spellCheck={false} autoComplete="off"
+          <input ref={field} value={query} placeholder={t("menus.typeToFilter")} aria-label={t("menus.filter")} spellCheck={false} autoComplete="off"
             onChange={(e) => type(e.target.value)} onKeyDown={onFieldKey} onFocus={() => setInField(true)} onBlur={() => setInField(false)}
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
         </div>
         <div role="separator" className="mx-2.5 my-1 h-px bg-border" />
       </>}
-      {hits && !hits.length && <p className="px-3 py-2 text-[17px] text-muted-foreground md:px-2.5 md:py-1 md:text-[13px]">No matches</p>}
+      {hits && !hits.length && <p className="px-3 py-2 text-[17px] text-muted-foreground md:px-2.5 md:py-1 md:text-[13px]">{t("menus.noMatches")}</p>}
       {rows.map((it, i) => (
         <Fragment key={hits ? hits[i].at.join() : it.label}>
           {it.sep && <div role="separator" className="mx-2.5 my-1 h-px bg-border" />}

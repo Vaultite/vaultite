@@ -1,0 +1,22 @@
+{
+  "app": "App",
+  "closeAllTabs": "Alle Tabs schließen",
+  "closeMenu": "Menü schließen",
+  "closeOtherTabs": "Andere Tabs schließen",
+  "commands": "Befehle",
+  "dock": "Dock",
+  "forward": "Vorwärts",
+  "menu": "Menü",
+  "navigation": "Navigation",
+  "newNote": "Neue Notiz",
+  "newTab": "Neuer Tab",
+  "openRightSidebar": "Rechte Seitenleiste öffnen",
+  "openSidebar": "Seitenleiste öffnen",
+  "openTabs": "Offene Tabs: {count}",
+  "paneOf": "Bereich {pane} von {count}",
+  "panes": "Bereiche",
+  "rightSidebar": "Rechte Seitenleiste",
+  "search": "Suchen",
+  "sidebar": "Seitenleiste",
+  "thePanel": "Das Panel „{name}“"
+}

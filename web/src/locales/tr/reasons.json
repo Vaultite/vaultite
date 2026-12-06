@@ -1,0 +1,23 @@
+{
+  "eacces": "Vaultite'in bunu açma izni yok",
+  "eaddrinuse": "bağlantı noktasını başka bir uygulama kullanıyor",
+  "eai_again": "ağa ulaşılamıyor",
+  "ebusy": "başka bir uygulama kullanıyor",
+  "econnrefused": "sunucu yanıt vermedi",
+  "econnreset": "bağlantı koptu",
+  "edquot": "disk dolu",
+  "eexist": "bu adda bir öğe zaten var",
+  "eisdir": "bu bir klasör",
+  "emfile": "çok fazla dosya açık; birazdan yeniden deneyin",
+  "enametoolong": "ad çok uzun",
+  "enetunreach": "ağa ulaşılamıyor",
+  "enoent": "artık orada değil",
+  "enospc": "disk dolu",
+  "enotdir": "bu bir klasör değil",
+  "enotempty": "klasör boş değil",
+  "enotfound": "adres bulunamadı; ağı denetleyin",
+  "eperm": "macOS buna izin vermedi",
+  "erofs": "yazılamayan bir diskte",
+  "etimedout": "sunucu zamanında yanıt vermedi",
+  "network": "sunucu yanıt vermedi"
+}

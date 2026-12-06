@@ -667,7 +667,7 @@ export default function App() {
 
       <DetailSheet open={!!sheet && !!store} onClose={sheet === "tabs" ? closeSwitcher : closeDetail} path={sheet} depth={depth}
         still={!desktop && sheet === "tabs" && moves()} own={sheet === "tabs"}
-        onBack={canBack ? backDetail : undefined} backLabel={prevTitle.length <= 12 ? prevTitle : "Back"}
+        onBack={canBack ? backDetail : undefined} backLabel={prevTitle.length <= 12 ? prevTitle : undefined}
         title={sheetDetail?.title ?? ""} wide={sheetDetail?.wide} fill={sheetDetail?.fill}>
         {sheetDetail && <Guard key={sheet} what="This sheet" size="tab" reset={sheet}>{sheetDetail.body}</Guard>}
       </DetailSheet>

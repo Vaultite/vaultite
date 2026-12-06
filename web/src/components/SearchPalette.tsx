@@ -5,6 +5,7 @@ import { get } from "@/core/http"
 import { useBurst } from "@/core/burst"
 import { useOnReconnect } from "@/core/connection"
 import { errorText } from "@/core/notify"
+import { t } from "@/core/i18n"
 import { cleanName, createNamed, folderOf, markNew, openFile, openNew, openView, stem } from "@/core/files"
 import { activeTab, currentFile, here, newTabsAt, selectTab, type TabsAt } from "@/core/workspace"
 import { moveToSplit, openInSplit } from "@/core/splits"
@@ -58,8 +59,9 @@ const PAGE = 40
 
 const toTheRight = (how: Pick) => how.alt && isDesktop()
 const openHints = (launcher: boolean): [string, string][] => [
-  ...(launcher ? [["Enter", "to open in new tab"]] satisfies [string, string][] : [["Enter", "to open"], ["Mod+Enter", "to open in new tab"]] satisfies [string, string][]),
-  ...(isDesktop() ? [["Alt+Enter", "to open to the right"]] satisfies [string, string][] : []),
+  ...(launcher ? [["Enter", t("palette.hintOpenNewTab")]] satisfies [string, string][]
+    : [["Enter", t("palette.hintOpen")], ["Mod+Enter", t("palette.hintOpenNewTab")]] satisfies [string, string][]),
+  ...(isDesktop() ? [["Alt+Enter", t("palette.hintOpenRight")]] satisfies [string, string][] : []),
 ]
 function openHit(h: Hit, newTab: boolean) {
   if (h.run) h.run(newTab)
@@ -109,7 +111,7 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
   } : null, [q, node, plain, limit, short, setText, asked], "the switcher's search", { leading: limit > PAGE })
   const out = !short && !!node && text.for !== asked, failed = !short && !!node && !out ? text.failed : null
   useOnReconnect(retry, !!failed)
-  const failedText = useMemo(() => (failed ? errorText(failed, "Couldn't search in files") : null), [failed])
+  const failedText = useMemo(() => (failed ? errorText(failed, t("palette.couldntSearchFiles")) : null), [failed])
   const queried = useQueried(plain && !error ? q : "")
   const opens = useOpens(q)
   const lead = launcher ? launcherText(disabled) : null
@@ -127,7 +129,7 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
   const turns = typed.some((h) => h.tag) ? typedTurns(disabled) : null
   const everything = useMemo<Hit>(() => {
     const query = q.trim()
-    return { id: "search-tab", title: `Search for "${query}" in every file`, meta: "", kind: "Search", icon: Search, tint: "var(--muted-foreground)",
+    return { id: "search-tab", title: t("palette.searchEverywhere", { query }), meta: "", kind: "Search", icon: Search, tint: "var(--muted-foreground)",
       text: "", recent: 0, marks: [], score: 0, run: () => openView(`search/${query}`, { newTab: true }) }
   }, [q])
   const { hits, sections } = useMemo(() => {
@@ -136,7 +138,7 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
     const found = queried.flatMap((g) => g.hits)
     const all = [...local.filter((h) => !h.archived), ...found, ...inFiles.filter((h) => !h.archived), ...local.filter((h) => h.archived), ...inFiles.filter((h) => h.archived)]
     const first = [...opens, ...typed.filter((h) => h.lead)]
-    const sections = new Map<string, string>([...queried.flatMap((g) => g.hits.map((h) => [h.id, g.section] as const)), ...typed.map((h) => [h.id, lead ? "" : "More"] as const),
+    const sections = new Map<string, string>([...queried.flatMap((g) => g.hits.map((h) => [h.id, g.section] as const)), ...typed.map((h) => [h.id, lead ? "" : t("palette.more")] as const),
       ...first.map((h) => [h.id, ""] as const)])
     const query = q.trim()
     const rows = !query ? all : lead ? [...first, ...typed, ...all, ...(all.length ? [everything] : [])] : [...first, ...all, ...typed, ...(all.length ? [everything] : [])]
@@ -160,7 +162,7 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
   }
 
   return (
-    <Palette label="Search" placeholder={lead ?? "Find or create a note…"} query={q} select={select} items={hits} onClose={onClose} look={fileIcons}
+    <Palette label={t("palette.search")} placeholder={lead ?? t("palette.findOrCreate")} query={q} select={select} items={hits} onClose={onClose} look={fileIcons}
       onEnd={more ? () => setLimit((n) => n + PAGE) : undefined}
       preview={(h) => (h.file ? <FilePreview store={store} path={h.file} near={h.marks.length ? null : near} /> : null)}
       onPick={(h, how) => ((how.shift && !(h && typedOwned(q, disabled))) || !h ? create(how) : go(h, how))}
@@ -168,17 +170,18 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
       onKey={(e) => {
         if (!turns || !e.altKey || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return false
         e.preventDefault()
-        setTurn((t) => t + (e.key === "ArrowDown" ? 1 : -1))
+        setTurn((n) => n + (e.key === "ArrowDown" ? 1 : -1))
         return true
       }}
-      heading={!q.trim() ? "Recent files and pages" : node && !plain && !opens.length ? explain(node) : undefined}
-      section={(h) => (h.id === "search-tab" ? "More" : sections.has(h.id) ? sections.get(h.id) || undefined : plain && h.id.startsWith("text-") ? "In files" : undefined)}
+      heading={!q.trim() ? t("palette.recentFilesPages") : node && !plain && !opens.length ? explain(node) : undefined}
+      section={(h) => (h.id === "search-tab" ? t("palette.more") : sections.has(h.id) ? sections.get(h.id) || undefined : plain && h.id.startsWith("text-") ? t("palette.inFiles") : undefined)}
       empty={error ? <p className="px-3 py-6 text-center text-[15px] text-muted-foreground">{error}</p>
-        : q.trim() && !out && !failed && <NoMatches what="Nothing matches" query={q} then="Enter makes a note with that name" />}
-      tail={!(out || failed) || error || text.hits.length ? null : { section: "In files",
+        : q.trim() && !out && !failed && <NoMatches text={t("palette.nothingMatches", { query: q.trim() })} then={t("palette.enterMakesNote")} />}
+      tail={!(out || failed) || error || text.hits.length ? null : { section: t("palette.inFiles"),
         body: failedText ? <div className="px-3 pt-1 pb-2"><Loading error={failedText} retry={retry} /></div> : ARRIVING }}
-      hints={[["ArrowUp ArrowDown", "to navigate"], ...openHints(launcher),
-        ...(turns ? [["Alt+ArrowUp Alt+ArrowDown", `to change ${turns}`]] satisfies [string, string][] : []), ["Shift+Enter", "to create"], ["Escape", "to dismiss"]]}
+      hints={[["ArrowUp ArrowDown", t("palette.hintNavigate")], ...openHints(launcher),
+        ...(turns ? [["Alt+ArrowUp Alt+ArrowDown", t("palette.hintChange", { what: turns })]] satisfies [string, string][] : []),
+        ["Shift+Enter", t("palette.hintCreate")], ["Escape", t("palette.hintDismiss")]]}
       row={(h) => (<>
         {fileIcons && <h.icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />}
         <span className="flex min-w-0 flex-1 items-baseline gap-2.5">

@@ -12,15 +12,17 @@ import { marked, NoMatches, Palette } from "@/components/Palette"
 import { useTabLabels, type TabInfo } from "@/components/Tabs"
 import { GroupLabel, groupName } from "@/components/GroupLabel"
 import { Badged } from "@/components/kit"
-import { cn, plural } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { otherWorkspacesTabs, showWorkspaceTab } from "@/core/scope"
+import { t } from "@/core/i18n"
 
-const OPEN = "Open tabs", ELSEWHERE = "In other workspaces", CLOSED = "Recently closed", ARCHIVED = "Archived tabs"
+type Section = "open" | "elsewhere" | "closed" | "archived"
+const sectionName = (s: Section) => ({ open: t("tabs.openTabs"), elsewhere: t("tabs.inOtherWorkspaces"), closed: t("tabs.recentlyClosed"), archived: t("tabs.archivedTabs") })[s]
 const FEW = 5
 const CLOSE = "Mod+Backspace"
 
 type Row = {
-  id: string; section: string; tab: Tab; info: TabInfo; label: string
+  id: string; section: Section; tab: Tab; info: TabInfo; label: string
   text: string
   host?: string
   meta?: string
@@ -55,15 +57,15 @@ export function TabSearch({ store, onClose }: { store: Store; onClose: () => voi
   const there = (to: string) => { const p = vaultPath(to); return p === null || inVault(store, p) }
   const away = (to: string) => there(to) && !findOpen(to)
 
-  const open = tabsByRecent().map((t): Row => {
-    const i = info(t), group = t.group ? l.groups?.find((g) => g.id === t.group) : undefined
-    const meta = [t.id === cur && "Current tab", t.pinned && "Pinned"].filter(Boolean).join(" · ")
-    return { id: `open:${t.id}`, section: OPEN, tab: t, info: i, label: i.label, text: [...places(t), group && groupName(group)].filter(Boolean).join("\n"),
-      host: hostOf(focusedPane(t).to), meta, group, current: t.id === cur, marks: [], pick: () => selectTab(t.id) }
+  const open = tabsByRecent().map((tab): Row => {
+    const i = info(tab), group = tab.group ? l.groups?.find((g) => g.id === tab.group) : undefined
+    const meta = [tab.id === cur && t("tabs.currentTab"), tab.pinned && t("tabs.pinned")].filter(Boolean).join(" · ")
+    return { id: `open:${tab.id}`, section: "open", tab, info: i, label: i.label, text: [...places(tab), group && groupName(group)].filter(Boolean).join("\n"),
+      host: hostOf(focusedPane(tab).to), meta, group, current: tab.id === cur, marks: [], pick: () => selectTab(tab.id) }
   })
   const elsewhere = otherWorkspacesTabs().flatMap(({ w, tabs }) => tabs.filter((t) => focusedPane(t).to !== "new").map((t): Row => {
     const i = info(t)
-    return { id: `ws${w.n}:${t.id}`, section: ELSEWHERE, tab: t, info: i, label: i.label, text: [...places(t), w.label].join("\n"),
+    return { id: `ws${w.n}:${t.id}`, section: "elsewhere", tab: t, info: i, label: i.label, text: [...places(t), w.label].join("\n"),
       host: hostOf(focusedPane(t).to), meta: w.label, marks: [], pick: () => showWorkspaceTab(w.n, t.id) }
   }))
   const seen = new Set<string>()
@@ -72,13 +74,13 @@ export function TabSearch({ store, onClose }: { store: Store; onClose: () => voi
     const tabs = c.tabs.filter((t) => places(t).every(away))
     if (!tabs.length || !once(tabs.flatMap(places).join("\n"))) return []
     const e = { ...c, tabs }, i = info(tabs[0]), group = closedGroup(e)
-    return [{ id: `closed:${c.id}`, section: CLOSED, tab: tabs[0], info: i, label: closedName(e, (t) => info(t).label),
+    return [{ id: `closed:${c.id}`, section: "closed", tab: tabs[0], info: i, label: closedName(e, (t) => info(t).label),
       text: [...tabs.flatMap(places), group && groupName(group)].filter(Boolean).join("\n"), host: tabs.length > 1 ? undefined : hostOf(focusedPane(tabs[0]).to), group,
       meta: closedMeta(e), marks: [], pick: () => reopenClosed(c.id, (to) => !there(to)) }]
   })
   const kept = archived.filter((e) => away(e.to) && once(e.to)).map((e): Row => {
     const tab = tabOf(e.to, { id: e.id, pane: e.id }), i = info(tab)
-    return { id: `archived:${e.id}`, section: ARCHIVED, tab, info: i, label: e.title || i.label, text: e.to, host: hostOf(e.to),
+    return { id: `archived:${e.id}`, section: "archived", tab, info: i, label: e.title || i.label, text: e.to, host: hostOf(e.to),
       meta: fmtAgo(e.archived), marks: [], pick: () => reopenArchived(e.id) }
   })
   const query = q.trim()
@@ -91,8 +93,8 @@ export function TabSearch({ store, onClose }: { store: Store; onClose: () => voi
     setTimeout(r.pick, 0)
   }
   const close = (r: Row | undefined) => {
-    if (r?.section !== OPEN) return false
-    if (r.tab.pinned) notify("Pinned tabs stay open: unpin it to close it", { id: "pinned-stays" })
+    if (r?.section !== "open") return false
+    if (r.tab.pinned) notify(t("tabs.pinnedStayOpen"), { id: "pinned-stays" })
     else if (open.length > 1 || focusedPane(r.tab).to !== "new") closeTabMoving(r.tab.id, document.getElementById(`palette-${r.id}`))
     return true
   }
@@ -103,11 +105,11 @@ export function TabSearch({ store, onClose }: { store: Store; onClose: () => voi
   }
 
   return (
-    <Palette label="Search tabs" placeholder="Search tabs…" query={q} setQuery={setQ} items={rows} onClose={onClose} onPick={pick} onKey={onKey} onMiddle={close}
+    <Palette label={t("tabs.searchTabs")} placeholder={t("tabs.searchTabsEllipsis")} query={q} setQuery={setQ} items={rows} onClose={onClose} onPick={pick} onKey={onKey} onMiddle={close}
       onSelect={(r) => { selected.current = r?.id ?? null }}
-      start={open.length > 1 ? 1 : 0} section={(r) => r.section}
-      empty={<NoMatches what="No tabs match" query={query} />}
-      hints={[["ArrowUp ArrowDown", "to navigate"], ["Enter", "to open"], [CLOSE, "to close tab"], ["Escape", "to dismiss"]]}
+      start={open.length > 1 ? 1 : 0} section={(r) => sectionName(r.section)}
+      empty={<NoMatches text={t("palette.noTabsMatch", { query: query.trim() })} />}
+      hints={[["ArrowUp ArrowDown", t("tabs.hintNavigate")], ["Enter", t("tabs.hintOpen")], [CLOSE, t("tabs.hintCloseTab")], ["Escape", t("tabs.hintDismiss")]]}
       row={(r) => <TabRow r={r} />} />
   )
 }
@@ -117,10 +119,10 @@ export const closedGroup = (e: ClosedEntry): Group | undefined =>
 export function closedName(e: ClosedEntry, label: (t: Tab) => string) {
   const g = closedGroup(e)
   if (e.tabs.length === 1) return label(e.tabs[0])
-  return g ? groupName(g) : `${label(e.tabs[0])} and ${e.tabs.length - 1} more`
+  return g ? groupName(g) : t("tabs.andMore", { name: label(e.tabs[0]), count: e.tabs.length - 1 })
 }
 export const closedMeta = (e: ClosedEntry) =>
-  [e.window && "Window", e.tabs.length > 1 && plural(e.tabs.length, "tab"), e.closed && fmtAgo(e.closed)].filter(Boolean).join(" · ") || undefined
+  [e.window && t("tabs.window"), e.tabs.length > 1 && t("tabs.tabCount", { count: e.tabs.length }), e.closed && fmtAgo(e.closed)].filter(Boolean).join(" · ") || undefined
 
 function TabRow({ r }: { r: Row }) {
   const { info: i } = r

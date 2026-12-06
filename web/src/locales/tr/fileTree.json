@@ -1,0 +1,53 @@
+{
+  "changeIcon": "Simgeyi değiştir",
+  "changeSortOrder": "Sıralamayı değiştir",
+  "collapseAll": "Tümünü daralt",
+  "couldntAddFiles": "Dosyalar eklenemedi",
+  "couldntMakeIt": "Oluşturulamadı",
+  "couldntMove": "Taşınamadı",
+  "couldntRename": "Yeniden adlandırılamadı",
+  "couldntRestore": "Geri yüklenemedi",
+  "delete": "Sil",
+  "deletePermanently": "Kalıcı olarak sil",
+  "emptyTrash": "Çöp kutusunu boşalt",
+  "expandAll": "Tümünü genişlet",
+  "files": "Dosyalar",
+  "hideArchivedFiles": "Arşivlenmiş dosyaları gizle",
+  "itemCount": {
+    "other": "{count} öğe"
+  },
+  "move": "Taşı",
+  "moveFileTo": "Dosyayı taşı…",
+  "moveFolderTo": "Klasörü taşı…",
+  "moveItemsTo": {
+    "other": "{count} öğeyi taşı…"
+  },
+  "moveNamedTo": "\"{name}\" öğesini taşı…",
+  "moveToFolder": "Klasöre taşı",
+  "movedTo": {
+    "one": "{folder} klasörüne taşındı",
+    "other": "{count} öğe {folder} klasörüne taşındı"
+  },
+  "movedToTop": {
+    "one": "Kasanın en üst düzeyine taşındı",
+    "other": "{count} öğe kasanın en üst düzeyine taşındı"
+  },
+  "newFolder": "Yeni klasör",
+  "newName": "Yeni ad",
+  "newNote": "Yeni not",
+  "noFilesYet": "Henüz dosya yok.",
+  "note": "Not",
+  "openInNewTab": "Yeni sekmede aç",
+  "restore": "Geri yükle",
+  "showLess": "Daha az göster",
+  "showMore": {
+    "other": "{count} tane daha göster"
+  },
+  "sortCreatedNew": "Oluşturulma zamanı (yeniden eskiye)",
+  "sortCreatedOld": "Oluşturulma zamanı (eskiden yeniye)",
+  "sortModifiedNew": "Değiştirilme zamanı (yeniden eskiye)",
+  "sortModifiedOld": "Değiştirilme zamanı (eskiden yeniye)",
+  "sortNameAsc": "Dosya adı (A'dan Z'ye)",
+  "sortNameDesc": "Dosya adı (Z'den A'ya)",
+  "undo": "Geri al"
+}

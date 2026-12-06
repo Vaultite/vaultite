@@ -1,5 +1,7 @@
 import { signal } from "@/core/signal"
 import { answerUi } from "@/core/askers"
+import { isText } from "../../../core/values.ts"
+import { t } from "@/core/i18n"
 
 export type ConfirmOptions = {
   title: string
@@ -52,6 +54,6 @@ export function secretDialog(opts: ConfirmOptions & { field: "secret" | "file" }
 }
 
 answerUi("secret", (m, ended) => secretDialog({
-  title: typeof m.prompt === "string" ? m.prompt : "A secret", confirm: "Send", field: m.file ? "file" : "secret", keepable: true,
-  body: `${typeof m.from === "string" && m.from ? m.from : "An agent"} asks for this. It goes to that machine only, never into the vault.`,
+  title: isText(m.prompt) ? m.prompt : t("dialogs.aSecret"), confirm: t("dialogs.send"), field: m.file ? "file" : "secret", keepable: true,
+  body: isText(m.from) && m.from ? t("dialogs.secretAsk", { from: m.from }) : t("dialogs.secretAskAgent"),
 }, ended))

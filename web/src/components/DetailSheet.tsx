@@ -11,6 +11,7 @@ import { isDesktop } from "@/core/platform"
 import { trackUnsaved } from "@/core/unsaved"
 import { BOTTOM_BAR, BAR_SLOT } from "@/components/PhoneBar"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 import { closestOf, focusableOf } from "@/core/dom"
 
 const guards = new Set<{ current: () => string[] }>()
@@ -40,7 +41,7 @@ export function useSheetGuard(lost: () => string[]) {
 
 async function leave(go: () => void) {
   const lost = [...guards].flatMap((g) => g.current())
-  if (lost.length && !(await confirmDialog({ title: "Discard what you wrote?", body: lost.join("\n"), confirm: "Discard", danger: true }))) return
+  if (lost.length && !(await confirmDialog({ title: t("common.discardWhatYouWrote"), body: lost.join("\n"), confirm: t("common.discard"), danger: true }))) return
   guards.clear()
   go()
 }
@@ -70,6 +71,7 @@ export function DetailSheet({ open, onClose, onBack, backLabel, title, path, dep
   const ref = useRef<HTMLDialogElement>(null)
   const close = () => void leave(onClose)
   const back = onBack && (() => void leave(onBack))
+  const named = !!backLabel
   const scroller = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y: number; t: number; quit: () => void } | null>(null)
   const [dy, setDy] = useState(0)
@@ -175,10 +177,10 @@ export function DetailSheet({ open, onClose, onBack, backLabel, title, path, dep
         <div className="h-[env(safe-area-inset-top)] md:hidden" aria-hidden />
         <div className={cn("group relative flex h-11 items-center justify-between pr-[7px] pl-1.5 md:h-14 md:pr-[11px] md:pl-3", bar && "gap-1 md:h-12")}>
           {onBack ? (
-            <button type="button" onClick={back} aria-label={backLabel && backLabel !== "Back" ? `Back to ${backLabel}` : "Back"}
+            <button type="button" onClick={back} aria-label={named ? t("common.backTo", { name: backLabel }) : t("common.back")}
               className="flex min-h-11 max-w-[44%] cursor-pointer items-center gap-0.5 rounded-[8px] pr-2 text-[17px] text-primary active:opacity-50">
               <ChevronLeft className="size-[26px] shrink-0" strokeWidth={2.25} />
-              <span className="truncate">{backLabel || "Back"}</span>
+              <span className="truncate">{named ? backLabel : t("common.back")}</span>
             </button>
           ) : <span />}
           {bar && <div className={cn("min-w-0 flex-1 truncate text-[15px] font-semibold", !onBack && "pl-2")}>{title}</div>}
@@ -190,7 +192,7 @@ export function DetailSheet({ open, onClose, onBack, backLabel, title, path, dep
             )}>{title}</div>
           )}
           <div id="sheet-actions" className="ml-auto flex items-center empty:hidden" />
-          <button type="button" aria-label="Close" onClick={close}
+          <button type="button" aria-label={t("common.close")} onClick={close}
             className="hidden size-11 cursor-pointer md:grid place-items-center text-muted-foreground transition-colors hover:text-foreground active:opacity-50">
             <X className="size-[18px]" strokeWidth={2.25} />
           </button>
@@ -211,7 +213,7 @@ export function DetailSheet({ open, onClose, onBack, backLabel, title, path, dep
       </div>
       <footer data-sheet-bar className={cn("sight-foot glass-strong z-10 grid grid-cols-5 gap-0.5 md:hidden", BOTTOM_BAR)}>
         <div id="sheet-bar" className="contents" />
-        <button type="button" data-sheet-done onClick={close} className={cn(BAR_SLOT, "col-start-5 text-[17px] font-semibold")}>Done</button>
+        <button type="button" data-sheet-done onClick={close} className={cn(BAR_SLOT, "col-start-5 text-[17px] font-semibold")}>{t("common.done")}</button>
       </footer>
     </dialog>
   )

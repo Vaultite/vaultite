@@ -5,7 +5,7 @@ import {
   groupsAsDrawn, HeadingButton, tabChipCount, tabIntoFolded, IconAction, isPopout, menuFor, openNewTab, isViewOpen, openView, paneById, paneMenuOf, panesOf, placeMenuOf, placesIn, placesOf, reorder, rightClickBelow, useArchivedTabs, useMenuShowing, pastEnd, put, rowMenu, RowKeys, selectClick,
   selectedAttr, selectPane, selectTab, SidebarHeading, SidebarRow, springing, springTabAt, startDrag, tabButtons, tabListDrop, tabMenuOf, tabPreview, tabPreviewOrder, TABS, tabSlot, tabSlotBeside, tabsMenu, useDrag, useDropHit,
   useDropTarget, useGroupIn, useGroupLines, useGrowIn, useListsIn, useReflow, useShrinkOut, useSelectable, useSelected, useSlide, useTabLabels, useTabList, useUiMarks,
-  INCOMING, laidOut, PaneCard, TabCard, useHoverCard,
+  INCOMING, laidOut, messages, PaneCard, TabCard, useHoverCard,
   type DragItem, type Pane, type SidebarCtx, type Store, type Tab, type TabDrop, type TabGroup, type TabInfo, type TabList,
 } from "@vaultite"
 import type { Device, DeviceTab } from "./types"
@@ -15,6 +15,8 @@ import { othersItem, settings } from "./settings"
 import { canOrganize, canUndoOrganize, organizeAnswer, organizeTabs, undoOrganize } from "./organizing"
 import { OrganizeButton } from "./OrganizeButton"
 import { closeOn, deviceItems, deviceName, DeviceNameField, DevicesPanel, inPanel, KIND_ICON, LiveDot, openHere, tabItems, useDevices, useLeaving } from "./devices"
+
+const t = messages("tabs")
 
 function Marks({ id }: { id: string }) {
   const marks = useUiMarks(id)
@@ -35,19 +37,19 @@ const MAX_LINES = 3
 const stacks = (n: Part, room = MAX_LINES): number => !isSplit(n) ? 1
   : n.dir === "col" && linesOf(n) <= room ? linesOf(n) : Math.max(1, ...tiledKids(n).map(({ k }) => stacks(k, room)))
 
-function SplitMap({ t, active, info, listed }: { t: Tab; active: boolean; info: (x: Tab | Pane) => TabInfo
+function SplitMap({ tab, active, info, listed }: { tab: Tab; active: boolean; info: (x: Tab | Pane) => TabInfo
   listed: boolean }) {
-  const floats = panesOf(t).filter((p) => p.float)
+  const floats = panesOf(tab).filter((p) => p.float)
   const into = useDrag((d) => {
     const h = d?.hit, at = h?.data as TabDrop | undefined
     return h && h.target.startsWith(LIST) && at?.kind === "pane" ? at.pane : null
   })
   const line = active ? "border-foreground/20 ring-foreground/20" : "border-foreground/15 ring-foreground/15"
-  const stacked = placesIn(t).length > panesOf(t).length
-  const fold = stacked ? [{ label: listed ? "Fold pane tabs" : "List pane tabs", icon: listed ? ListCollapse : ListTree, sep: true, run: () => foldSplitMoving(t.id) }] : []
-  const menu = (p: Pane) => menuFor(() => [...paneMenuOf(p.id), ...fold, { label: "Tab", icon: AppWindow, sep: !fold.length, run: () => {}, items: tabMenuOf(t.id) }])
+  const stacked = placesIn(tab).length > panesOf(tab).length
+  const fold = stacked ? [{ label: listed ? t("foldPaneTabs") : t("listPaneTabs"), icon: listed ? ListCollapse : ListTree, sep: true, run: () => foldSplitMoving(tab.id) }] : []
+  const menu = (p: Pane) => menuFor(() => [...paneMenuOf(p.id), ...fold, { label: t("tab"), icon: AppWindow, sep: !fold.length, run: () => {}, items: tabMenuOf(tab.id) }])
   const cell = (p: Pane, size: number, icon = false) => {
-    const pi = info(p), on = active && p.id === t.focus
+    const pi = info(p), on = active && p.id === tab.focus
     const mark = <Badged on={pi.badge}><pi.icon className={cn("size-4 shrink-0", pi.tint ? undefined : on ? "text-primary" : "text-muted-foreground", pi.iconClassName)} strokeWidth={2} style={pi.tint ? { color: pi.tint } : undefined} /></Badged>
     const lit = into === p.id ? "bg-primary/15" : !into && "hover:bg-foreground/[0.06]", more = placesOf(p).length - 1
     const sign = pi.mark && <IconAction action={pi.mark} className={icon ? undefined : "-ml-1 @max-[52px]:ml-0"}><pi.mark.icon className={cn("size-3.5 shrink-0", !pi.mark.tint && "text-muted-foreground")} strokeWidth={2.25} style={pi.mark.tint ? { color: pi.mark.tint } : undefined} /></IconAction>
@@ -59,13 +61,13 @@ function SplitMap({ t, active, info, listed }: { t: Tab; active: boolean; info: 
           {mark}
           {sign}
           <span className={cn("min-w-0 flex-1 overflow-hidden fade-end @max-[52px]:hidden", active && !on && "font-normal text-muted-foreground")}>{pi.label}</span>
-          {more > 0 && <button type="button" data-cell-more data-no-drag aria-expanded={listed} aria-label={listed ? "Fold pane tabs" : `List ${pi.label}'s ${more + 1} tabs`}
-            data-tip={listed ? "Fold tabs" : "Show tabs"} onClick={(e) => { e.preventDefault(); e.stopPropagation(); foldSplitMoving(t.id) }}
+          {more > 0 && <button type="button" data-cell-more data-no-drag aria-expanded={listed} aria-label={listed ? t("foldPaneTabs") : t("listTabsOf", { name: pi.label, count: more + 1 })}
+            data-tip={listed ? t("foldTabs") : t("showTabs")} onClick={(e) => { e.preventDefault(); e.stopPropagation(); foldSplitMoving(tab.id) }}
             className={cn("mr-4.5 grid h-4.5 min-w-4.5 shrink-0 cursor-pointer place-items-center rounded-[4px] px-1 text-[11px] font-normal tabular-nums transition-colors",
               "hover:bg-foreground/[0.08] hover:text-foreground @max-[72px]:hidden",
               listed ? "bg-foreground/[0.08] text-muted-foreground" : "text-tertiary")}>+{more}</button>}
         </span>
-        <button type="button" data-cell-close={p.id} data-no-drag aria-label={`Close ${pi.label}`} data-tip="Close pane"
+        <button type="button" data-cell-close={p.id} data-no-drag aria-label={t("closeNamed", { name: pi.label })} data-tip={t("closePane")}
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); closePane(p.id) }}
           className="pointer-events-none absolute inset-y-0 right-0.5 my-auto grid size-4.5 cursor-pointer place-items-center rounded-[4px] text-muted-foreground opacity-0 transition-opacity group-hover/cell:pointer-events-auto group-hover/cell:opacity-100 hover:bg-foreground/[0.08] hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 @max-[40px]:hidden">
           <X className="size-3" strokeWidth={2.25} />
@@ -89,7 +91,7 @@ function SplitMap({ t, active, info, listed }: { t: Tab; active: boolean; info: 
   }
   return (
     <span data-split-map className="-ml-1 flex w-full min-w-0 items-center gap-1">
-      <span className={cn("flex min-w-0 flex-1 overflow-hidden rounded-[5px] ring-1 ring-inset", line)}>{draw(t.root, 1, MAX_LINES)}</span>
+      <span className={cn("flex min-w-0 flex-1 overflow-hidden rounded-[5px] ring-1 ring-inset", line)}>{draw(tab.root, 1, MAX_LINES)}</span>
       {floats.map((p) => cell(p, 0, true))}
     </span>
   )
@@ -99,7 +101,7 @@ function SplitMore({ label, held }: { label: string; held: boolean }) {
   const showing = useMenuShowing(), [menued, setMenued] = useState(false)
   useEffect(() => { if (!showing) setMenued(false) }, [showing])
   return (
-    <HeadingButton icon={Ellipsis} label={`More for ${label}`} tip="More" data-split-more data-on={held || menued || undefined}
+    <HeadingButton icon={Ellipsis} label={t("moreFor", { name: label })} tip={t("more")} data-split-more data-on={held || menued || undefined}
       onClick={(e) => { setMenued(true); rightClickBelow(e) }}
       className={cn("-ml-1 shrink-0 transition-opacity duration-(--motion-fast) focus-visible:opacity-100 data-on:opacity-100 data-on:text-foreground",
         !coarse && "opacity-0 group-hover/row:opacity-100")} />
@@ -110,53 +112,53 @@ const MAP_LABEL = "[mask-image:none]"
 
 const halfAt = (x: EventTarget | null) => (x instanceof Element ? x.closest<HTMLElement>("[data-pane-half]")?.dataset.paneHalf : undefined)
 
-function Row({ t, l, info, only, line, hit }: { t: Tab; l: TabList; info: (x: Tab | Pane) => TabInfo; only: boolean
+function Row({ tab, l, info, only, line, hit }: { tab: Tab; l: TabList; info: (x: Tab | Pane) => TabInfo; only: boolean
   line?: string
   hit: TabDrop | null }) {
   const item = useDrag((d) => d?.item)
-  const picked = useSelected(TABS, t.id)
-  const lit = useDrag((d) => !!d && springing() === t.id)
+  const picked = useSelected(TABS, tab.id)
+  const lit = useDrag((d) => !!d && springing() === tab.id)
   const box = useRef<HTMLDivElement>(null)
-  useGrowIn(box, t)
-  useShrinkOut(box, { tab: t.id })
-  const active = t.id === l.active, ps = panesOf(t), split = ps.length > 1, i = info(t)
+  useGrowIn(box, tab)
+  useShrinkOut(box, { tab: tab.id })
+  const active = tab.id === l.active, ps = panesOf(tab), split = ps.length > 1, i = info(tab)
   const click = (e: React.MouseEvent) => {
-    if (e.button === 1) { if (!t.pinned && !only) closeTab(t.id); return }
-    const into: TabDrop = { kind: "pane", pane: activePane().id, zone: "center" }, it: DragItem = { from: "tab", tab: t.id }
+    if (e.button === 1) { if (!tab.pinned && !only) closeTab(tab.id); return }
+    const into: TabDrop = { kind: "pane", pane: activePane().id, zone: "center" }, it: DragItem = { from: "tab", tab: tab.id }
     if (e.altKey && !active && canDropTab(it, into)) return dropTab(it, into)
-    if (selectClick(e, TABS, t.id, l.active)) return
+    if (selectClick(e, TABS, tab.id, l.active)) return
     const half = split ? halfAt(e.target) : undefined
-    if (half) selectPane(half); else selectTab(t.id)
+    if (half) selectPane(half); else selectTab(tab.id)
   }
   const press = (e: React.PointerEvent<HTMLElement>) => {
     const half = split ? halfAt(e.target) : undefined, p = half ? paneById(half) : undefined
-    if (p) startDrag(e, { from: "pane", pane: p.id, to: p.to, label: info(p).label }); else dragTab(e, t)
+    if (p) startDrag(e, { from: "pane", pane: p.id, to: p.to, label: info(p).label }); else dragTab(e, tab)
   }
-  const lists = split && !t.folded && placesIn(t).length > ps.length
-  const map = split ? <SplitMap t={t} active={active} info={info} listed={lists} /> : null
+  const lists = split && !tab.folded && placesIn(tab).length > ps.length
+  const map = split ? <SplitMap tab={tab} active={active} info={info} listed={lists} /> : null
   const buttons = split || item ? [] : tabButtons(ps[0].to)
-  const dragging = item?.tab === t.id || (picked && item?.tabs) || (!!t.group && item?.group === t.group)
+  const dragging = item?.tab === tab.id || (picked && item?.tabs) || (!!tab.group && item?.group === tab.group)
   const head = useRef<HTMLDivElement>(null), hover = useHoverCard(head, { off: active || !!item, part: (x) => (split ? halfAt(x) ?? null : null) })
   return (
-    <div ref={box} data-slide={t.id} data-ui={`tab:${t.id}`} data-spring-tab={t.id} data-in-group={t.group} data-line-of={line} onPointerDown={press}
+    <div ref={box} data-slide={tab.id} data-ui={`tab:${tab.id}`} data-spring-tab={tab.id} data-in-group={tab.group} data-line-of={line} onPointerDown={press}
       className={cn("relative", dragging && "opacity-50")}
-      onContextMenu={menuFor(rowMenu(TABS, t.id, () => tabMenuOf(t.id)))}>
+      onContextMenu={menuFor(rowMenu(TABS, tab.id, () => tabMenuOf(tab.id)))}>
       <div ref={head} {...hover.props}>
-        <SidebarRow data-open-tab={t.id} data-select-key={t.id} data-split={split ? "" : undefined} {...selectedAttr(picked)} icon={split ? undefined : i.icon} iconClassName={i.iconClassName} tint={i.tint}
+        <SidebarRow data-open-tab={tab.id} data-select-key={tab.id} data-split={split ? "" : undefined} {...selectedAttr(picked)} icon={split ? undefined : i.icon} iconClassName={i.iconClassName} tint={i.tint}
           badge={split ? undefined : i.badge} mark={split ? undefined : i.mark} label={map ?? i.label} labelClassName={map ? MAP_LABEL : undefined} tip={split ? ps.map((p) => info(p).label).join(" | ") : undefined} open active={active} more={!split}
-          className={cn(line && "ml-3.5", lit && !active && "bg-foreground/[0.08]", map && stacks(t.root) > 1 && "h-auto min-h-7 py-[3px]")}
-          swipe={() => (t.pinned || only ? [] : [{ label: "Close", icon: X, danger: true, run: () => closeTab(t.id), removes: true }])}
+          className={cn(line && "ml-3.5", lit && !active && "bg-foreground/[0.08]", map && stacks(tab.root) > 1 && "h-auto min-h-7 py-[3px]")}
+          swipe={() => (tab.pinned || only ? [] : [{ label: t("close"), icon: X, danger: true, run: () => closeTab(tab.id), removes: true }])}
           actions={[...buttons.map((b) => <HeadingButton key={b.label} icon={b.icon} label={b.label} data-no-drag onClick={(e) => { e.preventDefault(); e.stopPropagation(); b.run(e) }} />),
-            ...(!t.pinned && !only && !split ? [<HeadingButton key="close" icon={X} label={`Close ${i.label}`} tip="Close tab" data-no-drag
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); closeTab(t.id) }} />] : [])]}
+            ...(!tab.pinned && !only && !split ? [<HeadingButton key="close" icon={X} label={t("closeNamed", { name: i.label })} tip={t("closeTab")} data-no-drag
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); closeTab(tab.id) }} />] : [])]}
           onClick={click}>
-          <Marks id={`tab:${t.id}`} />
-          {t.pinned && <span className="grid size-5 shrink-0 place-items-center text-muted-foreground" aria-label="Pinned"><Pin className="size-3.5" strokeWidth={2} /></span>}
+          <Marks id={`tab:${tab.id}`} />
+          {tab.pinned && <span className="grid size-5 shrink-0 place-items-center text-muted-foreground" aria-label={t("pinned")}><Pin className="size-3.5" strokeWidth={2} /></span>}
           {split && <SplitMore label={ps.map((p) => info(p).label).join(" | ")} held={!!dragging} />}
         </SidebarRow>
       </div>
-      {lists && <PaneLists t={t} active={active} line={!!line} info={info} hit={hit} />}
-      {hover.shown && <TabCard shown={hover.shown} chip={head} tab={t} info={info} inSidebar />}
+      {lists && <PaneLists tab={tab} active={active} line={!!line} info={info} hit={hit} />}
+      {hover.shown && <TabCard shown={hover.shown} chip={head} tab={tab} info={info} inSidebar />}
     </div>
   )
 }
@@ -176,12 +178,14 @@ function whereIn(n: Part, id: string) {
     return null
   }
   const r = walk(n, { x: 0, y: 0, w: 1, h: 1 })
-  if (!r) return "Floating"
-  const third = (c: number, lo: string, hi: string) => (c < 1 / 3 ? lo : c > 2 / 3 ? hi : "middle")
-  const across = r.w > 0.99 ? "" : third(r.x + r.w / 2, "left", "right"), down = r.h > 0.99 ? "" : third(r.y + r.h / 2, "top", "bottom")
-  const name = down && across && !(down === "middle" && across === "middle") ? `${down} ${across}` : down || across || "middle"
-  return name[0].toUpperCase() + name.slice(1)
+  if (!r) return t("floating")
+  const third = (c: number) => (c < 1 / 3 ? 1 : c > 2 / 3 ? 3 : 2)
+  const across = r.w > 0.99 ? 0 : third(r.x + r.w / 2), down = r.h > 0.99 ? 0 : third(r.y + r.h / 2)
+  return t(PLACE_BY_ROW_THEN_COLUMN[down][across])
 }
+
+const PLACE_BY_ROW_THEN_COLUMN = [["middle", "left", "middle", "right"], ["top", "topLeft", "topMiddle", "topRight"],
+  ["middle", "middleLeft", "middle", "middleRight"], ["bottom", "bottomLeft", "bottomMiddle", "bottomRight"]]
 
 function PaneGlyph({ n, id, on }: { n: Part; id: string; on: boolean }) {
   const draw = (x: Part, size: number): React.ReactNode => !isSplit(x)
@@ -190,23 +194,23 @@ function PaneGlyph({ n, id, on }: { n: Part; id: string; on: boolean }) {
   return <span aria-hidden className="flex h-2.5 w-3.5 shrink-0">{draw(n, 1)}</span>
 }
 
-function PaneLists({ t, active, line, info, hit }: { t: Tab; active: boolean; line: boolean; info: (x: Tab | Pane) => TabInfo; hit: TabDrop | null }) {
+function PaneLists({ tab, active, line, info, hit }: { tab: Tab; active: boolean; line: boolean; info: (x: Tab | Pane) => TabInfo; hit: TabDrop | null }) {
   const box = useRef<HTMLDivElement>(null)
-  useListsIn(box, t.id)
-  return <div ref={box} data-pane-lists={t.id} className={cn("flex flex-col gap-1 pt-px pb-1", line && "ml-3.5")}>{panesOf(t).map((p) => <PaneList key={p.id} t={t} p={p} active={active} info={info} hit={hit} />)}</div>
+  useListsIn(box, tab.id)
+  return <div ref={box} data-pane-lists={tab.id} className={cn("flex flex-col gap-1 pt-px pb-1", line && "ml-3.5")}>{panesOf(tab).map((p) => <PaneList key={p.id} tab={tab} p={p} active={active} info={info} hit={hit} />)}</div>
 }
 
-function PaneList({ t, p, active, info, hit }: { t: Tab; p: Pane; active: boolean; info: (x: Tab | Pane) => TabInfo; hit: TabDrop | null }) {
+function PaneList({ tab, p, active, info, hit }: { tab: Tab; p: Pane; active: boolean; info: (x: Tab | Pane) => TabInfo; hit: TabDrop | null }) {
   const item = useDrag((d) => d?.item)
   const box = useRef<HTMLDivElement>(null)
-  const places = placesOf(p), focused = active && t.focus === p.id
+  const places = placesOf(p), focused = active && tab.focus === p.id
   const moving = item?.pane ?? item?.tab ?? item?.to
   const order = moving && hit?.kind === "places" && hit.pane === p.id ? reorder(places.map((x) => x.id), [moving], hit.index).order : null
   useSlide(box, order, "y")
   return (
     <div ref={box} data-pane-places={p.id} className="relative flex flex-col gap-px pl-3.5">
       <div data-pane-heading={p.id} className={cn("flex h-5 items-center gap-1.5 px-1.5 text-[11px] font-medium", focused ? "text-muted-foreground" : "text-tertiary")}>
-        <PaneGlyph n={t.root} id={p.id} on={focused} />{whereIn(t.root, p.id)}
+        <PaneGlyph n={tab.root} id={p.id} on={focused} />{whereIn(tab.root, p.id)}
       </div>
       {places.map((x) => <PlaceRow key={x.id} p={x} shown={x.id === p.id} focused={focused} info={info} />)}
       {order?.includes(INCOMING) && <div aria-hidden data-slide={INCOMING} className="pointer-events-none absolute right-0 top-0 left-3.5 h-7 rounded-[5px] bg-foreground/[0.06]" />}
@@ -225,8 +229,8 @@ function PlaceRow({ p, shown, focused, info }: { p: Pane; shown: boolean; focuse
       onContextMenu={menuFor(() => placeMenuOf(p.id))}>
       <SidebarRow data-place-row={p.id} data-shown={shown || undefined} icon={i.icon} iconClassName={i.iconClassName} tint={i.tint} badge={i.badge} mark={i.mark} label={i.label} open active={on}
         className={cn(shown && !on && "bg-foreground/[0.04]")}
-        swipe={() => [{ label: "Close", icon: X, danger: true, run: () => closePane(p.id), removes: true }]}
-        actions={[<HeadingButton key="close" icon={X} label={`Close ${i.label}`} tip="Close tab" data-no-drag
+        swipe={() => [{ label: t("close"), icon: X, danger: true, run: () => closePane(p.id), removes: true }]}
+        actions={[<HeadingButton key="close" icon={X} label={t("closeNamed", { name: i.label })} tip={t("closeTab")} data-no-drag
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); closePane(p.id) }} />]}
         onClick={(e) => { if (e.button === 1) closePane(p.id); else selectPane(p.id) }} />
       {hover.shown && <PaneCard shown={hover.shown} chip={box} pane={p} info={i} />}
@@ -306,7 +310,7 @@ function TabRows({ store }: { store: Store }) {
       {l.tabs.flatMap((t, i) => {
         const g = t.group ? l.groups?.find((x) => x.id === t.group) : undefined
         const head = g && l.tabs[i - 1]?.group !== g.id ? <GroupRow key={`group:${g.id}`} g={g} {...tabChipCount(l, item, preview, g.id)} /> : null
-        const row = g?.collapsed ? null : <Row key={t.id} t={t} l={l} info={info} only={only(t)} line={lineOf(t.id)} hit={hit} />
+        const row = g?.collapsed ? null : <Row key={t.id} tab={t} l={l} info={info} only={only(t)} line={lineOf(t.id)} hit={hit} />
         return [head, row].filter(Boolean)
       })}
       {incoming && (
@@ -362,16 +366,16 @@ function OtherDevices({ store }: { store: Store }) {
       {list.map((d: Device) => (
         <div key={d.id} className="flex flex-col gap-px" data-device={d.id} data-live={d.live ? "" : undefined} data-leaving={leaving.device(d)}>
           <DeviceHeading d={d} />
-          {d.tabs.map((t) => {
-            const i = info({ id: `${d.id}:${t.to}`, to: t.to })
-            const label = t.to.startsWith("file:") ? i.label : t.label || i.label
+          {d.tabs.map((dt) => {
+            const i = info({ id: `${d.id}:${dt.to}`, to: dt.to })
+            const label = dt.to.startsWith("file:") ? i.label : dt.label || i.label
             return (
-              <div key={t.to} onContextMenu={menuFor(() => tabItems(d, t))} data-leaving={leaving.tab(d, t)}>
+              <div key={dt.to} onContextMenu={menuFor(() => tabItems(d, dt))} data-leaving={leaving.tab(d, dt)}>
                 <SidebarRow icon={i.icon} iconClassName={i.iconClassName} tint={i.tint} label={label} open
-                  swipe={d.live ? () => [{ label: "Close there", icon: X, danger: true, run: () => closeOn(d, [t]), removes: true }] : undefined}
-                  actions={d.live && <HeadingButton icon={X} label={`Close on ${deviceName(d)}`} tip={`Close on ${deviceName(d)}`} data-no-drag
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); void closeOn(d, [t]) }} />}
-                  onClick={(e) => { e.preventDefault(); openHere(t) }} />
+                  swipe={d.live ? () => [{ label: t("closeThere"), icon: X, danger: true, run: () => closeOn(d, [dt]), removes: true }] : undefined}
+                  actions={d.live && <HeadingButton icon={X} label={t("closeOn", { device: deviceName(d) })} tip={t("closeOn", { device: deviceName(d) })} data-no-drag
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); void closeOn(d, [dt]) }} />}
+                  onClick={(e) => { e.preventDefault(); openHere(dt) }} />
               </div>
             )
           })}
@@ -383,7 +387,7 @@ function OtherDevices({ store }: { store: Store }) {
 
 function NewTabRow() {
   return (
-    <SidebarRow data-new-tab-row icon={Plus} label="New tab" open className="mt-px text-muted-foreground" onClick={() => openNewTab({ at: "end" })}>
+    <SidebarRow data-new-tab-row icon={Plus} label={t("newTab")} open className="mt-px text-muted-foreground" onClick={() => openNewTab({ at: "end" })}>
       <RowKeys id="tab:new" className="group-hover/row:opacity-100 group-focus-visible/row:opacity-100" />
     </SidebarRow>
   )
@@ -393,7 +397,7 @@ function ArchivedRow() {
   const n = useArchivedTabs().length
   if (!n) return null
   return (
-    <SidebarRow data-archived-row icon={Archive} label="Archived tabs" open className="mt-2 text-muted-foreground"
+    <SidebarRow data-archived-row icon={Archive} label={t("archivedTabs")} open className="mt-2 text-muted-foreground"
       onClick={() => openView("archived-tabs", { newTab: !isViewOpen("view:archived-tabs") })}>
       <span className="mr-1 shrink-0 text-[12px] text-tertiary tabular-nums">{n}</span>
     </SidebarRow>
@@ -404,7 +408,7 @@ function TabsPanel({ store, open }: SidebarCtx) {
   if (!open) return null
   return (
     <div className="flex shrink-0 flex-col" data-tabs-panel>
-      <SidebarHeading title="Tabs" open={open} aside={<OrganizeButton shown="busy" />}><OrganizeButton shown="hover" /></SidebarHeading>
+      <SidebarHeading title={t("tabs")} open={open} aside={<OrganizeButton shown="busy" />}><OrganizeButton shown="hover" /></SidebarHeading>
       <TabRows store={store} />
       <NewTabRow />
       <OtherDevices store={store} />
@@ -423,9 +427,9 @@ export default definePlugin({
       title: "Tabs", names: ["tabs", "open tabs", "tab list", "vertical tabs"], heading: false, sort: 5, hidden: true, tabList: true,
       view: "tabs", flyout: { icon: Layers2 }, render: (ctx) => <TabsPanel {...ctx} />, emptyDoubleClick: () => openNewTab({ at: "end" }),
       menu: () => [...commandItems("tab:search", "tabs:organize", "tabs:organize-undo", "tabs:organize-prompt", "tabs:organize-prompt-reset"),
-        { label: "Show archived tabs", icon: Archive, run: () => openView("archived-tabs", { newTab: true }) },
+        { label: t("showArchivedTabs"), icon: Archive, run: () => openView("archived-tabs", { newTab: true }) },
         { ...othersItem(settings.get().other_devices !== false), sep: true },
-        { label: "Show all devices", icon: MonitorSmartphone, run: () => openView("devices", { newTab: true }) }],
+        { label: t("showAllDevices"), icon: MonitorSmartphone, run: () => openView("devices", { newTab: true }) }],
     },
   },
   views: {
@@ -433,7 +437,7 @@ export default definePlugin({
       icon: Layers2, title: () => "Tabs",
       render: ({ store }) => (
         <div className="flex flex-col gap-4 pb-10" data-tabs-view>
-          <h1 className="truncate text-[22px] leading-[28px] font-bold max-md:hidden">Tabs</h1>
+          <h1 className="truncate text-[22px] leading-[28px] font-bold max-md:hidden">{t("tabs")}</h1>
           <div className="size-up-bleed"><div data-size-up><TabRows store={store} /></div></div>
           <OtherDevices store={store} />
         </div>

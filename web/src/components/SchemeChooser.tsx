@@ -3,6 +3,7 @@ import { getVaultAppearance, onlyMode, previewLook } from "@/core/appearance"
 import { getPrefs, setPrefs } from "@/core/prefs"
 import { SCHEMES, schemeId } from "@/themes/schemes"
 import { cn, isDark } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 function Dots({ id }: { id: string }) {
   const only = onlyMode(id)
@@ -18,11 +19,11 @@ export const schemeName = (scheme = schemeId(getPrefs().scheme)) => scheme.start
 
 export function chooseScheme() {
   const items = [
-    ...SCHEMES.map((s) => ({ id: s.id, label: s.name, detail: s.only ? `${s.only === "dark" ? "Dark" : "Light"} only` : undefined })),
-    ...getVaultAppearance().themes.filter((t) => !t.problem).map((t) => ({ id: `theme:${t.name}`, label: t.name, detail: "From your vault" })),
+    ...SCHEMES.map((s) => ({ id: s.id, label: s.name, detail: s.only ? (s.only === "dark" ? t("appearance.darkOnly") : t("appearance.lightOnly")) : undefined })),
+    ...getVaultAppearance().themes.filter((th) => !th.problem).map((th) => ({ id: `theme:${th.name}`, label: th.name, detail: t("appearance.fromYourVault") })),
   ].map((it) => ({ ...it, icon: <Dots id={it.id} /> }))
   choose({
-    title: "Colour scheme", placeholder: "Colour scheme…", items, current: schemeId(getPrefs().scheme),
+    title: t("appearance.colourScheme"), placeholder: t("appearance.colourSchemeFind"), items, current: schemeId(getPrefs().scheme),
     preview: (it) => previewLook(it ? { scheme: it.id } : null),
     onPick: (it) => { void setPrefs({ scheme: it.id }) },
   })

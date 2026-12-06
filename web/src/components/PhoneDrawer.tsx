@@ -14,6 +14,7 @@ import { shift, useDrawerMotion } from "@/components/drawerMotion"
 import { Drawn, Guard } from "@/components/Guard"
 import { panelMenu, SidebarPanels } from "@/components/Sidebar"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 import { share } from "@/core/share"
 import { SharedWith } from "@/components/SharedWith"
 import { selecting } from "@/core/select"
@@ -54,7 +55,7 @@ export function PhoneDrawers({ vaultMenu, ...props }: BodyProps) {
         onClick={() => { if (drawerOut()) openDrawer(null) }}
         className="fixed inset-0 z-40 bg-black/40 md:hidden" style={{ opacity: 0, pointerEvents: "none", touchAction: "pan-y" }} />
       {SIDES.map((s) => has[s] && (
-        <div key={s} ref={boxes[s]} data-phone-drawer={drawn === s ? s : undefined} data-drawer-box role="dialog" aria-label={s === "right" ? "Right sidebar" : "Sidebar"} aria-hidden={side !== s} inert={side !== s}
+        <div key={s} ref={boxes[s]} data-phone-drawer={drawn === s ? s : undefined} data-drawer-box role="dialog" aria-label={t(s === "right" ? "phone.rightSidebar" : "phone.sidebar")} aria-hidden={side !== s} inert={side !== s}
           onPointerDown={(e) => begin(e, s)}
           onClick={(e) => {
             if (e.defaultPrevented || selecting()) return
@@ -96,7 +97,7 @@ const DrawerBody = memo(function DrawerBody({ side, store, file, tab, vaultName,
       {side === "left" && (
         <div className="shrink-0 border-t-[0.5px] border-border pt-1.5">
         <Dock store={store} file={file} tab={tab} />
-        <nav aria-label="App" className="flex items-center gap-1 px-3 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+        <nav aria-label={t("phone.app")} className="flex items-center gap-1 px-3 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
           {share ? <SharedWith phone /> : (
           <button type="button" onClick={vaultMenu} onContextMenu={menuFor(nicknameItems)} aria-haspopup="menu"
             className="-ml-1.5 flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-[10px] px-1.5 text-left active:bg-foreground/[0.06]">
@@ -122,10 +123,10 @@ function Dock({ store, file, tab }: { store: Store; file: string; tab: string })
   const docked = phoneDock(useSidebars(), disabled)
   if (!docked.length) return null
   return (
-    <div aria-label="Dock" role="toolbar" data-phone-dock className="flex flex-col px-0.5">
+    <div aria-label={t("phone.dock")} role="toolbar" data-phone-dock className="flex flex-col px-0.5">
       {docked.map(({ key, panel }) => (
         <div key={key} data-panel={key} data-ui={`panel:${key}`} onContextMenu={menuFor(() => panelMenu(key))}>
-          <Guard what={`The ${panel.title} panel`}><Drawn draw={() => panel.render({ store, open: false, phone: true, dock: true, file, tab, panel: key })} /></Guard>
+          <Guard what={t("phone.thePanel", { name: panel.title })}><Drawn draw={() => panel.render({ store, open: false, phone: true, dock: true, file, tab, panel: key })} /></Guard>
         </div>
       ))}
     </div>

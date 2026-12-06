@@ -5,6 +5,7 @@ import { canNavigate, navClicks, paneById, useTabList } from "@/core/workspace"
 import { usePane, usePaneTopBar } from "@/core/pane"
 import { PaneControls } from "@/components/Tabs"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 export const barButton = "grid size-7 shrink-0 cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
 
@@ -16,10 +17,10 @@ function NavButtons() {
   return (
     <div className="flex h-7 min-w-0 flex-wrap items-center overflow-clip [overflow-clip-margin:4px]">
 
-      <button type="button" {...navClicks(-1, pane)} disabled={!canNavigate(p, -1)} aria-label="Navigate back" data-ui="button:nav:back" data-tip={`Navigate back${back}`} className={barButton}>
+      <button type="button" {...navClicks(-1, pane)} disabled={!canNavigate(p, -1)} aria-label={t("status.navigateBack")} data-ui="button:nav:back" data-tip={`${t("status.navigateBack")}${back}`} className={barButton}>
         <ArrowLeft className="size-4" strokeWidth={2} />
       </button>
-      <button type="button" {...navClicks(1, pane)} disabled={!canNavigate(p, 1)} aria-label="Navigate forward" data-ui="button:nav:forward" data-tip={`Navigate forward${forward}`} className={barButton}>
+      <button type="button" {...navClicks(1, pane)} disabled={!canNavigate(p, 1)} aria-label={t("status.navigateForward")} data-ui="button:nav:forward" data-tip={`${t("status.navigateForward")}${forward}`} className={barButton}>
         <ArrowRight className="size-4" strokeWidth={2} />
       </button>
     </div>

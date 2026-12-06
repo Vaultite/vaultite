@@ -43,6 +43,7 @@ import { stepAside, useSink } from "@/core/dragaside"
 import { rowMenu, selectClick, selectedAttr, selectionFor, useSelectable, useSelected } from "@/core/select"
 import { closestOf, elementOf } from "@/core/dom"
 import type { IconType } from "@/core/icons"
+import { t } from "@/core/i18n"
 
 /** `iconClassName`: a status on the icon (a view's `iconClass`: a Claude Code session working or waiting). */
 export type TabInfo = { label: string; icon: IconType; tint?: string; iconClassName?: string
@@ -65,24 +66,24 @@ function tabMenu(tab: Tab): MenuItem[] {
   const l = here(), i = l.tabs.findIndex((t) => t.id === tab.id), ps = panesOf(tab)
   const shown = tab.id === l.active, split = ps.length > 1, blank = isBlankTab(tab), only = ps.length === 1 ? ps[0] : null
   return [
-    { label: "Close", icon: X, run: () => closeTab(tab.id) },
-    { label: "Close others", run: () => closeTabs("others", tab.id), disabled: l.tabs.length < 2 },
-    { label: "Close tabs to the right", run: () => closeTabs("right", tab.id), disabled: i === l.tabs.length - 1 },
-    { label: "Close all", run: () => closeTabs("all", tab.id) },
-    tab.pinned ? { label: "Unpin tab", icon: PinOff, sep: true, run: () => togglePinTab(tab.id) } : { label: "Pin tab", icon: Pin, sep: true, run: () => togglePinTab(tab.id) },
-    ...(!(only && vaultPath(only.to)) && canRenameTab(tab) ? [{ label: "Rename tab…", icon: PencilLine, run: () => renameTab(tab.id) }] : []),
+    { label: t("tabs.close"), icon: X, run: () => closeTab(tab.id) },
+    { label: t("tabs.closeOthers"), run: () => closeTabs("others", tab.id), disabled: l.tabs.length < 2 },
+    { label: t("tabs.closeTabsToRight"), run: () => closeTabs("right", tab.id), disabled: i === l.tabs.length - 1 },
+    { label: t("tabs.closeAll"), run: () => closeTabs("all", tab.id) },
+    tab.pinned ? { label: t("tabs.unpinTab"), icon: PinOff, sep: true, run: () => togglePinTab(tab.id) } : { label: t("tabs.pinTab"), icon: Pin, sep: true, run: () => togglePinTab(tab.id) },
+    ...(!(only && vaultPath(only.to)) && canRenameTab(tab) ? [{ label: t("tabs.renameTab"), icon: PencilLine, run: () => renameTab(tab.id) }] : []),
     ...groupItems([tab.id]),
     ...(shown ? [
-      { label: "Split right", icon: Columns2, sep: true, run: () => splitPane("right", tab.focus) },
-      { label: "Split down", icon: Rows2, run: () => splitPane("bottom", tab.focus) },
+      { label: t("tabs.splitRight"), icon: Columns2, sep: true, run: () => splitPane("right", tab.focus) },
+      { label: t("tabs.splitDown"), icon: Rows2, run: () => splitPane("bottom", tab.focus) },
     ] : [
-      { label: "Open in split right", icon: Columns2, sep: true, run: () => moveToSplit("right", tab.id), disabled: !canJoin(tab.id) },
-      { label: "Open in split down", icon: Rows2, run: () => moveToSplit("bottom", tab.id), disabled: !canJoin(tab.id) },
+      { label: t("tabs.openInSplitRight"), icon: Columns2, sep: true, run: () => moveToSplit("right", tab.id), disabled: !canJoin(tab.id) },
+      { label: t("tabs.openInSplitDown"), icon: Rows2, run: () => moveToSplit("bottom", tab.id), disabled: !canJoin(tab.id) },
     ]),
-    ...(split ? [{ label: "Separate panes", icon: UnfoldHorizontal, run: () => separatePanes(tab.id) }] : []),
-    ...(isPopout() ? [{ label: "Move to main window", icon: AppWindow, run: () => moveToMain([tab.id]), disabled: !hasMainWindow() }] : []),
-    withVariant({ label: "Move to new window", icon: AppWindow, run: () => popOut(tab.id, true), disabled: blank },
-      { label: "Open in new window", icon: AppWindow, run: () => popOut(tab.id), disabled: blank }),
+    ...(split ? [{ label: t("tabs.separatePanes"), icon: UnfoldHorizontal, run: () => separatePanes(tab.id) }] : []),
+    ...(isPopout() ? [{ label: t("tabs.moveToMainWindow"), icon: AppWindow, run: () => moveToMain([tab.id]), disabled: !hasMainWindow() }] : []),
+    withVariant({ label: t("tabs.moveToNewWindow"), icon: AppWindow, run: () => popOut(tab.id, true), disabled: blank },
+      { label: t("tabs.openInNewWindow"), icon: AppWindow, run: () => popOut(tab.id), disabled: blank }),
     ...placeItems(focusedPane(tab)),
   ]
 }
@@ -96,44 +97,44 @@ export function separatePanes(id: string) {
 }
 
 function paneMenu(id: string): MenuItem[] {
-  const p = paneById(id), t = paneTab(id)
-  if (!p || !t) return []
-  const zoomed = t.zoom === id, several = panesOf(t).length > 1
+  const p = paneById(id), tab = paneTab(id)
+  if (!p || !tab) return []
+  const zoomed = tab.zoom === id, several = panesOf(tab).length > 1
   return [
-    { label: "Split right", icon: Columns2, run: () => splitPane("right", id) },
-    { label: "Split down", icon: Rows2, run: () => splitPane("bottom", id) },
-    ...(canPaneToTab(id) ? [{ label: "Move to new tab", icon: SquareArrowOutUpRight, run: () => paneToTab(id) }] : []),
-    ...(p.float ? [{ label: "Dock pane", icon: PictureInPicture2, run: () => dockPane(id) }]
-      : canFloat(id) ? [{ label: "Float pane", icon: PictureInPicture2, run: () => floatPane(id) }] : []),
-    ...(zoomed || (canZoom(id) && !p.float) ? [{ label: zoomed ? "Unzoom pane" : "Zoom pane", icon: zoomed ? Minimize2 : Maximize2, run: () => zoomPane(id) }] : []),
-    ...(stackOf(id) > 1 ? [{ label: "Close tab", icon: X, sep: true, run: () => closePane(id) }, { label: "Close pane", run: () => closeWholePane(id) }]
-      : [several ? { label: "Close pane", icon: X, sep: true, run: () => closePane(id) } : { label: "Close tab", icon: X, sep: true, run: () => closeTab(t.id) }]),
+    { label: t("tabs.splitRight"), icon: Columns2, run: () => splitPane("right", id) },
+    { label: t("tabs.splitDown"), icon: Rows2, run: () => splitPane("bottom", id) },
+    ...(canPaneToTab(id) ? [{ label: t("tabs.moveToNewTab"), icon: SquareArrowOutUpRight, run: () => paneToTab(id) }] : []),
+    ...(p.float ? [{ label: t("tabs.dockPane"), icon: PictureInPicture2, run: () => dockPane(id) }]
+      : canFloat(id) ? [{ label: t("tabs.floatPane"), icon: PictureInPicture2, run: () => floatPane(id) }] : []),
+    ...(zoomed || (canZoom(id) && !p.float) ? [{ label: zoomed ? t("tabs.unzoomPane") : t("tabs.zoomPane"), icon: zoomed ? Minimize2 : Maximize2, run: () => zoomPane(id) }] : []),
+    ...(stackOf(id) > 1 ? [{ label: t("tabs.closeTab"), icon: X, sep: true, run: () => closePane(id) }, { label: t("tabs.closePane"), run: () => closeWholePane(id) }]
+      : [several ? { label: t("tabs.closePane"), icon: X, sep: true, run: () => closePane(id) } : { label: t("tabs.closeTab"), icon: X, sep: true, run: () => closeTab(tab.id) }]),
     ...placeItems(p),
   ]
 }
-const stackOf = (id: string) => { const t = paneTab(id), p = t && paneWith(t.root, id); return p ? placesOf(p).length : 0 }
+const stackOf = (id: string) => { const tab = paneTab(id), p = tab && paneWith(tab.root, id); return p ? placesOf(p).length : 0 }
 
 /** Right-click on one of a split's pane's own tabs (the Tabs panel's list under the split, a pane's strip): closing it or
  *  the pane's others, taking it out of the pane (a tab of its own, or a pane beside it); then what it shows. */
 export function placeMenuOf(id: string): MenuItem[] {
-  const p = paneById(id), t = paneTab(id), own = t && paneWith(t.root, id)
-  if (!p || !t || !own) return []
+  const p = paneById(id), tab = paneTab(id), own = tab && paneWith(tab.root, id)
+  if (!p || !tab || !own) return []
   const others = placesOf(own).filter((x) => x.id !== id)
   return [
-    { label: "Close tab", icon: X, run: () => closePane(id) },
-    { label: "Close other tabs in pane", run: () => { for (const x of others) closePane(x.id) }, disabled: !others.length },
-    { label: "Move to new tab", icon: SquareArrowOutUpRight, sep: true, run: () => paneToTab(id) },
-    { label: "Split right", icon: Columns2, run: () => splitOut(id, "right"), disabled: !others.length },
-    { label: "Split down", icon: Rows2, run: () => splitOut(id, "bottom"), disabled: !others.length },
+    { label: t("tabs.closeTab"), icon: X, run: () => closePane(id) },
+    { label: t("tabs.closeOtherTabsInPane"), run: () => { for (const x of others) closePane(x.id) }, disabled: !others.length },
+    { label: t("tabs.moveToNewTab"), icon: SquareArrowOutUpRight, sep: true, run: () => paneToTab(id) },
+    { label: t("tabs.splitRight"), icon: Columns2, run: () => splitOut(id, "right"), disabled: !others.length },
+    { label: t("tabs.splitDown"), icon: Rows2, run: () => splitOut(id, "bottom"), disabled: !others.length },
     ...placeItems(p),
   ]
 }
 
 export function barMenuOf(id: string): MenuItem[] {
-  const t = paneTab(id), p = paneById(id)
-  if (!t || panesOf(t).length > 1) return [...paneMenu(id), ...shownItems(p)]
-  return [...tabMenu(t),
-    ...after([{ label: "New tab", icon: Plus, run: () => openNewTab({ at: "end" }) }, ...commandItems("tab:reopen", "tab:search")]), ...shownItems(p)]
+  const tab = paneTab(id), p = paneById(id)
+  if (!tab || panesOf(tab).length > 1) return [...paneMenu(id), ...shownItems(p)]
+  return [...tabMenu(tab),
+    ...after([{ label: t("tabs.newTab"), icon: Plus, run: () => openNewTab({ at: "end" }) }, ...commandItems("tab:reopen", "tab:search")]), ...shownItems(p)]
 }
 
 function viewPaneItems(p: Pane): MenuItem[] {
@@ -147,7 +148,7 @@ function shownItems(p?: Pane): MenuItem[] {
   const vertical = tabsInSidebar()
   return after([
     ...commandItems("tab:sidebar"),
-    ...(vertical ? [] : [{ label: tabBar ? "Hide tab bar" : "Show tab bar", icon: PanelTop, run: () => setPrefs({ tabBar: !tabBar }) }]),
+    ...(vertical ? [] : [{ label: tabBar ? t("tabs.hideTabBar") : t("tabs.showTabBar"), icon: PanelTop, run: () => setPrefs({ tabBar: !tabBar }) }]),
     ...commandItems("setting:pane-tab-bars"),
     ...(p ? viewPaneItems(p).map((it) => ({ ...it, sep: false })) : []),
     ...commandItems("window:bars"),
@@ -156,9 +157,9 @@ function shownItems(p?: Pane): MenuItem[] {
 
 function barMenu(): MenuItem[] {
   return [
-    { label: "New tab", icon: Plus, run: () => openNewTab({ at: "end" }) },
+    { label: t("tabs.newTab"), icon: Plus, run: () => openNewTab({ at: "end" }) },
     ...commandItems("tab:reopen", "tab:search", "tabs:organize", "tabs:organize-undo"),
-    ...(hasMainWindow() ? [{ label: "Move all to main window", icon: AppWindow, run: () => moveToMain(here().tabs.map((t) => t.id)) }] : []),
+    ...(hasMainWindow() ? [{ label: t("tabs.moveAllToMainWindow"), icon: AppWindow, run: () => moveToMain(here().tabs.map((x) => x.id)) }] : []),
     ...commandItems("window:on-top"),
     ...shownItems(activePane()),
   ]
@@ -169,17 +170,17 @@ export const TABS = "tabs"
 
 
 export function groupItems(ids: string[]): MenuItem[] {
-  const tabs = here().tabs.filter((t) => ids.includes(t.id))
+  const tabs = here().tabs.filter((x) => ids.includes(x.id))
   if (!tabs.length) return []
-  const n = tabs.length, own = new Set(tabs.map((t) => t.group)), what = n === 1 ? "tab" : `${n} tabs`
+  const n = tabs.length, own = new Set(tabs.map((x) => x.group))
   const others = allGroups().filter((g) => !(own.size === 1 && own.has(g.id)))
   const fresh = () => { const id = makeGroup(ids); if (id) editGroup(id) }
   return [
     others.length
-      ? { label: `Add ${what} to group`, icon: GroupIcon, sep: true, run: () => {}, items: [{ label: "New group", icon: Plus, run: fresh },
+      ? { label: t("tabs.addToGroup", { count: n }), icon: GroupIcon, sep: true, run: () => {}, items: [{ label: t("tabs.newGroup"), icon: Plus, run: fresh },
         ...others.map((g, i) => ({ label: groupName(g), icon: dotIcon(colorVar(g.color)), sep: i === 0, run: () => addToGroup(ids, g.id) }))] }
-      : { label: `Add ${what} to new group`, icon: GroupIcon, sep: true, run: fresh },
-    ...(tabs.some((t) => t.group) ? [{ label: "Remove from group", icon: Ungroup, run: () => leaveGroup(ids) }] : []),
+      : { label: t("tabs.addToNewGroup", { count: n }), icon: GroupIcon, sep: true, run: fresh },
+    ...(tabs.some((x) => x.group) ? [{ label: t("tabs.removeFromGroup"), icon: Ungroup, run: () => leaveGroup(ids) }] : []),
   ]
 }
 
@@ -189,11 +190,11 @@ export function groupMenu(id: string, at: "bar" | "panel" | "phone"): MenuItem[]
   const g = groupById(id)
   if (!g) return []
   return [
-    { label: "Group name", field: { value: g.name, placeholder: "Name this group", set: (v) => renameGroup(id, v) }, run: () => {} },
-    { label: "Group colour", colors: { value: g.color, pick: (c) => colorGroup(id, c) }, run: () => {} },
-    ...(at === "phone" ? [] : [{ label: "New tab in group", icon: Plus, sep: true, run: () => newTabInGroup(id) }]),
-    { label: "Ungroup", icon: Ungroup, sep: at === "phone", run: () => ungroup(id) },
-    { label: "Close group", icon: X, danger: true, run: () => closeGroup(id) },
+    { label: t("tabs.groupName"), field: { value: g.name, placeholder: t("tabs.nameThisGroup"), set: (v) => renameGroup(id, v) }, run: () => {} },
+    { label: t("tabs.groupColour"), colors: { value: g.color, pick: (c) => colorGroup(id, c) }, run: () => {} },
+    ...(at === "phone" ? [] : [{ label: t("tabs.newTabInGroup"), icon: Plus, sep: true, run: () => newTabInGroup(id) }]),
+    { label: t("tabs.ungroup"), icon: Ungroup, sep: at === "phone", run: () => ungroup(id) },
+    { label: t("tabs.closeGroup"), icon: X, danger: true, run: () => closeGroup(id) },
   ]
 }
 
@@ -220,7 +221,7 @@ function GroupChip({ g, n, target }: { g: Group; n: number
       onContextMenu={menuFor(() => groupMenu(g.id, "bar"))}
       onPointerDown={(e) => startDrag(e, { from: "group", group: g.id, label: groupName(g) })}
       onClick={() => foldGroupMoving(g.id)}
-      data-tip={item ? undefined : g.collapsed ? `Expand ${groupName(g)}` : `Collapse ${groupName(g)}`}
+      data-tip={item ? undefined : g.collapsed ? t("tabs.expandNamed", { name: groupName(g) }) : t("tabs.collapseNamed", { name: groupName(g) })}
       className={cn("relative flex h-7 shrink-0 cursor-pointer items-center", item?.group === g.id && "opacity-50")}>
       <GroupLabel g={g} n={n} target={target} className="max-w-40" />
       <GroupMarks id={g.id} />
@@ -239,20 +240,20 @@ function GroupMarks({ id }: { id: string }) {
 /** What tabs selected together can do: close them (or the others), pin them, group them, move them to a window. */
 export function tabsMenu(ids: string[], phone = false): MenuItem[] {
   const all = here().tabs
-  const tabs = all.filter((t) => ids.includes(t.id))
+  const tabs = all.filter((x) => ids.includes(x.id))
   if (!tabs.length) return []
-  const n = tabs.length, pinned = tabs.every((t) => t.pinned)
+  const n = tabs.length, pinned = tabs.every((x) => x.pinned)
   const files = tabs.flatMap(panesOf).map((p) => vaultPath(p.to)).filter((p): p is string => !!p)
   return [
-    { label: n === 1 ? "Close tab" : `Close ${n} tabs`, icon: X, run: () => closeTabIds(ids) },
-    { label: "Close other tabs", run: () => closeTabIds(ids, { keep: true }), disabled: tabs.length === all.length },
+    { label: t("tabs.closeTabs", { count: n }), icon: X, run: () => closeTabIds(ids) },
+    { label: t("tabs.closeOtherTabs"), run: () => closeTabIds(ids, { keep: true }), disabled: tabs.length === all.length },
     ...(phone ? [] : [
-      { label: `${pinned ? "Unpin" : "Pin"} ${n === 1 ? "tab" : `${n} tabs`}`, icon: pinned ? PinOff : Pin, sep: true, run: () => tabs.forEach((t) => { if (!!t.pinned === pinned) togglePinTab(t.id) }) },
+      { label: t(pinned ? "tabs.unpinTabs" : "tabs.pinTabs", { count: n }), icon: pinned ? PinOff : Pin, sep: true, run: () => tabs.forEach((x) => { if (!!x.pinned === pinned) togglePinTab(x.id) }) },
       ...groupItems(ids),
-      ...(isPopout() && hasMainWindow() ? [{ label: "Move to main window", icon: AppWindow, sep: true, run: () => moveToMain(ids) }] : []),
-      { label: "Move to new window", icon: AppWindow, sep: !(isPopout() && hasMainWindow()), run: () => popOut(ids, true), disabled: tabs.every(isBlankTab) },
+      ...(isPopout() && hasMainWindow() ? [{ label: t("tabs.moveToMainWindow"), icon: AppWindow, sep: true, run: () => moveToMain(ids) }] : []),
+      { label: t("tabs.moveToNewWindow"), icon: AppWindow, sep: !(isPopout() && hasMainWindow()), run: () => popOut(ids, true), disabled: tabs.every(isBlankTab) },
     ]),
-    ...(files.length ? [{ label: files.length === 1 ? "Copy path" : "Copy paths", icon: FileText, sep: true, run: () => copyText(files.join("\n")) }] : []),
+    ...(files.length ? [{ label: t("tabs.copyPaths", { count: files.length }), icon: FileText, sep: true, run: () => copyText(files.join("\n")) }] : []),
   ]
 }
 
@@ -279,37 +280,36 @@ export function phoneTabMenu(tab: Tab): MenuItem[] {
   const items = [...keys, ...placeItems(focusedPane(tab), true).map((it, i) => (i === 0 ? { ...it, sep: keys.length > 0 } : it))]
   const split = panesOf(tab).length > 1
   return [...items, ...(split ? [
-    { label: "Move to new tab", icon: SquareArrowOutUpRight, sep: items.length > 0, run: () => paneToTab(tab.focus) },
-    { label: "Separate panes", icon: UnfoldHorizontal, run: () => separatePanes(tab.id) },
-    { label: "Close pane", icon: X, sep: true, run: () => closePane(tab.focus) },
+    { label: t("tabs.moveToNewTab"), icon: SquareArrowOutUpRight, sep: items.length > 0, run: () => paneToTab(tab.focus) },
+    { label: t("tabs.separatePanes"), icon: UnfoldHorizontal, run: () => separatePanes(tab.id) },
+    { label: t("tabs.closePane"), icon: X, sep: true, run: () => closePane(tab.focus) },
   ] : []),
-  { label: "Close tab", icon: X, sep: !split && items.length > 0, run: () => closeTab(tab.id) }]
+  { label: t("tabs.closeTab"), icon: X, sep: !split && items.length > 0, run: () => closeTab(tab.id) }]
 }
 
 export function tabCardMenu(tab: Tab, count: number, groups: MenuItem[] = [], panes?: () => void): MenuItem[] {
   const n = panesOf(tab).length, shown = here().active
   return [
-    { label: "Close tab", icon: X, run: () => closeTab(tab.id) },
-    { label: "Close other tabs", run: () => closeTabs("others", tab.id), disabled: count < 2 },
-    { label: "Close all tabs", danger: true, run: () => closeTabs("all", tab.id) },
+    { label: t("tabs.closeTab"), icon: X, run: () => closeTab(tab.id) },
+    { label: t("tabs.closeOtherTabs"), run: () => closeTabs("others", tab.id), disabled: count < 2 },
+    { label: t("tabs.closeAllTabs"), danger: true, run: () => closeTabs("all", tab.id) },
     ...groups,
     ...(n > 1 ? [
-      ...(panes ? [{ label: "Show panes", icon: Columns2, sep: true, run: panes }] : []),
-      ...(n === 2 ? [{ label: "Swap panes", icon: ArrowLeftRight, sep: !panes, run: () => { const [a, b] = panesOf(tab); paneIntoPane(a.id, b.id, "center"); keepShown(shown) } }] : []),
-      { label: "Separate panes", icon: UnfoldHorizontal, sep: !panes && n !== 2, run: () => separatePanes(tab.id) },
+      ...(panes ? [{ label: t("tabs.showPanes"), icon: Columns2, sep: true, run: panes }] : []),
+      ...(n === 2 ? [{ label: t("tabs.swapPanes"), icon: ArrowLeftRight, sep: !panes, run: () => { const [a, b] = panesOf(tab); paneIntoPane(a.id, b.id, "center"); keepShown(shown) } }] : []),
+      { label: t("tabs.separatePanes"), icon: UnfoldHorizontal, sep: !panes && n !== 2, run: () => separatePanes(tab.id) },
     ] : []),
-    ...(tab.id !== shown ? [{ label: "Open in split", icon: Columns2, sep: n < 2, run: () => moveToSplit("right", tab.id), disabled: !canJoin(tab.id) }] : []),
+    ...(tab.id !== shown ? [{ label: t("tabs.openInSplit"), icon: Columns2, sep: n < 2, run: () => moveToSplit("right", tab.id), disabled: !canJoin(tab.id) }] : []),
     ...placeItems(focusedPane(tab), true),
   ]
 }
 
 export function paneCardMenu(p: Pane): MenuItem[] {
-  const t = paneTab(p.id)
-  if (!t) return []
+  if (!paneTab(p.id)) return []
   const shown = here().active
   return [
-    { label: "Move to new tab", icon: SquareArrowOutUpRight, run: () => { paneToTab(p.id); keepShown(shown) } },
-    { label: "Close pane", icon: X, run: () => closePane(p.id) },
+    { label: t("tabs.moveToNewTab"), icon: SquareArrowOutUpRight, run: () => { paneToTab(p.id); keepShown(shown) } },
+    { label: t("tabs.closePane"), icon: X, run: () => closePane(p.id) },
     ...placeItems(p, true),
   ]
 }
@@ -564,7 +564,7 @@ export function dragTab(e: React.PointerEvent<HTMLElement>, tab: Tab, opts?: { t
   const ids = selectionFor(TABS, tab.id, false)
   const to = focusedPane(tab).to
   const item: DragItem = { from: "tab", tab: tab.id, to, path: panesOf(tab).length === 1 ? vaultPath(to) ?? undefined : undefined, drawn: opts?.drawn }
-  startDrag(e, ids && ids.length > 1 ? { ...item, tabs: ids, label: `${ids.length} tabs` } : item, { touch: opts?.touch })
+  startDrag(e, ids && ids.length > 1 ? { ...item, tabs: ids, label: t("tabs.tabCount", { count: ids.length }) } : item, { touch: opts?.touch })
 }
 export function dragPane(e: React.PointerEvent<HTMLElement>, id: string, label?: string) {
   const p = paneById(id)
@@ -624,12 +624,12 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
       </button>
       {/* Mouse only: an ARIA tablist may hold only tabs, so the keyboard closes with Delete and unpins from the menu. */}
       {tab.pinned ? (
-        <button type="button" data-tab-pin data-no-drag tabIndex={-1} aria-hidden aria-label={`Unpin ${own.label}`} data-tip="Unpin tab" onClick={(e) => { e.stopPropagation(); togglePinTab(tab.id) }}
+        <button type="button" data-tab-pin data-no-drag tabIndex={-1} aria-hidden aria-label={t("tabs.unpinNamed", { name: own.label })} data-tip={t("tabs.unpinTab")} onClick={(e) => { e.stopPropagation(); togglePinTab(tab.id) }}
           className="absolute right-1 grid size-5 cursor-pointer place-items-center rounded-[4px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground">
           <Pin className="size-3.5" strokeWidth={2} />
         </button>
       ) : !only && (
-        <button type="button" data-tab-close data-no-drag tabIndex={-1} aria-hidden aria-label={`Close ${own.label}`} onClick={(e) => { e.stopPropagation(); close(e) }}
+        <button type="button" data-tab-close data-no-drag tabIndex={-1} aria-hidden aria-label={t("tabs.closeNamed", { name: own.label })} onClick={(e) => { e.stopPropagation(); close(e) }}
           className={cn("absolute right-1 grid size-5 cursor-pointer place-items-center rounded-[4px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
             active || lit ? "opacity-100" : "opacity-0 group-hover/tab:opacity-100")}>
           <X className="size-3.5" strokeWidth={2} />
@@ -654,7 +654,7 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
 
 const cellMenu = (pane: string, menu: () => MenuItem[]): MenuItem[] => {
   const [first, ...rest] = menu()
-  return [{ label: "Pane", icon: Columns2, run: () => {}, items: paneMenuOf(pane) }, ...(first ? [{ ...first, sep: true }, ...rest] : [])]
+  return [{ label: t("tabs.pane"), icon: Columns2, run: () => {}, items: paneMenuOf(pane) }, ...(first ? [{ ...first, sep: true }, ...rest] : [])]
 }
 
 function CellMore({ tab, pane, info }: { tab: Tab; pane: Pane; info: (t: Tab | Pane) => TabInfo }) {
@@ -668,7 +668,7 @@ function CellMore({ tab, pane, info }: { tab: Tab; pane: Pane; info: (t: Tab | P
     }))
   }
   return (
-    <span role="button" tabIndex={-1} data-cell-more={pane.id} data-no-drag aria-label={`${places.length - 1} more in this pane`} data-tip="Tabs in this pane"
+    <span role="button" tabIndex={-1} data-cell-more={pane.id} data-no-drag aria-label={t("tabs.moreInPane", { count: places.length - 1 })} data-tip={t("tabs.tabsInPane")}
       onClick={list} onPointerDown={(e) => e.stopPropagation()}
       className="-mr-1 shrink-0 cursor-pointer rounded-[4px] px-1 text-[11px] text-tertiary tabular-nums hover:bg-foreground/[0.08] hover:text-foreground @max-[96px]/tab:hidden">
       +{places.length - 1}
@@ -712,7 +712,7 @@ export const namesItself = (to: string, disabled = getPrefs().disabled) =>
   !!vaultPath(to) || (to.startsWith("view:") && !!viewFor(to, disabled)?.def.rename)
 function placeInfo(p: Pane, store: Store | null, disabled: string[], pageInfo: (id: string) => TabInfo | null): TabInfo {
   const { to } = p
-  if (to === "new") return { label: "New tab", icon: SquareDashed }
+  if (to === "new") return { label: t("tabs.newTab"), icon: SquareDashed }
   if (to.startsWith("file:")) {
     const path = to.slice(5)
     const f = store?.files.files.find((x) => x.path === path)
@@ -818,7 +818,7 @@ export function TabStrip({ info }: { info: (t: Tab | Pane) => TabInfo }) {
       className="group/bar relative flex h-10 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-background pr-1.5 pl-2">
       <div ref={row} data-tab-row data-select-list={TABS} onWheel={(e) => { if (!e.deltaX && e.currentTarget.scrollWidth > e.currentTarget.clientWidth) e.currentTarget.scrollLeft += e.deltaY }}
         className="edge-fade-x relative flex min-w-0 flex-1 items-start gap-1 self-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div role="tablist" aria-label="Open tabs" className="contents">
+        <div role="tablist" aria-label={t("tabs.openTabs")} className="contents">
         {tabs.flatMap((t, i) => {
           const g = t.group && t.group !== tabs[i - 1]?.group ? l.groups?.find((x) => x.id === t.group) : undefined
           const own = t.group ? l.groups?.find((x) => x.id === t.group) : undefined
@@ -830,7 +830,7 @@ export function TabStrip({ info }: { info: (t: Tab | Pane) => TabInfo }) {
           return chip ? [chip, it] : [it]
         })}
         </div>
-        <button type="button" onClick={() => openNewTab({ at: "end" })} aria-label="New tab" data-ui="button:tab:new" data-tip="New tab" data-slide="new" data-slide-fixed
+        <button type="button" onClick={() => openNewTab({ at: "end" })} aria-label={t("tabs.newTab")} data-ui="button:tab:new" data-tip={t("tabs.newTab")} data-slide="new" data-slide-fixed
           className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
           <Plus className="size-4" strokeWidth={2} />
         </button>
@@ -845,7 +845,7 @@ export function TabStrip({ info }: { info: (t: Tab | Pane) => TabInfo }) {
 function PaneState({ id, float, zoomed }: { id: string; float: boolean; zoomed: boolean }) {
   const zoomKeys = useCommandKeys("pane:zoom", true), floatKeys = useCommandKeys("pane:float", true)
   if (!zoomed && !float) return null
-  const Icon = zoomed ? Minimize2 : PictureInPicture2, label = zoomed ? "Unzoom pane" : "Dock pane"
+  const Icon = zoomed ? Minimize2 : PictureInPicture2, label = zoomed ? t("tabs.unzoomPane") : t("tabs.dockPane")
   return (
     <button type="button" {...{ [zoomed ? "data-pane-unzoom" : "data-pane-dock"]: id }} aria-label={label} data-tip={`${label}${zoomed ? zoomKeys : floatKeys}`}
       onClick={() => (zoomed ? zoomPane(id) : dockPane(id))}
@@ -859,7 +859,7 @@ function PaneButtons({ id, tab, several, only, float, zoomed, label }: { id: str
   const tabKeys = useCommandKeys("tab:close", true), paneKeys = useCommandKeys("pane:close", true)
   const item = useDragItem()
   const hover = item?.pane === id ? "opacity-100" : "opacity-0 group-hover/bar:opacity-100 group-data-[shown]/bar:opacity-100"
-  const stacked = stackOf(id) > 1, what = several && !stacked ? "Close pane" : "Close tab", closeKeys = stacked ? tabKeys : tabKeys || paneKeys
+  const stacked = stackOf(id) > 1, what = several && !stacked ? t("tabs.closePane") : t("tabs.closeTab"), closeKeys = stacked ? tabKeys : tabKeys || paneKeys
   return (
     <>
       <PaneState id={id} float={float} zoomed={zoomed} />
@@ -870,7 +870,7 @@ function PaneButtons({ id, tab, several, only, float, zoomed, label }: { id: str
           <X className="size-4" strokeWidth={2} />
         </button>
       )}
-      <button type="button" data-pane-handle={id} aria-label="Move this pane" data-tip={item ? undefined : "Drag to move this pane"}
+      <button type="button" data-pane-handle={id} aria-label={t("tabs.moveThisPane")} data-tip={item ? undefined : t("tabs.dragToMovePane")}
         onPointerDown={(e) => dragPane(e, id, label())}
         className={cn("grid h-7 w-5 shrink-0 cursor-grab place-items-center rounded-[5px] text-muted-foreground transition-opacity hover:bg-foreground/[0.06] hover:text-foreground focus-visible:opacity-100", hover)}>
         <GripVertical className="size-4" strokeWidth={2} />
@@ -950,7 +950,7 @@ function PlaceStrip({ id, places, focused, info, menu, adds, children }: { id: s
       <div ref={row} data-place-chips className="relative flex min-w-0 flex-1 items-center gap-1 self-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {places.map((p) => <PlaceChip key={p.id} p={p} shown={p.id === id} focused={focused} info={info} />)}
         {adds && (
-          <button type="button" data-place-new={id} data-no-drag data-slide="new" data-slide-fixed aria-label="New tab" data-tip={item ? undefined : "New tab"}
+          <button type="button" data-place-new={id} data-no-drag data-slide="new" data-slide-fixed aria-label={t("tabs.newTab")} data-tip={item ? undefined : t("tabs.newTab")}
             onClick={() => { selectPane(id); openNewTab({ at: "pane" }) }}
             className="grid size-7 shrink-0 cursor-pointer place-items-center self-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
             <Plus className="size-4" strokeWidth={2} />
@@ -974,7 +974,7 @@ function PlaceChip({ p, shown, focused, info }: { p: Pane; shown: boolean; focus
       className={cn("group/tab @container/tab relative flex h-7 min-w-12 max-w-[200px] flex-1 basis-0 cursor-pointer items-center gap-1.5 rounded-control pr-6 pl-2 text-[13px] transition-colors",
         shown ? ON_TAB : "hover:bg-foreground/[0.05]", item?.pane === p.id && item.place && "opacity-40")}>
       <ChipLabel i={i} icons={fileIcons} strong={shown && focused} muted={!shown} />
-      <button type="button" data-place-close={p.id} data-no-drag tabIndex={-1} aria-label={`Close ${i.label}`} onClick={(e) => { e.stopPropagation(); closePane(p.id) }}
+      <button type="button" data-place-close={p.id} data-no-drag tabIndex={-1} aria-label={t("tabs.closeNamed", { name: i.label })} onClick={(e) => { e.stopPropagation(); closePane(p.id) }}
         className={cn("absolute right-1 grid size-5 cursor-pointer place-items-center rounded-[4px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground", shown ? "opacity-100" : "opacity-0 group-hover/tab:opacity-100")}>
         <X className="size-3.5" strokeWidth={2} />
       </button>

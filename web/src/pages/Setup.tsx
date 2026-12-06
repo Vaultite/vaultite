@@ -11,6 +11,7 @@ import { getCategories, getCategory, primeCategories } from "@/components/Plugin
 import { StoreBundles } from "@/pages/Bundles"
 import { Plugins } from "@/pages/Plugins"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 import { ScrollStrip } from "@/components/ScrollStrip"
 
 type Tab = SetupTab
@@ -26,9 +27,9 @@ export function Setup({ store, tab, at }: { store: Store; tab: SetupTab; at?: st
   return (
     <div data-setup={tab}>
       <RailLayout rail={rail} page={tab} side={null}>
-        <PageHeader title="Plugins" tabs={
-          <Segmented<Tab> label="Plugins" value={tab} onChange={pick} big className="w-full md:w-[240px]"
-            options={[{ value: "plugins", label: "Yours", attrs: { "data-setup-tab": "plugins", "data-plugins-installed": "" } }, { value: "get", label: "Get", attrs: { "data-setup-tab": "get", "data-plugins-get": "" } }]} />
+        <PageHeader title={t("settings.plugins")} tabs={
+          <Segmented<Tab> label={t("settings.plugins")} value={tab} onChange={pick} big className="w-full md:w-[240px]"
+            options={[{ value: "plugins", label: t("plugins.yours"), attrs: { "data-setup-tab": "plugins", "data-plugins-installed": "" } }, { value: "get", label: t("plugins.get"), attrs: { "data-setup-tab": "get", "data-plugins-get": "" } }]} />
         } />
         <PluginsList store={store} tab={tab} pick={pick} />
       </RailLayout>
@@ -38,7 +39,7 @@ export function Setup({ store, tab, at }: { store: Store; tab: SetupTab; at?: st
 
 function PluginsList({ store, tab, pick }: { store: Store; tab: Tab; pick: (to: Tab) => void }) {
   const over = useOverConnect()
-  if (tab === "get" && over) return <OnThisMac className="px-1">Plugins, layouts and packs are added on this Mac.</OnThisMac>
+  if (tab === "get" && over) return <OnThisMac className="px-1">{t("plugins.addedOnThisMac")}</OnThisMac>
   return <Plugins store={store} view={tab === "get" ? "get" : "installed"} onView={(v) => pick(v === "get" ? "get" : "plugins")}
     above={tab === "get" ? (query, filters) => !filters.source && !filters.cat && <StoreBundles query={query} /> : undefined} />
 }
@@ -47,8 +48,8 @@ export function PluginsPane({ store, tab, pick, top }: { store: Store; tab: Tab;
   return (
     <div data-setup={tab}>
       {tab === "get"
-        ? <SheetHead icon={StoreIcon} tint="var(--blue)" title="Get plugins" sub="Plugins and layouts others made" />
-        : <SheetHead icon={Puzzle} tint="var(--blue)" title="Plugins" sub="Turn features on or off" />}
+        ? <SheetHead icon={StoreIcon} tint="var(--blue)" title={t("settings.getPlugins")} sub={t("plugins.getSub")} />
+        : <SheetHead icon={Puzzle} tint="var(--blue)" title={t("settings.plugins")} sub={t("plugins.pluginsSub")} />}
       {tab === "get" && <Categories />}
       {top}
       <PluginsList store={store} tab={tab} pick={pick} />
@@ -73,8 +74,8 @@ function Categories() {
   }
   return (
     <div className="mb-3">
-      <ScrollStrip role="group" aria-label="Categories" className="-mx-1 flex gap-1" data-setup-categories>
-        {chip("", "All")}
+      <ScrollStrip role="group" aria-label={t("plugins.categories")} className="-mx-1 flex gap-1" data-setup-categories>
+        {chip("", t("plugins.all"))}
         {cats.map((c) => chip(c.id, c.label))}
       </ScrollStrip>
     </div>

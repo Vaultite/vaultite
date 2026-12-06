@@ -5,13 +5,14 @@ import { APP_PAGES, hrefOf, openAppPage, type AppPage } from "@/core/apppages"
 import { isDesktop } from "@/core/platform"
 import { sideOf, useSidebars, usePluginsVersion } from "@/core/plugins"
 import { usePrefs } from "@/core/prefs"
-import { BAR_NAMES, barOf, barThings, canGoInBar, placeInBar, shownIn, type BarThing, type SidebarBar as Bar } from "@/core/sidebarbars"
+import { barOf, barThings, canGoInBar, placeInBar, shownIn, type BarThing, type SidebarBar as Bar } from "@/core/sidebarbars"
 import { INCOMING, reorder, slotAt, useSlide } from "@/core/slide"
 import { menuFor } from "@/components/ContextMenu"
 import { thingMenu } from "@/components/barMenus"
 import { Drawn, Guard } from "@/components/Guard"
 import { RailFlyout } from "@/components/Sidebar"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 type Gap = { before: string | null; order: string[] }
 
@@ -33,17 +34,17 @@ export function SidebarBar({ bar, ctx, page, vertical }: { bar: Bar; ctx: Sideba
     const slots = [...el.querySelectorAll<HTMLElement>(":scope > [data-bar-key]")].filter((s) => s.offsetWidth)
     const { order, before, same } = reorder(slots.map((s) => s.dataset.barKey!), [key], slotAt(el, slots, x, y, "x"))
     return same ? null : { before, order }
-  }, (item, g) => placeInBar(item.panel!, bar, g.before), { hint: () => (carried && barOf(carried) === bar && !sideOf(carried) ? undefined : `To the ${BAR_NAMES[bar]}`) })
+  }, (item, g) => placeInBar(item.panel!, bar, g.before), { hint: () => (carried && barOf(carried) === bar && !sideOf(carried) ? undefined : t(bar === "header" ? "sidebar.toHeader" : "sidebar.toBottomBar")) })
   useSlide(box, hit?.order ?? null, "x", { heldAtEnd: true })
   const coming = hit?.order.includes(INCOMING) && carried ? barThings(prefs.disabled).get(carried) : undefined
   return (
     <div ref={box} data-sidebar-bar={bar} className={cn("relative flex gap-1", vertical ? "flex-col" : "min-h-7 items-center")}>
-      {things.map((t) => (
-        <div key={t.key} data-bar-key={t.key} data-slide={t.key} data-header-item={bar === "header" ? t.key : undefined}
-          onPointerDown={(e) => { if (e.target instanceof Node && e.currentTarget.contains(e.target)) startDrag(e, { from: "panel", panel: t.key, label: t.title, to: t.to }) }}
-          onContextMenu={(e) => { if (e.target instanceof Node && e.currentTarget.contains(e.target)) menuFor(() => thingMenu(t, bar))(e) }}
-          className={cn("flex min-w-0 shrink-0 empty:hidden", vertical ? "flex-col" : "items-center", carried === t.key && "opacity-50")}>
-          <Thing thing={t} ctx={ctx} bar={vertical ? undefined : bar} button={bar === "foot" || !vertical} page={page} flying={flying === t.key} setFlying={(v) => setFlying(v ? t.key : null)} />
+      {things.map((th) => (
+        <div key={th.key} data-bar-key={th.key} data-slide={th.key} data-header-item={bar === "header" ? th.key : undefined}
+          onPointerDown={(e) => { if (e.target instanceof Node && e.currentTarget.contains(e.target)) startDrag(e, { from: "panel", panel: th.key, label: th.title, to: th.to }) }}
+          onContextMenu={(e) => { if (e.target instanceof Node && e.currentTarget.contains(e.target)) menuFor(() => thingMenu(th, bar))(e) }}
+          className={cn("flex min-w-0 shrink-0 empty:hidden", vertical ? "flex-col" : "items-center", carried === th.key && "opacity-50")}>
+          <Thing thing={th} ctx={ctx} bar={vertical ? undefined : bar} button={bar === "foot" || !vertical} page={page} flying={flying === th.key} setFlying={(v) => setFlying(v ? th.key : null)} />
         </div>
       ))}
       {coming && (
@@ -55,20 +56,20 @@ export function SidebarBar({ bar, ctx, page, vertical }: { bar: Bar; ctx: Sideba
   )
 }
 
-function Thing({ thing: t, ctx, bar, button, page, flying, setFlying }: { thing: BarThing; ctx: SidebarCtx; bar?: Bar; button: boolean; page?: string; flying: boolean; setFlying: (v: boolean) => void }) {
-  if (t.kind === "item") return <Guard what="This item"><Drawn draw={() => t.item.render(ctx)} /></Guard>
-  if (t.kind === "panel") return <RailFlyout panel={t.of.panel} ctx={{ ...ctx, panel: t.key }} open={flying} setOpen={setFlying} bar={bar} button={button} />
+function Thing({ thing: th, ctx, bar, button, page, flying, setFlying }: { thing: BarThing; ctx: SidebarCtx; bar?: Bar; button: boolean; page?: string; flying: boolean; setFlying: (v: boolean) => void }) {
+  if (th.kind === "item") return <Guard what={t("sidebar.thisItem")}><Drawn draw={() => th.item.render(ctx)} /></Guard>
+  if (th.kind === "panel") return <RailFlyout panel={th.of.panel} ctx={{ ...ctx, panel: th.key }} open={flying} setOpen={setFlying} bar={bar} button={button} />
   const p = APP_PAGES.find((x) => x.id === "setup")
   return p ? <AppPageButton page={p} active={page === p.id} tipSide={bar ? "top" : "right"} /> : null
 }
 
-export function AppPageButton({ page: t, active, tipSide }: { page: AppPage; active: boolean; tipSide: "top" | "right" }) {
+export function AppPageButton({ page: p, active, tipSide }: { page: AppPage; active: boolean; tipSide: "top" | "right" }) {
   return (
-    <a href={hrefOf(t)} aria-label={t.label} aria-current={active ? "page" : undefined} data-tip={t.label} data-tip-side={tipSide} data-app-page={t.id}
-      onClick={(e) => { if (!isDesktop()) return; e.preventDefault(); openAppPage(t, e.metaKey || e.ctrlKey) }}
+    <a href={hrefOf(p)} aria-label={p.label} aria-current={active ? "page" : undefined} data-tip={p.label} data-tip-side={tipSide} data-app-page={p.id}
+      onClick={(e) => { if (!isDesktop()) return; e.preventDefault(); openAppPage(p, e.metaKey || e.ctrlKey) }}
       className={cn("grid size-7 shrink-0 place-items-center rounded-[5px] transition-colors",
         active ? "bg-foreground/[0.08] text-primary" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground")}>
-      <t.icon className="size-4" strokeWidth={2} />
+      <p.icon className="size-4" strokeWidth={2} />
     </a>
   )
 }

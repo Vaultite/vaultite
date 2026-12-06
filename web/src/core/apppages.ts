@@ -8,6 +8,7 @@ import { revealRow, settingsLit } from "@/core/pluginSettings"
 import { cell } from "@/core/signal"
 import { answerUi } from "@/core/askers"
 import { getStore, onStore, type Store } from "@/core/data"
+import { t } from "@/core/i18n"
 
 const SETUP_TABS = ["plugins", "get"] as const
 export type SetupTab = (typeof SETUP_TABS)[number]
@@ -18,8 +19,8 @@ export type AppPage = { id: "setup" | "settings"; label: string; icon: LucideIco
   full?: boolean }
 
 export const APP_PAGES: AppPage[] = share ? [] : [
-  { id: "setup", label: "Plugins", icon: Puzzle, tint: "var(--primary)", words: "setup extensions install store get bundles packs", tabs: SETUP_TABS, full: true },
-  { id: "settings", label: "Settings", icon: Settings, tint: "var(--muted-foreground)", keys: ["Mod+,"], full: true },
+  { id: "setup", get label() { return t("settings.plugins") }, icon: Puzzle, tint: "var(--primary)", words: "setup extensions install store get bundles packs", tabs: SETUP_TABS, full: true },
+  { id: "settings", get label() { return t("settings.title") }, icon: Settings, tint: "var(--muted-foreground)", keys: ["Mod+,"], full: true },
 ]
 
 export const appPageOf = (to: string) => APP_PAGES.find((p) => (p.tabs ?? [p.id]).includes(to)) ?? null

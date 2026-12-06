@@ -1,0 +1,37 @@
+{
+  "bar": "Barra de status",
+  "barFocusedPane": "Barra de status, painel em foco",
+  "barLeft": "Barra de status, esquerda",
+  "cells": {
+    "one": "{count} célula",
+    "other": "{count} células"
+  },
+  "changeView": "{view}. Mudar visualização",
+  "characters": {
+    "one": "{count} caractere",
+    "other": "{count} caracteres"
+  },
+  "focusItsPane": "{word}, {name}. Focar o painel",
+  "hideNamed": "Ocultar {name}",
+  "lines": {
+    "one": "{count} linha",
+    "other": "{count} linhas"
+  },
+  "moreItems": "Mais itens de status",
+  "moveLeft": "Mover para a esquerda",
+  "moveRight": "Mover para a direita",
+  "moveToLeftSidebar": "Mover para a barra lateral esquerda",
+  "moveToRightSidebar": "Mover para a barra lateral direita",
+  "navigateBack": "Voltar",
+  "navigateForward": "Avançar",
+  "openAFile": "Abra um arquivo para vê-lo.",
+  "showAll": "Mostrar tudo",
+  "toTopBar": "Para a barra superior",
+  "viewNowLive": "Visualização atual: pré-visualização ao vivo",
+  "viewNowRead": "Visualização atual: modo de leitura",
+  "viewNowSource": "Visualização atual: modo de código-fonte",
+  "words": {
+    "one": "{count} palavra",
+    "other": "{count} palavras"
+  }
+}

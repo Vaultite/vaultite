@@ -1,0 +1,22 @@
+{
+  "app": "Uygulama",
+  "closeAllTabs": "Tüm sekmeleri kapat",
+  "closeMenu": "Menüyü kapat",
+  "closeOtherTabs": "Diğer sekmeleri kapat",
+  "commands": "Komutlar",
+  "dock": "Dock",
+  "forward": "İleri",
+  "menu": "Menü",
+  "navigation": "Gezinme",
+  "newNote": "Yeni not",
+  "newTab": "Yeni sekme",
+  "openRightSidebar": "Sağ kenar çubuğunu aç",
+  "openSidebar": "Kenar çubuğunu aç",
+  "openTabs": "Açık sekmeler: {count}",
+  "paneOf": "Bölme {pane}/{count}",
+  "panes": "Bölmeler",
+  "rightSidebar": "Sağ kenar çubuğu",
+  "search": "Ara",
+  "sidebar": "Kenar çubuğu",
+  "thePanel": "{name} paneli"
+}
