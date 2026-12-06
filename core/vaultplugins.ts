@@ -1,3 +1,4 @@
+import { looks } from "./listing.ts"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import { isBuiltin, registerHooks } from "node:module"
@@ -277,6 +278,7 @@ function notCodeBefore(dir: string) {
 
 /** Off the main thread: an agent's every request looks at every file of every vault plugin. */
 async function lookAt(dir: string) {
+  looks.plugins++
   const files: string[] = []
   const list = async (d: string): Promise<void> => {
     let names: fs.Dirent[]
