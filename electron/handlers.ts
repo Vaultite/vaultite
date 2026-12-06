@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain, nativeImage, Notification, type OpenDialogOptions, shell, systemPreferences } from "electron"
+import { app, dialog, nativeImage, Notification, type OpenDialogOptions, shell, systemPreferences } from "electron"
 import { AppWindow } from "./appwindow.ts"
 import fs from "node:fs"
 import path from "node:path"
@@ -19,7 +19,7 @@ import { macPermissions, popouts, wins } from "./servers.ts"
 import { shellReady } from "./shellready.ts"
 import { focusedVault, manager, openVault, sandbox, showManager, waiting } from "./vaultwindow.ts"
 import { openRemote, probe, remoteWins } from "./remotewin.ts"
-import { folderName, serve, serveSync, serveWindow, who } from "./handle.ts"
+import { folderName, serve, serveSync, serveWindow } from "./handle.ts"
 import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
 import { WINDOWS } from "../core/desktop/ipcwindows.ts"
 import { UPDATES } from "../core/desktop/ipcupdates.ts"
@@ -27,6 +27,7 @@ import { APP } from "../core/desktop/ipcapp.ts"
 import { VAULTS } from "../core/desktop/ipcvaults.ts"
 import { APPS, APPS_REOPEN } from "../core/desktop/ipcapps.ts"
 import { WEB } from "../core/desktop/ipcweb.ts"
+import { DICTATION } from "../core/desktop/ipcdictation.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -286,10 +287,4 @@ serve(APPS_REOPEN, {
 })
 serveWindow(APPS, appHandlers)
 serveWindow(WEB, webHandlers)
-for (const [name, fn] of Object.entries(MAC ? dictationHandlers : {})) {
-  ipcMain.handle(name, (e, ...args) => {
-    const w = who(e), win = AppWindow.fromWebContents(e.sender)
-    if (!w || !win) throw new Error("no vault here")
-    return fn(win, ...args)
-  })
-}
+if (MAC) serveWindow(DICTATION, dictationHandlers)

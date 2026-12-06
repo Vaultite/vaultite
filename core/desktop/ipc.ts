@@ -4,13 +4,14 @@ import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
 import { VAULTS } from "./ipcvaults.ts"
 import { WEB } from "./ipcweb.ts"
+import { DICTATION, HELPER_ANSWERS } from "./ipcdictation.ts"
 import { APPS, APPS_REOPEN } from "./ipcapps.ts"
 import { SETUP } from "./ipcsetup.ts"
 import { BOOT } from "./ipcboot.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN, ...WEB }
+export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN, ...WEB, ...DICTATION, ...HELPER_ANSWERS }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
