@@ -39,7 +39,7 @@ import { type Listed, Scheduler, scheduleOps, timed } from "./schedule.ts"
 import { digestOf, VaultPlugins } from "./vaultplugins.ts"
 import * as G from "./grants.ts"
 import { byUser, logFailure, notHereYet, onItsOwn, overConnect, runHook, WriteRefused } from "./writegate.ts"
-import { asLocked, type Fetched, fetchSource, parseSource, readLock } from "./installs.ts"
+import { asLocked, type Fetched, fetchSource, parseSource, readLock, releaseRef } from "./installs.ts"
 import { autoUpdates } from "./updates.ts"
 import { disclosuresOf, saysMore } from "./pluginmeta.ts"
 import { browse, PluginIndex } from "./pluginindex.ts"
@@ -210,7 +210,9 @@ export class App {
       void (async () => {
         let f: Fetched | null = null
         try {
-          f = await fetchSource({ ...parseSource(l.source), tag: l.tag }, new Map(this.app.map((p) => [p.id, p.tier])),
+          const src = parseSource(l.source), ref = l.tag ? releaseRef(l.tag, src.dir) : null
+          if (l.tag && !ref) return
+          f = await fetchSource({ ...src, tag: ref }, new Map(this.app.map((p) => [p.id, p.tier])),
             new Map([...vps.found].filter(([x]) => x !== vp.id).map(([x, o]) => [x, o.dir])))
           const d = digestOf(f.dir)
           if (d.content !== vp.digest.content || digestOf(vp.dir).content !== d.content) return

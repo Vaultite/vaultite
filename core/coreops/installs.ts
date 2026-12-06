@@ -102,7 +102,7 @@ export function installOps(app: App): Op[] {
           const notes = row.notes = await releaseNotes(src, l.commit, f.commit)
           await app.hold(() => place(app.vault, f, src, { how: auto ? "auto" : "manual", notes }))
           // (a folder on this machine is its owner's work in progress: allowed before, it stays allowed)
-          if (src.folder && app.vaultPlugins.trust.approval(id)) { app.vaultPlugins.allow(id, { version: row.to, edits: true }); row.allowed = true }
+          if (src.folder && app.vaultPlugins.trust.approval(id)?.source === l.source) { app.vaultPlugins.allow(id, { version: row.to, edits: true }); row.allowed = true }
           else if (auto && app.vaultPlugins.trust.approval(id)) { app.vaultPlugins.trust.noEdits(id); app.vaultPlugins.allow(id, { version: row.to }); row.allowed = true }
           else app.vaultPlugins.trust.noEdits(id)
           row.applied = true
@@ -230,7 +230,7 @@ update by hand takes it. Allowed on this machine if it was before.
       try {
         if (f.id !== id) throw new OpError(`its version ${last.from} is '${f.id}', not '${id}'`, 422)
         await app.hold(() => place(app.vault, f, src, { how: "rollback", notes: [], skip: l.version }))
-        const allowed = !!app.vaultPlugins.trust.approval(id)
+        const allowed = app.vaultPlugins.trust.approval(id)?.source === l.source
         if (allowed) { app.vaultPlugins.trust.noEdits(id); app.vaultPlugins.allow(id, { version: last.from }) }
         await app.syncPlugins()
         return { id, name: f.manifest.name ?? id, from: l.version, to: last.from, tag, allowed }

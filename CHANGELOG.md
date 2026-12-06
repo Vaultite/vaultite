@@ -13,6 +13,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   owner's op is refused over Vaultite Connect by its CLI name too; the machines a server shares its state with are
   named only on this Mac; a `block-mcp-app` runs no tool that is the owner's alone; and a coding thread's git treats
   a folder of notes that only looks like a repository as none.
+- Security: a plugin update that arrives by sync is allowed on its own only when it is a release tag of the source
+  this machine allowed (never a branch the synced lock names), and a rollback or a folder update is allowed again
+  only from that source.
 - A note with a character reference past Unicode's end (`&#x110000;`) in its HTML draws again, where it showed an error.
 - Security: more file types that run when opened (compiled Python, Remote Desktop and theme files, disk images, web
   shortcuts) are shown in their folder instead of opened from a link.
