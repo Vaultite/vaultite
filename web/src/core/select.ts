@@ -8,9 +8,8 @@ import { signal } from "@/core/signal"
 import { plural } from "@/lib/utils"
 import { elementOf } from "@/core/dom"
 
-/** What a list's selected things can do together: its rows' right-click and the phone's bar. `noun`: what one and
- *  several are called ("file", "files"). */
-export type Selectable = { menu: (keys: string[]) => MenuItem[]; noun?: [string, string] }
+/** A list's selection: `menu` (what the selected can do together), `noun` (one's and several's name) and `order`, every key in order when the list draws only the rows near the screen. */
+export type Selectable = { menu: (keys: string[]) => MenuItem[]; noun?: [string, string]; order?: () => string[] }
 
 type Sel = { list: string; keys: string[]; set: Set<string>; anchor: string | null; touch: boolean }
 let sel: Sel | null = null
@@ -26,13 +25,12 @@ const make = (list: string, keys: string[], anchor: string | null, touch = false
 
 const defs = new Map<string, Selectable[]>()
 const lists = { get: (list: string) => defs.get(list)?.at(-1), has: (list: string) => !!defs.get(list)?.length }
-/** Make a list's rows selectable while mounted: its container says `data-select-list={list}`, each row
- *  `data-select-key`; their order on screen is the order a ⇧-click takes. */
+/** Make a list selectable while mounted (the box: `data-select-list={list}`, a row: `data-select-key`): Select all and a ⇧-click's run follow `def.order`, else the rows on screen. */
 export function useSelectable(list: string, def: Selectable) {
   const ref = useRef(def)
   useEffect(() => { ref.current = def })
   useEffect(() => {
-    const proxy: Selectable = { menu: (keys) => ref.current.menu(keys), get noun() { return ref.current.noun } }
+    const proxy: Selectable = { menu: (keys) => ref.current.menu(keys), get noun() { return ref.current.noun }, get order() { return ref.current.order } }
     defs.set(list, [...(defs.get(list) ?? []), proxy])
     return () => {
       defs.set(list, (defs.get(list) ?? []).filter((d) => d !== proxy))
@@ -59,7 +57,7 @@ let fromKeys = false
 export function asKeys(fn: () => void) { fromKeys = true; try { fn() } finally { fromKeys = false } }
 
 export const listOrders = new WeakMap<HTMLElement, () => string[]>()
-const keysIn = (box: HTMLElement) => listOrders.get(box)?.() ?? shownRows(box).map((r) => r.dataset.selectKey!)
+const keysIn = (box: HTMLElement) => listOrders.get(box)?.() ?? lists.get(box.dataset.selectList ?? "")?.order?.() ?? shownRows(box).map((r) => r.dataset.selectKey!)
 function rowsOf(el: Element | null, list: string) {
   const box = el?.closest<HTMLElement>(`[data-select-list="${CSS.escape(list)}"]`)
   return box ? keysIn(box) : []

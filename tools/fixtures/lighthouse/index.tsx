@@ -3,6 +3,7 @@ import { definePlugin, notify, Panel, useLive } from "@vaultite"
 import { Lamp } from "lucide-react"
 import { EditorView, WidgetType } from "@codemirror/view"
 import { label } from "./label"
+import "./lamp.css"
 
 type Beam = { beam: string; keepers: number }
 

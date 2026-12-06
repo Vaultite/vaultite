@@ -26,13 +26,14 @@ const CACHE = path.join(LOCAL, "cache", "plugins")
 const CSS = path.join(ROOT, "web", "src", "index.css")
 const short = (...parts: string[]) => parts.reduce((h, p) => h.update(p).update("\0"), crypto.createHash("sha256")).digest("hex").slice(0, 8)
 let built: { at: string; build: string } | null = null
+const MODULES = `${path.sep}node_modules${path.sep}`
 function buildKey() {
   const st = fs.statSync(CSS), at = `${st.mtimeMs}:${st.size}`
   if (built?.at !== at) built = { at, build: short(readText(CSS), ...[styles, compileStyles, classesOfApp, escapeClass, withStyles].map(String)) }
   return built.build
 }
 const CODE = short(JSON.stringify(JSON.parse(readText(path.join(ROOT, "package.json"))).dependencies ?? {}), JSON.stringify([...SHARED, ...SHARED_EDITOR]),
-  ...[bundle, withAssets].map(String))
+  ...[bundle, withAssets, sheetName].map(String))
 
 export type VaultPlugin = {
   id: string; dir: string; manifest: Manifest
@@ -186,12 +187,15 @@ function withAssets(file: string, css: string) {
   })
 }
 
+function sheetName(dir: string, file: string) {
+  return (file.includes(MODULES) ? file.slice(file.lastIndexOf(MODULES) + MODULES.length) : path.relative(dir, file)).split(path.sep).join("/")
+}
+
 async function bundle(vp: VaultPlugin) {
   const { rolldown } = await import("rolldown")
   const dir = fs.realpathSync(vp.dir)
   const requires = new Set(vp.manifest.requires ?? [])
   const preload = new Set<string>()
-  const sheets: string[] = []
   const refuse = (spec: string, why: string): never => { throw new Error(`can't import '${spec}': ${why}`) }
   const index = path.join(dir, "index.tsx"), ENTRY = "\0vau-entry"
   const lucide = vp.icon && ICON_NAME.test(vp.icon) ? path.join(ROOT, "node_modules", "lucide-react", "dist", "esm", "icons", `${vp.icon}.mjs`) : ""
@@ -221,7 +225,7 @@ async function bundle(vp: VaultPlugin) {
           preload.add(spec)
           return `\0vau:${spec}`
         }
-        if (!importer || importer.includes(`${path.sep}node_modules${path.sep}`)) return null
+        if (!importer || importer.includes(MODULES)) return null
         if (spec.startsWith("./") || spec.startsWith("../")) {
           const r = await this.resolve(spec, importer, { skipSelf: true })
           if (!r) refuse(spec, "no such file")
@@ -238,7 +242,7 @@ async function bundle(vp: VaultPlugin) {
       load(id) {
         if (id === ENTRY) return entry
         if (id.startsWith("\0vau:")) return `module.exports = globalThis.__vaultite.modules[${JSON.stringify(id.slice(5))}]`
-        if (id.endsWith(".css")) { sheets.push(withAssets(id, readText(id))); return { code: "", moduleType: "js" } }
+        if (id.endsWith(".css")) return { code: `globalThis.__vaultite?.style(${JSON.stringify(`${vp.id}:${sheetName(dir, id)}`)}, ${JSON.stringify(withAssets(id, readText(id)))})`, moduleType: "js" }
         return null
       },
     }],
@@ -248,7 +252,7 @@ async function bundle(vp: VaultPlugin) {
     const chunks: Record<string, string> = {}
     let entry = ""
     for (const o of out.output) if (o.type === "chunk") { if (o.isEntry) entry = o.code; else chunks[o.fileName] = o.code }
-    return { entry, chunks, sheets, preload: [...preload], used: out.output.flatMap((o) => (o.type === "chunk" ? o.moduleIds : [])) }
+    return { entry, chunks, preload: [...preload], used: out.output.flatMap((o) => (o.type === "chunk" ? o.moduleIds : [])) }
   } finally {
     await build.close()
   }
@@ -258,7 +262,7 @@ type Code = Awaited<ReturnType<typeof bundle>>
 const MAIN = "main.js"
 
 async function withStyles(vp: VaultPlugin, c: Code) {
-  const css = c.sheets.join("\n") + await styles(vp.id, fs.realpathSync(vp.dir), new Set(c.used))
+  const css = await styles(vp.id, fs.realpathSync(vp.dir), new Set(c.used))
   const style = `globalThis.__vaultite.style(${JSON.stringify(vp.id)}, ${JSON.stringify(css)});\n`
   if (!c.preload.length) return { code: style + c.entry, chunks: c.chunks }
   // Imported only once they're there: a static import (a chunk the module shares with its import()s) runs before

@@ -1,0 +1,16 @@
+{
+  "id": "skiff",
+  "icon": "sailboat",
+  "name": "Skiff",
+  "description": "A made-up coding agent calling the agents API with the imports and arguments of the released Cursor 1.0.1, Hermes 1.0.1, OpenClaw 1.0.1 and OpenCode 1.2.1.",
+  "version": "1.0.0",
+  "author": "Alice Park",
+  "repo": "alicepark/skiff",
+  "apiVersion": 4,
+  "category": "ai-apps",
+  "ai": true,
+  "group": "coding-agents",
+  "disclosures": { "shell": true, "outsideVault": true },
+  "runsOnServer": true,
+  "draws": ["agent-sessions", "agent-usage", "agent-projects", "agent-models", "agent-project"]
+}

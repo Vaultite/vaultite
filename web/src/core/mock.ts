@@ -4,7 +4,6 @@ import { PLUGINS } from "@/core/plugins"
 
 export function mockStore(real: Store): Store {
   const mock: Partial<Store> = {
-    me: { id: "ME", location: "Denver, CO", lat: 39.74, lon: -104.99, body: "" },
     vault: { path: "", problems: [] },
     files: { files: [], others: [], folders: [] },
   }
