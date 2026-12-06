@@ -3,6 +3,8 @@ import type { SetupApi } from "@/components/Onboarding"
 import { notify } from "@/core/notify"
 import { isMac, showLabel } from "@/core/platform"
 import type { BRIDGE, Bridged } from "../../../core/desktop/ipc.ts"
+import type { Lights, LightsFrame, Translucency } from "../../../core/desktop/ipcwindows.ts"
+export type { Lights, LightsFrame, Translucency }
 
 export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
@@ -26,8 +28,6 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   restartToUpdate: () => Promise<unknown>
   updates?: { get: () => Promise<{ mode: UpdateMode; available: boolean }>; set: (mode: UpdateMode) => Promise<unknown>; safe: (safe: boolean) => Promise<unknown> }
   login?: { get: () => Promise<{ on: boolean }>; set: (on: boolean) => Promise<unknown> }
-  pdfZoom?: (src: string, step: -1 | 0 | 1) => Promise<number | null>
-  interfaceSize?: { get: () => Promise<number>; step: (step: -1 | 0 | 1) => Promise<number>; on: (fn: (zoom: number) => void) => void }
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
   syncMenu?: (snap: MenuSnapshot) => Promise<unknown>
   /** macOS asks for the microphone once; later answers come from System Settings. */
@@ -37,23 +37,11 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   dock?: { set: (png: string | null) => Promise<unknown>; custom: () => Promise<boolean>; pick: () => Promise<string | null> }
   web?: WebPages
   apps?: AppWindows
+  interfaceSize?: { on: (fn: (zoom: number) => void) => void }
+  translucent?: { on: (fn: (t: Translucency) => void) => void }
   dictation?: DictationSource
   onboarding?: SetupApi
-  lookUp?: () => Promise<unknown>
-  learnWord?: (word: string) => Promise<unknown>
-  capture?: (rect?: { x: number; y: number; width: number; height: number }) => Promise<{ png: string; width: number; height: number }>
-  dragGhost?: (look: { x: number; y: number; width: number; height: number; grab: { x: number; y: number }; radius: number } | null) => Promise<boolean>
-  raiseWindow?: (popout: string | null, focus?: boolean) => Promise<boolean>
-  lights?: (at: Lights | null) => Promise<LightsFrame | undefined>
-  bare?: (on: boolean) => Promise<boolean>
-  onTop?: (on?: boolean) => Promise<boolean>
-  translucent?: { set: (on: boolean) => Promise<Translucency>; on: (fn: (t: Translucency) => void) => void }
 }
-
-export type Translucency = { on: boolean; why?: "system" | "reduced" | "apps" | "reopen" }
-
-export type Lights = { x: number; mid: number }
-export type LightsFrame = { zoom: number; inset: number; width: number; height: number; size: number; pitch: number }
 
 export type UpdateMode = "automatic" | "notify" | "off"
 

@@ -9,7 +9,7 @@ import { modeChanged, pageSafe, restartToUpdate, updatable, windowReady } from "
 import { appHandlers } from "./apps.ts"
 import { dictationHandlers } from "./dictation.ts"
 import { setTranslucent } from "./translucency.ts"
-import { hideGhost, showGhost, type GhostLook } from "./dragghost.ts"
+import { hideGhost, showGhost } from "./dragghost.ts"
 import { sandboxPath } from "./sandbox.ts"
 import { plainText } from "../core/plainerror.ts"
 import * as Setup from "./setup.ts"
@@ -22,6 +22,7 @@ import { focusedVault, manager, openVault, sandbox, showManager, waiting } from 
 import { openRemote, probe, remoteWins } from "./remotewin.ts"
 import { folderName, handle, serve, serveSync, str, who } from "./handle.ts"
 import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
+import { WINDOWS } from "../core/desktop/ipcwindows.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -178,77 +179,77 @@ handle("dock:pick", async (w) => {
   const type = file && IMAGE_TYPES[path.extname(file).slice(1).toLowerCase()]
   return file && type ? `data:${type};base64,${fs.readFileSync(file).toString("base64")}` : null
 })
-ipcMain.handle("text:look-up", (e) => { who(e); e.sender.showDefinitionForSelection() })
-ipcMain.handle("text:learn", (e, word: string) => { who(e); e.sender.session.addWordToSpellCheckerDictionary(str(word)) })
-ipcMain.handle("window:lights", (e, at: boolean | { x: number; mid: number } | null) => {
-  who(e)
-  const w = AppWindow.fromWebContents(e.sender)
-  if (!MAC || !w) return
-  if (at && typeof at === "object" && Number.isFinite(at.x) && Number.isFinite(at.mid)) {
-    const z = e.sender.getZoomFactor()
-    setLights(w, { x: Math.round(LIGHTS.x + at.x * z), y: Math.round(at.mid * z - BUTTONS.height / 2) })
-  } else if (at) w.setWindowButtonVisibility(true)
-  else setLights(w, null)
-  const v = [...wins.values()].find((x) => x.win === w)?.vault
-  if (v && !!v.lightsOff !== !at) { if (at) delete v.lightsOff; else v.lightsOff = true; save() }
-  return { zoom: e.sender.getZoomFactor(), inset: LIGHTS.x, ...BUTTONS }
-})
-ipcMain.handle("window:bare", async (e, on: unknown) => {
-  who(e)
-  const w = AppWindow.fromWebContents(e.sender)
-  if (!MAC || !w || !popouts.has(e.sender)) return false
-  const k = await stripKit()
-  if (on !== true) { k.noStrip(w); bare.delete(w) }
-  else if (!k.hasStrip(w)) {
-    bare.set(w, k)
-    const run = (id: string) => () => { if (!w.isDestroyed()) w.webContents.send("vaultite", { type: "command", id }) }
-    k.topStrip(w, () => applyLights(w), { page: w.webContents, pin: run("window:on-top"),
-      menu: () => [{ label: "Show window bars", click: run("window:bars") }, { label: "Keep window on top", type: "checkbox", checked: w.isAlwaysOnTop(), click: run("window:on-top") }] })
-  }
-  applyLights(w)
-  return on === true
-})
-ipcMain.handle("window:on-top", async (e, on: unknown) => {
-  who(e)
-  const w = AppWindow.fromWebContents(e.sender)
-  if (w && typeof on === "boolean") (await import("./ontop.ts")).setOnTop(w, on)
-  return !!w?.isAlwaysOnTop()
-})
-ipcMain.handle("window:raise", (e, popout: unknown, focus: unknown) => {
-  const w = who(e), pages = w ? [w.win.webContents, ...[...popouts].filter(([, of]) => of === w).map(([wc]) => wc)] : []
-  return import("./raise.ts").then((m) => m.raise(pages, popout, focus === true))
-})
-ipcMain.handle("window:translucent", (e, on: unknown) => {
-  who(e)
-  const w = AppWindow.fromWebContents(e.sender)
-  return w ? setTranslucent(w, on === true) : { on: false }
-})
 const CONTROLS_WIDTH = 138 // (three caption buttons of 46 DIP)
-ipcMain.handle("window:controls", (e, o: { color?: unknown; symbol?: unknown; height?: unknown }) => {
-  who(e)
-  const w = AppWindow.fromWebContents(e.sender)
-  if (!WIN || !w || !o || typeof o !== "object") return null
-  const z = e.sender.getZoomFactor()
-  const color = (x: unknown) => (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) ? x : undefined)
-  const height = typeof o.height === "number" && Number.isFinite(o.height) ? Math.round(Math.min(64, Math.max(28, o.height * z))) : CONTROLS_HEIGHT
-  w.setTitleBarOverlay({ color: color(o.color), symbolColor: color(o.symbol), height })
-  return { width: Math.ceil(CONTROLS_WIDTH / z) }
-})
-ipcMain.handle("page:capture", async (e, rect?: { x: number; y: number; width: number; height: number }) => {
-  who(e)
-  const r = rect && [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite) && rect.width >= 1 && rect.height >= 1
-    ? { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) } : undefined
-  let img = await e.sender.capturePage(r)
-  while (img.toPNG().length > 20 << 20 && img.getSize().width > 200) img = img.resize({ width: Math.round(img.getSize().width / 2) })
-  return { png: img.toPNG().toString("base64"), ...img.getSize() }
-})
-
-ipcMain.handle("drag:ghost", (e, look: GhostLook | null) => {
-  who(e)
-  const n = (x: unknown) => typeof x === "number" && Number.isFinite(x)
-  if (look && [look.x, look.y, look.width, look.height, look.radius, look.grab?.x, look.grab?.y].every(n)) return showGhost(e.sender, look)
-  hideGhost()
-  return false
+serve(WINDOWS, {
+  "text:look-up": ({ e }) => { e.sender.showDefinitionForSelection() },
+  "text:learn": ({ e }, word) => { e.sender.session.addWordToSpellCheckerDictionary(word) },
+  "window:lights": ({ e }, at) => {
+    const w = AppWindow.fromWebContents(e.sender)
+    if (!MAC || !w) return
+    if (at && typeof at === "object" && Number.isFinite(at.x) && Number.isFinite(at.mid)) {
+      const z = e.sender.getZoomFactor()
+      setLights(w, { x: Math.round(LIGHTS.x + at.x * z), y: Math.round(at.mid * z - BUTTONS.height / 2) })
+    } else if (at) w.setWindowButtonVisibility(true)
+    else setLights(w, null)
+    const v = [...wins.values()].find((x) => x.win === w)?.vault
+    if (v && !!v.lightsOff !== !at) { if (at) delete v.lightsOff; else v.lightsOff = true; save() }
+    return { zoom: e.sender.getZoomFactor(), inset: LIGHTS.x, ...BUTTONS }
+  },
+  "window:bare": async ({ e }, on) => {
+    const w = AppWindow.fromWebContents(e.sender)
+    if (!MAC || !w || !popouts.has(e.sender)) return false
+    const k = await stripKit()
+    if (!on) { k.noStrip(w); bare.delete(w) }
+    else if (!k.hasStrip(w)) {
+      bare.set(w, k)
+      const run = (id: string) => () => { if (!w.isDestroyed()) w.webContents.send("vaultite", { type: "command", id }) }
+      k.topStrip(w, () => applyLights(w), { page: w.webContents, pin: run("window:on-top"),
+        menu: () => [{ label: "Show window bars", click: run("window:bars") }, { label: "Keep window on top", type: "checkbox", checked: w.isAlwaysOnTop(), click: run("window:on-top") }] })
+    }
+    applyLights(w)
+    return on
+  },
+  "window:on-top": async ({ e }, on) => {
+    const w = AppWindow.fromWebContents(e.sender)
+    if (w && typeof on === "boolean") (await import("./ontop.ts")).setOnTop(w, on)
+    return !!w?.isAlwaysOnTop()
+  },
+  "window:raise": ({ w }, popout, focus) => {
+    const pages = w ? [w.win.webContents, ...[...popouts].filter(([, of]) => of === w).map(([wc]) => wc)] : []
+    return import("./raise.ts").then((m) => m.raise(pages, popout, focus === true))
+  },
+  "window:translucent": ({ e }, on) => {
+    const w = AppWindow.fromWebContents(e.sender)
+    return w ? setTranslucent(w, on) : { on: false }
+  },
+  "window:controls": ({ e }, o) => {
+    const w = AppWindow.fromWebContents(e.sender)
+    if (!WIN || !w) return null
+    const z = e.sender.getZoomFactor()
+    const color = (x: unknown) => (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) ? x : undefined)
+    const height = typeof o.height === "number" && Number.isFinite(o.height) ? Math.round(Math.min(64, Math.max(28, o.height * z))) : CONTROLS_HEIGHT
+    w.setTitleBarOverlay({ color: color(o.color), symbolColor: color(o.symbol), height })
+    return { width: Math.ceil(CONTROLS_WIDTH / z) }
+  },
+  "page:capture": async ({ e }, rect) => {
+    const r = rect && [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite) && rect.width >= 1 && rect.height >= 1
+      ? { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) } : undefined
+    let img = await e.sender.capturePage(r)
+    while (img.toPNG().length > 20 << 20 && img.getSize().width > 200) img = img.resize({ width: Math.round(img.getSize().width / 2) })
+    return { png: img.toPNG().toString("base64"), ...img.getSize() }
+  },
+  "drag:ghost": ({ e }, look) => {
+    const n = (x: unknown) => typeof x === "number" && Number.isFinite(x)
+    if (look && [look.x, look.y, look.width, look.height, look.radius, look.grab.x, look.grab.y].every(n)) return showGhost(e.sender, look)
+    hideGhost()
+    return false
+  },
+  "pdf:zoom": async ({ w }, src, step) => {
+    if (!w) throw new Error("no vault here")
+    return (await import("./pdfzoom.ts")).zoomPdf(w.win.webContents, src, step)
+  },
+  "window:zoom": () => zoom,
+  "window:zoom-step": (_, step) => zoomBy(step),
 })
 
 handle("app:notify", (w, title: string, body: string) => new Promise<boolean>((resolve) => {
@@ -282,9 +283,3 @@ for (const [name, fn] of Object.entries({ ...webHandlers, ...appHandlers, ...(MA
     return fn(win, ...args)
   })
 }
-handle("pdf:zoom", async (w, src: string, step: number) => {
-  if (!w) throw new Error("no vault here")
-  return (await import("./pdfzoom.ts")).zoomPdf(w.win.webContents, str(src), step === 1 || step === -1 ? step : 0)
-})
-handle("window:zoom", () => zoom)
-handle("window:zoom-step", (_w, step: unknown) => zoomBy(step === 1 || step === -1 ? step : 0))

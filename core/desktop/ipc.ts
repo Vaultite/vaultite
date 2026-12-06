@@ -1,8 +1,9 @@
 import type { z } from "zod"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
+import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...FILES, ...DIALOGS }
+export const IPC = { ...FILES, ...DIALOGS, ...WINDOWS }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -19,6 +20,17 @@ export const BRIDGE = {
   dialogSync: maybeMissing(sync("dialog:sync")),
   printToPDF: maybeMissing("print:pdf"),
   revealPdf: maybeMissing("print:reveal"),
+  raiseWindow: maybeMissing("window:raise"),
+  lights: maybeMissing("window:lights"),
+  bare: maybeMissing("window:bare"),
+  onTop: maybeMissing("window:on-top"),
+  translucent: maybeMissing({ set: "window:translucent" }),
+  interfaceSize: maybeMissing({ get: "window:zoom", step: "window:zoom-step" }),
+  capture: maybeMissing("page:capture"),
+  dragGhost: maybeMissing("drag:ghost"),
+  pdfZoom: maybeMissing("pdf:zoom"),
+  lookUp: maybeMissing("text:look-up"),
+  learnWord: maybeMissing("text:learn"),
 } satisfies Bridge
 
 type Sync<R extends Row> = (...args: z.input<R["args"]>) => z.output<R["result"]>
