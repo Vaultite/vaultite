@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugins: Cursor, Hermes, OpenClaw and OpenCode read usage and conversations again (their released versions
+  crashed since 0.15.0, when the agents API's `parseJson` began requiring a schema; a call without one works again).
 - The app loads 60 KB less code before it draws: the Files settings, the Dictations and Cloud sessions pages and the
   web viewer's Sites load when first opened.
 - Graph, databases and search on a big vault: after a change to the vault (an agent writing, a new or renamed note)
