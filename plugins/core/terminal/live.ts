@@ -56,6 +56,7 @@ export function release(l: Live) {
   l.mounted = false
   l.view = null
   if (l.ended || closedJustNow(l.id) || parked.has(l.id)) return l.dispose()
+  l.t.rest()
   parked.set(l.id, l)
   parkTerminal(l.id, () => letGo(l))
   for (const old of parked.values()) if (parked.size > PARKED) letGo(old)

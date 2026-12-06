@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, Copy, TextSelect } from "lucide-react"
 import { cn, isMac, isWindows, KeyBar, keyboardBusy, keyboardUp, keyHint, keysText, linkItems, onResized, openMenu, openPermissions, resizing, textSize, usePageLock, usePane, useTextSize, useTextSizeWheel, useVisibleArea, type MenuItem } from "@vaultite"
 import { countText, FindField, FindTools, floatingBar, floatingSpot, MAX } from "@plugins/find/tools"
@@ -31,6 +31,16 @@ const joined = (first: MenuItem[], then: MenuItem[]) => [...first, ...then.map((
 const finders = new WeakMap<Element, () => void>()
 export const openFind = (view: Element) => finders.get(view)?.()
 
+function useRestWhileHidden(live: RefObject<Live | null>, hidden: boolean) {
+  const now = useRef(hidden)
+  useLayoutEffect(() => {
+    now.current = hidden
+    const t = live.current?.t
+    if (hidden) t?.rest(); else t?.wake()
+  }, [hidden, live])
+  return now
+}
+
 export default function TerminalView({ id, focused, close }: { id: string; focused: boolean; close: () => void }) {
   const host = useRef<HTMLDivElement>(null)
   const live = useRef<Live | null>(null)
@@ -39,7 +49,8 @@ export default function TerminalView({ id, focused, close }: { id: string; focus
   const closeTab = useRef(close)
   closeTab.current = close
   const [touchUi] = useState(touchScreen)
-  const inPane = usePane().pane !== ""
+  const pane = usePane(), inPane = pane.pane !== ""
+  const hidden = useRestWhileHidden(live, !!pane.hidden)
   const phone = touchUi && !inPane
   const [typing, setTyping] = useState(false)
   const [up, setUp] = useState(false)
@@ -65,6 +76,7 @@ export default function TerminalView({ id, focused, close }: { id: string; focus
     setStatus(l.status)
     t.setFont(t.o.fontFamily, fontSize(textSize("terminal")))
     l.open()
+    if (hidden.current) t.rest(); else t.wake()
     l.refit()
     Object.defineProperty(el, "terminalText", { configurable: true, value: (all = false) => t.text(all) })
     Object.defineProperty(el, "terminalCell", { configurable: true, value: () => {

@@ -74,6 +74,7 @@ export class Term {
   private glLost = false
   private disposed = false
   private unseen = false
+  private resting = false
 
   constructor(o: TermOptions & { cols?: number; rows?: number; webgl: boolean }) {
     if (!wasm) throw new Error("libghostty-vt isn't loaded")
@@ -118,6 +119,7 @@ export class Term {
     dpr()
   }
   private makeRenderer() {
+    if (this.resting) return
     this.r?.dispose()
     this.canvas?.remove()
     const c = this.canvas = document.createElement("canvas")
@@ -136,8 +138,21 @@ export class Term {
     this.element.dataset.termRenderer = this.r.kind
     this.allRows = true; this.stale = true
   }
+  rest() {
+    if (this.resting || !this.r) return
+    this.resting = true
+    cancelAnimationFrame(this.frame); this.frame = 0
+    this.r.dispose(); this.r = null
+    this.canvas.width = this.canvas.height = 0
+    this.stale = true
+  }
+  wake() {
+    if (!this.resting) return
+    this.resting = false
+    this.makeRenderer(); this.fit()
+  }
   setWebgl(on: boolean) {
-    if (on === this.wantGl && this.r) return
+    if (on === this.wantGl && (this.r || this.resting)) return
     this.wantGl = on
     if (this.element) { this.makeRenderer(); this.fit(); this.renderNow() }
   }
@@ -235,7 +250,7 @@ export class Term {
   requestRender(force = false) {
     if (force) this.stale = true
     if (this.frame || this.disposed) return
-    if (this.element && !this.element.isConnected) { this.stale = true; this.unseen = true; return }
+    if (this.resting || (this.element && !this.element.isConnected)) { this.stale = true; this.unseen = true; return }
     this.frame = requestAnimationFrame(() => { this.frame = 0; this.render() })
   }
   renderNow() { cancelAnimationFrame(this.frame); this.frame = 0; this.stale = true; this.render() }
@@ -504,12 +519,22 @@ export class Term {
     return this.view.map((r) => r.text.join("").trimEnd()).join("\n")
   }
   picture() {
+    if (this.resting) return this.pictureAtRest()
     if (!this.canvas?.width) return null
     this.renderNow()
     const c = document.createElement("canvas")
     c.width = this.canvas.width; c.height = this.canvas.height
     c.getContext("2d")?.drawImage(this.canvas, 0, 0)
     return c
+  }
+
+  private pictureAtRest() {
+    const w = parseFloat(this.canvas.style.width), h = parseFloat(this.canvas.style.height)
+    if (!w || !h || !this.sync()) return null
+    const r = new CanvasRenderer(document.createElement("canvas"))
+    r.resize(Math.round(w * this.m.dpr), Math.round(h * this.m.dpr), this.m)
+    r.draw(this.frameOf())
+    return r.canvas
   }
 
   dispose() {
