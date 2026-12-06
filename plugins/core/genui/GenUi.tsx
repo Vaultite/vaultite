@@ -85,7 +85,7 @@ export function GenUiFence(ctx: BlockCtx) {
   }, [host])
 
   return (
-    <div ref={box} className="genui-block" data-genui>
+    <div ref={box} className="genui-block py-[2px]" data-genui>
       <iframe ref={frame} srcDoc={sandboxDoc()} sandbox="allow-scripts" aria-hidden tabIndex={-1} title="" className="hidden" />
       {tree ? <Suspense fallback={<div className="min-h-24"><Loading /></div>}><Drawn tree={tree} host={host} /></Suspense> : error ? <Fallback source={source} from={ctx.path} /> : <div className="min-h-24"><Loading /></div>}
       {error && <p className="mt-2 text-[13px] text-muted-foreground">{error}</p>}

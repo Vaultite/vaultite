@@ -5,6 +5,7 @@ import { Markdown } from "@/components/Markdown"
 import { viewImage } from "@/core/viewer"
 import { cn } from "@/lib/utils"
 import { languageNamed } from "./languages"
+import "./Notebook.css"
 
 type Output = { output_type: string; name?: string; text?: string | string[]; data?: Record<string, string | string[]>; ename?: string; evalue?: string; traceback?: string[] }
 type Cell = { cell_type: string; source: string | string[]; execution_count?: number | null; outputs?: Output[] }

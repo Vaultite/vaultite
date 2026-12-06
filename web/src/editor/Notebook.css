@@ -1,0 +1,11 @@
+/* A notebook's code cells (editor/Notebook.tsx: @lezer/highlight's classHighlighter), in the same colours as code files. */
+.nb-code { font-family: var(--font-code); }
+.nb-code :is(.tok-keyword, .tok-operatorKeyword) { color: oklch(from var(--purple) var(--ink-l) c h); }
+.nb-code :is(.tok-string, .tok-string2) { color: oklch(from var(--green) var(--ink-l) c h); }
+.nb-code :is(.tok-number, .tok-bool, .tok-atom) { color: oklch(from var(--orange) var(--ink-l) c h); }
+.nb-code .tok-comment { color: oklch(from var(--muted-foreground) var(--ink-l) c h); font-style: italic; }
+.nb-code :is(.tok-typeName, .tok-className, .tok-namespace) { color: oklch(from var(--yellow) var(--ink-l) c h); }
+.nb-code .tok-variableName.tok-definition { color: oklch(from var(--indigo) var(--ink-l) c h); }
+.nb-code .tok-propertyName { color: oklch(from var(--teal) var(--ink-l) c h); }
+.nb-code :is(.tok-punctuation, .tok-operator) { color: oklch(from var(--muted-foreground) var(--ink-l) c h); }
+.nb-code .tok-meta { color: oklch(from var(--pink) var(--ink-l) c h); }

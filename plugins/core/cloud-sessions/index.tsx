@@ -3,8 +3,8 @@ import { Cloud, Send } from "lucide-react"
 import { activeFile, choose, currentFile, definePlugin, devicePref, isViewOpen, offerPanel, openView, panelSide, notify, notifyError, readFile, splitFm, stem, type CloudAccount } from "@vaultite"
 import { getCloud, hasCloud, newSession, openSession, pickedNow, pickedOf, repoOf, settings, shownAccounts, STATUS, statusOf, subscribeCloud } from "./cloud"
 import { CloudList, CloudPanel } from "./CloudPanel"
-import { CloudView } from "./CloudPage"
 import { useCloudRuns } from "./runs"
+import { LazyCloudView } from "./Lazy"
 
 const isNote = (p: string) => /\.md$/i.test(p) && !p.startsWith(".")
 const here = () => { const f = currentFile() || activeFile()?.path || ""; return isNote(f) ? f : "" }
@@ -44,7 +44,7 @@ function Watch() {
 
 export default definePlugin({
   background: () => <Watch />,
-  views: { cloud: { icon: Cloud, title: () => "Cloud sessions", render: () => <CloudView /> } },
+  views: { cloud: { icon: Cloud, title: () => "Cloud sessions", render: () => <LazyCloudView /> } },
   sidebar: { cloud: { title: "Cloud", names: ["cloud", "cloud sessions", "claude code on the web"], heading: false, needsHeading: true, sort: 31, view: "cloud", render: (ctx) => <CloudPanel {...ctx} /> } },
   newTab: { cloud: { title: "Cloud sessions", sort: 6, hidden: true, render: () => <CloudList /> } },
   commands: [

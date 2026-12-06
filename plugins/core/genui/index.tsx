@@ -1,5 +1,4 @@
 import { definePlugin } from "@vaultite"
-import "./genui.css"
 import { GenUiFence } from "./GenUi"
 import { ChartFence } from "./ChartFence"
 

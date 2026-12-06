@@ -1,22 +1,19 @@
 import { forwardRef, useEffect, useId, useRef, useState } from "react"
 import { ArrowRightLeft, Bot, ChevronDown, ChevronRight, ChevronsUpDown, Copy, Ellipsis, EyeOff, Fingerprint, Globe, LogOut, Pin, Plus, Settings2 } from "lucide-react"
 import {
-  edgeScroller, Button, confirmDialog, dotIcon, FilterField, fmtAgo, Group, HeadingButton, isViewOpen, Loading, LoadingSidebarRows, menuBelow, menuFor, openView, PageHeader, plural, rehit, reorder, scopedState, Section,
+  edgeScroller, Button, confirmDialog, dotIcon, FilterField, fmtAgo, Group, HeadingButton, Loading, LoadingSidebarRows, menuBelow, menuFor, PageHeader, plural, rehit, reorder, Section,
   SettingRow, SidebarHeading, SidebarRow, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useKeptCount, useScopedState, useSlide, webPages,
   type MenuItem, type SidebarCtx, type WebSite,
 } from "@vaultite"
 import type { LucideIcon, LucideProps } from "lucide-react"
 import { askSites, elsewhere, keep, listed, type MachineSets } from "./accounts"
 import { SiteIcon, siteIcon } from "./icons"
-import { colorOf, containersOf, moveContainer, profileIn, setSiteRule, sitesTitle, sitesTo, useContainers, type Container } from "./containers"
-import { agentsSay, canLockNow, containerItems, newContainer, useCanLock } from "./ContainerButton"
+import { colorOf, moveContainer, profileIn, setSiteRule, sitesTitle, useContainers, type Container } from "./containers"
+import { agentsSay, containerItems, newContainer, useCanLock } from "./ContainerButton"
 import { allLogins, allLoginsOn, andList, isIn, loginsOf, loginsOn, moveLogin, nameOf, NEUTRAL, ownLogins, refreshElsewhere, setOrder, signingOut, sitesIn, sitesOf, type Logins } from "./loginsets"
 import { settings } from "./state"
+import { manageContainers, PICKED } from "./sitespanel"
 
-export const manageContainers = () => openView("sites", { newTab: !isViewOpen(sitesTo(null)) })
-
-const PICKED = "web-viewer:sites-in"
-const pickedNow = () => scopedState<string | null>(PICKED, null)
 
 type Open = (url: string, container?: string | null) => void
 
@@ -261,15 +258,6 @@ function About({ c }: { c: Container }) {
     </button>
   )
 }
-
-export function sitesPanelMenu(): MenuItem[] {
-  const c = containersNow().find((x) => x.id === pickedNow().get())
-  return [
-    { label: "New container…", icon: Plus, run: () => newContainer((n) => pickedNow().set(n.id)) },
-    ...(c ? [{ label: c.name, icon: dotIcon(colorOf(c)), run: () => {}, items: containerItems(c, canLockNow()) }] : []),
-  ]
-}
-const containersNow = () => containersOf(settings.get())
 
 export function SitesPanel({ open, openPage, newTab }: Pick<SidebarCtx, "open"> & { openPage: Open; newTab?: (container: string | null) => void }) {
   const [pickedId, pick] = useScopedState<string | null>(PICKED, null)
