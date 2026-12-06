@@ -6,21 +6,21 @@ import { SPLITS } from "../../../core/splitto.ts"
 import { readText, writeNew } from "../../../core/vault.ts"
 import { elevenUsage } from "./voice.ts"
 import { jobTimingsText } from "./jobs.ts"
-import { type Exchange, exchanges, type PressLine, type Spent, spent } from "./conversation.ts"
-import "./control.ts"
+import { type Spent, spent } from "./conversation.ts"
+import "./talkops.ts"
 import { plugin } from "./self.ts"
 import type { Moment, Act } from "./types.ts"
 import { str, ownName } from "./settings.ts"
-import { log, acts, BOOKKEEPING, drawnLog } from "./state.ts"
+import { log, acts, BOOKKEEPING } from "./state.ts"
 import { cut } from "./edits.ts"
 import { AS } from "./args.ts"
 import { jobs } from "./wiring.ts"
-import { learnNicknames, talkInOtherVaults } from "./vaults.ts"
+import { Presses } from "./talkentry.ts"
+import { exchangesOf } from "./talkfold.ts"
+import { written } from "./talkwriter.ts"
 
 export type Timing = { t: number; seq: number; kind: string; at: string; as?: string; op?: string; pause?: number; handoff?: number; sent?: number; think?: number; word?: number; total?: number }
 
-const PressLineIn = z.looseObject({ t: z.number(), press: z.string(), kind: z.string(), ev: z.string(), ms: z.number().optional().catch(undefined) })
-const Presses = z.array(z.unknown()).catch([]).transform((a): PressLine[] => a.flatMap((l) => PressLineIn.safeParse(l).data ?? []))
 const Audio = z.object({ wav: z.string().nullable() })
 const Shot = z.object({ png: z.string().nullable() })
 const NOT_ACTS = new Set([...BOOKKEEPING, "word", "stopped"])
@@ -73,36 +73,11 @@ plugin.op({
   text: (r) => [timingsText(r.day, r.rows), jobTimingsText(r.jobs)].filter(Boolean).join("\n\n"),
 })
 
-const DID_WORD = new Map([["reply", "replied"], ["edit", "edited"], ["accept", "accepted"], ["reject", "turned down"], ["dismiss", "dismissed"]])
-const didWord = (e: Exchange) => (e.kind === "shown" ? "proof played" : DID_WORD.get(e.kind) ?? (e.voice ? "said" : "asked"))
-plugin.op({
-  id: "companion.conversation",
-  cli: "companion conversation",
-  summary: "The user's talk with the companion on a day: each ask (a Talk key's press, an @name) or reply, and each edit or verdict on its note it answered on its own, its answer and what it did, its timings and press; and what its services used.",
-  help: `What the Companion page and the Conversations panel's Talk show: its talk with you that day in every vault on this
-machine (another vault's exchanges say which). Each exchange's press has its steps (mic,
-recognizer, the key's up and down, its end), as the menu-bar helper logged them on this machine.
-
-  vau companion conversation
-  vau companion conversation --day 2026-11-05`,
-  kind: "read",
-  params: { day: { type: "string", description: "a day (YYYY-MM-DD); default: today" } },
-  run: async (p) => {
-    const day = str(p.day) || localDate(Date.now())
-    const presses = Presses.parse(await plugin.desktop("talk:presses", { day }).catch(() => []))
-    await learnNicknames()
-    const here = exchanges(log.read(day), acts.read(day), presses, ownName(), { reactions: true, drawn: drawnLog.read(day) })
-    return { day, exchanges: [...here, ...talkInOtherVaults(day)].sort((a, b) => a.t - b.t), spent: spent(presses), jobs: jobs.cards().map((j) => ({ ...j, at: j.started, ...(j.ended ? { ended: j.ended } : {}) })) }
-  },
-  text: (r) => [`${r.day}: ${r.exchanges.length} ${r.exchanges.length === 1 ? "exchange" : "exchanges"}.`, ...r.exchanges.map((e: Exchange) => `${new Date(e.t).toTimeString().slice(0, 5)} ${didWord(e)}${[e.vault && `in the vault ${e.vault}`, e.where].flatMap((w) => (w ? [` (${w})`] : [])).join("")}: ${e.text.replace(/\s+/g, " ").slice(0, 160)}${e.said.length ? `\n  -> ${e.said.join(" ").replace(/\s+/g, " ").slice(0, 200)}` : ""}`),
-    ...(r.spent.length ? [`Used: ${r.spent.map((x: Spent) => `${x.service} ${x.uses}${x.seconds ? `, ${Math.round(x.seconds)} s` : ""}${x.cost ? `, $${x.cost.toFixed(3)}` : ""}`).join("; ")}`] : [])].join("\n"),
-})
 /** What the user said to it aloud in the last `days` days (a Talk key's asks), newest first, with its answer: the
  *  Dictations list shows them beside dictation's, from this log, never copied. */
 plugin.provide("voice:asks", (days: number) => {
-  const name = ownName()
-  return Array.from({ length: Math.max(1, Math.min(60, days)) }, (_, i) => localDate(Date.now() - i * 86_400_000))
-    .flatMap((day) => exchanges(log.read(day), acts.read(day), [], name).filter((e) => e.voice && e.kind !== "shown" && e.text.trim()).reverse())
+  const name = ownName(), from = Date.now() - Math.max(1, Math.min(60, days)) * 86_400_000
+  return exchangesOf(written().between(from, Date.now(), { channels: ["voice"] })).filter((e) => e.kind !== "shown" && e.text.trim()).reverse()
     .map((e) => ({ t: e.t, text: e.text, where: e.where, said: e.said.join(" ").slice(0, 600), who: name }))
 })
 
@@ -171,5 +146,4 @@ companion-usage).
   text: (r) => (r.shown ? `Opened ${r.path}${r.split ? ` in a split ${r.split}` : ""}.` : `${r.path} is ready, but no window of the app is open to show it in.`),
 })
 
-plugin.block("companion-conversation", async (ctx) => (await plugin.host.call("companion.conversation", { day: ctx.today })).text)
 plugin.block("companion-usage", async () => (await plugin.host.call("companion.usage", {})).text)

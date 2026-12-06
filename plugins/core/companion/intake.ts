@@ -15,6 +15,8 @@ import { turning, pump, nudge } from "./chatturns.ts"
 import { liveEditing, talks, proofs } from "./wiring.ts"
 import { messageOf } from "./errors.ts"
 
+const PHONE = /(?:^|;\s*)vaultite_client=(?:iphone|android)(?:;|$)/
+const viaOf = (via: string | undefined, from?: IncomingMessage) => via ?? (from && PHONE.test(from.headers.cookie ?? "") ? "phone" : undefined)
 export function addMoment(m: Omit<Moment, "seq" | "t"> & { t?: number }, from?: IncomingMessage) {
   const md = mode()
   if (md === "off") return null
@@ -23,7 +25,7 @@ export function addMoment(m: Omit<Moment, "seq" | "t"> & { t?: number }, from?: 
   if (m.path && hidden(m.path)) return null
   const words = (ls: string[]) => ls.map((l) => l.trim()).filter(Boolean).join("\n")
   if (m.kind === "edit" && m.hunks?.length && m.hunks.every((h) => words(h.added) === words(h.removed))) return null
-  const full: Moment = { ...m, seq: nextSeq(), t: m.t ?? Date.now() }
+  const full: Moment = { ...m, seq: nextSeq(), t: m.t ?? Date.now(), via: viaOf(m.via, from) }
   if (m.kind === "edit" || m.kind === "open") delete full.for
   else full.for = addressee(m.for)
   if (m.kind === "ask" && full.for && isMain(full.for) && full.text && !m.tour && proofs.answer(liveCtx(from), full.text)) return full

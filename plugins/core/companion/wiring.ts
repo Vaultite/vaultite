@@ -31,6 +31,7 @@ import { answersOf } from "./edits.ts"
 import { AS_TOOL, itsOwn, liveCtx } from "./chat.ts"
 import { lane } from "./lane.ts"
 import { AS, who } from "./args.ts"
+import { from as sessionsFrom, jobLines } from "./talksessions.ts"
 
 export const askOf = (name: string) => (inSummoned.getStore() ? lane().last() : moments).findLast((m) => (m.kind === "ask" || m.kind === "point") && (m.for ? key(m.for) === key(name) : isMain(name)))
 export const jobs = jobOps(plugin, {
@@ -38,13 +39,14 @@ export const jobs = jobOps(plugin, {
   say: (ctx, name, text) => plugin.host.call("companion.say", { text, ...(isMain(name) ? {} : { as: name }) }, ctx.who),
   saidSince: (name, since) => [...new Map([...said, ...notes.values()].flatMap((n) => (n.kind === "say" && key(n.agent) === key(name) && n.t >= since ? [[n.id, n.text ?? ""] as const] : []))).values()],
   turnEnd: (name) => (inSummoned.getStore() && isMain(name) ? lane().turnEnd() : null),
-  did, who, as: AS, cards: (cards) => toScreens({ t: "jobs", jobs: cards }),
+  did, who, as: AS, cards: (cards) => { toScreens({ t: "jobs", jobs: cards }); jobLines(jobs.list()) },
   moved: (j, from) => void (talks.moved(j, from) || liveEditing.moved(j, from) || (readyNow(j, from) && j.terminal ? proofs.moved(j, from) : jobNews(j.title, j.state, from)).catch(() => {})),
   warm: (j) => liveEditing.warm(j) || talks.talking(j),
   paneTo: (id) => paneById(id)?.to ?? "",
   pageOf: (id) => { const p = paneById(id), x = p && paneSource(p.to); return p && x?.kind === "site" && !privatePane(p) ? x.url ?? "" : "" },
   onScreen: (link) => [...windows.values()].some((w) => { const tab = w.panes.find((p) => p.id === w.pane)?.tab; return !!tab && w.panes.some((p) => p.tab === tab && p.to === link) }),
 })
+sessionsFrom.jobs = () => jobs.list()
 captureOps(plugin, jobs)
 teachOps(plugin)
 /** The terminals whose job is ready for review, as Terminal's list names them (another machine's `<id>@<machine>`):

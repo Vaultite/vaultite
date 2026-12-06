@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { Brain, Check, Maximize2, MessagesSquare, RotateCcw, X } from "lucide-react"
 import { cn, errorText, fmtAgo, HeadingButton, ink, keyHint, Loading, Markdown, notifyError, op, plural, Segmented, share, snippet, today, useFocusedFile, useKeptCount, type SidebarCtx } from "@vaultite"
 import { AskLine } from "./AskLine"
-import type { Exchange } from "./conversation"
+import type { Exchange } from "./talkfold.ts"
 import { accept, answer, getState, type Note, pick, reopen, review, subscribe, tintOf } from "./live"
 import { cut, unsent } from "./overlaykit"
 import { follow } from "./spots"
-import { type Day, JobRow, talkOf, Turn, useOp } from "./Page"
+import { JobRow, talkOf, Turn } from "./Page"
+import { useDay } from "./talkday"
 import { Faces } from "./Presence"
 import { threadsOf } from "./threads"
 import { EarlierDays } from "./Earlier"
@@ -89,7 +90,7 @@ const RECENT = 6
 
 function Talk({ fit }: { fit: Fit }) {
   const day = today()
-  const { data, error, again } = useOp<Day>("companion.conversation", { day })
+  const { data, error, again } = useDay(day)
   const name = useSyncExternalStore(subscribe, () => getState().name)
   const shown = data?.day === day ? data : null
   const items = talkOf(shown, day)

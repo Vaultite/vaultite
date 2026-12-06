@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react"
 import { AudioLines, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, Clock, CircleDot, CirclePause, CircleStop, Columns2, CornerDownRight, ExternalLink, Image, Mic, Pencil, Rows2, SquareArrowOutUpRight, X } from "lucide-react"
 import { Arriving, addDays, Button, cn, Empty, errorText, HeadingButton, fmtLongDay, fmtStamp, isDesktop, Loading, menuFor, type MenuItem, notifyError, op, openInSplit, openTab, openViewer, Panel, today, useTick } from "@vaultite"
-import type { Exchange, PressLine, Spent } from "./conversation"
+import type { Spent } from "./conversation"
+import type { PressLine } from "./talkentry.ts"
+import type { Exchange } from "./talkfold.ts"
+import { type Day, type JobCard, useDay } from "./talkday"
+export type { Day, JobCard } from "./talkday"
 import { getState, subscribe } from "./live"
 
-export type JobCard = { id: string; title: string; state: string; link: string | null; at: number; result?: string; where?: string; why?: string; now?: string; ended?: number }
-export type Day = { day: string; exchanges: Exchange[]; spent: Spent[]; jobs: JobCard[] }
 type UsageRow = { service: string; today: Spent; week: Spent; left?: { used: number; limit: number; resets?: number; unit: string }; billing?: string }
 
 const EVERY = 5000
@@ -48,7 +50,7 @@ const STATES: Record<string, { icon: typeof CircleDot; tint: string; word: strin
 
 export function ConversationBlock() {
   const [day, setDay] = useState(today)
-  const { data, error, again } = useOp<Day>("companion.conversation", { day })
+  const { data, error, again } = useDay(day)
   const name = useSyncExternalStore(subscribe, () => getState().name)
   const shown = data?.day === day ? data : null
   const isToday = day === today()

@@ -8,7 +8,19 @@ const log = logger("chat")
 
 type Needs = Pick<ChatCore, "asking" | "kept" | "save" | "titleOf" | "readTitle" | "ask" | "can" | "hosted" | "d" | "busyElsewhere" | "send" | "answer" | "start">
 
+const SEEN = new Map([["starting", "working"], ["working", "working"], ["waiting", "needs you"], ["idle", "done"], ["error", "failed"]])
+const starter = (by: string) => (by === "app" ? "user" : by === "companion" ? "companion" : "agent")
+function sessionSeen(plugin: Plugin, s: Summary, title: string) {
+  if (s.quiet) return
+  plugin.service("sessions:seen")?.({ session: `chat:${s.id}`, state: s.asks.length ? "needs you" : SEEN.get(s.state), title: title || s.turn?.prompt.trim().split("\n")[0].slice(0, 120) || "",
+    by: starter(s.by), agent: "Claude Code", started: s.started, text: s.state === "error" ? s.error?.slice(0, 400) : undefined, link: `view:claude-session/${s.id}` })
+}
 export function chatInbox(plugin: Plugin, c: Needs) {
+  const inbox = inboxTold(plugin, c)
+  return { tellInbox: (s: Summary) => { inbox.tellInbox(s); sessionSeen(plugin, s, c.titleOf(s.id)) } }
+}
+
+function inboxTold(plugin: Plugin, c: Needs) {
   const { asking, kept, save, titleOf, readTitle, ask, can, hosted, d, busyElsewhere, send, answer, start } = c
   const telling = new Map<string, Promise<void>>()
   const toldInbox = new Map<string, number>()

@@ -19,8 +19,8 @@ appendFileSync(path.join(dir, `actions-${day}.jsonl`), [{ t: t + 300, as: "Claud
 const page = watch(await browser.newPage({ viewport: { width: 1280, height: 860 } }))
 try {
   const r = await call("companion.conversation", {})
-  const e = r.body?.exchanges?.find((x) => x.seq === 9001)
-  check("conversation has the ask and its answer", !!e && e.said[0] === "It shares this page with your team." && e.word > 1, e ?? r)
+  const e = r.body?.entries?.find((x) => x.seq === 9001), a = r.body?.entries?.filter((x) => x.kind === "answer" && x.re === e?.id) ?? []
+  check("conversation has the ask, its channel and its answer", e?.channel === "voice" && a.some((x) => x.said?.[0] === "It shares this page with your team.") && a.some((x) => x.word > 1), e ?? r)
   const u = await call("companion.usage")
   check("usage answers", u.status === 200 && Array.isArray(u.body?.services), u)
 
