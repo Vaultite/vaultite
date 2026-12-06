@@ -104,7 +104,9 @@ export default async ($: VaultTest) => {
     walks = 0
     await vault.synced({ trusting: true })
     check("live: so after it, the app's next read reads the settings again, not every note", vault.settingsVersion > settingsWere && walks === 0, walks)
+    const before = heard.length
     vault.removeConfig("live-check")
+    await wait(() => heard.slice(before).some((c) => c.paths === null || c.paths.includes(".vaultite/live-check.json")))
     await new Promise((r) => setTimeout(r, 400)) // (what the watcher heard of that, passed on)
     await vault.synced()
     vault.walked = Date.now() - 60_000
