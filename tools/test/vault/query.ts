@@ -226,5 +226,19 @@ export default async ($: VaultTest) => {
     check("query: file.links and file.embeds name the files a Markdown link finds; backlinks count them", c === 200 && JSON.stringify(row("Rel")?.values) === '{"file":"Rel","formula.out":["[[Query md/Target]]","[[Query md/pic.png]]"],"formula.emb":["[[Query md/pic.png]]"],"formula.back":2}' &&
       JSON.stringify(row("Top")?.values["formula.out"]) === '["[[Query md/Target]]"]' && JSON.stringify(row("None")?.values["formula.out"]) === "[]", r.groups[0].rows)
   }
-  for (const d of ["Query test", "Bases test", "Query md"]) await $.removeFolder(d)
+  {
+    const seen = async () => (await api("POST", "query", { from: "Query kept/", columns: ["file", "type", "tags", "n", "file.links"], sort: ["file"], archived: true }))[1].groups[0].rows
+      .map((x: Any) => [x.title, x.values.type, x.values.tags, x.values.n, x.values["file.links"]])
+    write("Query kept/A.md", "---\ntype: note\ntags: [one]\nn: 1\n---\n\nTo [[B]].\n")
+    write("Query kept/B.md", "Plain.\n")
+    const first = await seen()
+    write("Query kept/A.md", "---\ntype: idea\ntags: [two]\nn: 2\n---\n\nTo [[B]] and [[C]], #three.\n")
+    write("Query kept/C.md", "New.\n")
+    fs.rmSync(path.join(VAULT, "Query kept/B.md"))
+    const then = await seen()
+    check("query: a file's row follows its edits, a new file and a removed one, from one query to the next",
+      JSON.stringify(first) === '[["A","note",["one"],1,["[[B]]"]],["B",null,null,null,[]]]' &&
+      JSON.stringify(then) === '[["A","idea",["two","three"],2,["[[B]]","[[C]]"]],["C",null,null,null,[]]]', [first, then])
+  }
+  for (const d of ["Query test", "Bases test", "Query md", "Query kept"]) await $.removeFolder(d)
 }

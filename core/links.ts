@@ -139,16 +139,13 @@ function finder<T>(twins: boolean) {
       return pa < pb ? -1 : pa > pb ? 1 : 0
     })
   }
-  const clean = (target: string) => target.split("#")[0].split("^")[0].trim()
   const resolve: Resolve<T> = (target, from) => {
     const t = clean(target)
     if (!t) return null
-    if (from !== undefined && /^\.\.?\//.test(t)) {
-      const p = resolvePath(dirOf(from), t)
-      const hit = p ? paths.get(p.toLowerCase()) : undefined
-      if (hit) return rank(hit, from)[0].value
-    }
-    const k = t.replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "").toLowerCase()
+    const p = relativeTo(t, from)
+    const hit = p ? paths.get(p) : undefined
+    if (hit) return rank(hit, from)[0].value
+    const k = keyOf(t)
     const exact = k.includes("/") || t.startsWith("/") ? paths.get(k) ?? (twins ? paths.get(archiveTwin(k)) : undefined) : undefined
     if (exact) return rank(exact, from)[0].value
     const base = baseOf(k)
@@ -159,7 +156,7 @@ function finder<T>(twins: boolean) {
     return label ? rank(label, from)[0].value : null
   }
   const suggest = (target: string, from?: string, max = 5) => {
-    const k = clean(target).replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "").toLowerCase()
+    const k = keyOf(clean(target))
     if (!k) return []
     const out: LinkEntry<T>[] = []
     const more = (l?: LinkEntry<T>[]) => { for (const e of rank(l ?? [], from)) if (!out.includes(e)) out.push(e) }
@@ -178,6 +175,24 @@ function finder<T>(twins: boolean) {
 export function linkResolver(files: LinkFile[], opts?: { twins?: boolean }): Resolve<string> {
   return linkIndex(files.map((f) => ({ value: f.path, path: f.path, archived: f.archived,
     labels: [...(f.aliases ?? []), ...(f.names ?? [])] })), opts).resolve
+}
+
+const clean = (target: string) => target.split("#")[0].split("^")[0].trim()
+const keyOf = (t: string) => t.replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "").toLowerCase()
+const relativeTo = (t: string, from?: string) => (from !== undefined && /^\.\.?\//.test(t) ? resolvePath(dirOf(from), t)?.toLowerCase() ?? null : null)
+
+export function linkFileNames(path: string, labels: string[] = []): string[] {
+  const n = baseOf(path.toLowerCase())
+  return [n, noExt(n), ...labels.map((l) => l.trim().toLowerCase())]
+}
+
+export function linkTargetNames(target: string, from?: string): string[] {
+  const t = clean(target)
+  if (!t) return []
+  const k = keyOf(t), p = relativeTo(t, from), out = [k]
+  if (k.includes("/")) out.push(baseOf(k))
+  if (p !== null && baseOf(p) !== out[out.length - 1]) out.push(baseOf(p))
+  return out
 }
 
 /** A link in a line of Markdown: its span, where its target is written (`target`) and its text (`text`: a

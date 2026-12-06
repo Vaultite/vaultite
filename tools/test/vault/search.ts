@@ -93,5 +93,16 @@ export default async ($: VaultTest) => {
   check("query fence: one that can't be read says why, an empty one says so", res.includes("can't be searched: A quote isn't closed") && res.includes("an empty query"), res)
   ;[, res] = await api("GET", "blocks/sources?path=Searchy/Queries.md")
   check("query fence: Show source names the files it found", JSON.stringify(res).includes("Searchy/Budget plan.md"), res)
+  const found = async (q: string) => (await api("GET", `search?q=${q}&folder=Searchy/Kept`))[1].map((x: Any) => [x.title, x.context]).sort()
+  $.write("Searchy/Kept/Fern.md", "---\ntags: [bog]\n---\n\nA lichen grows.\n")
+  $.write("Searchy/Kept/Reed.md", "No lichen, only reed.\n")
+  const first = [await found("lichen"), await found("tag:bog")]
+  $.write("Searchy/Kept/Fern.md", "---\ntags: [fen]\n---\n\nA sedge grows.\n")
+  $.write("Searchy/Kept/Sedge.md", "New, with lichen.\n")
+  await api("POST", "ops/file.move", { from: "Searchy/Kept/Reed.md", to: "Searchy/Kept/Rush.md" })
+  const then = [await found("lichen"), await found("tag:bog"), await found("tag:fen"), await found("sedge")]
+  check("search: follows a file's edits, a new file and a renamed one, from one search to the next",
+    JSON.stringify(first) === '[[["Fern","A lichen grows."],["Reed","No lichen, only reed."]],[["Fern",""]]]' &&
+    JSON.stringify(then) === '[[["Rush","No lichen, only reed."],["Sedge","New, with lichen."]],[],[["Fern",""]],[["Fern","A sedge grows."],["Sedge",""]]]', [first, then])
   await api("DELETE", "file?path=Searchy")
 }

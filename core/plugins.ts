@@ -68,7 +68,7 @@ export { record as recordSpan, span, spans, type Span } from "./spans.ts"
 export { API_VERSION, APP_VERSION } from "./version.ts"
 /** Links: the targets in a file (linkTargets: [[links]], embeds and Markdown links, as Obsidian counts them), and a
  *  resolver like the app's (core/links.ts). */
-export { frontmatterLinks, frontmatterTargets, type LinkFile, linkResolver, linkTargets, noteLinks, type NoteLink, wikiTargets } from "./links.ts"
+export { frontmatterLinks, frontmatterTargets, type LinkFile, linkFileNames, linkResolver, linkTargetNames, linkTargets, noteLinks, type NoteLink, wikiTargets } from "./links.ts"
 export { FENCE_FILES, FENCE_LINES, fenceQuery, matches as searchMatches, parse as parseSearch, type SearchDoc, SearchError } from "./searchquery.ts"
 /** A line diff (difflib's opcodes), for what changed between two texts; diffLines: the same, fast at any size. */
 export { merge3, opcodes } from "./textedit.ts"
