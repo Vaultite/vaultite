@@ -19,6 +19,17 @@ async function asked({ app, publicOf }: VaultTest, method = "GET", route = "plug
   return [res.status, publicOf(res.body)]
 }
 
+const WINDOWS_WONT_MOVE_A_FOLDER_WITH_A_FILE_OPEN = ["EPERM", "EACCES", "EBUSY"]
+async function moved($: VaultTest, from: string, to: string) {
+  for (let tries = 0; ; tries++) {
+    try { return fs.renameSync(from, to) } catch (e) {
+      const code = e instanceof Error && "code" in e ? String(e.code) : ""
+      if (process.platform !== "win32" || tries >= 40 || !WINDOWS_WONT_MOVE_A_FOLDER_WITH_A_FILE_OPEN.includes(code)) throw e
+      await $.sleep(50)
+    }
+  }
+}
+
 const lantern = () => new Kind({ type: "stalelantern", collection: "stalelanterns", folder: "Stale", parse: (fm) => [{ lit: fm.lit ?? null }, []], render: (item) => [{ type: "stalelantern", lit: item.lit }, ""] })
 
 async function kinds($: VaultTest, told: string) {
@@ -40,11 +51,11 @@ async function folders($: VaultTest, told: string) {
   const { vault, check, write, VAULT } = $
   for (const n of ["One", "Two", "Three"]) write(`Stale/Moved/Deep/${n}.md`, `${n}.\n`)
   await asked($)
-  fs.renameSync(path.join(VAULT, "Stale/Moved"), path.join(VAULT, "Stale/Renamed"))
+  await moved($, path.join(VAULT, "Stale/Moved"), path.join(VAULT, "Stale/Renamed"))
   await asked($)
   const at = (dir: string) => ["One", "Two", "Three"].filter((n) => vault.entries.has(`Stale/${dir}/Deep/${n}.md`)).length
   check(`stale${told}: a folder renamed on disk has its files under the new name at the next request, none under the old`, at("Renamed") === 3 && at("Moved") === 0, [at("Renamed"), at("Moved")])
-  fs.rmSync(path.join(VAULT, "Stale/Renamed"), { recursive: true })
+  fs.rmSync(path.join(VAULT, "Stale/Renamed"), { recursive: true, maxRetries: 10 })
   await asked($)
   check(`stale${told}: a folder deleted on disk takes its files at the next request`, at("Renamed") === 0, at("Renamed"))
   write("Stale/Shape.md", "A file.\n")
@@ -108,8 +119,8 @@ async function swapped($: VaultTest, told: string) {
   write("Stale/Kept/Note.md", "The folder in place.\n")
   write("Stale/Coming/Note.md", "The folder that takes its place.\n")
   await asked($)
-  fs.renameSync(at("Stale/Kept"), at("Stale/Kept.old"))
-  fs.renameSync(at("Stale/Coming"), at("Stale/Kept"))
+  await moved($, at("Stale/Kept"), at("Stale/Kept.old"))
+  await moved($, at("Stale/Coming"), at("Stale/Kept"))
   await asked($)
   const took = vault.entries.get("Stale/Kept/Note.md")?.body.includes("takes its place")
   write("Stale/Kept/Note.md", "Edited after the swap.\n")
@@ -128,8 +139,8 @@ async function cases($: VaultTest, told: string) {
   write("Stale/lowerdir/In.md", "In a folder named in lower case.\n")
   if (!fs.existsSync(path.join(VAULT, "Stale/LOWER.md"))) return
   await asked($)
-  fs.renameSync(path.join(VAULT, "Stale/lower.md"), path.join(VAULT, "Stale/Lower.md"))
-  fs.renameSync(path.join(VAULT, "Stale/lowerdir"), path.join(VAULT, "Stale/LowerDir"))
+  await moved($, path.join(VAULT, "Stale/lower.md"), path.join(VAULT, "Stale/Lower.md"))
+  await moved($, path.join(VAULT, "Stale/lowerdir"), path.join(VAULT, "Stale/LowerDir"))
   await asked($)
   const names = [...vault.entries.keys()].filter((r) => /^stale\/lower/i.test(r)).sort()
   check(`stale${told}: a file and a folder renamed only in their letters' case (a disk that ignores case) are under the new names at the next request`,
