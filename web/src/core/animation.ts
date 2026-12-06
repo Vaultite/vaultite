@@ -2,7 +2,8 @@ import { getPrefs } from "@/core/prefs"
 
 export type Pace = "fast" | "base" | "spring"
 
-export const still = () => getPrefs().animation === "off" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)
+export const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
+export const still = () => getPrefs().animation === "off" || reduced()
 
 /** Whether things move: nothing asks for stillness, and Web Animations are there. */
 export function moves() {
@@ -78,7 +79,6 @@ export function fadeAway(els: readonly (Element | null | undefined)[], o: Leavin
   for (const el of all) {
     const r = el.getBoundingClientRect()
     const copy = doc.importNode(el, true)
-    // What a copy doesn't keep: where it scrolled, what was typed, which part was lit.
     const from = [el, ...el.querySelectorAll("*")], to = [copy, ...copy.querySelectorAll("*")]
     for (const [i, f] of from.entries()) {
       const t = to[i]
