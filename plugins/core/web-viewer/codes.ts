@@ -19,6 +19,7 @@ the user's passwords for agents have the site's one-time code. A sign-in link in
   vau browser code x.ai
   vau browser code github.com --minutes 5`,
     kind: "read",
+    sync: false,
     params: {
       site: { type: "string", required: true, description: "the site that sent the code (x.ai): only its mail is read" },
       minutes: { type: "integer", default: 10, description: "how recent (at most 60)" },

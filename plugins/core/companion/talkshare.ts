@@ -88,6 +88,7 @@ plugin.op({
   summary: "Share the talk's log with another machine serving this vault: take the entries it sends, answer the ones it lacks after its cursor. Machines call it of each other; an id either has is kept once.",
   kind: "write",
   lock: false,
+  sync: false,
   mcp: false,
   params: { me: { type: "string", description: "the asking log's own id" }, store: { type: "string", description: "this log's id as the asker last saw it" },
     after: { type: "integer", minimum: 0, description: "its cursor here: how far into this log's arrivals it has read" }, entries: { type: "array", description: "entries it made, at most 500" },

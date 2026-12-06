@@ -99,6 +99,7 @@ gets the talk so far, to answer in context, from vau companion recap.
   vau companion heard --channel chat-bot --id 8820 --answer "The ferry leaves in an hour." --at 2026-12-05T14:30`,
   kind: "write",
   lock: false,
+  sync: false,
   params: { channel: { type: "string", required: true, description: "the channel's name, as its program calls it" },
     id: { type: "string", required: true, description: "the message's stable id on that channel: the same one twice is kept once" },
     said: { type: "string", description: "what the user said" }, answer: { type: "string", description: "what the companion wrote" },
