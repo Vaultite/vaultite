@@ -63,7 +63,7 @@ async function writer(check: Check) {
 async function growsLate(check: Check) {
   const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
   const { exchangesOf, answersOf } = await import("../../../plugins/core/companion/talkfold.ts")
-  const t = Date.now() - 60_000, real = Date.now, mine = () => W.written().between(t, t + DAY).filter((e) => e.id.includes(`.${t.toString(36)}.7002`))
+  const t = Date.now() + 2 * 3_600_000, real = Date.now, mine = () => W.written().between(t, t + DAY).filter((e) => e.id.includes(`.${t.toString(36)}.7002`))
   S.log.append(t, [{ seq: 7002, t, kind: "ask", text: "hand the ferry booking off", summoned: true, voice: true, for: "Claude", title: "Trips" }])
   S.acts.append(t + 100, [{ t: t + 100, as: "Claude", op: "say", text: "On it." }])
   mine()
@@ -80,7 +80,7 @@ async function growsLate(check: Check) {
 
 async function oversize(check: Check) {
   const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
-  const t = Date.now() - 30_000, long = "x".repeat(30_000)
+  const t = Date.now() + 3 * 3_600_000, long = "x".repeat(30_000)
   S.log.append(t, [{ seq: 7003, t, kind: "ask", text: `is this kept? ${long}`, summoned: true, for: "Claude", via: "c".repeat(90), path: `Notes/${long}.md` }])
   S.acts.append(t + 100, [{ t: t + 100, as: "Claude", op: "say", text: long }, { t: t + 150, as: "Claude", op: "look", text: long }])
   const mine = W.written().between(t, t + DAY).filter((e) => e.id.includes(".7003"))
