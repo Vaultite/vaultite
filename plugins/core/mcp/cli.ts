@@ -1,5 +1,8 @@
 // `vau mcp`: MCP over stdio, so nothing else may go to stdout.
+import { z } from "zod"
 import { CliError, Ctx, done, homeEnv, type PluginCli } from "../../../core/cli.ts"
+
+const Asked = z.object({ id: z.union([z.string(), z.number()]) })
 
 export const cli: PluginCli = {
   commands: [{
@@ -79,7 +82,11 @@ The same tools are served over HTTP at <server>/api/mcp (this machine and its ow
           const named = c.env.VAULTITE_AGENT?.trim()
           if (named && session.client && (!session.client.agent || session.client.agent === "mcp")) session.client = clientOf(named)
           if (out) write(out)
-        }).catch((e) => log.error("vau mcp: a message failed", e))
+        }).catch((e) => {
+          const id = Asked.safeParse(msg).data?.id
+          if (id !== undefined) write({ jsonrpc: "2.0", id, error: { code: -32603, message: e instanceof Error ? e.message : String(e) } })
+          else log.error("vau mcp: a message failed", e)
+        })
       }
       await new Promise<void>((resolve) => {
         process.stdin.setEncoding("utf8")

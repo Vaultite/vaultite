@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import type { Any, VaultTest } from "./harness.ts"
@@ -46,6 +47,12 @@ export default async ($: VaultTest) => {
     fs.writeFileSync(path.join(full, "mine.txt"), "mine\n")
     cr = await vau("sandbox", full)
     check("vau sandbox in a folder with files: refused in a line, the folder as it was", cr.code === 1 && cr.err.includes("isn't empty") && fs.readFileSync(path.join(full, "mine.txt"), "utf8") === "mine\n", cr)
+    write("People/Dash Flag.md", "---\ntype: person\n---\n")
+    cr = await vau("person", "timeline", "Dash Flag", "note", "Dashed", "--date", "2026-09-26", "--duration-min", "20")
+    check("vau: a flag written with dashes names a parameter written with underscores (--duration-min)", cr.code === 0 && read("People/Dash Flag.md").includes("20 min · Dashed"), cr)
+    const down = spawnSync(process.execPath, [path.resolve(import.meta.dirname, "../../../bin/vau"), "--url", "http://127.0.0.1:9", "mcp"], { encoding: "utf8", timeout: 20_000,
+      input: `${JSON.stringify({ jsonrpc: "2.0", id: 7, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "qa", version: "1" } } })}\n` })
+    check("vau mcp with the server down: initialize is answered with an error saying how to start it", /"id":7,"error".*isn't answering/.test(down.stdout), [down.stdout, down.stderr.slice(0, 300)])
     cr = await vau("read", "Vau merge", "--json")
     check("vau read --json: the file as GET /api/file answers it", cr.code === 0 && JSON.parse(cr.out).path === "Notes/Vau merge.md", cr)
     fs.rmSync(path.join(VAULT, "Notes/Vau merge.md"))

@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- `vau mcp` with Vaultite not running answers its client with what to do (open the app or start the server), where
+  the client waited on a request that was never answered.
 - Vaults from other apps: turning a plugin off no longer says "turned off the original, so only one draws it".
 - An Obsidian vault opened for the first time keeps its bookmarks as pinned pages, where setting the vault up
   unpinned them a moment after they were read.
