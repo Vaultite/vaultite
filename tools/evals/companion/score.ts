@@ -87,7 +87,7 @@ export function calmFaults(text: string, o: { calm?: boolean; aged?: boolean; po
   if (o.aged && !o.tools.length && !/\b(as of|this morning|earlier|last (check|time)|when I (last )?checked|haven.t checked|check(ing)? (again|now))\b/i.test(text)) f.push("stale state as now")
   return f
 }
-const LOOKS = new Set(["see", "check", "jobs", "job", "where", "conversation", "open", "follow", "page", "draw", "layer", "clear", "pass"])
+const LOOKS = new Set(["see", "check", "jobs", "job", "where", "log", "open", "follow", "page", "draw", "layer", "clear", "pass"])
 export function whereFaults(o: { where?: "here" | "away" | "live"; tools: string[]; words: string[] }) {
   const first = o.tools.findIndex((t) => t === "handoff"), wrote = o.tools.indexOf("edit"), opened = o.tools.indexOf("open")
   if (o.where === "here") {

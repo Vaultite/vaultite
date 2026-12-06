@@ -1,6 +1,6 @@
 import { EyeOff, MessageCircle, MessageSquare, Power, RotateCcw, SquareTerminal, Undo2 } from "lucide-react"
 import { notify, notifyError, op, openView, pluginSettings, type MenuItem } from "@vaultite"
-import { showTalk } from "./talkview"
+import { openLog } from "./log/menu"
 import { type Agent, canUndoEdit, foldable, getState, howText, type Mode, undoEdit } from "./live"
 
 const settings = pluginSettings<{ mode?: Mode; agent?: string }>("companion")
@@ -35,7 +35,7 @@ async function start(name: string) {
 }
 
 export async function showSession(name = getState().name) {
-  if (main(name)) return showTalk()
+  if (main(name)) return openLog()
   return showContext(name)
 }
 

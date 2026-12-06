@@ -39,6 +39,8 @@ export async function vaultHarness(from?: string) {
     // Note dates on, but writing no dates: tests compare new files' exact text (its own area turns them on).
     fs.mkdirSync(path.join(VAULT, ".vaultite", "plugins", "note-dates"), { recursive: true })
     fs.writeFileSync(path.join(VAULT, ".vaultite", "plugins", "note-dates", "data.json"), JSON.stringify({ created: "", updated: "" }) + "\n")
+    fs.mkdirSync(path.join(VAULT, ".vaultite", "plugins", "companion"), { recursive: true })
+    fs.writeFileSync(path.join(VAULT, ".vaultite", "plugins", "companion", "data.json"), JSON.stringify({ name: "Claude" }) + "\n")
   }
   fs.writeFileSync(path.join(VAULT, "CLAUDE.md"), "@AGENTS.md\n") // the user's own
   process.env.VAULTITE_VAULT = VAULT

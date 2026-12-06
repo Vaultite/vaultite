@@ -19,10 +19,23 @@ export const PanelAlone = createContext<(() => void) | null>(null)
 
 const LeaveMode = ({ leave }: { leave: () => void }) => <HeadingButton icon={X} label="Show panels" data-leave-mode onClick={leave} className="ml-0.5" />
 
+function HeadingName({ title, icon, fold: f }: { title: string; icon?: React.ReactNode; fold: React.ContextType<typeof PanelFold> }) {
+  return (
+    <span role={f ? "button" : undefined} tabIndex={f ? 0 : undefined} aria-expanded={f ? !f.collapsed : undefined} aria-controls={f?.controls} id={f?.controls && `${f.controls}-name`}
+      onKeyDown={f ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.toggle(e) } } : undefined}
+      className="flex min-w-0 items-center gap-0.5 rounded-[3px] text-[12px] font-semibold text-muted-foreground focus-visible:text-foreground">
+      {icon && <span className="mr-1 flex shrink-0 items-center">{icon}</span>}
+      <span className="truncate">{title}</span>
+      {f && <ChevronRight aria-hidden data-fold={f.collapsed ? "collapsed" : "open"} className={cn("size-3.5 shrink-0 [transition:opacity_var(--motion-fast)_var(--ease-out),rotate_var(--motion-fast)_var(--ease-out)]", !f.collapsed && "rotate-90 opacity-0 group-hover/head:opacity-100 group-has-focus-visible/head:opacity-100")} strokeWidth={2.25} />}
+    </span>
+  )
+}
+
 /** A panel's heading: label left, hover buttons right (touch: swiped to), then … for its menu (touch: held), then `aside`
  *  (always shown: a picker of what it shows); click folds the panel, drag moves it (`data-panel-handle`). Nothing in the rail. */
-export function SidebarHeading({ title, open, children, aside, className }: {
+export function SidebarHeading({ title, open, children, aside, icon, className }: {
   title: string; open: boolean
+  icon?: React.ReactNode
   children?: React.ReactNode
   aside?: React.ReactNode
   className?: string
@@ -33,14 +46,7 @@ export function SidebarHeading({ title, open, children, aside, className }: {
   const mode = fold?.collapsed ? "shown" : asked === "quiet" && coarse ? "hidden" : asked
   if (!open) return null
   const f = fold
-  const label = (
-    <span role={f ? "button" : undefined} tabIndex={f ? 0 : undefined} aria-expanded={f ? !f.collapsed : undefined} aria-controls={f?.controls} id={f?.controls && `${f.controls}-name`}
-      onKeyDown={f ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.toggle(e) } } : undefined}
-      className="flex min-w-0 items-center gap-0.5 rounded-[3px] text-[12px] font-semibold text-muted-foreground focus-visible:text-foreground">
-      <span className="truncate">{title}</span>
-      {f && <ChevronRight aria-hidden data-fold={f.collapsed ? "collapsed" : "open"} className={cn("size-3.5 shrink-0 [transition:opacity_var(--motion-fast)_var(--ease-out),rotate_var(--motion-fast)_var(--ease-out)]", !f.collapsed && "rotate-90 opacity-0 group-hover/head:opacity-100 group-has-focus-visible/head:opacity-100")} strokeWidth={2.25} />}
-    </span>
-  )
+  const label = <HeadingName title={title} icon={icon} fold={f} />
   const head = {
     "data-panel-handle": "", "data-heading": title,
     onClick: f ? (e: React.MouseEvent) => { if (!closestOf(e.target, "button, a, input") && (mode !== "hidden" || headingsPeek())) f.toggle(e) } : undefined,

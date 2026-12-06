@@ -30,7 +30,7 @@ type State = { mode: Mode; name: string; agents: Agent[]; notes: Note[]; said: N
   people: Record<string, Person[]>
   fresh: How; profiles: Record<string, How>; harnesses: Harness[]
   riding: string; talk: Rec | null }
-let state: State = { mode: "quiet", name: "Claude", agents: [], notes: [], said: [], connected: false, people: {}, follows: [],
+let state: State = { mode: "quiet", name: "Vaulty", agents: [], notes: [], said: [], connected: false, people: {}, follows: [],
   fresh: { agent: "", model: "", effort: "" }, profiles: {}, harnesses: [], riding: "", talk: null }
 const subs = new Set<() => void>()
 const changed = () => { for (const fn of [...subs]) fn() }

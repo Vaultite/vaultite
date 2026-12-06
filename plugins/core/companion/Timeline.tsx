@@ -10,7 +10,7 @@ import { readMoments } from "./moments"
 import { AskLine } from "./AskLine"
 import { Arrow } from "./Cursor"
 import { follow } from "./spots"
-import { agentMenu, MODES } from "./session"
+import { agentMenu, MODES, showContext } from "./session"
 import { type Act, contextOf, noteOf, type Outcome, type Place, type Turn, turnsOf } from "./turns"
 
 const base = (p: string) => p.split("/").pop()?.replace(/\.md$/, "") ?? p
@@ -430,4 +430,13 @@ function NoteLines({ l }: { l: Lines }) {
       )}
     </div>
   )
+}
+
+export function ActList({ acts }: { acts: Act[] }) {
+  const s = useSyncExternalStore(subscribe, getState)
+  const comments = useSyncExternalStore(onComments, commentsNow).comments
+  const open = useMemo(() => new Set([...s.notes, ...comments].map((n) => n.id)), [s.notes, comments])
+  const tasks = useMemo<Tasks>(() => new Map(), [])
+  const { pane } = usePane()
+  return <div data-acts>{acts.map((a) => <ActRow key={a.id} a={a} note="" open={open} tasks={tasks} pane={pane} chat={() => void showContext()} />)}</div>
 }

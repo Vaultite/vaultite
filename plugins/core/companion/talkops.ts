@@ -35,19 +35,19 @@ async function withPresses(entries: Entry[]): Promise<Entry[]> {
 }
 
 plugin.op({
-  id: "companion.conversation",
-  cli: "companion conversation",
-  summary: "The user's talk with the companion, one log across days, channels and machines: what they said (a Talk key, typed in the app, an @name in a note, the phone, an outside channel), its answers and what it did, and each session's line; paged backwards, filtered, or a range as text.",
+  id: "companion.log",
+  cli: "companion log",
+  summary: "The companion's log, the user's talk with it in one stream across days, channels and machines (the app shows it as the log panel and page, view:companion-log): what they said (a Talk key, typed in the app, an @name in a note, the phone, an outside channel), its answers and what it did, and each session's line; paged backwards, filtered, or a range as text.",
   help: `One stream, oldest first: each ask or reply with its channel, the companion's answer under it, a line for each session
 (a job, a terminal's or a chat's agent) as it started, needed them and ended, and summaries. Without a range it is the
 latest page; before (the cursor a page gives) reads the page before it. from and to take a day, a month or a time; day
 is one day. channel and kind narrow it (kinds: ${ENTRY_KINDS.join(", ")}). Other vaults' talk on this machine is in it,
 saying which.
 
-  vau companion conversation
-  vau companion conversation --day 2026-11-05
-  vau companion conversation --from 2026-11 --to 2026-11 --kind ask,reply
-  vau companion conversation --channel voice --limit 50`,
+  vau companion log
+  vau companion log --day 2026-11-05
+  vau companion log --from 2026-11 --to 2026-11 --kind ask,reply
+  vau companion log --channel voice --limit 50`,
   kind: "read",
   params: { day: { type: "string", description: "one day (YYYY-MM-DD)" },
     from: { type: "string", description: "from a day, a month (YYYY-MM) or a time" }, to: { type: "string", description: "to the end of a day or a month, or a time" },
@@ -181,4 +181,3 @@ session. The same state twice adds nothing.
   text: (r) => (r.added ? "Its line is in the talk." : "Nothing new to say of it: no line added."),
 })
 
-plugin.block("companion-conversation", async (ctx) => (await plugin.host.call("companion.conversation", { day: ctx.today })).text)

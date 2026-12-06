@@ -409,8 +409,8 @@ export type SidebarPanel = {
   /** In the icon rail it's this one icon, opening the panel beside the rail until a click outside, Escape
    *  or the focused tab changing. Without it, the panel draws its own rail icons with `open: false`, or nothing. */
   flyout?: { icon: ComponentType<{ className?: string; strokeWidth?: number }>; width?: number }
-  /** Draws more than a flyout fits or has no height of its own (the file tree, a graph): it gets a fixed, scrolling
-   *  height in a flyout (`bounded`), and takes the room other panels leave in the sidebar. */
+  /** Draws more than a flyout fits or has no height of its own (the file tree, a graph): a fixed height in a flyout, the
+   *  room other panels leave in the sidebar, cut at a row's end unless what it draws says `data-panel-fill` (all of it). */
   tall?: boolean
   /** The heading the sidebar draws over it, its name and the handle to drag it by: `title` unless set ("Pinned").
    *  `false`: it has none (the search field) or draws its own, with buttons (`SidebarHeading`: Files, Terminals). */

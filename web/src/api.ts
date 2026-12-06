@@ -358,6 +358,8 @@ export { ChipValuesEditor, chipLabel, chipMenu, chipValues, CHIP_TINTS, Property
 // The desktop app's own: a PDF of the window as it prints (Export to PDF), and the Mac's microphone permission (Audio
 // recorder). In a browser savePdf answers undefined (print instead) and askMicrophone true.
 export { askMicrophone, captureWindow, savePdf } from "@/core/desktop"
+// A file the user saves (an export): downloaded, or shared where a download would trap the app (iOS).
+export { saveFile } from "@/core/savefile"
 // The iPhone app's voice note, as its widgets open it (Audio recorder's "Record a voice note"; false in a browser), its
 // kept files and its Apple Health (null in a browser).
 export { phoneAudio, phoneFiles, phoneHealth, phoneLocal, phoneVoiceNote, type PhoneAudioInfo, type PhoneAudioState, type PhoneDownload, type PhoneHealth, type PhoneLocal } from "@/core/phoneapp"

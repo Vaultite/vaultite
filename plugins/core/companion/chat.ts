@@ -38,8 +38,8 @@ const ChatApi = z.object({ start: Fn, send: Fn, stop: Fn, interrupt: Fn, list: F
 const isChat = (v: unknown): v is Chat => ChatApi.safeParse(v).success
 export const chat = () => { const c: unknown = plugin.peer("claude-code")?.exports.chat; return isChat(c) ? c : null }
 export const onChat = (agent: string) => agent.split("_")[0] === "claude"
-export const TOOLS = ["say", "pass", "comment", "suggest", "propose", "edit", "look", "highlight", "draw", "layer", "see", "act", "check", "follow", "unfollow", "keep", "clear", "history", "status", "handover", "handoff", "where", "open", "page", "jobs", "job", "job-open", "job-stop", "job-answer", "job-show", "talk", "conversation", "tour", "tour-save"]
-const QUIET_RESULTS = new Set(["see", "check", "history", "status", "conversation", "say", "pass", "look", "highlight"])
+export const TOOLS = ["say", "pass", "comment", "suggest", "propose", "edit", "look", "highlight", "draw", "layer", "see", "act", "check", "follow", "unfollow", "keep", "clear", "history", "status", "handover", "handoff", "where", "open", "page", "jobs", "job", "job-open", "job-stop", "job-answer", "job-show", "talk", "log", "tour", "tour-save"]
+const QUIET_RESULTS = new Set(["see", "check", "history", "status", "log", "say", "pass", "look", "highlight"])
 const DONE = { type: "boolean", description: "true on your last call for this moment: your turn ends with it" } as const
 const STREAMS = ["say", "comment", "edit", "draw"] as const satisfies readonly Streaming[], ENDS = new Set(["say", "pass", "comment", "suggest", "propose", "edit", "look", "highlight", "draw", "layer", "act", "follow", "unfollow", "keep", "clear", "handover", "handoff", "open", "page", "job", "job-open", "job-stop", "job-answer", "job-show", "tour"])
 const LAST = new Set(["pass", "handover", "handoff"])

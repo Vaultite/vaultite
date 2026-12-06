@@ -38,8 +38,6 @@ export type SessionEntry = z.infer<typeof SessionEntry>
 export type SummaryEntry = z.infer<typeof SummaryEntry>
 export type Entry = z.infer<typeof Entry>
 
-export type TalkPage = { entries: Entry[]; before: string | null }
-
 export const SessionSeen = z.object({ session: z.string().min(1).max(200), state: z.enum(SESSION_STATES), title: z.string().catch(""), where: z.string().optional(),
   by: z.enum(["companion", "user", "agent"]), agent: z.string().optional(), parent: z.string().optional(), text: z.string().optional(), why: z.string().optional(),
   link: z.string().optional(), started: z.number().optional(), cwd: z.string().optional() })

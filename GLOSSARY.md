@@ -64,6 +64,10 @@ _Avoid_: bot, assistant, model.
 **Companion**: the one agent the user calls up anywhere, by voice and pointer.
 _Avoid_: assistant, helper (that's the desktop app's macOS process).
 
+**Log**: the companion's history with the user, one stream across days and channels with every session in it, named
+after the companion; its panel and page draw it.
+_Avoid_: conversations, talk (the words for it before), chat (a session's).
+
 **Job**: a task the companion hands to an agent session of its own, from start to landing.
 _Avoid_: task (that's the user's to-do), run, worker (what a job runs on).
 

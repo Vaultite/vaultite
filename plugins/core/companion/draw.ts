@@ -144,16 +144,16 @@ plugin.op({
   id: "companion.redraw",
   cli: "companion redraw",
   summary: "Draw one of its past answers' drawings on the screen again, as that answer left it (the chat's Play on a drawing).",
-  help: `Each answer's drawings are kept by id with it (companion conversation lists them under each exchange). Its
+  help: `Each answer's drawings are kept by id with it (companion log lists them under each exchange). Its
 marks come back where they were drawn, beat by beat, on its layer, in place of what's up there now.
 
   vau companion redraw --id d1k2m3n4 --day 2026-11-16`,
   kind: "write",
   lock: false,
-  params: { id: { type: "string", description: "the drawing's id (companion conversation)" }, day: { type: "string", description: "the day it was drawn (YYYY-MM-DD); default: today, then the day before" } },
+  params: { id: { type: "string", description: "the drawing's id (companion log)" }, day: { type: "string", description: "the day it was drawn (YYYY-MM-DD); default: today, then the day before" } },
   run: async (p) => {
     const id = str(p.id)
-    if (!id) throw new OpError("id: the drawing (companion conversation lists each answer's)")
+    if (!id) throw new OpError("id: the drawing (companion log lists each answer's)")
     const days = p.day ? [str(p.day)] : [localDate(Date.now()), localDate(Date.now() - 86_400_000)]
     const d = days.map((day) => drawnLog.read(day).findLast((r) => r.drawing.id === id)?.drawing).find(Boolean)
     if (!d) throw new OpError(`no kept drawing ${id}${p.day ? ` on ${str(p.day)}` : " today or yesterday"}`, 404)

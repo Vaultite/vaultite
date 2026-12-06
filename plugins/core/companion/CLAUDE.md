@@ -18,7 +18,7 @@ kit's components first), never with a case here.
 Never set: `stateOf` (state.ts) works it out from what each agent is doing, kept where it's known (handed, asking, `life`,
 `atWork`, the lane's turn, an act's `writingAt`). Something new for the cursor to show is a new fact there, not a write.
 
-## Its talk's log
+## Its log
 One log, only ever appended to (`talklog.ts`: a file a day under the plugin's local dir, entries in `talkentry.ts`, their
 ids deduping). The moments and actions day logs stay the detail; `talkwriter.ts` turns them into entries as they're
 logged, so a reader calls `written()` first. An answer grows by entries (a delta each, `withdrawn` taking back the ones
@@ -29,3 +29,7 @@ Machines serving the vault share it (`talkshare.ts`): each keeps the whole log, 
 an entry, in the order it came; its index holds every id, so one is kept once whatever day it lands on) is what it sends
 from. Per peer it keeps "sent up to" and "got up to", moved only by the peer's answer, so what was made while one was
 away, or sent with no answer back, goes again. A day's file is named by its UTC day; every day a reader gives is local.
+The app draws it as one log (`log/`): `stream.ts` folds entries into what's drawn (turns, the session cards where they
+started, later lines, the needs-you card at the live end), the panel, the page and the phone the same renderer by
+`data-fit`. A needs-you card answers through the notch's path (`companion.presence-answer`) or a job's choices
+(`companion.job-answer`), never one of its own.

@@ -12,7 +12,7 @@ export type Exchange = {
   drawings?: KeptDrawing[]
   link?: Link
 }
-export type SessionCard = { id: string; title: string; state: SessionState; link: string | null; at: number; ended?: number; where: string; why?: string
+type SessionCard = { id: string; title: string; state: SessionState; link: string | null; at: number; ended?: number; where: string; why?: string
   now?: string; result?: string; by: SessionEntry["by"]; agent?: string; lines: number }
 
 export type Answer = { said: string[]; did: string[]; results: string[]; drawings: KeptDrawing[]; word?: number; total?: number; parts: number; at: number; last: string }

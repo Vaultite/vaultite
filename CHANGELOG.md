@@ -6,9 +6,15 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The companion's log replaces Conversations: one stream across days in the right sidebar and its own page, named after
+  the companion (Vaulty unless you set its Name), its face in the heading. What you said, from where when it wasn't
+  here, what it did on one line that unfolds, its answer; each session as a card where it started, a line when it
+  ended, and a card to answer (Approve, Decline, Reply) when one needs you. Earlier days load as you scroll up; the
+  page searches, filters to what you said or the sessions, and exports Markdown. The Companion page keeps usage and
+  limits; a vault's Conversations panel, pins and page block move over once. `vau companion log` reads it.
 - Comments are their own feature, as in a shared document: the user, agents and shared folders' guests write them the
   same way, and they stay with AI off. A note's comments are the Comments panel's (in the panel picker; where a
-  comment goes with Comments: In the sidebar); the Conversations panel is the companion's talk alone. Agents write them
+  comment goes with Comments: In the sidebar). Agents write them
   with `vau comments add|suggest|propose`; a vault's are moved to `.vaultite/plugins/comments/files/` once.
 - Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the
   whole vault again when both files are heard at once.

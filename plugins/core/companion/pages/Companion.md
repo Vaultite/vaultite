@@ -5,10 +5,6 @@ icon: mouse-pointer-2
 tint: orange
 ---
 
-```block-companion-conversation
-wide: true
-```
-
 ```block-companion-usage
 ```
 

@@ -653,6 +653,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `sameSidebars(a, b)`: The same setup (what Workspaces compares to tell an unused workspace).
 - `saveAttachments(s, from, files, folder?)`: Save pasted or dropped files as `from`'s attachments (or in `folder`), answering their paths: "Pasted image <time>" when nameless, as Obsidian names them.
 - `savedSidebars(prefs?)`
+- `saveFile(url, name)`
 - `savePdf(name)`: In the desktop app: the window, as it prints, saved as a PDF where the user picks (Export to PDF).
 - `Scope`
 - `scopedState(key, fallback, scope?)`: A value kept at a level by key ("<plugin id>:<name>"): `get` answers `fallback` while nothing's kept, `set(undefined)` removes it.

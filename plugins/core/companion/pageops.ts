@@ -84,10 +84,10 @@ plugin.provide("voice:asks", (days: number) => {
 plugin.op({
   id: "companion.press-media",
   owner: "The companion's presses",
-  summary: "A Talk key press's kept audio (WAV) and its ask's picture of the screen (PNG), base64, for its Details on the Companion page.",
+  summary: "A Talk key press's kept audio (WAV) and its ask's picture of the screen (PNG), base64, for a turn's Details in the log.",
   kind: "read",
   mcp: false,
-  params: { press: { type: "string", description: "the press's id (companion conversation)" }, shot: { type: "string", description: "its ask's picture (companion conversation)" } },
+  params: { press: { type: "string", description: "the press's id (companion log)" }, shot: { type: "string", description: "its ask's picture (companion log)" } },
   run: async (p) => {
     const wav = str(p.press) ? Audio.safeParse(await plugin.desktop("talk:audio", { press: str(p.press) }).catch(() => null)).data?.wav ?? null : null
     const png = str(p.shot) ? Shot.safeParse(await plugin.desktop("talk:shot", { name: path.basename(str(p.shot)) }).catch(() => null)).data?.png ?? null : null
@@ -128,9 +128,9 @@ Code's (vau limits).
 plugin.op({
   id: "companion.page",
   cli: "companion page",
-  summary: "Open the Companion page: your talk with it (asks, answers, jobs, each press's details) and what its services used.",
-  help: `Written into the pages folder first when the vault doesn't have it yet (its blocks: companion-conversation,
-companion-usage).
+  summary: "Open the Companion page: what its services used and what's left of their limits. Its log (asks, answers, sessions) is its own view: vau open view:companion-log.",
+  help: `Written into the pages folder first when the vault doesn't have it yet (its blocks: companion-usage and
+agent-limits).
 
   vau companion page
   vau companion page --split right`,

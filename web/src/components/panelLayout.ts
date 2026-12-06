@@ -4,7 +4,7 @@ import { setPanelHeights, type PanelOf } from "@/core/plugins"
 import { MOTION } from "@/core/tabline"
 import { rowOffsets } from "@/core/virtual"
 
-type Laid = { keys: string[]; ps: PanelFit[]; chrome: number[]; boxes: HTMLElement[]; moving: Settling[][]; rest: number[]; room: number; at: number }
+type Laid = { keys: string[]; ps: PanelFit[]; chrome: number[]; boxes: HTMLElement[]; moving: Settling[][]; rest: number[]; fills: boolean[]; room: number; at: number }
 type Settling = { el: Element; by: number }
 
 function gapAfter(el: Element) {
@@ -70,7 +70,7 @@ function snapToRows(l: Laid, hs: number[], tree = true): number[] {
   })
   if (g < 0) return out
   out[g] = Math.min(tree ? out[g] + freed : l.room - out.reduce((n, h, i) => (i === g ? n : n + h), 0), l.ps[g].content)
-  if (tree && out[g] < l.ps[g].content) {
+  if (tree && out[g] < l.ps[g].content && !l.fills[g]) {
     const room = out[g] - l.chrome[g]
     const end = Math.max(0, ...rowEnds(l, g).filter((e) => e <= room + 0.5))
     if (end) out[g] -= Math.floor(room - end + SLACK)
@@ -85,7 +85,7 @@ function measure(body: HTMLElement, s: Sidebars, greedy: Set<string>): Laid {
   const at = body.clientHeight
   // clientHeight rounds (838.5px reads 839): half a pixel too many and the sidebar scrolls.
   const room = Math.floor(body.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom))
-  const l: Laid = { keys: [], ps: [], chrome: [], boxes: [], moving: [], rest: [], room, at }
+  const l: Laid = { keys: [], ps: [], chrome: [], boxes: [], moving: [], rest: [], fills: [], room, at }
   for (const w of body.children) {
     if (!(w instanceof HTMLElement) || !w.dataset.panel) continue
     const box = w.querySelector<HTMLElement>(":scope > [data-panel-scroll]"), inner = box?.firstElementChild
@@ -94,7 +94,7 @@ function measure(body: HTMLElement, s: Sidebars, greedy: Set<string>): Laid {
     const row = inner.querySelector<HTMLElement>("[data-panel-handle]:not([data-sidebar-search])")?.offsetHeight || 28
     const key = w.dataset.panel
     const drawn = chrome + inner.getBoundingClientRect().height, content = Math.ceil(drawn), moving = settling(box)
-    l.keys.push(key); l.chrome.push(chrome); l.boxes.push(box); l.moving.push(moving)
+    l.keys.push(key); l.chrome.push(chrome); l.boxes.push(box); l.moving.push(moving); l.fills.push(!!inner.querySelector("[data-panel-fill]"))
     l.rest.push(moving.length ? Math.ceil(drawn + moving.reduce((n, m) => n + m.by, 0) - 0.01) : content)
     l.ps.push({ content, min: Math.ceil(chrome + row * LEAST_ROWS),
       height: heightIn(s, key, at), greedy: greedy.has(key), fixed: "collapsed" in w.dataset })

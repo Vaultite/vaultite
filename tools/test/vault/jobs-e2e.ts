@@ -319,7 +319,7 @@ export default async ($: VaultTest) => {
           check("handoff --job from another agent's vau: its job says that agent told it (its terminal), never the companion",
             st === 200 && r?.tells?.at(-1)?.by === by && J.jobText(r).includes(`told last (by ${by}): Also keep the pointer when watched`) && J.jobsLine([r]).includes(`told last by ${by}`), [st, r?.tells, r?.last])
         }
-        const [, conv] = await api("POST", "ops/companion.conversation", {})
+        const [, conv] = await api("POST", "ops/companion.log", {})
         const ex = exchangesOf(conv.entries).findLast((e) => e.text === "download this video please")
         check("handoff not the companion's: nothing filed under the user's ask in its conversation", !!ex && !ex.did.includes("handoff") && !ex.said.length, ex)
         // (a Codex companion's vau, from its own session's terminal: its own)
@@ -391,7 +391,7 @@ export default async ($: VaultTest) => {
       const ends: string[] = [], linkEnd = (b: Any) => { const id = String(b.link ?? "").split("/").pop()!; ends.push(id); return id }
       write("Notes/Errands.md", "# Errands\n\n- [ ] Compare the two flights 📅 2026-12-01\n- [x] Book the car\n")
       cScreen.screenMoment({ kind: "ask", agent: "Claude", text: "how tall is the lighthouse?", app: "com.example.browser", title: "Lighthouse", sx: 10, sy: 20 })
-      const talk = async () => exchangesOf((await api("POST", "ops/companion.conversation", {}))[1].entries).findLast((e) => e.text === "how tall is the lighthouse?")
+      const talk = async () => exchangesOf((await api("POST", "ops/companion.log", {}))[1].entries).findLast((e) => e.text === "how tall is the lighthouse?")
       ;[st, b] = await api("POST", "ops/companion.do", { path: "Notes/Errands.md", line: 3, text: "Compare the two flights" }, asApp)
       linkEnd(b)
       check("Do it: a task line's worker is told its note and line, on Opus, and it goes in progress", st === 200 && b.state === "starting" && said.at(-1)?.model === "opus" &&

@@ -17,7 +17,7 @@ async function asTheyCome($: VaultTest) {
   const [, soon] = await heard($, { id: "9002", re: "9001", answer: "9:12 from pier 3.", at: at(4) })
   const [, again] = await heard($, { id: "9002", re: "9001", answer: "9:12 from pier 3.", at: at(4) })
   const [, first] = await heard($, { id: "9010", answer: "The ferry leaves in an hour.", at: at(60) })
-  const [, got] = await $.api("POST", "ops/companion.conversation", { channel: "chat-bot" }), turns = exchangesOf(got.entries)
+  const [, got] = await $.api("POST", "ops/companion.log", { channel: "chat-bot" }), turns = exchangesOf(got.entries)
   const turn = turns.find((x) => x.id === "x.chat-bot.9001"), own = turns.find((x) => x.id === "x.chat-bot.9010")
   $.check("heard: the companion's messages come one by one, each its own id, several to one ask folding in the order sent",
     all([late.added, soon.added, again.added, first.added].join() === "1,1,0,1", turn?.said.join("|") === "9:12 from pier 3.|Want me to book it?"), [turn, late, soon, again])
@@ -32,9 +32,9 @@ async function refused($: VaultTest) {
   $.check("heard: a time ahead of now, over a year back, or no time at all is refused, never thrown on", sts.join() === "400,400,400,400", sts)
   const [own, why] = await heard($, { ...said, channel: "voice" }), [odd] = await heard($, { ...said, channel: "a/b" }), [long] = await heard($, { ...said, id: "9".repeat(121) })
   $.check("heard: a channel of the app's own, or a name or id out of shape, is refused", all(own === 400, /own channels/.test(JSON.stringify(why)), odd === 400, long === 400), [own, why, odd, long])
-  const [, got] = await $.api("POST", "ops/companion.conversation", { channel: "chat-bot,voice", kind: "ask" })
+  const [, got] = await $.api("POST", "ops/companion.log", { channel: "chat-bot,voice", kind: "ask" })
   $.check("heard: nothing refused reached the log", !got.entries.some((e: Entry) => e.id.includes("9100")))
-  const [bad] = await $.api("POST", "ops/companion.conversation", { from: "9999999999999999" })
+  const [bad] = await $.api("POST", "ops/companion.log", { from: "9999999999999999" })
   $.check("conversation: a time out of range is refused", bad === 400)
 }
 
@@ -56,7 +56,7 @@ async function onlyThisVault({ app, api, check, tmp }: VaultTest) {
   const companion = app.plugins.find((p) => p.id === "companion")!, was = companion.otherLocalDirs
   companion.otherLocalDirs = () => [{ dir, vault: path.join(tmp, "Other") }]
   try {
-    const [, cap] = await api("POST", "ops/companion.recap", {}), [, all] = await api("POST", "ops/companion.conversation", { kind: "ask" })
+    const [, cap] = await api("POST", "ops/companion.recap", {}), [, all] = await api("POST", "ops/companion.log", { kind: "ask" })
     check("recap: what an outside channel's program is given holds this vault's talk only, though the user's own view has the other vaults'",
       !/Lighthouse deed/.test(cap.text) && all.entries.some((e: Entry) => e.id === "o1" && e.vault), [cap.text])
   } finally { companion.otherLocalDirs = was }

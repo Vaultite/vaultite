@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react"
-import { Crosshair, Gem, Play, MessageCircle, MessageCirclePlus, MessagesSquare, Power, Undo2 } from "lucide-react"
-import { answerPlaceAt, Arriving, cn, openSocket, currentEditor, definePlugin, menuAbove, notify, notifyError, op, pluginById, pluginSettings, share, useAgentChoices, type MenuItem } from "@vaultite"
+import { BarChart3, Brain, Crosshair, Gem, Play, MessageCircle, MessageCirclePlus, MessagesSquare, Power, Search, Undo2 } from "lucide-react"
+import { answerPlaceAt, Arriving, cn, openSocket, currentEditor, definePlugin, menuAbove, notify, notifyError, op, pluginById, pluginSettings, share, useAgentChoices, usePluginSettings, type MenuItem } from "@vaultite"
 import { drawDriven } from "@plugins/claude-code/driven"
 import { startComment } from "@plugins/comments/client"
 import "./lend"
 import { askDrawing, watchCanvases } from "./canvas"
-import { ConversationsPanel, ConversationsView } from "./Conversations"
+import { LogPage, LogPanel } from "./log/lazy"
+import { logInFront, logMenu, searchLog, VIEW as LOG } from "./log/menu"
 import { type Agent, canUndoEdit, connect, getState, liveAgents, setGuest, subscribe, undoEdit, unread } from "./live"
 import { presence } from "../../../core/desktop/cursor"
 import { Arrow } from "./Cursor"
@@ -14,10 +15,10 @@ import { Overlay, showSaid } from "./Overlay"
 import { AiRows } from "./vaulty/look"
 import { placeAt } from "./pointed"
 import { Presence } from "./Presence"
-import { followItems, modeItem, MODES, setMode, showSession } from "./session"
+import { followItems, modeItem, MODES, setMode, showContext, showSession } from "./session"
 import { checkUi, clickUi, readUi, watchPanes } from "./panes"
 import { doTask } from "./doit"
-import { ConversationBlock, UsageBlock } from "./Page"
+import { UsageBlock } from "./Page"
 import { privateNote } from "./private"
 
 let loading: Promise<typeof import("./editor")> | null = null
@@ -41,6 +42,7 @@ function PlaceAt() {
 }
 
 const LookPage = lazy(() => import("./vaulty/LookPage"))
+const logMenuItems = () => logMenu().map(({ sep: _sep, keysOf: _keys, ...item }) => item)
 const timeline = () => import("./Timeline")
 drawDriven("companion", { name: "Timeline", title: "Companion", View: lazy(() => timeline().then((m) => ({ default: m.CompanionView }))),
   Message: lazy(() => timeline().then((m) => ({ default: m.MomentMessage }))) })
@@ -59,8 +61,8 @@ function Status() {
     ...(s.mode === "off" ? [] : liveAgents()).filter((x) => x.path || x.pane || x.ui).map((x, i) => ({ label: `Go to ${x.name}`, icon: Crosshair, run: () => follow(x), sep: i === 0 })),
     ...(a ? followItems(a.name) : []),
     { label: `Ask ${s.name}`, icon: MessageCirclePlus, run: () => ask(), sep: true },
-    { label: "Show its page", icon: MessagesSquare, run: () => op("companion.page").catch((e) => notifyError(e, "Couldn't open its page")) },
-    { label: "Show its chat", icon: MessagesSquare, run: () => showSession() },
+    { label: `Show ${s.name}'s log`, icon: MessagesSquare, run: () => showSession() },
+    { label: "What it has in context", icon: Brain, run: () => showContext() },
     { label: "Restart its session", icon: Power, run: () => op("companion.stop").then(() => setMode(s.mode === "off" ? "quiet" : s.mode)) },
   ]
   const unseen = s.mode === "off" ? 0 : unread(a?.name ?? s.name).length
@@ -79,6 +81,7 @@ function Status() {
 const HOMES = 3
 
 function Background() {
+  usePluginSettings("companion")
   useEffect(() => connect(openSocket), [])
   useEffect(() => watchCanvases(), [])
   useEffect(() => (share ? undefined : watchPanes()), [])
@@ -105,19 +108,22 @@ export default definePlugin({
   firstAgent: share ? undefined : async (agent) => { await pluginSettings("companion").set({ agent: agent === pluginById("companion")?.settingsDecls.agent?.default ? null : agent }) },
   background: () => <Background />,
   answers: share ? undefined : { click: clickUi, read: readUi, check: checkUi },
-  blocks: { "companion-conversation": () => <ConversationBlock />, "companion-usage": () => <UsageBlock /> },
+  blocks: { "companion-usage": () => <UsageBlock /> },
   ambient: share ? undefined : { status: { title: "Companion", sort: 25, left: true, render: () => <Status /> } },
   fileBar: { presence: { title: "Who's here", sort: 45, render: (file) => (file.path.endsWith(".md") ? <Presence file={file} /> : null) } },
-  sidebar: { conversations: { title: "Conversations", sort: 20, side: "right", view: "conversations", names: ["talk"], flyout: { icon: MessagesSquare, width: 320 },
-    render: (ctx) => (share ? null : <ConversationsPanel {...ctx} />) } },
-  views: { conversations: { icon: MessagesSquare, full: true, title: () => "Conversations", render: () => <ConversationsView /> } },
+  sidebar: { log: { title: "Companion's log", heading: false, tall: true, sort: 20, side: "right", view: "companion-log", names: ["conversations", "talk", "log", "chat history"],
+    flyout: { icon: MessagesSquare, width: 320 }, menu: logMenuItems, render: (ctx) => <LogPanel {...ctx} /> } },
+  views: { "companion-log": { icon: MessagesSquare, full: true, title: () => getState().name, render: () => <LogPage /> } },
   commands: share ? [] : [
     { id: "companion:ask", name: "Ask the companion", label: "Ask", keys: ["Mod+Shift+K"], run: () => ask(), icon: MessageCirclePlus },
     ...MODES.map((m) => ({ id: `companion:${m.mode}`, name: `Companion: ${m.label}`, when: () => getState().mode !== m.mode, run: () => setMode(m.mode) })),
-    { id: "companion:session", name: "Show the companion's chat", words: "session talk history conversations", run: () => showSession(), icon: MessagesSquare },
-    { id: "companion:page", name: "Show the companion's page", words: "conversation usage jobs", run: () => op("companion.page").catch((e) => notifyError(e, "Couldn't open its page")), icon: MessagesSquare },
+    { id: "companion:session", name: "Show the companion's log", words: "talk history conversations chat log", run: () => showSession(), icon: MessagesSquare },
+    { id: "companion:context", name: "Show what the companion has in context", words: "session chat timeline brain", run: () => showContext(), icon: Brain },
+    { id: "companion:page", name: "Show the companion's usage and limits", words: "companion page usage limits cost", run: () => op("companion.page").catch((e) => notifyError(e, "Couldn't open its page")), icon: BarChart3 },
+    { id: "companion:search-log", name: "Search the companion's log", words: "find talk conversations", keys: ["Mod+F"], keysWhen: logInFront, when: logInFront, run: searchLog, icon: Search },
     { id: "companion:undo-edit", name: "Undo the companion's last edit", when: () => canUndoEdit(), run: () => undoEdit(), icon: Undo2 },
   ],
+  viewMenu: (target) => (target === `view:${LOG}` ? logMenuItems() : []),
   editorMenu: ({ view, path }) => [
     ...doItItem(view, path),
     ...(path && !share && getState().mode !== "off" && loaded ? loaded.foldItems(view, path) : []),

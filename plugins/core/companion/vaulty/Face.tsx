@@ -131,3 +131,10 @@ export function AgentCelebrate({ a, flag, at }: { a: Agent; flag: RefObject<HTML
   const look = useLook()
   return useMood(a, look, moves()).celebrating ? <Celebrate look={look} flag={flag} to={celebrateAt(at)} /> : null
 }
+
+export function LogFace({ a, scale = 1 }: { a: Agent; scale?: number }) {
+  const look = useLook(), motion = moves(), { mood } = useMood(a, look, motion)
+  const sheet = useSheet(ownSheet(look)), blink = useBlink(mood === "idle" && motion && !sheet)
+  const art = sheet ? sheetFrame(sheet, mood, 0) : faceArt(drawnOf(look), blink ?? MOOD_FACE[mood])
+  return <span data-log-face={mood} className="grid shrink-0 place-items-center"><Pixels art={art} scale={(sheet ? 18 / sheet.size : 1) * scale} /></span>
+}

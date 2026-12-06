@@ -50,7 +50,7 @@ export function howOf(agent: string, model = "", effort = "") {
   const claude = agent.split("_")[0] === "claude", own = (k: string) => (claude ? setting(k) : str(plugin.settings()[k]).trim())
   return { model: model || own("model"), effort: effort || own("effort") }
 }
-export const ownName = () => str(plugin.settings().name).trim() || nameOf(agentSetting())
+export const ownName = () => (plugin.settingText("name") ?? "").trim() || nameOf(agentSetting())
 export const nameOf = (agent: string) => {
   const base = agent.split("_")[0]
   return base === "claude" ? "Claude" : agentName(base) ?? base.charAt(0).toUpperCase() + base.slice(1)

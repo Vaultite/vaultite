@@ -29,7 +29,7 @@ export default async ($: VaultTest) => {
   const cWindowpanes = await import("../../../plugins/core/companion/windowpanes.ts")
   const cScreen = await import("../../../plugins/core/companion/screensocket.ts")
   check("companion: a chat session reads what a summoned one does (its jobs, where they run, the talk), as tools",
-    ["jobs", "job", "where", "conversation", "see", "status"].every((t) => cChat.TOOLS.includes(t)) && cLane.SUMMONED_TOOLS.filter((t) => t !== "live-undo").every((t) => cChat.TOOLS.includes(t)),
+    ["jobs", "job", "where", "log", "see", "status"].every((t) => cChat.TOOLS.includes(t)) && cLane.SUMMONED_TOOLS.filter((t) => t !== "live-undo").every((t) => cChat.TOOLS.includes(t)),
     cLane.SUMMONED_TOOLS.filter((t) => !cChat.TOOLS.includes(t)))
   // (its rounds only when a check runs one: the minute's would end the made-up sessions, whose terminals never run, as a
   // slower machine's test reaches them)
@@ -98,12 +98,12 @@ export default async ($: VaultTest) => {
       !l.asksSomething("- @claude ", l.mentionsOf("- @claude ", names, mid)) && l.asksSomething("how is it @claude?", l.mentionsOf("how is it @claude?", names, mid)))
   }
   {
-    // Its threads are the Conversations panel's, in the right sidebar from the start (vau panels reads the source).
+    // Its log is a panel in the right sidebar from the start (vau panels reads the source).
     const { panelsOf } = await import("../../../core/appsource.ts")
     const { defaultSidebars } = await import("../../../core/sidebars.ts")
     const ps = panelsOf({ id: "companion", tier: "core", dir: fileURLToPath(new URL("../../../plugins/core/companion", import.meta.url)) })
-    check("companion: the Conversations panel starts in the right sidebar", ps.some((x) => x.key === "companion:conversations" && x.side === "right") &&
-      defaultSidebars(ps).right.includes("companion:conversations"), ps)
+    check("companion: its log starts in the right sidebar, found by its old names too", ps.some((x) => x.key === "companion:log" && x.side === "right" && x.names.includes("conversations")) &&
+      defaultSidebars(ps).right.includes("companion:log"), ps)
   }
   {
     // Note text sent with moments: a short note whole for an ask, a few lines around an edit.
@@ -458,6 +458,22 @@ export default async ($: VaultTest) => {
       JSON.stringify(c2?.keys) === '["control_option","fn"]' && !("screen_cursor" in (c2 ?? {})) && !("keys" in (d2 ?? {})), { c2, d2 })
     $.vault.setConfig("plugins/companion/data", comp)
     $.vault.setConfig("plugins/dictation/data", dict)
+    const side = $.vault.readConfig("sidebars"), pins = $.vault.readConfig("pages"), ws = $.vault.readConfig("plugins/workspaces/2")
+    $.vault.setConfig("sidebars", { left: ["files:files"], right: ["companion:conversations", "agents:agents"], collapsed: ["companion:conversations"], heights: { "companion:conversations": 300 } })
+    $.vault.setConfig("pages", { pinned: ["Start here.md", "view:conversations"] })
+    $.vault.setConfig("plugins/workspaces/2", { name: "Work", sidebars: { left: [], right: ["companion:conversations"] }, pinned: ["view:conversations"] })
+    write("Pages/Companion.md", "---\ntype: dashboard\n---\n\n```block-companion-conversation\nwide: true\n```\n\n```block-companion-usage\n```\n")
+    $.vault.patchConfig("migrations", { done: DONE.filter((d) => d !== "companion-log-2026-12") })
+    await migrate($.vault, false)
+    const s2 = $.vault.readConfig("sidebars"), p2 = $.vault.readConfig("pages"), w2 = $.vault.readConfig("plugins/workspaces/2")
+    check("companion: a vault's Conversations panel, pin and workspace become its log's",
+      JSON.stringify(s2?.right) === '["companion:log","agents:agents"]' && JSON.stringify(s2?.collapsed) === '["companion:log"]' && s2?.heights?.["companion:log"] === 300 &&
+      JSON.stringify(p2?.pinned) === '["Start here.md","view:companion-log"]' && JSON.stringify(w2?.sidebars?.right) === '["companion:log"]' && JSON.stringify(w2?.pinned) === '["view:companion-log"]', { s2, p2, w2 })
+    check("companion: the Companion page keeps usage, its conversation block gone", read("Pages/Companion.md") === "---\ntype: dashboard\n---\n\n```block-companion-usage\n```\n", read("Pages/Companion.md"))
+    $.vault.setConfig("sidebars", side ?? {})
+    $.vault.setConfig("pages", pins ?? {})
+    if (ws) $.vault.setConfig("plugins/workspaces/2", ws)
+    else $.vault.removeConfig("plugins/workspaces/2")
   }
   {
     // A drawing's moments: what changed, the scene as its window saw it (the last one), the user's pointer.

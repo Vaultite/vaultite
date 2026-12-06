@@ -52,7 +52,7 @@ async function anotherVault($: VaultTest) {
   fs.writeFileSync(path.join(dir, "talk", `${new Date(t).toISOString().slice(0, 10)}.jsonl`), [
     { id: "juno.1", t, kind: "ask", channel: "voice", text: "when does the ferry to Lighthouse leave", summoned: true, where: "Trips" },
     { id: "juno.1/a0", t: t + 2000, kind: "answer", re: "juno.1", channel: "voice", said: ["The 51 ferry leaves at 9:12 from pier 3."] }].map((r) => JSON.stringify(r)).join("\n") + "\n")
-  const [, r] = await $.api("POST", "ops/companion.conversation", { day })
+  const [, r] = await $.api("POST", "ops/companion.log", { day })
   const x = exchangesOf(r.entries ?? []).find((e) => /ferry/.test(e.text))
   $.check("companion: its chat shows an ask made in another vault on this machine, saying which by its nickname", x?.vault === "Harbour" && x.where === "Trips" && x.said[0]?.includes("9:12"), r)
   const { talkElsewhere } = await import("../../../plugins/core/companion/vaults.ts")

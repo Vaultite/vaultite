@@ -5,7 +5,7 @@ import type { Any, VaultTest } from "./harness.ts"
 import { waitFor } from "../lib.ts"
 
 export default async ($: VaultTest) => {
-  const { CLAUDE_DIR, VAULT, api, check, fixtureNow, tmp, write, TOOLS } = $
+  const { CLAUDE_DIR, VAULT, api, check, fixtureNow, read, tmp, write, TOOLS } = $
   // Transcripts are read as they grow, a chunk at a time: a line longer than a chunk (a tool's whole output) is whole.
   {
     const { readLines } = await import("../../../core/agents.ts")
@@ -284,7 +284,7 @@ export default async ($: VaultTest) => {
     ;[c] = await api("GET", `claude-code/session/${sid}`)
     check("claude accounts: another account's conversation reads", c === 200, c)
     // `for: companion`: the accounts its chat and jobs run in first, saying for what, as its settings say now.
-    const ids = (xs: Any[]) => JSON.stringify(xs?.map((a: Any) => [a.id, a.uses ?? null]))
+    const ids = (xs: Any[]) => JSON.stringify(xs?.map((a: Any) => [a.id, a.uses ?? null])), companionWas = read(".vaultite/plugins/companion/data.json")
     write(".vaultite/plugins/companion/data.json", JSON.stringify({ agent: "claude_work", jobs_agent: "claude" }))
     ;[, u] = await api("GET", "claude-code/limits?for=companion")
     check("claude accounts: for a plugin, the accounts it uses come first, saying for what",
@@ -324,7 +324,7 @@ export default async ($: VaultTest) => {
     check("claude accounts: as text, for a plugin, its accounts first, saying for what",
       String(lr).indexOf("### Work (Companion chat)") >= 0 && String(lr).indexOf("### Work (Companion chat)") < String(lr).indexOf("### Default (Jobs)") , String(lr).slice(0, 400))
     fs.rmSync(path.join(VAULT, "Dashboards/Limits for.md"))
-    fs.rmSync(path.join(VAULT, ".vaultite/plugins/companion/data.json"))
+    write(".vaultite/plugins/companion/data.json", companionWas)
     write(".vaultite/plugins/claude-code/data.json", JSON.stringify({ accounts: { work: { label: "Job", private: true }, default: { label: "Mine" } } }))
     ;[, u] = await api("GET", "claude-code?days=7")
     s = u.sessions.find((x: Any) => x.id === sid)

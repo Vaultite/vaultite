@@ -247,6 +247,38 @@ function commentsOut(v: Vault) {
   })
 }
 
+const LOG_IDS = [['"companion:conversations"', '"companion:log"'], ['"view:conversations"', '"view:companion-log"']]
+const WORKSPACE_FILES = Array.from({ length: 9 }, (_, i) => `plugins/workspaces/${i + 1}`)
+const withLogIds = (json: string) => LOG_IDS.reduce((s, [from, to]) => s.replaceAll(from, to), json)
+
+function blockOut(text: string, name: string): string {
+  if (!text.includes(name)) return text
+  const s = scan(text), drop = new Set<number>()
+  for (const f of s.fences) {
+    if (f.close === null || f.info.split(/\s/)[0] !== name) continue
+    for (let i = f.open; i <= f.close; i++) drop.add(i)
+    if (s.lines[f.close + 1]?.trim() === "") drop.add(f.close + 1)
+  }
+  return drop.size ? s.lines.filter((_, i) => !drop.has(i)).join("\n") : text
+}
+
+function companionLog(v: Vault, only?: string[]) {
+  if (!only) {
+    eachSettings(v, (get, set) => {
+      for (const name of ["sidebars", "pages", "newtab", ...WORKSPACE_FILES]) {
+        const was = JSON.stringify(get(name)), now = withLogIds(was)
+        if (now !== was) set(name, JSON.parse(now))
+      }
+    })
+    const kept = keptOf(v.path)
+    for (const name of kept.names("workspaces/")) {
+      const was = JSON.stringify(kept.get(name)), now = withLogIds(was)
+      if (now !== was) kept.set(name, JSON.parse(now), { shared: kept.isShared(name) })
+    }
+  }
+  return eachMarkdown(v, only, (_, text) => blockOut(text, "block-companion-conversation"))
+}
+
 const STEPS: { id: string; run: (v: Vault, only?: string[]) => void | Promise<string[]> }[] = [
   { id: "stamps-local-2026-10", run: stampsToLocal },
   { id: "base-layout-2026-10", run: (v, only) => eachMarkdown(v, only, (_, text) => baseLayoutOut(text)) },
@@ -372,6 +404,7 @@ const STEPS: { id: string; run: (v: Vault, only?: string[]) => void | Promise<st
     },
   },
   { id: "comments-own-plugin-2026-12", run: commentsOut },
+  { id: "companion-log-2026-12", run: companionLog },
 ]
 
 /** The app's plugins that moved to Vaultite's plugin directory: id -> where they're installed from now. Off the app in

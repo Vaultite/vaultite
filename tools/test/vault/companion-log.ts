@@ -6,6 +6,7 @@ import type { Entry, SaidEntry } from "../../../plugins/core/companion/talkentry
 import type { Moment } from "../../../plugins/core/companion/types.ts"
 type Check = VaultTest["check"]
 
+let NAME = ""
 const DAY = 86_400_000, t0 = Date.UTC(2026, 10, 3, 12)
 const all = (...xs: unknown[]) => xs.every(Boolean)
 const ids = (es: Entry[]) => es.map((e) => e.id).join()
@@ -44,18 +45,18 @@ async function folds(check: Check, log: Awaited<ReturnType<typeof talkLogIn>>) {
 async function writer(check: Check) {
   const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
   const { exchangesOf } = await import("../../../plugins/core/companion/talkfold.ts")
-  const now = Date.now() + 3_600_000, said = (text: string): Moment => ({ seq: 7001, t: now, kind: "ask", text, summoned: true, voice: true, for: "Claude", title: "Trips" })
+  const now = Date.now() + 3_600_000, said = (text: string): Moment => ({ seq: 7001, t: now, kind: "ask", text, summoned: true, voice: true, for: NAME, title: "Trips" })
   S.log.append(now, [said("when does the ferry leave?")])
-  S.acts.append(now + 100, [{ t: now + 100, as: "Claude", op: "say", text: "At 9:12." }])
+  S.acts.append(now + 100, [{ t: now + 100, as: NAME, op: "say", text: "At 9:12." }])
   const mine = () => W.written().between(now, now + DAY).filter((e) => e.id.includes(`.${now.toString(36)}.7001`))
   const first = mine(), [a, b] = first
   check("talk: an ask is in the log as it's made, with its channel, and its answer under it",
     JSON.stringify([first.length, a.kind, "channel" in a && a.channel, "where" in a && a.where, b.kind, "re" in b && b.re === a.id, "said" in b && b.said]) === JSON.stringify([2, "ask", "voice", "Trips", "answer", true, ["At 9:12."]]), first)
-  S.acts.append(now + 200, [{ t: now + 200, as: "Claude", op: "open", text: "the timetable" }, { t: now + 300, as: "Claude", op: "say", text: "From pier 3." }])
+  S.acts.append(now + 200, [{ t: now + 200, as: NAME, op: "open", text: "the timetable" }, { t: now + 300, as: NAME, op: "say", text: "From pier 3." }])
   const more = mine(), last = more[2]
   check("talk: what it says and does next is one more entry, the earlier ones untouched",
     all(more.length === 3, JSON.stringify(last.kind === "answer" && [last.said, last.did]) === JSON.stringify([["From pier 3."], ["opened"]]), JSON.stringify(more.slice(0, 2)) === JSON.stringify(first)), more)
-  S.acts.append(now + 400, [{ t: now + 400, as: "Claude", op: "withdrawn", seqs: [7001] }, { t: now + 400, as: "Claude", op: "say", text: "Sorry: 9:42." }])
+  S.acts.append(now + 400, [{ t: now + 400, as: NAME, op: "withdrawn", seqs: [7001] }, { t: now + 400, as: NAME, op: "say", text: "Sorry: 9:42." }])
   const folded = exchangesOf(mine())
   check("talk: an answer taken back is an entry too, and the turn folds to what stands", all(mine().length === 4, mine()[3].kind === "answer", folded[0].said.join() === "Sorry: 9:42.", !folded[0].did.length), mine())
 }
@@ -64,12 +65,12 @@ async function growsLate(check: Check) {
   const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
   const { exchangesOf, answersOf } = await import("../../../plugins/core/companion/talkfold.ts")
   const t = Date.now() + 2 * 3_600_000, real = Date.now, mine = () => W.written().between(t, t + DAY).filter((e) => e.id.includes(`.${t.toString(36)}.7002`))
-  S.log.append(t, [{ seq: 7002, t, kind: "ask", text: "hand the ferry booking off", summoned: true, voice: true, for: "Claude", title: "Trips" }])
-  S.acts.append(t + 100, [{ t: t + 100, as: "Claude", op: "say", text: "On it." }])
+  S.log.append(t, [{ seq: 7002, t, kind: "ask", text: "hand the ferry booking off", summoned: true, voice: true, for: NAME, title: "Trips" }])
+  S.acts.append(t + 100, [{ t: t + 100, as: NAME, op: "say", text: "On it." }])
   mine()
   Date.now = () => real() + 11 * 60_000
   try {
-    S.acts.append(t + 200, [{ t: t + 200, as: "Claude", op: "say", text: "Booked: 9:12 from pier 3." }])
+    S.acts.append(t + 200, [{ t: t + 200, as: NAME, op: "say", text: "Booked: 9:12 from pier 3." }])
     const sizes = [mine().length, mine().length, mine().length], parts = mine().filter((e) => e.kind === "answer")
     check("talk: an answer that grows after ten minutes adds one entry, once, after the ones before it", all(sizes.join() === "3,3,3", parts[0].t < parts[1].t), mine())
     check("talk: and folds to what was said, in order", exchangesOf(mine())[0].said.join(" | ") === "On it. | Booked: 9:12 from pier 3.", mine())
@@ -81,8 +82,8 @@ async function growsLate(check: Check) {
 async function oversize(check: Check) {
   const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
   const t = Date.now() + 3 * 3_600_000, long = "x".repeat(30_000)
-  S.log.append(t, [{ seq: 7003, t, kind: "ask", text: `is this kept? ${long}`, summoned: true, for: "Claude", via: "c".repeat(90), path: `Notes/${long}.md` }])
-  S.acts.append(t + 100, [{ t: t + 100, as: "Claude", op: "say", text: long }, { t: t + 150, as: "Claude", op: "look", text: long }])
+  S.log.append(t, [{ seq: 7003, t, kind: "ask", text: `is this kept? ${long}`, summoned: true, for: NAME, via: "c".repeat(90), path: `Notes/${long}.md` }])
+  S.acts.append(t + 100, [{ t: t + 100, as: NAME, op: "say", text: long }, { t: t + 150, as: NAME, op: "look", text: long }])
   const mine = W.written().between(t, t + DAY).filter((e) => e.id.includes(".7003"))
   const [a, b] = mine
   check("talk: what's over a limit is cut to it, never dropped: nothing the user said is lost",
@@ -127,16 +128,16 @@ async function outside({ api, check }: VaultTest, at: string) {
   check("heard: an outside channel's program adds what was said and the answer, its id kept once however often it's sent", [st, h1.added, h2.added, h3.added].join() === "200,1,1,0", [h1, h2, h3])
   const [bad] = await api("POST", "ops/companion.heard", { channel: "chat-bot", id: "1" })
   check("heard: nothing said, nothing answered is refused", bad === 400)
-  const [, theirs] = await api("POST", "ops/companion.conversation", { channel: "chat-bot" })
+  const [, theirs] = await api("POST", "ops/companion.log", { channel: "chat-bot" })
   check("conversation: filtered by channel, across days", all(theirs.entries.length === 2, theirs.entries[0].channel === "chat-bot", exchangesOf(theirs.entries)[0].said[0] === "Yes, on Friday."), theirs)
 }
 
 async function pagesAndText({ api, check }: VaultTest, at: string) {
   const { talkText } = await import("../../../plugins/core/companion/conversation.ts")
-  const [, pg] = await api("POST", "ops/companion.conversation", { limit: 1, kind: "ask,reply" })
-  const [, pg2] = await api("POST", "ops/companion.conversation", { limit: 5000, kind: "ask,reply", before: pg.before })
+  const [, pg] = await api("POST", "ops/companion.log", { limit: 1, kind: "ask,reply" })
+  const [, pg2] = await api("POST", "ops/companion.log", { limit: 5000, kind: "ask,reply", before: pg.before })
   check("conversation: the latest page and a cursor for the one before, back to days ago", all(pg.entries.length === 1, pg.before, pg2.entries.some((e: Entry) => e.id === "x.chat-bot.8812"), pg2.before === null), [pg, pg2])
-  const day = localDate(Date.parse(at)), month = localDate(Date.now() + 3_600_000).slice(0, 7), [, exp] = await api("POST", "ops/companion.conversation", { from: day, to: month, kind: "ask,reply" })
+  const day = localDate(Date.parse(at)), month = localDate(Date.now() + 3_600_000).slice(0, 7), [, exp] = await api("POST", "ops/companion.log", { from: day, to: month, kind: "ask,reply" })
   const text = talkText(exp.entries, exp.name)
   check("conversation: a range as text, everything they said on every channel", all(/\[chat-bot\] asked: is Alice Park coming/.test(text), /\[voice\] asked \(Trips\): when does the ferry leave\?/.test(text), !/Yes, on Friday/.test(text)), exp)
 }
@@ -147,13 +148,14 @@ async function recap({ api, check }: VaultTest) {
   await api("POST", "ops/companion.summarize", { text: "Alice Park comes to Lighthouse on Friday.", until: new Date(Date.now() - 2 * DAY).toISOString() })
   const [, cap2] = await api("POST", "ops/companion.recap", {})
   check("recap: after a summary, it and what was said since", all(/in short: Alice Park comes to Lighthouse on Friday\./.test(cap2.text), !/is Alice Park coming/.test(cap2.text)), cap2)
-  const [, kept] = await api("POST", "ops/companion.conversation", { channel: "chat-bot" })
+  const [, kept] = await api("POST", "ops/companion.log", { channel: "chat-bot" })
   check("recap: the summary replaced nothing in the log", kept.entries.length === 2)
 }
 
 export default async ($: VaultTest) => {
   await folds($.check, await store($.check, $.tmp))
   await import("../../../plugins/core/companion/plugin.ts")
+  NAME = (await import("../../../plugins/core/companion/settings.ts")).ownName()
   await writer($.check)
   await growsLate($.check)
   await oversize($.check)

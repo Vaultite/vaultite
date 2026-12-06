@@ -128,7 +128,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
                 startDrag(e, { from: "panel", panel: key, label: handle.dataset.heading || panel.heading || panel.title, to: panel.view ? viewTarget(panel.view) : file !== null ? fileTarget(file) : undefined, drawn: !ctx.phone }, { touch: true })
               }
             }}
-            className={cn("flex shrink-0 flex-col pb-1", prefs.panelHeadings === "quiet" && !folded && "has-[[data-panel-empty]]:hidden", item?.panel === key && (item.drawn ? "invisible" : "opacity-50"))}>
+            className={cn("flex shrink-0 flex-col pb-1 has-[[data-panel-fill]]:pb-0", prefs.panelHeadings === "quiet" && !folded && "has-[[data-panel-empty]]:hidden", item?.panel === key && (item.drawn ? "invisible" : "opacity-50"))}>
             <div data-panel-scroll className={cn("flex min-h-0 flex-col", own && !folded && "edge-fade-b overflow-y-auto")}>
               <div data-panel-content className="flex shrink-0 flex-col">
                 <PanelFold.Provider value={{ collapsed: folded, toggle: () => foldPanel(box.current, key, () => togglePanelCollapsed(key)), controls: panelId(key) }}>
