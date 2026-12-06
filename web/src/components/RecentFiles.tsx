@@ -5,6 +5,7 @@ import { usePrefs } from "@/core/prefs"
 import { useRecentFiles } from "@/core/scope"
 import { isRecentable } from "@/core/search"
 import { fileIcon } from "@/components/FileTree"
+import { glyphOf } from "@/core/filepicture"
 import { SidebarRow } from "@/components/Sidebar"
 import { filesMenu, rowFileMenu } from "@/components/FileActions"
 import { menuFor } from "@/components/ContextMenu"
@@ -43,7 +44,10 @@ export function changedFiles(store: Store, n: number, skip: string[] = []): stri
 /** A file's icon as the file tree draws it (its own, a dashboard's or a person's, in its colour), by path. */
 export function useFileIcon(store: Store) {
   const { disabled } = usePrefs()
-  return (p: string) => { const f = fileAt(store.files.files, p); return fileIcon(p, f?.type ?? null, disabled, f) }
+  return (p: string) => {
+    const f = fileAt(store.files.files, p), given = fileIcon(p, f?.type ?? null, disabled, f)
+    return { icon: glyphOf(given), tint: given.tint }
+  }
 }
 
 /** The files as a blank tab lists them: the sidebar's rows (a page draws them a size up: `data-size-up`), each with

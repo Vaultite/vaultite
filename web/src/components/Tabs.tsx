@@ -32,6 +32,7 @@ import { getPrefs, setPrefs, usePrefs } from "@/core/prefs"
 import { commandItems, menuBelow, menuFor, openMenu, type MenuItem } from "@/components/ContextMenu"
 import { useCommandKeys } from "@/core/commands"
 import { fileIcon } from "@/components/FileTree"
+import { glyphOf } from "@/core/filepicture"
 import { copyText, copyToVaultItem, fileMenu, revealItem } from "@/components/FileActions"
 import { Badged, IconAction, type Dot } from "@/components/kit"
 import { TabCard } from "@/components/TabCard"
@@ -732,8 +733,9 @@ function placeInfo(p: Pane, store: Store | null, disabled: string[], pageInfo: (
   if (to === "new") return { label: "New tab", icon: SquareDashed }
   if (to.startsWith("file:")) {
     const path = to.slice(5)
-    const f = (store ? fileAt(store.files.files, path) : undefined)
-    return { label: stem(path), ...fileIcon(path, f?.type ?? null, disabled, f) }
+    const f = store ? fileAt(store.files.files, path) : undefined
+    const given = fileIcon(path, f?.type ?? null, disabled, f)
+    return { label: stem(path), icon: glyphOf(given), tint: given.tint }
   }
   if (to.startsWith("view:")) return viewInfo(to, disabled, p.id)
   return pageInfo(to) ?? { label: to, icon: FileText }

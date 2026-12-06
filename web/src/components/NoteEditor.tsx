@@ -14,8 +14,9 @@ import { useRead } from "@/core/reading"
 import { timelineKinds, usePluginsVersion } from "@/core/plugins"
 import { usePrefs } from "@/core/prefs"
 import { BlockView, useKindSections } from "@/components/Blocks"
-import { assetUrl, drawEmbed, imageActions, island, linkKind, useVaultEditing } from "@/components/editing"
+import { assetUrl, drawEmbed, imageActions, island, linkedTarget, linkKind, useVaultEditing } from "@/components/editing"
 import { TimelineSection } from "@/components/Timeline"
+import { linkedFile } from "@/core/filepicture"
 import { Editor } from "@/editor/lazy"
 import type { EditorApi } from "@/editor/Editor"
 import type { PreviewConfig } from "@/editor/livePreview"
@@ -87,13 +88,14 @@ function Wired({ store, from, doc, editable, autoFocus, onEscape, onBlur, placeh
     live: true,
     writable: editable,
     resolves: (t) => linkKind(resolve, t),
+    linked: (t) => linkedTarget(resolve, t),
     asset: (name) => assetUrl(store, name, from),
     ...imageActions(store),
     sections,
     renderSection: (name, t, el) => island((x) => <TimelineSection text={x} title={capitalize(name)} kinds={timelineKinds(disabled)} />, t, el),
     renderBlock: (name, t, el, edit) => island((x) => <BlockView name={name} text={x} ctx={ctx()} disabled={disabled} edit={edit} />, t, el),
     renderEmbed: (target, height, el, edit) => drawEmbed(store, target, height, el, from, edit),
-    renderMarkdown: (md) => renderMarkdown(md, { resolves: resolve, asset: (name) => assetUrl(store, name, from) }),
+    renderMarkdown: (md) => renderMarkdown(md, { resolves: resolve, linked: (f) => linkedFile(f), asset: (name) => assetUrl(store, name, from) }),
     follow: (link, newTab) => followLink(store, link, newTab, from),
     linkMenu: (link, at, text) => openLinkMenu(link, at, { from, text }),
     version,

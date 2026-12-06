@@ -18,6 +18,7 @@ import { openMenu, type MenuItem } from "@/components/ContextMenu"
 import { copyText, grouped } from "@/components/FileActions"
 import { linkItems } from "@/components/LinkMenu"
 import { cn } from "@/lib/utils"
+import { linkedFile } from "@/core/filepicture"
 import { closestOf } from "@/core/dom"
 
 function vaultOpts(s: Store | null, from?: string): MarkdownOpts {
@@ -25,6 +26,7 @@ function vaultOpts(s: Store | null, from?: string): MarkdownOpts {
   const resolve = resolver(s)
   return {
     resolves: (t) => resolve(t, from),
+    linked: (file) => linkedFile(file, true),
     asset: (name) => { const p = assetPath(s, name, from); return p ? new URL(rawUrl(p), document.baseURI).href : null },
   }
 }

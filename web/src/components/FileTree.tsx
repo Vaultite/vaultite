@@ -21,6 +21,9 @@ import { notify, notifyError } from "@/core/notify"
 import { newNoteFolder } from "@/core/conventions"
 import { ARCHIVE_DIR } from "../../../core/fileprops.ts"
 import { kindIcon } from "@/core/filekinds"
+import { imageOf, type GlyphImage } from "@/core/fileimage"
+import { Glyph } from "@/components/FileGlyph"
+import { glyphOf } from "@/core/filepicture"
 import type { FileIcon, FileMark, FileRow, FileRowPart, NewFile } from "@/core/define"
 import { fileIcons, fileMarks, fileViewFor, formatFor, pluginNewFiles, useFileRows } from "@/core/plugins"
 import { showPanel } from "@/core/sidebarmode"
@@ -268,7 +271,9 @@ export function askMove(path: string, opts: { before?: (folder: string) => unkno
   pickFolder({ label: "Move to folder", placeholder: `Move "${shownName(path)}" to…`, verb: "move", not: path, folders, all, onPick: (f) => void pick(f) })
 }
 
-export function fileIcon(path: string, type: string | null, disabled: string[], file?: VaultFile): { icon: LucideIcon; tint?: string } {
+export type DrawnIcon = { icon: LucideIcon; tint?: string; image?: GlyphImage }
+
+export function fileIcon(path: string, type: string | null, disabled: string[], file?: VaultFile): DrawnIcon {
   const own = file && (file.icon || file.plugin) ? iconOf(file) : null
   if (own) return { icon: own, tint: tintOf(file!.tint) }
   const s = getStore(), given = drawn(s ? fileIcons(s, disabled)[path] : undefined)
@@ -288,9 +293,11 @@ export function iconAt(path: string) {
   return fileIcon(path, file?.type ?? null, getPrefs().disabled, file)
 }
 
-function drawn(g?: FileIcon): { icon: LucideIcon; tint?: string } | null {
-  const icon = g && namedIcon(g.icon)
-  return icon ? { icon, tint: tintOf(g.tint) } : null
+function drawn(g?: FileIcon): DrawnIcon | null {
+  const s = getStore()
+  const image = g && s ? imageOf(g.image, (p) => fileAt(s.files.others, p) ?? fileAt(s.files.files, p)) : undefined
+  const icon = (g && namedIcon(g.icon)) ?? (image ? FileText : null)
+  return icon ? { icon, tint: tintOf(g?.tint), image } : null
 }
 
 type Node = { path: string; name: string; folder: boolean; file?: VaultFile; other?: boolean; mtime: number; ctime: number; children: Node[] }
@@ -358,7 +365,7 @@ export function folderItems(files: FileTreeFiles, folder: string, sort: FileSort
   return { items: items.sort(compare(sort)), counts }
 }
 
-export function folderIcon(path: string, open = false): { icon: LucideIcon; tint?: string } {
+export function folderIcon(path: string, open = false): DrawnIcon {
   const s = getStore(), given = drawn(s ? fileIcons(s, getPrefs().disabled)[path] : undefined)
   return path === ".trash" ? { icon: Trash2 } : given ?? { icon: path.split("/").pop() === ARCHIVE_DIR ? Archive : open ? FolderOpen : Folder }
 }
@@ -752,15 +759,16 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
   const { compact, fileIcons, disabled, pane, on } = rows
   const mark = n.folder ? undefined : rows.marks[n.path]
   const decor = rows.decor[n.path]
-  const { icon: Icon, tint }: { icon: LucideIcon; tint?: string } =
+  const given: DrawnIcon =
     n.path === ".trash" ? { icon: Trash2 } : n.folder ? drawn(rows.icons[n.path]) ?? { icon: n.name === ARCHIVE_DIR ? Archive : isOpen ? FolderOpen : Folder } : fileIcon(n.path, n.file?.type ?? null, disabled, n.file)
+  const { tint } = given
   const rowH = compact ? "h-6.5 max-md:h-7 text-[13px]" : "min-h-11 text-[17px]"
   const indent = compact ? 3.5 : 4.5
   const faint = isHidden(n.path)
   const archived = !!n.file?.archived || archives(n.path)
   const pad = (compact ? 1.5 : 1) + depth * indent
   const field = useRef<HTMLInputElement>(null), picking = useRef(false)
-  const renamingIcon = renaming && <Icon className={cn("shrink-0 text-muted-foreground", compact ? "size-[15px]" : "size-[18px]")} strokeWidth={2} />
+  const renamingIcon = renaming && <Glyph of={given} className={cn("shrink-0 text-muted-foreground", compact ? "size-[15px]" : "size-[18px]")} strokeWidth={2} />
   const click = (e: MouseEvent) => {
     if (selectClick(e, SELECT, n.path, currentFile())) return
     if (n.folder) return rows.opened.toggle(n.path)
@@ -786,7 +794,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
             className="h-6 min-w-0 flex-1 rounded-[4px] bg-card px-1 outline-none ring-1 ring-primary/60" />
         </div>
       ) : (
-        <HoverPreview to={n.folder ? null : `file:${n.path}`} info={{ label: stem(n.path), icon: Icon, tint }} off={selected || !!dragging}>
+        <HoverPreview to={n.folder ? null : `file:${n.path}`} info={{ label: stem(n.path), icon: glyphOf(given), tint }} off={selected || !!dragging}>
         <SwipeRow actions={() => on.current.swipe(n)}>
         <div onPointerDown={(e) => { if (!n.folder) openingSoon(n.path, true); on.current.press(e, n) }} onContextMenu={(e) => on.current.menu(e, n)}
           onPointerEnter={n.folder ? undefined : () => openingSoon(n.path)} onPointerLeave={n.folder ? undefined : () => openingSoon(null)}
@@ -803,7 +811,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
               ? <ChevronRight className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--motion-fast)", isOpen && "rotate-90")} strokeWidth={2.5} />
               : <span className="w-3.5 shrink-0" />}
             {decor?.before?.length ? <RowNodes nodes={decor.before} />
-              : fileIcons && <Icon className={cn("shrink-0", compact ? "size-[15px]" : "size-[18px]", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
+              : fileIcons && <Glyph of={given} className={cn("shrink-0", compact ? "size-[15px]" : "size-[18px]", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
             <span {...partProps(decor?.name)} className={cn(decor?.name?.className, "min-w-0 flex-1", compact ? "truncate" : "py-2.5 leading-[22px] break-words", faint && "text-muted-foreground")}>{n.name}</span>
             {!!decor?.after?.length && <RowNodes nodes={decor.after} />}
             {mark && <span data-file-mark data-tip={mark.tip} className={cn("shrink-0 tabular-nums", compact ? "text-[11px]" : "text-[13px]",

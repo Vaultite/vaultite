@@ -144,9 +144,21 @@ in a sheet guards what isn't saved with `useSheetGuard(() => lines)`.
 - `fences: { "<lang>": (ctx) => ... }` draws ```` ```<lang> ```` code fences (a ```` ```base ````), `ctx.text` their
   lines; its backend's service `fence:<lang>`, `({path, text, host}) => Markdown`, is their text for agents. Inline code it
   draws (Dataview's `` `= this.file.name` ``) is an `editor` extension, and the service `inline-code`, `({path, code, host})
-  => Markdown`, or null to leave it as it is, its text. What it draws under a note's title (`noteTop`) is, for agents, the
+  => Markdown`, or null to leave it as it is, its text. What it adds above a note's text (`note.top`) is, for agents, the
   service `page-head`, `({path, type, fm}) => Markdown` or null; what it makes of a note's text as it reads (citations
   formatted, a bibliography after), the service `page-text`, `({path, type, fm, text}) => Markdown`, the whole text.
+- A note's page is regions, top to bottom: `note.top` (everything above its text: in it the title at sort 10, the
+  core's notices at 15 and the properties at 20), inside it `note.title` (the title row) and `note.properties`, then
+  `note.body` (the text) and `note.end` (under it). Two verbs: `add: { "note.top": { banner: { sort: 0, render: (ctx)
+  => ... } } }` draws an item among a region's parts by sort (100 unless set: after the core's; a banner at 0 goes
+  above the title), and `wrap: { "note.title": { portrait: { sort, render: ({ path, type, fm, children }) => ... } } }`
+  draws the region inside your markup: `children` is the region as the core draws it (renaming by the title, its icon
+  button), placed once. Wrappers nest by sort, the lowest outermost; one that throws or leaves `children` out is
+  skipped. `noteTop` and `noteEnd` still work: `add` to `note.top` (after the properties) and to `note.end`.
+- `fileIcons: (store) => ({ [path]: { icon: "user", image: { path: "People/Portraits/Alice Park.jpg", round: true } } })` gives files an
+  icon, or a picture, an image file in the vault (never an address), drawn wherever the app draws a file's icon (the
+  tree, tabs, lists, backlinks, its title) and before links to it; `<FileGlyph path={path} />` draws a file's in rows of
+  its own. CSS for a type of note uses the hooks `vau docs app` lists (`data-type`, `data-title-row`, `data-file`).
 - `files: { types, page }` draws a type of file as a page. `settingsPanel: ({ store }) => ...` draws what a form can't,
   below its declared settings (above with `settingsPanelFirst: true`). `editor: (ctx) => extensions` adds CodeMirror extensions to every editor (may return a
   promise; `ctx.kind` "markdown" for notes): `@codemirror/state`, `view`, `language`, `commands`, `autocomplete`,

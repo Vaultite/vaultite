@@ -6,6 +6,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugins: a note's page is regions (`note.top`, `note.title`, `note.properties`, `note.body`, `note.end`) that plugins
+  `add` to and `wrap` (a portrait around the title: renaming by it still works; a banner above it); a file's icon can be a picture from the vault (`fileIcons`' `image`: a person's portrait), shown in
+  the tree, tabs, lists, search, backlinks, the note's title and before links to it. Notes say their type for CSS
+  (`data-type`), links their file. Backlinks show each file's own icon.
 - Tabs: with many tabs open, a change to the vault (an agent writing) redraws only the tabs it changes, where every
   tab in the bar drew again: with 60 tabs on an 8,000-file vault, 200 components instead of 680, a third less work.
 - Editor: opening notes all day no longer slows the app down. Each note opened left 5 style rules in the page for good

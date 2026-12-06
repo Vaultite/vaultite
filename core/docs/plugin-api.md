@@ -146,8 +146,10 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `status`: What it draws in the status bar, by name (see StatusItem).
 - `ambient`: What it draws in the status bar whatever is open, by name (see AmbientItem).
 - `fileBar`: What it draws in a file's header, by name (see FileBarItem).
-- `noteTop`: What it draws at the top of a note's page, by name (see NoteItem).
-- `noteEnd`: What it draws at the end of a note's page, under its text, by name (see NoteItem).
+- `add`: What it adds to a page's regions, by region and name (see Region, RegionItem).
+- `wrap`: What it draws a page's regions inside of, by region and name (see RegionWrapper).
+- `noteTop`: `add["note.top"]`, drawn after the properties whatever its sort (see NoteItem).
+- `noteEnd`: `add["note.end"]` (see NoteItem).
 - `textSizes`: Content with a text size of its own apart from the interface size (core/textsize.ts), by id: ⌘+ ⌘- ⌘0 and ⌘+scroll over it (`useTextSizeWheel`), commands and a Settings row step it; the view reads `useTextSize(id)`.
 - `keyGroups`: Names for the first steps of its commands' key sequences, which the keys hint shows while one is under way (`{"Space F": "Files"}`; steps spelled as in `keys`).
 - `sidebarSetup`: Keeps the sidebars' setup itself, instead of sidebars.json (see SidebarSetup).
