@@ -34,6 +34,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   folder (`.vaultite`, `.claude`, `.git`) is refused like the folder itself, one out of the vault is followed only for
   the owner, and an AI app writing through one asks first. Over Vaultite Connect without owner tools, agents' and
   apps' hidden folders and vault plugins' code stay this Mac's even with hidden files shown.
+- Mac: a video a page pops out into a window of its own (a call's) is drawn on black again, not on white.
 - Desktop: pop-out windows open again when the app does, and the main window finds them again after a reload; tabs
   left in a pop-out that never came back return to the main window.
 - Mac and desktop: a key you set in hotkeys.json takes ⌘R, ⇧⌘R or ⌥⌘I from the Developer menu's Reload, Force reload
