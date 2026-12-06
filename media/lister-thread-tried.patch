@@ -1,0 +1,338 @@
+From e171a52c327cd85d1a51c95cff4efac22d66e7df Mon Sep 17 00:00:00 2001
+From: tkslucas <84738101+tkslucas@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 00:01:41 +0000
+Subject: [PATCH] perf(server): a walk lists the vault on a thread of its own
+
+Each walk asked the thread pool for one stat per file from the main thread: 245 ms of it busy on 13,500 notes, 10 ms with the listing made on a worker (sync stats there, as the start's read-ahead does). The thread ends after 2 s idle, so it holds no memory between walks; when it can't list, the vault lists itself as before.
+---
+ core/app.ts                |  6 +++--
+ core/lister.ts             | 41 ++++++++++++++++++++++++++++++++++
+ core/listworker.ts         | 11 ++++++++++
+ core/vault.ts              | 11 ++++++++--
+ server.ts                  |  5 +++--
+ tools/test/vault/index.ts  |  1 +
+ tools/test/vault/lister.ts | 45 ++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 114 insertions(+), 6 deletions(-)
+ create mode 100644 core/lister.ts
+ create mode 100644 core/listworker.ts
+ create mode 100644 tools/test/vault/lister.ts
+
+diff --git a/core/app.ts b/core/app.ts
+index cd3ee69..4bfba3d 100644
+--- a/core/app.ts
++++ b/core/app.ts
+@@ -48,6 +48,7 @@ import { ConfigError, ConflictError, type Item, type Kind, NotFound, publicOf, r
+ import { isObj, strings } from "./values.ts"
+ import { keepReads } from "./fmcache.ts"
+ import type { ReadAhead } from "./readahead.ts"
++import type { Lister } from "./lister.ts"
+ import { logger } from "./log.ts"
+ 
+ const log = logger("app")
+@@ -904,12 +905,13 @@ function watched(vaultPath: string, kept: ReturnType<typeof keepReads> | null, w
+   return { opening, looked: kept ? opening.vault.looked() : null }
+ }
+ 
+-export async function open(vaultPath: string, { start = true, timing, watch, read }: { start?: boolean; timing?: { mark(part: string): void }; watch?: (vault: Vault) => void
+-  read?: ReadAhead } = {}) {
++export async function open(vaultPath: string, { start = true, timing, watch, read, list }: { start?: boolean; timing?: { mark(part: string): void }; watch?: (vault: Vault) => void
++  read?: ReadAhead; list?: Lister } = {}) {
+   fs.mkdirSync(vaultPath, { recursive: true })
+   const fresh = start && !fs.existsSync(path.join(vaultPath, ".vaultite")), sandbox = start && newSandbox(vaultPath)
+   const kept = start ? keepReads(vaultPath) : null
+   const { opening, looked } = watched(vaultPath, kept, watch, read)
++  opening.vault.lister = list ?? null
+   const app = await opening.init(timing)
+   if (fresh) B.markNew(app.vault)
+   if (start) {
+diff --git a/core/lister.ts b/core/lister.ts
+new file mode 100644
+index 0000000..319fee6
+--- /dev/null
++++ b/core/lister.ts
+@@ -0,0 +1,41 @@
++import { Worker } from "node:worker_threads"
++import type { Listed } from "./listing.ts"
++
++/** The vault's listing made on a thread of its own (core/listworker.ts), so a walk's stat of every file isn't the main
++ *  thread's work; null when the thread can't (it failed, or ended): its caller lists the vault itself. */
++export type Lister = (root: string, placeholders: boolean) => Promise<Listed | null>
++export type ListAsk = { id: number; root: string; placeholders: boolean }
++export type ListAnswer = { id: number; listed: Listed | null }
++
++const IDLE = 2000
++
++/** A lister whose thread ends once idle (a thread holds memory) and starts again at the next listing. */
++export function lister(idle = IDLE): Lister {
++  let worker: Worker | null = null, resting: ReturnType<typeof setTimeout> | null = null, asked = 0
++  const waiting = new Map<number, (listed: Listed | null) => void>()
++  const end = () => {
++    const w = worker
++    worker = null
++    if (w) void w.terminate()
++    for (const done of waiting.values()) done(null)
++    waiting.clear()
++  }
++  const start = () => {
++    const w = new Worker(new URL("./listworker.ts", import.meta.url))
++    w.unref()
++    w.on("message", (a: ListAnswer) => {
++      waiting.get(a.id)?.(a.listed)
++      waiting.delete(a.id)
++      if (!waiting.size) { resting = setTimeout(end, idle); resting.unref() }
++    })
++    w.on("error", () => { if (worker === w) end() })
++    w.on("exit", () => { if (worker === w) end() })
++    return w
++  }
++  return (root, placeholders) => new Promise((done) => {
++    if (resting) clearTimeout(resting)
++    const ask: ListAsk = { id: ++asked, root, placeholders }
++    waiting.set(ask.id, done)
++    try { (worker ??= start()).postMessage(ask) } catch { waiting.delete(ask.id); done(null) }
++  })
++}
+diff --git a/core/listworker.ts b/core/listworker.ts
+new file mode 100644
+index 0000000..636d1a8
+--- /dev/null
++++ b/core/listworker.ts
+@@ -0,0 +1,11 @@
++import { parentPort } from "node:worker_threads"
++import type { ListAnswer, ListAsk } from "./lister.ts"
++import { type Listed, listVault, placeholderStat, statsNow } from "./listing.ts"
++
++const answer = (a: ListAnswer) => parentPort?.postMessage(a)
++
++parentPort?.on("message", async ({ id, root, placeholders }: ListAsk) => {
++  let listed: Listed | null = null
++  try { listed = await listVault(root, (_abs, st) => placeholders && placeholderStat(st), statsNow) } catch { /* its asker lists the vault itself */ }
++  answer({ id, listed })
++})
+diff --git a/core/vault.ts b/core/vault.ts
+index 121da62..f9532aa 100644
+--- a/core/vault.ts
++++ b/core/vault.ts
+@@ -8,6 +8,7 @@ import { withKindBlocks } from "./blocks.ts"
+ import type { Manifest } from "./contracts/manifest.ts"
+ import type { KeptText, StartTexts } from "./fmcache.ts"
+ import type { ReadFile, Reading } from "./readahead.ts"
++import type { Lister } from "./lister.ts"
+ import { CACHES, type Listed, listVault, NOT_SETTINGS, placeholderStat, settingsStats, type Stat, statFrom, statsOf } from "./listing.ts"
+ import { merge3, patchFrontmatter, same } from "./textedit.ts"
+ import { dates, dump, YAMLError } from "./yaml.ts"
+@@ -279,10 +280,11 @@ export function slowReads(after = SLOW) {
+ 
+ /** iCloud Drive (macOS): a file it evicted (Optimize Mac Storage) or another device changed can be a placeholder a
+  *  read can't bring down (errno 11, EDEADLK), asked for with `brctl download`. Tests stand in for it. */
++const byItsStat = (_abs: string, st: { blocks: number | bigint; size: number | bigint }) => placeholderStat(st)
+ export const iCloud = {
+   on: process.platform === "darwin",
+   /** Whether a stat is of a placeholder: a size, nothing on disk. Cheap: from a stat the scan takes anyway. */
+-  evicted: (_abs: string, st: { blocks: number | bigint; size: number | bigint }) => placeholderStat(st),
++  evicted: byItsStat,
+   download(p: string, done: (err: Error | null) => void) { execFile("/usr/bin/brctl", ["download", p], { timeout: 60_000 }, done) },
+ }
+ const placeholder = (e: unknown) => iCloud.on && Math.abs(errnoOf(e) ?? 0) === 11
+@@ -707,6 +709,7 @@ export class Vault {
+   startTexts: StartTexts | null = null
+   startRead: Promise<void> | null = null
+   reading: Reading | null = null
++  lister: Lister | null = null
+   downloading: string[] = []
+   private evicted: string[] = []
+   private arrivals = new Set<(rel: string) => void>()
+@@ -1357,11 +1360,15 @@ export class Vault {
+     } finally { this.owners = null }
+   }
+ 
++  private async listedApart() {
++    return this.lister && iCloud.evicted === byItsStat ? this.lister(this.path, iCloud.on) : null
++  }
++
+   private async look({ ahead, before }: { ahead: boolean; before?: Looked | null }): Promise<Looked> {
+     const t0 = Date.now(), locks = this.locks, heard = this.heardCount, settingsHeard = this.settingsHeard, wrote = this.wrote
+     if (!ahead) this.stale = this.settingsStale = false
+     if (!ahead) this.doing = "listing the vault's files"
+-    const listed = (this.startTexts ? await this.reading?.listing() : null) ?? await listVault(this.path, evicted)
++    const listed = (this.startTexts ? await this.reading?.listing() : null) ?? await this.listedApart() ?? await listVault(this.path, evicted)
+     await this.startRead
+     const start = this.startTexts, evictedNow = new Set(listed.away)
+     const stale = (r: string, st: Stat) => { const e = this.entries.get(r); return !e || !sameStat(e.stat, st) || e.broken }
+diff --git a/server.ts b/server.ts
+index c68b86e..ed39250 100644
+--- a/server.ts
++++ b/server.ts
+@@ -54,6 +54,7 @@ const { decodePart: decode, jsonOf, open, queryOf } = await import("./core/app.t
+ ;(await import("./core/update/graph.ts")).giveGraph(() => import("./core/update/closure.ts"))
+ const { Live } = await import("./core/live.ts")
+ const { readAhead } = await import("./core/readahead.ts")
++const list = (await import("./core/lister.ts")).lister()
+ const { served: web } = await import("./core/webbuild.ts")
+ const { flushKept } = await import("./core/kept.ts")
+ const events = await import("./core/events.ts")
+@@ -97,7 +98,7 @@ if (servedBy) {
+   process.exit(1)
+ }
+ let app: App, vault: Vault, live: LiveType
+-const ready = open(VAULT_AT, { timing, watch: (v) => { live = new Live(v).start() }, read: readAhead }).then((a) => {
++const ready = open(VAULT_AT, { timing, watch: (v) => { live = new Live(v).start() }, read: readAhead, list }).then((a) => {
+   app = a
+   vault = a.vault
+   watch(live)
+@@ -148,7 +149,7 @@ async function switchTo(p: string) {
+     app.scheduler.stop()
+     let next
+     try {
+-      next = await open(p)
++      next = await open(p, { list })
+     } catch (e) {
+       for (const plugin of app.app) plugin.vault = vault
+       LOADED.splice(0, LOADED.length, ...app.app)
+diff --git a/tools/test/vault/index.ts b/tools/test/vault/index.ts
+index ccbc4a7..6dd4a08 100644
+--- a/tools/test/vault/index.ts
++++ b/tools/test/vault/index.ts
+@@ -30,6 +30,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
+   { name: "prompts", deps: ["pages"] },
+   { name: "phone-media", deps: [] },
+   { name: "kept", deps: [] },
++  { name: "lister", deps: [] },
+   { name: "query", deps: ["pages"] },
+   { name: "services", deps: ["pages"] },
+   { name: "cli", deps: ["pages","live"] },
+diff --git a/tools/test/vault/lister.ts b/tools/test/vault/lister.ts
+new file mode 100644
+index 0000000..f6325d5
+--- /dev/null
++++ b/tools/test/vault/lister.ts
+@@ -0,0 +1,45 @@
++import fs from "node:fs"
++import path from "node:path"
++import type { VaultTest } from "./harness.ts"
++
++export default async ($: VaultTest) => {
++  const { VAULT, check, vault, write } = $
++  // ---------- the vault listed on a thread of its own (core/lister.ts): the same listing, and the vault's own when it can't ----------
++  const { lister } = await import("../../../core/lister.ts")
++  const { listVault } = await import("../../../core/listing.ts")
++  const { iCloud } = await import("../../../core/vault.ts")
++  const list = lister(50)
++  const flat = (l: Awaited<ReturnType<typeof listVault>>) => JSON.stringify([[...l.found].sort(), [...l.others].sort(), l.folders, l.away, l.linkedOut, l.seen],
++    (_k, v: unknown) => (typeof v === "bigint" ? String(v) : v))
++  write("Notes/Listed apart.md", "---\ntype: note\n---\n\nOne.\n")
++  const here = await listVault(VAULT, () => false), apart = await list(VAULT, false)
++  check("lister: its thread lists what the vault itself lists", !!apart && apart.found.has("Notes/Listed apart.md") && flat(apart) === flat(here))
++  await new Promise((r) => setTimeout(r, 120))
++  const again = await list(VAULT, false)
++  check("lister: a thread ended while idle starts again", !!again && flat(again) === flat(here))
++  const both = await Promise.all([list(VAULT, false), list(VAULT, false)])
++  check("lister: listings asked together each get theirs", both.every((l) => !!l && flat(l) === flat(here)))
++
++  let asked = 0
++  const was = vault.lister
++  try {
++    vault.lister = (root, placeholders) => { asked++; return list(root, placeholders) }
++    write("Notes/Listed apart 2.md", "---\ntype: note\n---\n\nTwo.\n")
++    await vault.walkNow()
++    check("lister: a walk takes its listing from the thread", asked > 0 && vault.entries.has("Notes/Listed apart 2.md"), asked)
++    vault.lister = () => { asked = -1; return Promise.resolve(null) }
++    write("Notes/Listed apart 3.md", "---\ntype: note\n---\n\nThree.\n")
++    await vault.walkNow()
++    check("lister: when the thread can't, the vault lists itself", asked === -1 && vault.entries.has("Notes/Listed apart 3.md"))
++    const evicted = iCloud.evicted
++    iCloud.evicted = (abs, st) => evicted(abs, st)
++    try {
++      asked = 0
++      vault.lister = (root, placeholders) => { asked++; return list(root, placeholders) }
++      await vault.walkNow()
++      check("lister: placeholders told another way than by a stat are the vault's own to find", asked === 0, asked)
++    } finally { iCloud.evicted = evicted }
++  } finally { vault.lister = was }
++  for (const n of ["", " 2", " 3"]) fs.rmSync(path.join(VAULT, `Notes/Listed apart${n}.md`))
++  await vault.walkNow()
++}
+-- 
+2.43.0
+
+From 77ce470b98e9703e1fb9b2f9b7a48716dda06bb4 Mon Sep 17 00:00:00 2001
+From: tkslucas <84738101+tkslucas@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 00:53:33 +0000
+Subject: [PATCH] perf(server): a listing crosses threads packed, not as a
+ cloned map
+
+At 13,500 files, the main thread's part of a listing: 8.8 ms -> 4.3 ms.
+---
+ core/lister.ts     | 20 +++++++++++++++++---
+ core/listworker.ts | 16 +++++++++-------
+ 2 files changed, 26 insertions(+), 10 deletions(-)
+
+diff --git a/core/lister.ts b/core/lister.ts
+index 319fee6..1d3610b 100644
+--- a/core/lister.ts
++++ b/core/lister.ts
+@@ -1,11 +1,25 @@
+ import { Worker } from "node:worker_threads"
+-import type { Listed } from "./listing.ts"
++import type { Listed, Stat } from "./listing.ts"
+ 
+ /** The vault's listing made on a thread of its own (core/listworker.ts), so a walk's stat of every file isn't the main
+  *  thread's work; null when the thread can't (it failed, or ended): its caller lists the vault itself. */
+ export type Lister = (root: string, placeholders: boolean) => Promise<Listed | null>
+ export type ListAsk = { id: number; root: string; placeholders: boolean }
+-export type ListAnswer = { id: number; listed: Listed | null }
++/** Files' stats as they cross threads: their paths in one text, their numbers in two arrays that are moved, not copied. */
++export type Packed = { names: string; ns: BigInt64Array; sizes: Float64Array }
++export type ListAnswer = { id: number; listed: (Omit<Listed, "found" | "others"> & { found: Packed; others: Packed }) | null }
++
++export function pack(stats: Map<string, Stat>): Packed {
++  const ns = new BigInt64Array(stats.size), sizes = new Float64Array(stats.size * 2)
++  let i = 0
++  for (const st of stats.values()) { ns[i] = st.ns; sizes[i * 2] = st.size; sizes[i * 2 + 1] = st.born; i++ }
++  return { names: [...stats.keys()].join("\0"), ns, sizes }
++}
++function unpack({ names, ns, sizes }: Packed): Map<string, Stat> {
++  const out = new Map<string, Stat>()
++  if (ns.length) names.split("\0").forEach((name, i) => out.set(name, { ns: ns[i], size: sizes[i * 2], born: sizes[i * 2 + 1] }))
++  return out
++}
+ 
+ const IDLE = 2000
+ 
+@@ -24,7 +38,7 @@ export function lister(idle = IDLE): Lister {
+     const w = new Worker(new URL("./listworker.ts", import.meta.url))
+     w.unref()
+     w.on("message", (a: ListAnswer) => {
+-      waiting.get(a.id)?.(a.listed)
++      waiting.get(a.id)?.(a.listed && { ...a.listed, found: unpack(a.listed.found), others: unpack(a.listed.others) })
+       waiting.delete(a.id)
+       if (!waiting.size) { resting = setTimeout(end, idle); resting.unref() }
+     })
+diff --git a/core/listworker.ts b/core/listworker.ts
+index 636d1a8..11e59b8 100644
+--- a/core/listworker.ts
++++ b/core/listworker.ts
+@@ -1,11 +1,13 @@
+ import { parentPort } from "node:worker_threads"
+-import type { ListAnswer, ListAsk } from "./lister.ts"
+-import { type Listed, listVault, placeholderStat, statsNow } from "./listing.ts"
+-
+-const answer = (a: ListAnswer) => parentPort?.postMessage(a)
++import { type ListAnswer, type ListAsk, pack } from "./lister.ts"
++import { listVault, placeholderStat, statsNow } from "./listing.ts"
+ 
+ parentPort?.on("message", async ({ id, root, placeholders }: ListAsk) => {
+-  let listed: Listed | null = null
+-  try { listed = await listVault(root, (_abs, st) => placeholders && placeholderStat(st), statsNow) } catch { /* its asker lists the vault itself */ }
+-  answer({ id, listed })
++  let a: ListAnswer = { id, listed: null }
++  try {
++    const l = await listVault(root, (_abs, st) => placeholders && placeholderStat(st), statsNow)
++    a = { id, listed: { ...l, found: pack(l.found), others: pack(l.others) } }
++  } catch { /* its asker lists the vault itself */ }
++  const moved = a.listed ? [a.listed.found, a.listed.others].flatMap((p) => [p.ns.buffer, p.sizes.buffer]).filter((b) => b instanceof ArrayBuffer) : []
++  parentPort?.postMessage(a, moved)
+ })
+-- 
+2.43.0
+
