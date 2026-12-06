@@ -3,7 +3,7 @@ import { Copy, MessagesSquare, Monitor, Plus, SquareTerminal, X } from "lucide-r
 import {
   capitalize, chooseDefaultPlace, choosePlace, cn, copyText, currentWorkspace, EarlierRow, foldsAway, HeadingButton, isViewOpen, LoadingSidebarRows, menuBelow, menuFor, notify,
   notifyError, onMachine, openAgent, openTerminal, openView, PanelFold, SidebarHeading, SidebarRow, startDrag, useAgents, useDrag, useEarlier, useGlide, useHold, useKeptCount,
-  useHoverCard, useSteady, useTerminalAccount, useTick, useWorkspaceVersion, viewMenuItems, workspaceList, type Agent, type MenuItem, type SidebarCtx,
+  useHoverCard, useSteady, useTerminalAccount, useTick, useWorkspaceVersion, viewMenuItems, workspaceList, type Agent, type MenuItem, type SidebarCtx, viewTarget, viewArg
 } from "@vaultite"
 import {
   agentIn, cacheLeft, dotOf, endForGood, getSessions, iconOf, labelOf, meterText, needsYou, rankOf, resting, runOf, stateClass, stateTip, subscribeSessions, tintOf, type Session,
@@ -16,7 +16,7 @@ const listed = (list: Session[] | null) => list?.filter((s) => !s.external || s.
 
 function Row({ s, open, tab, page, where }: { s: Session; open: boolean; tab: string; page?: boolean
   where?: string }) {
-  const to = `view:terminal/${s.id}`
+  const to = viewTarget("terminal", s.id)
   const a = agentIn(s, useAgents())
   const account = useTerminalAccount(s.id, a)
   const needs = needsYou(s, a)
@@ -47,12 +47,12 @@ function Row({ s, open, tab, page, where }: { s: Session; open: boolean; tab: st
 
 const copy = (text: string, what: string) => () => void copyText(text).then(() => notify(`Copied the ${what}`, { id: "copied" }), (e) => notifyError(e))
 export function menuOf(s: Session, a: Agent | null): MenuItem[] {
-  const conversation = a?.session && s.session && `view:${a.session}/${onMachine(s.session, s.machine)}`
+  const conversation = a?.session && s.session && viewTarget(a.session, onMachine(s.session, s.machine))
   return [
     ...(s.session ? [{ label: "Copy session ID", icon: Copy, run: copy(s.session, "session ID") }] : []),
     { label: "Copy terminal ID", icon: Copy, run: copy(s.id, "terminal ID") },
     ...(conversation ? [{ label: "Open conversation", icon: MessagesSquare, sep: true, run: () => openView(conversation, { newTab: !isViewOpen(conversation) }) }] : []),
-    ...viewMenuItems(`view:terminal/${s.id}`).map((it, i) => (i ? it : { ...it, sep: true })),
+    ...viewMenuItems(viewTarget("terminal", s.id)).map((it, i) => (i ? it : { ...it, sep: true })),
     { label: "End session", icon: X, danger: true, sep: true, run: () => endForGood(s.id) },
   ]
 }
@@ -98,13 +98,13 @@ function elsewhere(): Map<string, string> {
   const mine = new Set(desk.places)
   for (const w of workspaceList()) {
     if (w.n === desk.n) continue
-    for (const p of w.places) if (p.startsWith("view:terminal/") && !mine.has(p)) out.set(p, [...(out.get(p) ?? []), w.label])
+    for (const p of w.places) if (viewArg(p, "terminal") !== null && !mine.has(p)) out.set(p, [...(out.get(p) ?? []), w.label])
   }
   return new Map([...out].map(([p, names]) => [p, names.join(", ")]))
 }
 
 const EARLIER = "terminal:earlier"
-const placeOf = (s: Session) => `view:terminal/${s.id}`
+const placeOf = (s: Session) => viewTarget("terminal", s.id)
 
 function Rows({ list, open, tab, page }: { list: Session[]; open: boolean; tab: string; page?: boolean }) {
   useWorkspaceVersion()

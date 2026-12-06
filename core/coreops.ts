@@ -31,8 +31,8 @@ import { propTypeOps } from "./coreops/proptypes.ts"
 import { topic, topics } from "./docs.ts"
 import { defineOp, type Op, OpError, quoted } from "./ops.ts"
 import { brief } from "./words.ts"
-import { isOutside } from "./fileprops.ts"
-import { allowPath, OUTSIDE_FILES } from "./outside.ts"
+import { isViewTarget, viewArg, viewTarget } from "./target.ts"
+import { allowPath, isOutside, OUTSIDE_FILES } from "./outside.ts"
 
 export function coreOps(app: App): Op[] {
   return [...contextOps(app), ...fileOps(app), ...anchorOps(app), ...typeOps(app), ...propTypeOps(app), ...uploadOps(app), ...pluginOps(app), ...aiOps(app), ...installOps(app), ...bundleOps(app), ...panelOps(app), ...newTabOps(app), ...pageOps(app), ...settingsOps(app), ...paletteOps(app), ...keptOps(app), ...itemOps(app),
@@ -101,7 +101,7 @@ function outsideOr(p: string) {
   if (!isOutside(p) && !/^~(\/|$)/.test(p)) return p
   let at: ReturnType<typeof allowPath>
   try { at = allowPath(p) } catch (e) { throw new OpError(e instanceof Error ? e.message : String(e), 404) }
-  return at.folder ? `view:folder/${at.path}` : at.path
+  return at.folder ? viewTarget("folder", at.path) : at.path
 }
 
 function uiOps(app: App): Op[] {
@@ -148,12 +148,12 @@ A pane or container nobody has is an error that lists the ones there are.
     },
     args: ["path"],
     run: async ({ path, split, newTab, in: into, container }, ctx) => {
-      const owners = path.startsWith("view:terminal/") ? "the terminal" : isOutside(path) || /^~(\/|$)/.test(path) ? OUTSIDE_FILES : "", why = owners && await ctx.refusal?.(owners)
+      const owners = viewArg(path, "terminal") !== null ? "the terminal" : isOutside(path) || /^~(\/|$)/.test(path) ? OUTSIDE_FILES : "", why = owners && await ctx.refusal?.(owners)
       if (why) throw new OpError(why, 403)
       return Shown.parse(await ctx.ui({ action: "open", path: outsideOr(path), split: split ?? null, newTab: !!newTab, ...(into ? { in: into } : {}), ...(container ? { container } : {}) }).catch(noWindow))
     },
     text: (r, p) => `Opened ${p.path}${p.in ? ` as a new tab in the pane "${p.in}"` : ""}${p.split ? ` in a split ${p.split}` : ""}${p.container ? ` in the container ${p.container}` : ""}.${r?.blank ? blankText(r.blank) : ""}`,
-    did: ({ path, split }) => ({ action: "ui", text: `Opened ${path} in the app${split ? ` (split ${split})` : ""}`, paths: path && !path.startsWith("view:") ? [path] : [] }),
+    did: ({ path, split }) => ({ action: "ui", text: `Opened ${path} in the app${split ? ` (split ${split})` : ""}`, paths: path && !isViewTarget(path) ? [path] : [] }),
   }), defineOp({
     id: "ui.command",
     cli: "command",

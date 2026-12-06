@@ -1,5 +1,5 @@
 import type { Store } from "@/core/data"
-import { tabPath } from "../../../core/layout.ts"
+import { isViewTarget, tabPath, viewName, viewTarget } from "../../../core/target.ts"
 import { offText, viewFor } from "@/core/plugins"
 import { usePrefs } from "@/core/prefs"
 import { Drawn } from "@/components/Guard"
@@ -11,10 +11,10 @@ export function TargetView({ store, to, close, setTarget }: { store: Store; to: 
   const { disabled } = usePrefs()
   const file = tabPath(to)
   if (file) return drawFileView(store, file)
-  const view = to.startsWith("view:") ? viewFor(to, disabled) : null
+  const view = isViewTarget(to) ? viewFor(to, disabled) : null
   if (!view?.on) return <p data-placeholder className="mt-6 text-[15px] text-muted-foreground">{view ? `${offText(view.plugin, disabled)}.` : "Nothing draws this."}</p>
-  const name = to.slice(5).split("/")[0]
-  const ctx = { store, arg: view.arg, focused: true, close, setArg: (arg: string) => setTarget(`view:${name}${arg ? `/${arg}` : ""}`) }
+  const name = viewName(to) ?? ""
+  const ctx = { store, arg: view.arg, focused: true, close, setArg: (arg: string) => setTarget(viewTarget(name, arg || null)) }
   const drawn = <Drawn draw={() => view.def.render(ctx)} />
   return view.def.full ? <div className="absolute inset-0">{drawn}</div> : drawn
 }

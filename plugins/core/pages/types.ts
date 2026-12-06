@@ -1,7 +1,7 @@
 import { Pin, PinOff, type LucideIcon } from "lucide-react"
 import {
   currentWorkspace, fileAt, getStore, isDoc, isFolder, isHidden, mutate, notify, offPlugin, PIN_SEARCH, pinInWorkspace, pinKind, pinOfView, placePin, plural, post, shownName, stem, viewInfo,
-  viewShown, workspacePins, type Store,
+  viewShown, workspacePins, type Store, isViewTarget
 } from "@vaultite"
 
 export type VaultFile = Store["files"]["files"][number]
@@ -61,7 +61,7 @@ function pinVault(path: string, on = true, before?: string | null) {
 }
 
 export function pin(path: string, on = true, before?: string | null, label?: string): Promise<unknown> {
-  if (on && label && path.startsWith("view:")) relabel(path, label)
+  if (on && label && isViewTarget(path)) relabel(path, label)
   return currentWorkspace() ? pinInWorkspace(path, on, before, pinnedOf(getStore())) : pinVault(path, on, before)
 }
 

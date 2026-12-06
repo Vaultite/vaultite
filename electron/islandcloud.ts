@@ -1,5 +1,6 @@
 import { agentTint } from "../core/agenttint.ts"
 import { DONE_MS, type Presence, type PresenceState } from "../core/desktop/knocks.ts"
+import { webTarget } from "../core/target.ts"
 import type { CloudSession } from "./cloud.ts"
 
 const ASKED_MS = 3 * 86_400_000, REVIEW_MS = 7 * 86_400_000
@@ -13,7 +14,7 @@ function stateOf(c: CloudSession, now: number): PresenceState | null {
   return age < DONE_MS ? "done" : null
 }
 
-const pageOf = (c: CloudSession) => `view:web/${c.profile.startsWith("c-") ? `@${c.profile.slice(2)}/` : ""}${c.url}`
+const pageOf = (c: CloudSession) => webTarget(c.url, c.profile.startsWith("c-") ? c.profile.slice(2) : null)
 
 export function cloudPresences(list: CloudSession[], served: Presence[], settled: Record<string, number>, now: number): Presence[] {
   const had = new Set(served.map((p) => p.id))

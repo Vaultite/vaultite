@@ -5,7 +5,7 @@ import {
   openingSoon, openInSplit, pinnedFoldersOpen, pluginSettings,
   INCOMING, openItem, openView, pastEnd, PIN_SEARCH, reorder, resolveView, rowMenu, selectClick, selectedAttr, selectionFor, SidebarRow, SidebarTile, slotAt, startDrag, stem, useDrag,
   useDropHit, useDropTarget, useEnabled, useRewrap, useSelectable, useSelectedKeys, useSlide, useViewsVersion, useWorkspaceVersion, viewInfo, viewSurfaces, type CheckItem, type DragItem, type MenuItem,
-  type SidebarCtx,
+  type SidebarCtx, isViewTarget, isFileTarget, viewTarget, fileTarget, hashOf
 } from "@vaultite"
 import { SquareArrowOutUpRight } from "lucide-react"
 import { currentPins, isPinned, pin, pinMany, pinManyNoted, pinnable, pinNoted, shownEntries, viewPin, type PinEntry } from "./types"
@@ -14,15 +14,15 @@ const PINS = "pins"
 const canPin = (item: DragItem) => (item.from === "pin" ? !!item.path : pinsOf(item).length > 0)
 const pinsOf = (item: DragItem) => (item.from === "pin" ? item.paths ?? [item.path!]
   : item.paths ? item.paths.filter((p) => pinnable(p) && inVault(p))
-  : item.to?.startsWith("view:") ? [viewPin(item.to)?.key ?? ""].filter(Boolean)
-  : (item.folder || item.to?.startsWith("file:")) && item.path && pinnable(item.path) ? [item.path] : [])
+  : (!!item.to && isViewTarget(item.to)) ? [viewPin(item.to)?.key ?? ""].filter(Boolean)
+  : (item.folder || (!!item.to && isFileTarget(item.to))) && item.path && pinnable(item.path) ? [item.path] : [])
 const inVault = (p: string) => {
   const t = getStore()?.files
   return !!t && (t.files.some((f) => f.path === p) || t.others.some((f) => f.path === p) || isFolder(t, p))
 }
 const SELECT = "pins"
-const targetOf = (e: PinEntry) => (e.kind === "search" ? `view:search/${e.query}` : e.kind === "view" ? resolveView(e.target)
-  : e.kind === "folder" ? folderTarget(e.path) : `file:${e.kind === "file" ? e.path : e.file.path}`)
+const targetOf = (e: PinEntry) => (e.kind === "search" ? viewTarget("search", e.query) : e.kind === "view" ? resolveView(e.target)
+  : e.kind === "folder" ? folderTarget(e.path) : fileTarget(e.kind === "file" ? e.path : e.file.path))
 function openEntry(e: PinEntry, opts: { newTab?: boolean; pane?: string }) {
   if (e.kind === "folder") return
   if (e.kind === "file") return openFile(e.key, opts)
@@ -45,7 +45,7 @@ export function pinChecklist(file: string | undefined): MenuItem[] {
   const views = viewSurfaces().filter((v) => !isPinned(v.key)).sort((a, b) => a.label.localeCompare(b.label))
   const names = [...on.map((e) => e.label), ...pages.map((f) => stem(f.path)), ...views.map((v) => v.label)]
   const choice = (key: string, label: string): CheckItem => {
-    const dir = key.startsWith(PIN_SEARCH) || key.startsWith("view:") ? "" : key.replace(/#.*$/, "").replace(/\/?[^/]*$/, "")
+    const dir = key.startsWith(PIN_SEARCH) || isViewTarget(key) ? "" : key.replace(/#.*$/, "").replace(/\/?[^/]*$/, "")
     return { key, label, hint: names.filter((n) => n === label).length > 1 && dir ? dir.split("/").pop() : undefined }
   }
   return checklist("pins", {
@@ -111,7 +111,7 @@ export function PinnedPages({ store, open, file, tab, panel, pane, flyout, tiles
     return { before, order, known: moving.every((k) => all.includes(k)) }
   }, (item, h) => {
     const keys = pinsOf(item)
-    if (keys.length === 1) void pin(keys[0], !("out" in h), "out" in h ? undefined : h.before, item.from !== "pin" && item.to?.startsWith("view:") ? viewPin(item.to)?.label : undefined)
+    if (keys.length === 1) void pin(keys[0], !("out" in h), "out" in h ? undefined : h.before, item.from !== "pin" && (!!item.to && isViewTarget(item.to)) ? viewPin(item.to)?.label : undefined)
     else if ("out" in h) void pinManyNoted(keys, false)
     else void pinMany(keys, true, h.before)
   }, {
@@ -162,7 +162,7 @@ export function PinnedPages({ store, open, file, tab, panel, pane, flyout, tiles
     const icon = view ? view.icon : folder ? (inPlace ? ChevronRight : Folder) : entry.kind === "search" ? Search : entry.kind === "heading" ? (entry.heading.startsWith("^") ? Hash : Heading) : shown!.icon
     const active = entry.kind === "file" ? id === current : entry.kind === "view" && !!tab && (tab === entry.target || tab === to)
     const label = folder?.parent ? <><span className="text-muted-foreground">{folder.parent.split("/").join(" / ")} / </span>{folder.label}</> : entry.label
-    const href = folder ? undefined : `#${file ? `file/${encodeURIComponent(file)}` : `view/${encodeURIComponent(to!.slice(5))}`}`
+    const href = folder ? undefined : `#${hashOf(file ? fileTarget(file) : to!)}`
     const click = (e: React.MouseEvent) => {
       if (selectClick(e, SELECT, id, entry.kind === "file" && id === current ? id : null)) return
       if (folder) return inPlace ? pinnedFoldersOpen.toggle(id) : openTile(id, e.metaKey || e.ctrlKey || e.button === 1)

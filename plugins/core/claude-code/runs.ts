@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { splitMachine, statusOf, stem, useAccountNames, useLive, type AgentFeed, type AgentRun } from "@vaultite"
+import { splitMachine, statusOf, stem, useAccountNames, useLive, type AgentFeed, type AgentRun, viewTarget } from "@vaultite"
 import { agentTint } from "../../../core/agenttint.ts"
 import { type Awaits, awaitsLine } from "../../../core/attention.ts"
 
@@ -26,7 +26,7 @@ export function useChatRuns(): AgentFeed {
           : awaits ? awaitsLine(awaits) : firstLine(c.turn?.text),
         state: needs ? "needs" : c.state === "working" || c.state === "starting" ? "working" : awaits ? "waiting" : "done", failed,
         machine, agent: "Claude Code", tint: `var(--${agentTint(id)})`, session: id, account: accountName("claude", machine ?? "", c.account) || undefined,
-        project: c.project || stem(c.cwd) || undefined, at: c.at || c.started, to: `view:claude-session/${c.id}`,
+        project: c.project || stem(c.cwd) || undefined, at: c.at || c.started, to: viewTarget("claude-session", c.id),
       }
     })
   }, [data, error, accountName])

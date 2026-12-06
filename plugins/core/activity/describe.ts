@@ -1,4 +1,4 @@
-import { LOADED, type RequestEnd } from "../../../core/plugins.ts"
+import { LOADED, type RequestEnd, isViewTarget } from "../../../core/plugins.ts"
 import type { Action } from "./model.ts"
 import { plugin, settings } from "./store.ts"
 
@@ -50,7 +50,7 @@ export function describe(method: string, route: string, query: Record<string, st
   }
   if (route === "ui") {
     const a = str(b.action)
-    if (a === "open") return { action: "ui", text: `Opened ${str(b.path)} in the app`, paths: str(b.path) && !str(b.path).startsWith("view:") ? [str(b.path)] : [] }
+    if (a === "open") return { action: "ui", text: `Opened ${str(b.path)} in the app`, paths: str(b.path) && !isViewTarget(str(b.path)) ? [str(b.path)] : [] }
     if (a === "command") return { action: "ui", text: `Ran the command ${str(b.id)} in the app`, paths: [] }
     if (a === "notify") return { action: "ui", text: `Showed "${str(b.text).slice(0, 80)}"`, paths: [] }
     return null

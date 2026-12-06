@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { appDevice as DEVICE, focusedPane, getTabLayout, shownTab, onActivity, onTabLayoutChange, onTrace, takeSpans, type TabLayout } from "@vaultite"
+import { appDevice as DEVICE, focusedPane, getTabLayout, shownTab, onActivity, onTabLayoutChange, onTrace, takeSpans, type TabLayout, parseTarget } from "@vaultite"
 
 import type { ClientPerf } from "./model"
 
@@ -30,10 +30,11 @@ const words = (s: string) => s.replace(/[-_]+/g, " ")
 function opened(to: string): Note | null {
   const t = Date.now()
   if (!to || to === "new") return null
-  if (to.startsWith("file:")) { const p = to.slice(5); return { action: "open", text: `Opened ${p}`, paths: p.startsWith("/") ? undefined : [p], t } }
-  if (to.startsWith("view:")) {
-    const [name, ...rest] = to.slice(5).split("/")
-    const arg = rest.join("/")
+  const at = parseTarget(to)
+  if (at.kind === "file") return { action: "open", text: `Opened ${at.path}`, paths: [at.path], t }
+  if (at.kind === "outside") return { action: "open", text: `Opened ${at.abs}`, t }
+  if (at.kind === "view") {
+    const name = at.name, arg = at.arg ?? ""
     const file = /\.[a-z0-9]+$/i.test(arg) && !arg.startsWith("/") ? arg : ""
     return { action: "open", text: file ? `Opened ${words(name)} of ${file}` : `Opened ${words(name)} view`, paths: file ? [file] : undefined, t }
   }

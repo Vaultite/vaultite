@@ -28,6 +28,7 @@ import { isOutside } from "@/core/desktop"
 import { arrangeItems, groupOf, outsideMenus, sectionsOf, setView, shownView, viewMenuItems, VIEWS, type Section } from "@/pages/folderviews"
 import { Gallery } from "@/pages/FolderGallery"
 import { closestOf, nodeOf } from "@/core/dom"
+import { fileTarget } from "../../../core/target.ts"
 
 /** A folder's name as its tab says it; the vault's own for its top. */
 export const folderName = (path: string) => (path ? path.slice(path.lastIndexOf("/") + 1) : vaultName(getStore()))
@@ -171,7 +172,7 @@ function VaultFolderPage({ store, path }: { store: Store; path: string }) {
     if (inTrash(n.path)) return filesMenu([n.path])
     const rename = () => naming.set({ path: n.path, fresh: false })
     if (n.folder) return folderMenu(n.path, { pane, rename, newFolder: () => void newFolderIn(n.path) })
-    return fileMenu(n.path, { rename, top: [[openItem(() => openFile(n.path, { newTab: true, pane }), desk ? () => openInSplit(`file:${n.path}`, "right") : undefined)]] })
+    return fileMenu(n.path, { rename, top: [[openItem(() => openFile(n.path, { newTab: true, pane }), desk ? () => openInSplit(fileTarget(n.path), "right") : undefined)]] })
   })
   useSelectable(SELECT, { menu: (keys) => filesMenu(keys, { newTab: (p) => openFile(p, { newTab: true, pane }) }), noun: ["item", "items"] })
   const swipe = (n: FolderItem): SwipeAction[] => {

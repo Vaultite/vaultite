@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { getStore, notifyError, onLook, op, openInSplit, useStore, webPages } from "@vaultite"
+import { getStore, notifyError, onLook, op, openInSplit, useStore, webPages, fileTarget } from "@vaultite"
 import { COLORS, FONTS, siteName, styleFile, template, winning, type SiteStyle } from "./sitestyles"
 import { settings } from "./state"
 
@@ -89,6 +89,6 @@ export async function editStyle(site: string) {
   try {
     if (!had) await op("web-viewer.style", { site: name, css: template(name) })
     if ((settings.get().unstyled ?? []).includes(had?.site ?? name)) setStyled(had?.site ?? name, true)
-    openInSplit(`file:${path}`, "right")
+    openInSplit(fileTarget(path), "right")
   } catch (e) { notifyError(e, "Couldn't open its style") }
 }

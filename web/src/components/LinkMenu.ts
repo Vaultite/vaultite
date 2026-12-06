@@ -15,6 +15,7 @@ import { copied, fileMenu, grouped, openItem } from "@/components/FileActions"
 import { dotIcon } from "@/components/ColorDot"
 import { colorVar } from "../../../core/colors.ts"
 import { splitAnchor, tagName } from "../../../core/sections.ts"
+import { fileTarget } from "../../../core/target.ts"
 
 /** What changes a link where it's written (an editor's): its target selected to type over, or the link taken out
  *  leaving its text. */
@@ -50,7 +51,7 @@ export function linkItems(link: Linked, opts: { from?: string; text?: string; ed
   if (place?.file) {
     const file = place.file, anchor = place.anchor ?? "", desk = isDesktop()
     return grouped([
-      [openItem(() => (anchor ? openAt(file, anchor, { newTab: true }) : openFile(file, { newTab: true })), desk ? () => openInSplit(`file:${file}`, "right") : undefined)],
+      [openItem(() => (anchor ? openAt(file, anchor, { newTab: true }) : openFile(file, { newTab: true })), desk ? () => openInSplit(fileTarget(file), "right") : undefined)],
       [{ label: "Copy link", icon: Link, run: () => copied(newLink(s, { path: file, anchor: anchor || undefined }), "link") }, ...copyText],
       change,
       [{ label: "More file actions", icon: Ellipsis, run: () => {}, items: fileMenu(file, { inside: true, phone: !desk }) }],

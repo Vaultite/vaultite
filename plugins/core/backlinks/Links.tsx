@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { FileQuestion, FileText, Globe, NotebookPen, SquareArrowOutUpRight } from "lucide-react"
 import {
   Bar, cn, createNamed, Foldable, get, getStore, HeadingButton, isDesktop, Loading, newNoteFolder, openDetail, openFile, openInSplit, openView, post, resolver,
-  SidebarHeading, snippet, startDrag, stem, useFocusedFile, useHeldHeight, useKeptCount, useLive, useNearEnd, usePluginSettings, useStore, useVaultChange, viewInfo, type Live, type SidebarCtx, type Store,
+  SidebarHeading, snippet, startDrag, stem, useFocusedFile, useHeldHeight, useKeptCount, useLive, useNearEnd, usePluginSettings, useStore, useVaultChange, viewInfo, type Live, type SidebarCtx, type Store, fileTarget
 } from "@vaultite"
 import { siteOf } from "./weblinks"
 
@@ -48,7 +48,7 @@ function Item({ icon: Icon, title, context, faint, onOpen, action, tip, path }: 
 }) {
   return (
     <div className={cn("group/item relative flex min-w-0 flex-col rounded-[5px] py-1 pr-1 pl-1.5", onOpen && "cursor-pointer hover:bg-foreground/[0.04]", faint && "opacity-60")}
-      onPointerDown={path ? (e) => { if (!(e.target instanceof Element && e.target.closest("button"))) startDrag(e, { from: "row", path, to: `file:${path}`, label: title }) } : undefined}
+      onPointerDown={path ? (e) => { if (!(e.target instanceof Element && e.target.closest("button"))) startDrag(e, { from: "row", path, to: fileTarget(path), label: title }) } : undefined}
       onClick={onOpen} role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined} data-keyrow={onOpen ? "" : undefined} data-tip={tip ?? (path ? undefined : title)} data-tip-trunc={tip ? undefined : ""} data-link-item={title} data-preview={path}
       onKeyDown={(e) => { if (onOpen && e.key === "Enter" && e.target === e.currentTarget) onOpen() }}>
       <div className="flex h-5 min-w-0 items-center gap-2 text-[13px]">
@@ -176,7 +176,7 @@ export async function openPageNote(url: string, title: string) {
   const name = title.replaceAll("/", " - ").trim().slice(0, 100) || siteOf(url)
   const path = r.about[0]?.path ?? (await createNamed(newNoteFolder(getStore()), name, `---\nsource: ${/\s/.test(url) ? JSON.stringify(url) : url}\n---\n`))?.path
   if (!path) return
-  if (isDesktop()) openInSplit(`file:${path}`); else openFile(path)
+  if (isDesktop()) openInSplit(fileTarget(path)); else openFile(path)
 }
 
 function WebLinksList({ url, title, pane }: { url: string; title: string; pane?: string }) {

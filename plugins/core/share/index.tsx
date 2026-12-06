@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from "react"
 import { Share2 } from "lucide-react"
-import { Arriving, activePane, currentFile, definePlugin, detailPath, fileRowsChanged, getStore, openDetail, openView, share, useStoreWith, type FileRow } from "@vaultite"
+import { Arriving, activePane, currentFile, definePlugin, detailPath, fileRowsChanged, getStore, openDetail, openView, share, useStoreWith, type FileRow, viewArg } from "@vaultite"
 import type { SharedFolders } from "./types.ts"
 
 const ShareSheet = lazy(() => import("./Sharing").then((m) => ({ default: m.ShareSheet })))
@@ -11,8 +11,8 @@ const shareable = (path: string) => !share && !!path && !path.split("/").some((x
 const openShare = (folder: string) => openDetail(detailPath("share", folder))
 
 function folderHere() {
-  const to = activePane()?.to ?? ""
-  if (to.startsWith("view:folder/")) return to.slice("view:folder/".length)
+  const folder = viewArg(activePane()?.to ?? "", "folder")
+  if (folder !== null) return folder
   const f = currentFile()
   return f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : ""
 }
