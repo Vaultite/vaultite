@@ -3,6 +3,13 @@ import type { Rec } from "./query.ts"
 
 export class ExprError extends Error {}
 
+export type RegexRunner = { test(re: RegExp, text: string): boolean; replace(re: RegExp, text: string, to: string): string; split(re: RegExp, text: string): string[] }
+const plain: RegexRunner = { test: (re, text) => { re.lastIndex = 0; return re.test(text) }, replace: (re, text, to) => text.replace(re, to), split: (re, text) => text.split(re) }
+let limited: RegexRunner | null = null
+export function limitBacktracking(runner: RegexRunner | null) { limited = runner }
+export const backtracks = (source: string) => /\)[*+{]/.test(source) || (source.match(/[*+]|\{\d+,\d*\}/g)?.length ?? 0) > 1
+const runnerOf = (re: RegExp) => (limited && backtracks(re.source) ? limited : plain)
+
 class BDate {
   ms: number; time: boolean
   constructor(ms: number, time: boolean) { this.ms = ms; this.time = time }
@@ -652,7 +659,7 @@ function method(obj: V, name: string, args: Node[], s: Scope): V {
       case "asLink": return obj
     }
   }
-  if (obj instanceof RegExp && name === "matches") { obj.lastIndex = 0; return obj.test(show(a[0])) }
+  if (obj instanceof RegExp && name === "matches") return runnerOf(obj).test(obj, show(a[0]))
   const d = asDate(obj)
   if (d && (obj instanceof BDate || ["date", "format", "time", "relative"].includes(name))) {
     switch (name) {
@@ -687,11 +694,11 @@ function method(obj: V, name: string, args: Node[], s: Scope): V {
       case "repeat": return t.repeat(Math.min(Math.max(num(a[0]) ?? 0, 0), 1000))
       case "slice": return t.slice(num(a[0]) ?? 0, a[1] === undefined ? undefined : num(a[1]) ?? undefined)
       case "split": {
-        const parts = a[0] instanceof RegExp ? t.split(a[0]) : t.split(show(a[0]))
+        const parts = a[0] instanceof RegExp ? runnerOf(a[0]).split(a[0], t) : t.split(show(a[0]))
         return a[1] === undefined ? parts : parts.slice(0, num(a[1]) ?? undefined)
       }
       case "replace": {
-        if (a[0] instanceof RegExp) return t.replace(a[0], show(a[1]))
+        if (a[0] instanceof RegExp) return runnerOf(a[0]).replace(a[0], t, show(a[1]))
         return t.split(show(a[0])).join(show(a[1]))
       }
     }

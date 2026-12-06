@@ -146,3 +146,16 @@ check("embeds: a base and one of its views; a core file has no #part", JSON.stri
 check("fences: a plugin's language is drawn as the block ```lang; others are code", fmts.fenceBlock("base") === "```base" && fmts.fenceBlock("Base x") === "```base"
   && fmts.fenceBlock("js") === null && fmts.fenceBlock("block-person") === null)
 fmts.setFormatLookup(() => null); fmts.setFenceLookup(() => false)
+
+{
+  const { timeLimited } = await import("../../../plugins/core/query/boundedregex.ts")
+  const held = (src: string) => { const t0 = Date.now(); try { return [ev(src), Date.now() - t0] } catch (e) { return [messageOf(e), Date.now() - t0] } }
+  ex.limitBacktracking(timeLimited())
+  const text = `"${"a".repeat(40)}!"`
+  const [said, ms] = held(`/^(a+)+$/.matches(${text})`), [again, msAgain] = held(`[1, 2, 3].map(/^(a+)+$/.matches(${text}))`)
+  const fine = [ev('/^(ab)+c$/.matches("ababc")'), ev('"a1b22c".replace(/(\\d)+/g, "-")'), ev('"a, b,c".split(/(,\\s*)+/)'), ev('/ab+c/i.matches("xABBCx")')]
+  ex.limitBacktracking(null)
+  check("bases: on the server, a regular expression that backtracks forever is stopped and said, once for all its rows; the others match as before",
+    /takes too long/.test(String(said)) && Number(ms) < 1000 && /takes too long/.test(String(again)) && Number(msAgain) < 1000 &&
+    JSON.stringify(fine) === JSON.stringify([true, "a-b-c", ["a", ", ", "b", ",", "c"], true]) && ex.backtracks("^(a+)+$") && ex.backtracks("a*b*") && !ex.backtracks("foo|ba+r"), [said, ms, again, msAgain, fine])
+}

@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: on the server, a query's or base's regular expression that backtracks without end is stopped after 50 ms
+  and said so, instead of holding every request.
 - Security: an `obsidian://new` link in a note no longer writes a hidden file (the app's settings in `.vaultite`): it
   makes notes only.
 - Security: thumbnails made with ImageMagick (Linux, Windows) name the picture's decoder by its extension, and a

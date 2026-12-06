@@ -1,9 +1,12 @@
 import { HTTPError, Plugin, frontmatterTargets, noteLinks, source, type PropTypes, typedValue, typeOf } from "../../../core/plugins.ts"
 import { type Entry, type Item, loadFm, readText, type Vault } from "../../../core/vault.ts"
 import { baseOptions, obj } from "./bases.ts"
+import { timeLimited } from "./boundedregex.ts"
+import { limitBacktracking } from "./expr.ts"
 import { markdown, type Opts, QueryError, type Rec, type Result, type Row, run, type RunCtx } from "./query.ts"
 
 export const plugin = new Plugin(import.meta.url)
+limitBacktracking(timeLimited())
 
 type Stat = Vault["others"] extends Map<string, infer S> ? S : never
 
