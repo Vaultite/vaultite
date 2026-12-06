@@ -82,6 +82,7 @@ export { accessOf, type Access } from "./permissions.ts"
 // The sidebars' setup (.vaultite/sidebars.json), read and compared the app's way (Workspaces keeps copies).
 export { movedFilePanels, readSidebars, sameSidebars, type Sidebars } from "./sidebars.ts"
 export { pinFile, pinKind, placePin, repinList, withPinFile } from "./pins.ts"
+export { fileTarget, isFileTarget, isViewOf, isViewTarget, parseTarget, tabPath, targetString, viewArg, viewName, viewTarget, webPlace, webTarget, type Target as TabTarget } from "./target.ts"
 /** Property types (core/proptypes.ts): a key's type across the vault, its quiet notes, values as their type compares them. */
 export { PROP_TYPES, type PropType, type PropTypes, readTypes, typedValue, typeNotes, typeOf, typeProblem } from "./proptypes.ts"
 /** A pin as it is now: its file where it was moved outside the app (Vault.relocated); a search as it is. */
