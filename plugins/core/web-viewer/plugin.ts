@@ -14,6 +14,7 @@ import { grep, within } from "./find.ts"
 import { approvals } from "./approvals.ts"
 import { machineLogins } from "./machinelogins.ts"
 import { signInCodes } from "./codes.ts"
+import { goneTab, heard } from "./tabsgone.ts"
 
 export const plugin = new Plugin(import.meta.url)
 liveView(plugin)
@@ -25,12 +26,13 @@ type Tab = { tab: number; url: string; title: string; container: string | null; 
   by: string | null; mine: boolean; summary?: string; paused?: boolean; asking?: string }
 type Download = { name: string; state: string; path?: string }
 type Page = { tab: number; url: string; title: string; downloads?: Download[] }
-type Acted = Page & { navigated: boolean; diff?: { page: boolean; lines: string[]; more: number }; opened?: { tab: number; url: string; title: string }[] }
+type Acted = Page & { navigated: boolean; diff?: { page: boolean; lines: string[]; more: number }; opened?: { tab: number; url: string; title: string }[]; redrawn?: string[] }
 
 const ask = <T>(name: string, ...args: unknown[]) => askWaiting<T>(0, name, ...args)
 async function askWaiting<T>(ms: number, name: string, ...args: unknown[]): Promise<T> {
-  try { return (await plugin.desktopWaiting(ms, name, ...args)) as T } catch (e) { throw new OpError(e instanceof Error ? e.message : String(e), 409) }
+  try { return heard(await plugin.desktopWaiting(ms, name, ...args)) as T } catch (e) { throw new OpError(goneTab(e instanceof Error ? e.message : String(e)), 409) }
 }
+
 const by = async (ctx: OpCtx, p: { terminal?: string; task?: string; summary?: string }) => ({ name: ctx.who.label, session: p.terminal || ctx.who.agent || "",
   task: p.task ?? "", summary: p.summary ?? "", remote: !!(await ctx.refusal?.("the browser's pages on this machine")) })
 async function askerOf(p: { terminal?: string; session?: string; agent?: string }) {
@@ -229,7 +231,7 @@ changed, + new, - gone), or the new page's content when it went to another. Act 
     return ask<Acted>("agent:act", p.tab, { action: p.action, ref: p.ref, name: p.name, role: p.role, value, html, key: p.key, direction: p.direction, fields: p.fields, diff: p.diff,
       ...(p.action === "upload" ? { files: await pageFiles(p.files, (f) => plugin.vault.abs(vaultPath(f)), ctx.refusal) } : {}) }, await by(ctx, p))
   },
-  text: (r: Acted) => `${r.navigated ? "Went to another page. " : ""}${where(r)}${(r.opened ?? []).map((o) => `\nOpened tab ${o.tab}: ${o.title || "(untitled)"} ${o.url} (yours: act there by its number)`).join("")}${changed(r)}`,
+  text: (r: Acted) => `${r.navigated ? "Went to another page. " : ""}${(r.redrawn ?? []).map((n) => `(${n}.)\n`).join("")}${where(r)}${(r.opened ?? []).map((o) => `\nOpened tab ${o.tab}: ${o.title || "(untitled)"} ${o.url} (yours: act there by its number)`).join("")}${changed(r)}`,
   did: (p) => ({ action: "run", text: Array.isArray(p.fields) ? `Filled ${p.fields.length} fields in browser tab ${String(p.tab)}`
     : `${DONE[String(p.action)] ?? String(p.action)}${p.action === "press" && p.key ? ` ${String(p.key)}` : ""}${p.ref ? ` ${String(p.ref)}` : ""} in browser tab ${String(p.tab)}` }),
 })
@@ -246,15 +248,17 @@ plugin.op({
   kind: "write",
   lock: false,
   sync: false,
-  params: { tab, to: { type: "string", description: "an http(s) address, or back, forward, reload" }, url: { type: "string", description: "an http(s) address (as to)" }, diff: pageDiff, terminal },
+  params: { tab, to: { type: "string", description: "an http(s) address, or back, forward, reload" }, url: { type: "string", description: "an http(s) address (as to)" },
+    reload: { type: "boolean", description: "reload it (as to reload)" }, back: { type: "boolean", description: "go back (as to back)" }, forward: { type: "boolean", description: "go forward (as to forward)" },
+    diff: pageDiff, terminal },
   args: ["tab", "to"],
   run: async (p, ctx) => {
-    const to = p.to ?? p.url
+    const to = p.to ?? p.url ?? (p.reload ? "reload" : p.back ? "back" : p.forward ? "forward" : undefined)
     if (!to) throw new OpError("where to: an http(s) address, or back, forward, reload")
     return ask<Acted>("agent:navigate", p.tab, to, await by(ctx, p), p.diff)
   },
   text: (r: Acted) => `${where(r)}${changed(r)}`,
-  did: (p) => ({ action: "run", text: `Sent browser tab ${String(p.tab)} to ${String(p.to ?? p.url)}` }),
+  did: (p) => ({ action: "run", text: `Sent browser tab ${String(p.tab)} to ${String(p.to ?? p.url ?? (p.reload ? "reload" : p.back ? "back" : "forward"))}` }),
 })
 
 plugin.op({
@@ -335,11 +339,14 @@ plugin.op({
   id: "web-viewer.wait",
   cli: "browser wait",
   mcp: "browser_wait",
-  summary: "Wait until a tab's page shows some text, is at an address, has downloaded a file, or the user did what you asked.",
-  help: `Each waits for the page to be done loading too. download: the tab's last download finished (answers its path, in
-the Downloads folder of the Mac whose browser it is). helped: the user said Done to what you asked with browser ask.
+  summary: "Wait until a tab's page shows some text, has an element (a CSS selector), is at an address, has downloaded a file, or the user did what you asked.",
+  help: `text and selector are met once the page shows them, loaded or not; url and download wait for it to be done
+loading too. download: the tab's last download finished (answers its path, in the Downloads folder of the Mac whose
+browser it is). helped: the user said Done to what you asked with browser ask. A wait for text that times out says what
+the page shows instead.
 
   vau browser wait 3 --text "Order placed"
+  vau browser wait 3 --selector "[aria-label=Chats]"
   vau browser wait 3 --url /dashboard --timeout 20
   vau browser wait 3 --download
   vau browser wait 3 --helped --timeout 600`,
@@ -348,15 +355,16 @@ the Downloads folder of the Mac whose browser it is). helped: the user said Done
   params: {
     tab,
     text: { type: "string", description: "text the page shows" },
+    selector: { type: "string", description: "a CSS selector an element on the page matches" },
     url: { type: "string", description: "part of the address it's at" },
     download: { type: "boolean", description: "the tab's last download finished" },
     helped: { type: "boolean", description: "the user said Done to what you asked (browser ask)" },
-    timeout: { type: "integer", minimum: 1, maximum: 600, default: 10, description: "seconds, at most (60 at most but for helped, 600)" },
+    timeout: { type: "integer", minimum: 1, maximum: 600_000, default: 10, description: "seconds, at most (60 at most but for helped, 600; over 600 it's read as milliseconds)" },
   },
   args: ["tab"],
   run: async (p) => {
-    const ms = p.timeout * 1000
-    const r = await askWaiting<Page & { download?: Download }>(ms, "agent:wait", p.tab, { text: p.text, url: p.url, download: !!p.download, helped: !!p.helped }, ms)
+    const ms = p.timeout > 600 ? p.timeout : p.timeout * 1000
+    const r = await askWaiting<Page & { download?: Download }>(ms, "agent:wait", p.tab, { text: p.text, selector: p.selector, url: p.url, download: !!p.download, helped: !!p.helped }, ms)
     if (p.helped) await plugin.ask("inbox:drop", null, "browser", `help-${p.tab}`)
     return r
   },
@@ -369,8 +377,10 @@ plugin.op({
   mcp: "browser_evaluate",
   summary: "Run a JavaScript expression in a tab, in a world of its own (the page's DOM, never its scripts): its value as JSON.",
   help: `For reading what a snapshot doesn't show well (a table's cells, every link's address). It sees the DOM, not the
-page's own scripts or their variables, nor they it; a promise is awaited (30 s at most). It needs Act, since it can change
-the page; act's real input is still the way to click and type.
+page's own scripts or their variables, nor they it. Statements work too (the last one's value is the answer, const and let
+declared again in a later call), with await; a promise is awaited (30 s at most). An element answers as its HTML, a Map, a
+Set or a bigint as JSON can; what the expression throws comes back as its error. It needs Act, since it can change the
+page; act's real input is still the way to click and type.
 
   vau browser evaluate 3 "[...document.querySelectorAll('h2')].map((h) => h.textContent)"`,
   kind: "write",
@@ -553,7 +563,10 @@ the site's pages, load the page again (browser go <tab> reload) before logging i
     const who = await by(ctx, p), asked = { entry: p.entry ?? "", submit: p.submit === true }
     const drop = (r: Login) => { if (r.ask) plugin.service("inbox:drop")?.("browser", `login-${r.ask}`) }
     const used = (r: Login, status: string) => { if (r.entry) loginUsed({ entry: r.entry, site: r.site, agent: ctx.who.label, task: p.task, status, approved: r.approved }) }
-    const r = await ask<Login>("agent:login", p.tab, asked, who)
+    const r = await ask<Login>("agent:login", p.tab, asked, who).catch((e: unknown) => {
+      if (e instanceof OpError && /passwords for agents|agents' passwords file/.test(e.message)) throw new OpError(`${e.message}. Till then, the user signs in themselves: \`vau browser ask ${p.tab} "Sign in, then click Done"\``, 409)
+      throw e
+    })
     if (r.status !== "approval") { if (r.status === "filled") { drop(r); used(r, "filled") } return r }
     if (!r.approve) {
       throw new OpError(`${as(r.entry!)} needs the user's yes with a passkey, and none is set up on the Mac whose browser this is: they add one (Passwords for agents, in an Agents container's menu) or tag the entry agent-free`, 409)

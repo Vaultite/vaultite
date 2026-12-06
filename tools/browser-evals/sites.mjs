@@ -202,6 +202,13 @@ ${rows.map((o) => `<tr><td><input type="checkbox" aria-label="Select ${o.id}"></
 </tbody></table><p>Page ${page} of ${pages} ${page > 1 ? `<a href="/orders?page=${page - 1}">Previous</a>` : ""} ${page < pages ? `<a href="/orders?page=${page + 1}">Next</a>` : ""}</p>`)
 }
 
+function redrawPage() {
+  return chrome("Inbox - Lighthouse", "Lighthouse", `<h2>Inbox</h2><button type="button" id="refresh">Refresh</button><ul id="list"></ul><p id="did" role="status"></p>`,
+    `<script>const draw = () => { list.innerHTML = ["Harbor permit", "Lantern order"].map((t) => "<li>" + t + " <button type=button>Archive " + t + "</button></li>").join("")
+for (const b of list.querySelectorAll("button")) b.onclick = () => { did.textContent = b.textContent + " done" } }
+draw(); refresh.onclick = draw</script>`)
+}
+
 /** Expected answers, for the checks. */
 export const FACTS = {
   coverageEnd: "2026-08-31",
@@ -234,6 +241,10 @@ export function startSites(state = freshState()) {
       return res.end("%PDF-1.4\n% made-up invoice\n")
     }
     if (u.pathname.startsWith("/billing")) { res.setHeader("Set-Cookie", "beacon_session=ok; Path=/; HttpOnly"); return html(consolePage(u.pathname)) }
+    if (u.pathname === "/redraw") return html(redrawPage())
+    if (u.pathname === "/chats") return html(`<!doctype html><title>Chats</title><h1>Chats</h1><p>Alice Park: see you at noon</p><img alt="" src="/never">`)
+    if (u.pathname === "/never") { res.writeHead(200, { "Content-Type": "image/png" }); return }
+    if (u.pathname === "/slow") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.write("<!doctype html><title>Slow</title><h1>Slow</h1>"); await new Promise((r) => setTimeout(r, 3000)); return res.end("<p>Loaded at last</p>") }
     if (u.pathname === "/settings") return html(settingsPage(state))
     if (u.pathname === "/orders") return html(ordersPage(u))
     if (u.pathname.startsWith("/orders/")) { const o = ORDERS.find((x) => `/orders/${x.id}` === u.pathname); return html(o ? chrome(o.id, "Shop admin", `<h2>${o.id}</h2><p>${o.customer}, ${o.date}, $${o.amount}, ${o.status}</p>`) : "not found", o ? 200 : 404) }

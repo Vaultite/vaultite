@@ -3,6 +3,7 @@ import type { NativeImage } from "electron"
 import { agentState, helped, press, setPaused, setTaken, setWatched } from "./agent.ts"
 import { ANSWER, LIVE_INPUT, type LiveInput } from "./agentwire.ts"
 import { stepsIn } from "./pagesteps.ts"
+import { inWorld } from "./pagetree.ts"
 import { scrub } from "./pagesecrets.ts"
 import { LAYOUT, SCREENCAST_FRAME } from "./cdpwire.ts"
 import { cdp, cdpAnswer } from "./cdp.ts"
@@ -255,7 +256,7 @@ const SELECTION = `(() => { const e = document.activeElement
   return String(getSelection() || "") })()`
 handle("agent:live:selection", async (_win, tab) => {
   const p = pageOf(tab)
-  const text = String(await p.wc.executeJavaScriptInIsolatedWorld(1016, [{ code: SELECTION }]).catch(() => "") ?? "")
+  const text = String(await inWorld(p.wc, SELECTION).catch(() => "") ?? "")
   return { text: scrub(text).slice(0, 100_000) }
 })
 handle("agent:live:pause", (_win, tab, on) => { setPaused(pageOf(tab).id, on !== false); return stateOf(pageOf(tab)) })

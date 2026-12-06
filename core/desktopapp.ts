@@ -1,9 +1,6 @@
 import type { WebSocket } from "ws"
 
-/** Raised when what the two sides say to each other changes: an app and a server that differ don't attach. */
-export const DESKTOP_PROTOCOL = 1
-/** What a server prints once it listens: apps and tools of other versions wait for it. */
-export const LISTENING = "vaultite on http://"
+import { DESKTOP_PROTOCOL } from "./desktopwire.ts"
 
 type Msg = { type?: string; rid?: number; value?: unknown; error?: string; [k: string]: unknown }
 /** close codes: 4000 another protocol, 4001 another app attached (don't come back), 4002 come back later. */
@@ -23,8 +20,21 @@ const host = () => forked() ?? attached
 
 export const inDesktop = () => !!host()
 
+let detachedAt = 0
+export const COMEBACK_MS = 45_000
+export function desktopBack(within = COMEBACK_MS, now = Date.now()): Promise<boolean> {
+  const left = detachedAt + within - now
+  if (host() || left <= 0) return Promise.resolve(!!host())
+  return new Promise((done) => {
+    const end = () => { clearTimeout(t); comings.delete(end); done(!!host()) }
+    const t = setTimeout(end, left)
+    comings.add(end)
+  })
+}
+
 const NO_DESKTOP = "the browser is in Vaultite's desktop app, and none is attached to this server: open Vaultite on this Mac, or on an always-on one listed in Machines"
-export const noDesktop = () => refused || NO_DESKTOP
+const leftAgo = (now = Date.now()) => { const m = Math.round((now - detachedAt) / 60_000); return m < 1 ? "under a minute ago" : m < 120 ? `${m} min ago` : `${Math.round(m / 60)} h ago` }
+export const noDesktop = () => refused || (detachedAt ? NO_DESKTOP.replace("to this server:", `to this server (its app here left ${leftAgo()}, and hasn't come back):`) : NO_DESKTOP)
 
 export function onHostMessage(type: string, fn: (m: Msg) => void) {
   handlers.set(type, fn)
@@ -60,7 +70,7 @@ export function attach(ws: WebSocket) {
     refused = ""
     ws.send(JSON.stringify({ type: "welcome", protocol: DESKTOP_PROTOCOL }))
     ws.on("message", (d) => { try { heard(JSON.parse(String(d))) } catch { /* not JSON */ } })
-    ws.on("close", () => { if (attached === h) { attached = null; gone("the desktop app detached"); for (const fn of goings) fn("socket") } })
+    ws.on("close", () => { if (attached === h) { attached = null; detachedAt = Date.now(); gone("the desktop app detached"); for (const fn of goings) fn("socket") } })
     for (const fn of comings) fn("socket")
   })
 }

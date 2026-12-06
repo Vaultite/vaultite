@@ -19,6 +19,22 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Updates: a server following a branch restarts for updates at most once in 15 minutes: commits landing one after
   another go in together, one build and one restart, where each restarted it. An update of the web app alone still
   goes live at once.
+- Browser: agents' read, wait, evaluate and acts work on a page that never quite finishes loading (a chat, a feed, a
+  stuck picture), where each waited till "the desktop app didn't answer in 90 s", and polling one no longer piles up
+  work in the app; a wait for text that times out says what the page shows instead.
+- Browser: an agent's script still running after 30 s is stopped, so its page answers again, where every later call
+  on it failed after 90 s; a page stuck otherwise says so after 80 s, with the command that loads it again.
+- Browser: agents' acts read `press Enter`, `click Save settings` and `type e5 hello` as meant, a control named with the
+  wrong role is still found, and one the page drew again (same role and name, a new element) is acted on, where each
+  failed ("press needs a key", "no ref", "ref is gone").
+- Browser: agents' evaluate says what their script threw, answers an element as its HTML and a Map, a Set or a bigint as
+  JSON can, and waits for a page still loading, where it failed ("Script failed to execute", "could not be cloned").
+- Browser: agents' wait takes a CSS selector (--selector) and a timeout in milliseconds, and go takes --reload, --back
+  and --forward.
+- Browser: an agent asking for a tab that's gone hears why (it closed, or ended with the desktop app's restart) and the
+  command that opens its address again.
+- Browser: agents' calls made while the desktop app restarts (an update) wait for it to come back, where they failed
+  with "none is attached to this server".
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

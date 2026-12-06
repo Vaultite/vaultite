@@ -50,8 +50,17 @@ export async function wake(p: Page) {
   if (p.spot.at === "parked" && Date.now() - (p.drew ?? 0) > SEEN_MS) await seeDraws(p)
 }
 const pageGone = (wc: WebContents | undefined) => !wc || wc.isDestroyed()
-const askPage = (wc: WebContents | undefined, code: string, ms: number) => (!wc || wc.isDestroyed() ? Promise.resolve(null)
-  : Promise.race([new Promise<null>((done) => setTimeout(done, ms, null)), wc.executeJavaScriptInIsolatedWorld(1018, [{ code }]).catch(() => null)]))
+const mainFrameLoaded = (wc: WebContents, ms: number) => (!wc.isLoadingMainFrame() ? Promise.resolve(true) : new Promise<boolean>((done) => {
+  const end = () => { clearTimeout(t); wc.removeListener("did-stop-loading", end); done(!wc.isDestroyed() && !wc.isLoadingMainFrame()) }
+  const t = setTimeout(end, ms)
+  wc.once("did-stop-loading", end)
+}))
+async function askPage(wc: WebContents | undefined, code: string, ms: number) {
+  if (!wc || wc.isDestroyed()) return null
+  const until = Date.now() + ms
+  if (!await mainFrameLoaded(wc, ms) || wc.isDestroyed()) return null
+  return Promise.race([new Promise<null>((done) => setTimeout(done, Math.max(0, until - Date.now()), null)), wc.executeJavaScriptInIsolatedWorld(1018, [{ code }]).catch(() => null)])
+}
 const frameIn = async (wc: WebContents | undefined, ms: number) => (await askPage(wc, "new Promise((done) => requestAnimationFrame(() => done(true)))", ms)) === true
 const SEEN_MS = 5000
 export const seeDraws = (p: Page) => (p.seeing ??= drawing(p).finally(() => { p.seeing = undefined }))

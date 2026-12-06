@@ -7,7 +7,7 @@ import path from "node:path"
 import { cdp, cdpAnswer, type CdpParams } from "./cdp.ts"
 import { allPages, appWindows, busyWhen, eachPage, eachSession, engineBusy, handle, holdPage, keepPage, localUrl, mayOpen, onRequest, openInBackground, setAgentOwned, setAgentActing, tell, type EngineWindow, type EnginePage, logger } from "./engine.ts"
 import { docOf, exposed, filledIn, filling, heldNear, markRan, scrub, scrubDeep } from "./pagesecrets.ts"
-import { linesIn, nodeIdOf, refNow } from "./pagetree.ts"
+import { inWorld, linesIn, nodeIdOf, refNow } from "./pagetree.ts"
 import { clipboardKey, keyEvent } from "./keypress.ts"
 import { changes, INTERACTIVE, mainLines, oneLineLists, saysPending } from "./axlines.ts"
 import { agentActing, agentBusy, askHolds, type AgentWork } from "./agentbusy.ts"
@@ -16,6 +16,9 @@ import { messageOf } from "./messageof.ts"
 import { ACT, ANSWER, ASKER, AT, BY, PAGE_TEXT, WAIT, type Act, type Answer, type Asker, type By, type Field, type Upload, type Wait } from "./agentwire.ts"
 import { forgetSteps, noteStep } from "./pagesteps.ts"
 import { fileInputNear } from "./fileinput.ts"
+import { evaluateIn } from "./evaluate.ts"
+import { controlsIn, meant, redrawn } from "./actmeant.ts"
+import { noTab } from "./gonetabs.ts"
 import { forgetFrames, frameHash, keptFrame, looksNow, pruneRuns, PRUNE_EVERY_MS, repeatOf } from "./runstore.ts"
 
 export const THUMB_WIDTH = 320
@@ -63,7 +66,7 @@ const levels: Record<Access, number> = { none: 0, read: 1, act: 2 }
 
 export function pageFor(tab: unknown, need: "read" | "act", who?: By): EnginePage {
   const p = allPages().find((x) => x.id === Number(tab))
-  if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: \`vau browser tabs\` lists them`)
+  if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   const a = accessOf(p)
   if (levels[a] < levels[need]) {
     throw new Error(a === "none"
@@ -90,6 +93,13 @@ setInterval(() => {
 
 const seen = new WeakMap<WebContents, { lines: string[]; doc: number }>()
 const MAX_SNAPSHOT = 60_000
+const known = new WeakMap<WebContents, Map<string, { role: string; name: string }>>()
+function knew(wc: WebContents, lines: string[]) {
+  const m = known.get(wc) ?? new Map<string, { role: string; name: string }>()
+  if (m.size > 20_000) m.clear()
+  for (const c of controlsIn(lines)) m.set(c.ref, { role: c.role, name: c.name })
+  known.set(wc, m)
+}
 
 async function tree(p: EnginePage, again = true): Promise<string[]> {
   const doc = docOf(p.wc)
@@ -97,6 +107,7 @@ async function tree(p: EnginePage, again = true): Promise<string[]> {
   if (docOf(p.wc) !== doc) { if (again) return tree(p, false); throw new Error("the page kept changing as it was read: take a snapshot again in a moment") }
   const lines = text ? oneLineLists(scrub(text).split("\n")) : []
   seen.set(p.wc, { lines, doc: docOf(p.wc) })
+  knew(p.wc, lines)
   return lines
 }
 
@@ -149,7 +160,7 @@ async function quiet(p: EnginePage, since = Date.now(), cap = 2000) {
     if (left <= 0 || p.wc.isDestroyed()) return
     // A document that goes away mid-wait may never answer.
     let bound: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([new Promise((r) => { bound = setTimeout(r, left + 250) }), p.wc.executeJavaScriptInIsolatedWorld(1014, [{ code: `new Promise((done) => {
+    await Promise.race([new Promise((r) => { bound = setTimeout(r, left + 250) }), inWorld(p.wc, `new Promise((done) => {
       let t = setTimeout(end, 300)
       const cap = setTimeout(end, ${Math.max(300, left)}), o = new MutationObserver(() => { clearTimeout(t); t = setTimeout(end, 300) })
       function end() { o.disconnect(); clearTimeout(t); clearTimeout(cap); done(true) }
@@ -158,7 +169,7 @@ async function quiet(p: EnginePage, since = Date.now(), cap = 2000) {
       const roots = [document]
       for (let i = 0; i < roots.length && roots.length < 500; i++) for (const el of roots[i].querySelectorAll("*")) if (el.shadowRoot) roots.push(el.shadowRoot)
       for (const r of roots) o.observe(r, how)
-    })` }]).catch(() => {})])
+    })`).catch(() => {})])
     clearTimeout(bound)
     if (!fetching(p, since)) return
     while (fetching(p, since) && Date.now() < until) await new Promise((r) => setTimeout(r, 50))
@@ -216,8 +227,8 @@ async function idOf(p: EnginePage, ref: string) {
   if (!id) throw noRef(p, ref)
   return id
 }
-async function nodeOf(p: EnginePage, given: unknown) {
-  const ref = String(given), now = await refNow(p.wc, ref)
+async function nodeOf(p: EnginePage, asked: unknown) {
+  const ref = String(asked), now = await refNow(p.wc, ref)
   if (!now) throw noRef(p, ref)
   if (now.gone) throw refGone(ref)
   const was = now.was
@@ -250,7 +261,7 @@ async function pointTo(p: EnginePage, who: string, x: number | null, y: number |
   if (x !== null && y !== null) pointers.set(p.wc, { x, y })
   const args = [x === null ? null : Math.round(x), y === null ? null : Math.round(y), from, who || "Agent", clicked].map((v) => JSON.stringify(v)).join(", ")
   const { POINTER } = await import("./agentrun.ts")
-  await p.wc.executeJavaScriptInIsolatedWorld(1010, [{ code: `(${POINTER})(${args})` }]).catch(() => {})
+  await inWorld(p.wc, `(${POINTER})(${args})`).catch(() => {})
   if (x !== null && watching(p)) await new Promise((r) => setTimeout(r, GLIDE_MS))
 }
 const actor = new WeakMap<WebContents, string>()
@@ -311,31 +322,51 @@ export async function settle(p: EnginePage, was: string, since = Date.now(), gra
 
 export async function refFor(p: EnginePage, name: string, role?: string) {
   const want = name.trim().toLowerCase(), r = String(role ?? "").trim()
-  const all = (await tree(p)).flatMap((l) => [...l.matchAll(/(?:^\s*- |: | \| )(\S+) "([^"]*)"[^|]*?\[ref=(e\d+)\]/g)])
-  const hits = all.filter((m) => !r || m[1] === r)
-  const hit = hits.find((m) => m[2].toLowerCase() === want) ?? hits.find((m) => m[2].toLowerCase().includes(want))
-  if (hit) return hit[3]
-  const words = want.split(/\W+/).filter((w) => w.length > 2)
-  const near = (r ? hits : all).filter((m) => words.some((w) => m[2].toLowerCase().includes(w))).slice(0, 8)
-  throw new Error(`no ${r || "control"} named "${name}" on the page${near.length ? `; close: ${near.map((m) => `${m[1]} "${m[2]}" [${m[3]}]`).join(", ")}` : `: take a snapshot (\`vau browser snapshot ${p.id}\`)`}`)
+  const all = controlsIn(await tree(p))
+  const hits = all.filter((c) => !r || c.role === r)
+  const hit = hits.find((c) => c.name.toLowerCase() === want) ?? hits.find((c) => c.name.toLowerCase().includes(want))
+  if (hit) return hit.ref
+  throw new Error(`no ${r || "control"} named "${name}" on the page${closeTo(p, r ? hits : all, name)}`)
 }
-async function named(p: EnginePage, a: Act): Promise<Act> {
-  const out = { ...a }
+const closeTo = (p: EnginePage, all: { role: string; name: string; ref: string }[], name: string) => {
+  const words = name.toLowerCase().split(/\W+/).filter((w) => w.length > 2)
+  const near = all.filter((c) => words.some((w) => c.name.toLowerCase().includes(w))).slice(0, 8)
+  return near.length ? `; close: ${near.map((c) => `${c.role} "${c.name}" [${c.ref}]`).join(", ")}` : `: take a snapshot (\`vau browser snapshot ${p.id}\`)`
+}
+async function fresh(p: EnginePage, ref: string): Promise<{ ref: string; was?: string }> {
+  const now = await refNow(p.wc, ref).catch(() => null)
+  if (now && !now.gone) return { ref }
+  const was = known.get(p.wc)?.get(ref)
+  if (!was) return { ref }
+  const controls = controlsIn(await tree(p)), hit = redrawn(was, controls, ref)
+  if (hit) return { ref: hit.ref, was: `${ref} was drawn again: acted on ${hit.ref}, the same ${hit.role} "${scrub(hit.name)}"` }
+  const same = controls.filter((c) => c.role === was.role && c.name === was.name)
+  throw new Error(`ref ${ref} (${was.role} "${scrub(was.name)}") is gone from the page${same.length > 1 ? `; ${same.length} like it now: ${same.slice(0, 8).map((c) => c.ref).join(", ")}` : closeTo(p, controls, was.name)}`)
+}
+async function named(p: EnginePage, a: Act): Promise<Act & { redrawn?: string[] }> {
+  const out: Act & { redrawn?: string[] } = { ...a }
   if (!out.ref && out.name) {
     if (out.role && !INTERACTIVE.has(out.role)) delete out.role
-    try { out.ref = await refFor(p, out.name, out.role) } catch (e) {
+    const name = out.name
+    try { out.ref = await refFor(p, name, out.role).catch((e) => (out.role ? refFor(p, name) : Promise.reject(e))) } catch (e) {
       const { TEXT_AT } = await import("./agentrun.ts")
-      const at = out.role ? null : AT.nullable().catch(null).parse(await p.wc.executeJavaScriptInIsolatedWorld(1017, [{ code: TEXT_AT(out.name) }]).catch(() => null))
+      const at = AT.nullable().catch(null).parse(await inWorld(p.wc, TEXT_AT(out.name)).catch(() => null))
       if (!at) throw e
       out.at = at
     }
   }
   if (out.fields) out.fields = await Promise.all(out.fields.map(async (f) => (f.ref ? f : { ...f, ref: await refFor(p, f.name ?? "") })))
-  return out
+  const notes: string[] = []
+  const now = async (ref: string) => { const f = await fresh(p, ref); if (f.was) notes.push(f.was); return f.ref }
+  if (a.ref) out.ref = await now(a.ref)
+  if (out.fields) for (const f of out.fields) f.ref = await now(f.ref)
+  return notes.length ? { ...out, redrawn: notes } : out
 }
-const targetOf = async (p: EnginePage, a: Act, need: (v: unknown, what: string) => unknown) => (a.at && !a.ref ? { id: 0, ...a.at } : nodeOf(p, need(a.ref, "a ref or a name")))
+const targetOf = async (p: EnginePage, a: Act, need: (v: string | undefined, what: string) => string) => (a.at && !a.ref ? { id: 0, ...a.at }
+  : nodeOf(p, need(a.ref, `the control: its ref or name (\`vau browser act <tab> ${a.action} e12${VALUED.has(a.action) ? ' --value "…"' : ""}\`, or --name "Email")`)))
+const VALUED = new Set(["fill", "type", "paste", "select"])
 async function step(p: EnginePage, a: Act) {
-  const need = (v: unknown, what: string) => { if (v === undefined || v === null || v === "") throw new Error(`${a.action} needs ${what}`); return v }
+  const need = (v: string | undefined, what: string) => { if (!v) throw new Error(`${a.action} needs ${what}`); return v }
   switch (a.action) {
     case "click": case "dblclick": case "hover": {
       const n = await targetOf(p, a, need)
@@ -353,7 +384,7 @@ async function step(p: EnginePage, a: Act) {
       break
     }
     case "press": {
-      const key = String(need(a.key ?? a.value, "a key")).replace(/\s+/g, "")
+      const key = need(a.key ?? a.value, "a key (`vau browser act <tab> press --key Enter`)").replace(/\s+/g, "")
       if (a.ref) { const n = await nodeOf(p, a.ref); await pointTo(p, actor.get(p.wc) ?? "", n.x, n.y); await cdp(p.wc, "DOM.focus", { backendNodeId: n.id }).catch(() => {}) }
       else await pointTo(p, actor.get(p.wc) ?? "", null, null)
       await pressMine(p, key)
@@ -369,7 +400,7 @@ async function step(p: EnginePage, a: Act) {
     case "select": {
       // On a Mac an arrow key opens a list, and typing an option's name picks each one on the way, each a change event.
       const n = await nodeOf(p, need(a.ref, "a ref"))
-      const want = String(need(a.value, "a value"))
+      const want = need(a.value, "a value")
       const d = await describe(p, n.id)
       if (d.tag !== "select") throw new Error("select is for a list (a <select>): click the option instead")
       await pointTo(p, actor.get(p.wc) ?? "", n.x, n.y, true)
@@ -396,7 +427,7 @@ async function step(p: EnginePage, a: Act) {
     }
     case "paste": {
       // A paste event, not the clipboard: editors like Google Docs take its HTML with its formatting.
-      const text = String(need(a.value, "a value"))
+      const text = need(a.value, "a value")
       if (a.ref || a.at) { const n = await targetOf(p, a, need); await click(p, n.x, n.y); if (n.id) await cdp(p.wc, "DOM.focus", { backendNodeId: n.id }).catch(() => {}) }
       else await pointTo(p, actor.get(p.wc) ?? "", null, null)
       const code = `(() => { const dt = new DataTransfer(); dt.setData("text/plain", ${JSON.stringify(text)})
@@ -406,7 +437,7 @@ async function step(p: EnginePage, a: Act) {
         const e = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true, composed: true })
         ;(t || document.body).dispatchEvent(e)
         return e.defaultPrevented })()`
-      if (!await p.wc.executeJavaScriptInIsolatedWorld(1016, [{ code }]).catch(() => false)) await input(p, "Input.insertText", { text })
+      if (!await inWorld(p.wc, code).catch(() => false)) await input(p, "Input.insertText", { text })
       break
     }
     case "scroll": {
@@ -562,8 +593,12 @@ async function logged(p: EnginePage, ref: string | undefined, value: string | un
 
 const DOING: Record<string, string> = { click: "Clicking", dblclick: "Double-clicking", hover: "Pointing at", fill: "Filling", type: "Typing in", paste: "Pasting into",
   press: "Pressing", check: "Checking", uncheck: "Unchecking", select: "Picking in", upload: "Uploading into", scroll: "Scrolling" }
-export async function actIn(p: EnginePage, given: Act, who: By) {
-  const a = await named(p, given)
+export async function actIn(p: EnginePage, asked: Act, who: By) {
+  const a = await named(p, meant(asked))
+  const r = await actNamed(p, a, who)
+  return a.redrawn ? { ...r, redrawn: a.redrawn } : r
+}
+async function actNamed(p: EnginePage, a: Act, who: By) {
   if (a.fields) {
     const fields = a.fields
     const kept = await Promise.all(fields.map(async (f) => ({ ref: f.ref, ...(await logged(p, f.ref, f.value)) })))
@@ -596,7 +631,7 @@ const READ = (main: boolean, text: string) => `(async () => {
 })()`
 export async function readIn(p: EnginePage, main = false) {
   const { linkTextCode } = await import("./linktext.ts")
-  const read = PAGE_TEXT.safeParse(await p.wc.executeJavaScriptInIsolatedWorld(1011, [{ code: READ(main, linkTextCode("root")) }]))
+  const read = PAGE_TEXT.safeParse(await inWorld(p.wc, READ(main, linkTextCode("root"))))
   if (!read.success) throw new Error("the page's text couldn't be read: try again once it has loaded")
   const r = read.data
   const text = scrub(r.text)
@@ -624,17 +659,28 @@ async function waitHelped(id: number, wait: number) {
   if (asks.has(id)) throw new Error(`waited ${Math.round(wait / 1000)} s: the user hasn't said it's done yet (they still see what you asked): wait again`)
 }
 
+function notYet(w: Wait & { shown?: boolean }, d: Download | undefined, there: boolean, url: string) {
+  if (!there) return w.text && !w.shown ? `no "${w.text}"` : `nothing matches ${w.selector}`
+  if (w.url && !url.includes(w.url)) return `not at ${w.url}`
+  if (w.download && (!d || d.state === "progressing")) return d ? `${d.name} is still downloading` : "nothing downloaded in this tab"
+  return "still loading"
+}
 export async function waitIn(p: EnginePage, w: Wait, ms: unknown) {
   const wait = Math.min(w.helped ? 600_000 : 60_000, Math.max(100, Number(ms) || 10_000)), until = Date.now() + wait
-  const shows = async () => !w.text || scrub(String(await p.wc.executeJavaScriptInIsolatedWorld(1012, [{ code: "document.body ? document.body.innerText : ''" }]).catch(() => ""))).includes(w.text)
+  let text = ""
+  const shows = async () => { if (!w.text) return true; text = scrub(String(await inWorld(p.wc, "document.body ? document.body.innerText : ''").catch(() => ""))); return text.includes(w.text) }
+  const matches = async () => !w.selector || await inWorld(p.wc, `!!document.querySelector(${JSON.stringify(w.selector)})`)
+    .catch((e) => { if (/SyntaxError|not a valid selector/i.test(messageOf(e))) throw new Error(`"${w.selector}" isn't a CSS selector`); return false }) === true
+  const busy = () => !w.text && !w.selector && p.wc.isLoading()
   const last = () => (downloads.get(p.wc) ?? []).at(-1)
   if (w.helped) await waitHelped(p.id, wait)
   for (;;) {
-    const d = last()
-    const ok = (!w.url || scrub(p.wc.getURL()).includes(w.url)) && (!w.download || (!!d && d.state !== "progressing")) && !p.wc.isLoading() && await shows()
+    const d = last(), there = await shows() && await matches()
+    const ok = there && (!w.url || scrub(p.wc.getURL()).includes(w.url)) && (!w.download || (!!d && d.state !== "progressing")) && !busy()
     if (ok) return { tab: p.id, url: scrub(p.wc.getURL()), title: scrub(p.wc.getTitle()), ...(w.download && d ? { download: shownDownload(d) } : {}) }
     if (Date.now() > until) {
-      throw new Error(`waited ${Math.round(wait / 1000)} s: ${w.text ? `no "${w.text}"` : w.url ? `not at ${w.url}` : w.download ? (d ? `${d.name} is still downloading` : "nothing downloaded in this tab") : "still loading"}`)
+      const said = text.replace(/\s+/g, " ").trim(), shown = !there && w.text && said ? `; it shows: "${said.slice(0, 200)}${said.length > 200 ? "…" : ""}"` : ""
+      throw new Error(`waited ${Math.round(wait / 1000)} s: ${notYet({ ...w, shown: !!w.text && text.includes(w.text) }, d, there, scrub(p.wc.getURL()))}${shown}`)
     }
     await new Promise((r) => setTimeout(r, 200))
   }
@@ -750,10 +796,20 @@ const work = (): AgentWork => ({ calls: inFlight.size, lastStep, seen: { calls: 
 keepPage((id) => owners.has(id) || asks.has(id))
 busyWhen((_of, heldFor) => askHolds(asks.size, heldFor), true)
 busyWhen((of, heldFor) => agentBusy(of, work(), heldFor))
+const IN_PAGE = new Set(["agent:act", "agent:evaluate", "agent:read", "agent:snapshot", "agent:navigate", "agent:screenshot", "agent:pdf", "agent:run"])
+const STUCK_MS = 80_000
+async function inTime<T>(name: string, tab: unknown, call: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_r, fail) => { timer = setTimeout(() => fail(new Error(`tab ${String(tab)}'s page didn't answer ${name.slice(6)} in ${STUCK_MS / 1000} s: `
+    + `something in it is stuck (a script still running). Load it again (\`vau browser go ${String(tab)} reload\`), or close it`)), STUCK_MS) })
+  try { return await Promise.race([call, late]) } finally { clearTimeout(timer) }
+}
 export const serve = (name: `agent:${string}`, fn: Parameters<typeof handle>[1]) => handle(name, async (...a) => {
   const call = Symbol(name)
   inFlight.set(call, Number(a[1]))
-  try { return scrubDeep(await fn(...a)) } catch (e) { const why = scrub(messageOf(e) ?? String(e)); failed(name, a, why); throw new Error(why) } finally { inFlight.delete(call) }
+  try { return scrubDeep(await (IN_PAGE.has(name) ? inTime(name, a[1], Promise.resolve(fn(...a))) : fn(...a))) } catch (e) {
+    const why = scrub(messageOf(e) ?? String(e)); failed(name, a, why); throw new Error(why)
+  } finally { inFlight.delete(call) }
 })
 function failed(name: string, a: unknown[], why: string) {
   const p = allPages().find((x) => x.id === Number(a[1]))
@@ -793,8 +849,16 @@ serve("agent:open", async (win, url, container, by, lines) => {
   void record(p, who, { action: "open", value: u })
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle(), ...await firstLines(p, lines, since) }
 })
-serve("agent:snapshot", (_win, tab) => snapshot(pageFor(tab, "read")))
-serve("agent:read", (_win, tab, main) => readIn(pageFor(tab, "read"), main === true))
+const SWAPPED = /frame was disposed|target closed|context was destroyed|Cannot find context/i
+async function readAgain<T>(p: EnginePage, read: () => Promise<T>) {
+  try { return await read() } catch (e) {
+    if (!SWAPPED.test(messageOf(e)) || p.wc.isDestroyed()) throw e
+    await loaded(p, Date.now() + 8000)
+    return read()
+  }
+}
+serve("agent:snapshot", (_win, tab) => { const p = pageFor(tab, "read"); return readAgain(p, () => snapshot(p)) })
+serve("agent:read", (_win, tab, main) => { const p = pageFor(tab, "read"); return readAgain(p, () => readIn(p, main === true)) })
 serve("agent:locate", async (_win, tab, ref) => {
   const p = pageFor(tab, "read"), n = await nodeOf(p, ref)
   const { model } = await cdpAnswer(p.wc, BOX, "DOM.getBoxModel", { backendNodeId: n.id })
@@ -802,32 +866,34 @@ serve("agent:locate", async (_win, tab, ref) => {
 })
 serve("agent:selection", async (_win, tab) => {
   const p = pageFor(tab, "read")
-  const text = String(await p.wc.executeJavaScriptInIsolatedWorld(1011, [{ code: "String(getSelection() || '')" }]).catch(() => "") ?? "")
+  const text = String(await inWorld(p.wc, "String(getSelection() || '')").catch(() => "") ?? "")
   return { tab: p.id, url: p.wc.getURL(), selection: text.slice(0, 4000) }
 })
 serve("agent:at", async (_win, tab, x, y) => {
   const p = pageFor(tab, "read"), at = [Number(x) || 0, Number(y) || 0].map(Math.round), { linkTextCode } = await import("./linktext.ts")
   const code = `(() => { let e = document.elementFromPoint(${at[0]}, ${at[1]}); while (e && e.parentElement && ((e.innerText || "").trim().length < 12 || e.closest("a[href]"))) e = e.parentElement; return e ? ${linkTextCode("e")}.trim().slice(0, 600) : "" })()`
-  const text = String(await p.wc.executeJavaScriptInIsolatedWorld(1011, [{ code }]).catch(() => "") ?? "")
+  const text = String(await inWorld(p.wc, code).catch(() => "") ?? "")
   return { tab: p.id, url: p.wc.getURL(), text }
 })
 serve("agent:find", async (_win, tab, words) => {
   const p = pageFor(tab, "read"), want = String(words ?? "").slice(0, 200), { findWords, shownPart } = await import("./findwords.ts")
-  const found: unknown = await p.wc.executeJavaScriptInIsolatedWorld(1011, [{ code: `(${findWords})(${JSON.stringify(want)}, ${shownPart})` }]).catch(() => [])
+  const found: unknown = await inWorld(p.wc, `(${findWords})(${JSON.stringify(want)}, ${shownPart})`).catch(() => [])
   return { tab: p.id, zoom: p.wc.getZoomFactor(), found: Array.isArray(found) ? found.slice(0, 20) : [] }
 })
+const CLOSE_MS = 6000
 serve("agent:close", async (_win, tab) => {
   const p = allPages().find((x) => x.id === Number(tab))
-  if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: \`vau browser tabs\` lists them`)
+  if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   if (!owners.has(p.id)) throw new Error("this tab is the user's: agents close only the tabs agents opened")
   if (p.tab()) tell(p.win, { type: "engine:agent:close", id: p.id, tab: p.tab() })
-  const gone = p.wc.isDestroyed() ? Promise.resolve() : new Promise<void>((done) => {
-    const t = setTimeout(done, 5000)
+  const gone = (ms: number) => (p.wc.isDestroyed() ? Promise.resolve() : new Promise<void>((done) => {
+    const t = setTimeout(done, ms)
     p.wc.once("destroyed", () => { clearTimeout(t); done() })
-  })
+  }))
   p.close()
-  await gone
-  if (!p.wc.isDestroyed()) throw new Error("the tab didn't close: is the vault's window open?")
+  await gone(CLOSE_MS)
+  if (!p.wc.isDestroyed()) { p.wc.close(); await gone(2000) }
+  if (!p.wc.isDestroyed()) throw new Error(`tab ${p.id} didn't close: its page doesn't answer (\`vau browser tabs\` says whether it's still there)`)
   return { tab: p.id }
 })
 const SHOT_WIDTH = 1280
@@ -853,23 +919,22 @@ serve("agent:pdf", async (_win, tab, by) => {
 const PASSWORD_GIVEN = `(() => { const any = (root) => [...root.querySelectorAll("*")].some((el) => (el.tagName === "INPUT" && el.type === "password" && el.value)
   || (el.shadowRoot && any(el.shadowRoot)) || ((el.tagName === "IFRAME" || el.tagName === "FRAME") && (() => { try { return !!el.contentDocument && any(el.contentDocument) } catch { return false } })()))
   return any(document) })()`
+const LOADING_MS = 5000
 serve("agent:evaluate", async (_win, tab, expression, by) => {
   const who = BY.parse(by), p = pageFor(tab, "act", who)
   const code = String(expression ?? "")
   if (!code.trim()) throw new Error("evaluate needs an expression")
   const held = heldNear(p)
   if (held) throw new Error(`evaluate is off in this page: ${held}`)
-  if (p.wc.isLoadingMainFrame()) throw new Error("the page is loading: wait for it (browser wait), then evaluate")
+  const parsing = async () => p.wc.isWaitingForResponse() || (await inWorld(p.wc, "document.readyState").catch(() => "loading")) === "loading"
+  for (const until = Date.now() + LOADING_MS; !p.wc.isDestroyed() && Date.now() < until && await parsing();) await new Promise((r) => setTimeout(r, 100))
+  if (p.wc.isDestroyed()) throw new Error(`tab ${p.id} closed while it loaded`)
   markRan(p)
-  if (await p.wc.executeJavaScriptInIsolatedWorld(1015, [{ code: PASSWORD_GIVEN }]).catch(() => true)) {
+  if (await inWorld(p.wc, PASSWORD_GIVEN).catch(() => true)) {
     throw new Error("evaluate is off in this page: a password field in it has something typed in it")
   }
   acting(p, who, "Running a script")
-  const value = await Promise.race([p.wc.executeJavaScriptInIsolatedWorld(1013, [{ code }]),
-    new Promise((_r, fail) => setTimeout(() => fail(new Error("the expression took over 30 s")), 30_000))])
-  void record(p, who, { action: "evaluate", value: code.slice(0, 500) })
-  let json = JSON.stringify(value ?? null) ?? "null"
-  if (json.length > 100_000) json = `${json.slice(0, 100_000)}… (cut short)`
+  const json = await evaluateIn(p.wc, code, 30_000).finally(() => { void record(p, who, { action: "evaluate", value: code.slice(0, 500) }) })
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle(), value: json }
 })
 serve("agent:help", (_win, tab, reason, by, asker) => {
@@ -891,7 +956,7 @@ serve("agent:wait", (_win, tab, what, ms) => waitIn(pageFor(tab, "read"), WAIT.p
 serve("agent:navigate", (_win, tab, to, by, lines) => navigateIn(pageFor(tab, "act", BY.parse(by)), to, BY.parse(by), lines ?? "summary"))
 serve("agent:player", (_win, tab, on, fullScreen) => {
   const p = allPages().find((x) => x.id === Number(tab))
-  if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: \`vau browser tabs\` lists them`)
+  if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   if (!/^https?:/i.test(p.wc.getURL() || p.url)) throw new Error("only a web page opens as a player")
   p.player(on !== false, fullScreen === true)
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle() }

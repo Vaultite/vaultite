@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import { chromium, devices, type Browser, type BrowserContext, type Page } from "playwright-core"
 import { slot } from "../qa_slots.ts"
-import { LISTENING } from "../../core/desktopapp.ts"
+import { LISTENING } from "../../core/desktopwire.ts"
 import { freePort, isolated, makeVault } from "./vault.ts"
 
 const args = process.argv.slice(2)

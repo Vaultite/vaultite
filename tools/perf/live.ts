@@ -6,7 +6,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { chromium } from "playwright-core"
-import { LISTENING } from "../../core/desktopapp.ts"
+import { LISTENING } from "../../core/desktopwire.ts"
 import { freePort, isolated, makeVault } from "./vault.ts"
 
 const arg = (name: string, dflt: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt }

@@ -137,8 +137,19 @@ const one = serve(port)
   check("attach: a newer app takes over, the old one told not to come back (4001)", await app.closed === 4001)
   next.ws.close()
   await sleep(300)
-  const gone = await op(port, "web-viewer.tabs")
-  check("detached: the browser op says none is attached again", /none is attached/.test(JSON.stringify(gone.body)), gone.body)
+  const t0 = Date.now(), meanwhile = op(port, "web-viewer.tabs")
+  await sleep(1000)
+  const back = socket(port, { "x-vaultite-host-key": c.key })
+  await back.status
+  back.ws.on("message", (d) => {
+    const m = JSON.parse(String(d))
+    if (m.type === "desktop:call") back.ws.send(JSON.stringify({ type: "desktop:reply", rid: m.rid, value: [{ tab: 8, url: "https://example.com/b", title: "Back again", access: "act", container: "Agents" }] }))
+  })
+  back.ws.send(JSON.stringify({ type: "hello", protocol: 1 }))
+  const waited = await meanwhile
+  check("restarting: a browser op made while its app is away a moment (an update) waits for it to attach again",
+    waited.status === 200 && JSON.stringify(waited.body).includes("Back again") && Date.now() - t0 < 10_000, [waited, Date.now() - t0])
+  back.ws.close()
 
   one.s.kill("SIGTERM")
   await one.exited

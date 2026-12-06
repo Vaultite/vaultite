@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import { performance } from "node:perf_hooks"
 import { chromium } from "playwright-core"
-import { LISTENING } from "../../core/desktopapp.ts"
+import { LISTENING } from "../../core/desktopwire.ts"
 import { freePort, isolated, makeVault } from "./vault.ts"
 
 const args = process.argv.slice(2)

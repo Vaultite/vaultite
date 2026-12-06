@@ -115,3 +115,6 @@
   blank one the opener writes into) is a pop-out, bare as a player; once it goes to another site it's a sign-in for good,
   its title bar naming that site, so the user sees who's asking. Keep on top (ontop.ts) skips Electron's process
   transform (it takes the app out of the Dock and the menu bar) and turns full screen off for the window meanwhile.
+- `executeJavaScript*` on a page whose main frame is still loading waits on a did-stop-loading listener Electron never
+  removes: one a call on a page that never finishes loading. Wait for that load yourself, bounded (webspot.ts
+  `mainFrameLoaded`), or run it over CDP (browser/pagetree.ts `inWorld`).
