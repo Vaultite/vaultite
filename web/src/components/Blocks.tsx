@@ -1,4 +1,5 @@
 import { Suspense, useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
+import { fileAt } from "@/core/pages"
 import { createPortal } from "react-dom"
 import { Blocks, Ellipsis, SlidersHorizontal } from "lucide-react"
 import { choose } from "@/components/Chooser"
@@ -30,13 +31,13 @@ export function blockOptions(text: string): Record<string, unknown> {
 
 const NONE: string[] = []
 export function useKindSections(store: Store, path: string): string[] {
-  const kind = store.files.files.find((f) => f.path === path)?.kind
+  const kind = fileAt(store.files.files, path)?.kind
   const key = (kind && store.kinds?.[kind]?.sections.join(",")) || ""
   return useMemo(() => (key ? key.split(",") : NONE), [key])
 }
 
 export function kindStamps(store: Store, path: string): string[] {
-  const kind = store.files.files.find((f) => f.path === path)?.kind
+  const kind = fileAt(store.files.files, path)?.kind
   return (kind ? store.kinds?.[kind]?.stamps : /\.md$/i.test(path) && store.noteStamps) || NONE
 }
 
@@ -229,7 +230,7 @@ function OtherFile({ name, text, options, ctx, render, editing }: {
   name: string; text: string; options: Record<string, unknown>; ctx: FileCtx; render: Render; editing?: boolean
 }) {
   const path = fileFor(ctx.store, String(options.file), ctx.path)
-  const mtime = ctx.store.files.files.find((f) => f.path === path)?.mtime
+  const mtime = (path ? fileAt(ctx.store.files.files, path) : undefined)?.mtime
   const read = useRead(path ? () => readFile(path).then((f) => ({ path, ...noteParts(f.text) })) : null, [path, mtime])
   const other = read.value
   if (!path) return <p className="text-[15px] text-muted-foreground">No file {String(options.file)} to draw this {name} block for.</p>
@@ -241,7 +242,7 @@ function OtherFile({ name, text, options, ctx, render, editing }: {
  *  they read from its frontmatter; `fallback` are the blocks to draw when the file isn't in the vault (previews). */
 export function FileBlocks({ store, path, fm = {}, fallback = [] }: { store: Store; path: string; fm?: Record<string, unknown>; fallback?: string[] }) {
   const { disabled } = usePrefs()
-  const f = store.files.files.find((x) => x.path === path)
+  const f = fileAt(store.files.files, path)
   const blocks = f ? f.blocks : fallback.map((n): [string, string] => [n, ""])
   const ctx: FileCtx = { store, path, fm, body: "" }
   return <>{blocks.map(([name, text], i) => <BlockView key={i} name={name} text={text} ctx={ctx} disabled={disabled} quiet />)}</>

@@ -1,4 +1,5 @@
 import type { Store } from "@/core/data"
+import { fileAt } from "@/core/pages"
 import { isOutside } from "@/core/desktop"
 import { inVault, isHidden, isMd } from "@/core/files"
 import { fileFormatFor, fileViewFor, formatFor } from "@/core/plugins"
@@ -11,7 +12,7 @@ import { drawFileView, MODES, useMode, viewItems, VIEWS } from "@/components/fil
 
 function editsDocked(store: Store, path: string, disabled: string[]) {
   if (!isMd(path) || isHidden(path) || isOutside(path) || !inVault(store, path) || fileFormatFor(path, disabled) || formatFor(path, disabled)) return false
-  const type = store.files.files.find((f) => f.path === path)?.type
+  const type = fileAt(store.files.files, path)?.type
   return !fileViewFor({ path, type }, disabled)?.view.page
 }
 

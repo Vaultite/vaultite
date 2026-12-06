@@ -1,7 +1,7 @@
 // Counts that only go down (React renders per keystroke, palette, outside change), against counts.json's limits.
 // --ratchet lowers a limit a win beat (commit it). WRITES: types into notes on a throwaway server.
 //   node web/qa/counts.mjs <base url> [--ratchet] [--census]
-// Paths: web/src/App.tsx, web/src/core/plugins.ts, web/src/core/data.ts, web/src/editor/Editor.tsx
+// Paths: web/src/App.tsx, web/src/core/plugins.ts, web/src/core/data.ts, web/src/editor/Editor.tsx, web/src/editor/sheets.ts
 import fs from "node:fs"
 import { qa, until } from "./lib/qa.mjs"
 import { app } from "./lib/app.mjs"
@@ -114,6 +114,18 @@ c = await read()
 now["palette.rendered"] = c.rendered
 why.palette = busiest(c)
 await page.keyboard.press("Escape")
+
+await ui.idle()
+const rules = () => page.evaluate(() => [...document.styleSheets].reduce((n, s) => n + s.cssRules.length, 0))
+const show = async (path) => {
+  await page.evaluate((p) => { location.hash = `#file/${encodeURIComponent(p)}` }, path)
+  await until(() => page.evaluate((name) => [...document.querySelectorAll("[data-pane] h1")].some((h) => h.textContent === name), path.split("/").pop().replace(/\.md$/, "")), 8000)
+  await ui.idle()
+}
+for (const path of [OTHER, NOTE]) await show(path)
+const TIMES = 6, rulesWere = await rules()
+for (let i = 0; i < TIMES; i++) await show(i % 2 ? NOTE : OTHER)
+now["opens.cssRulesPerNote"] = (await rules() - rulesWere) / TIMES
 
 const limits = JSON.parse(fs.readFileSync(LIMITS, "utf8"))
 const round = (n) => Math.round(n * 10) / 10
