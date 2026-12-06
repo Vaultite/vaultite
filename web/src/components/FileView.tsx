@@ -10,13 +10,17 @@ import { mediaItems } from "@/components/EmbedMenu"
 import { typingIn, useCommandKeys, useCommands } from "@/core/commands"
 import { dockedKeys, dropActiveFile, setActiveFile, type ActiveFile } from "@/core/active"
 import { askMove } from "@/components/FileTree"
+import { linkedFile, titleGlyph } from "@/core/filepicture"
+import { PROPERTIES_SORT } from "@/core/regions"
+import { fileAt } from "@/core/pages"
+import { useRegions } from "@/components/regions"
 import { fmtAgo, type Store } from "@/core/data"
 import { isOutside } from "@/core/desktop"
 import { addDropSink } from "@/core/filedrop"
 import { useVaultChange } from "@/core/live"
 import { followLink } from "@/core/links"
 import { openLinkMenu } from "@/components/LinkMenu"
-import { drawEmbed, island, linkKind, useVaultEditing } from "@/components/editing"
+import { drawEmbed, island, linkedTarget, linkKind, useVaultEditing } from "@/components/editing"
 import { cleanName, folderOf, gone, inTrash, isHidden, isJson, isMd, isProtected, isReadOnly, joinFm, joinPath, moveFile, nameProblem, onMergeIn, onSettle, openFile, openFolder, readFile, refuseName, restoreFile, splitFm, stem, takeNew, type FileText } from "@/core/files"
 import { isDesktop } from "@/core/platform"
 import { takeRename } from "@/core/workspace"
@@ -30,10 +34,9 @@ import { renderMarkdown } from "@/core/markdown"
 import { notify, notifyError } from "@/core/notify"
 import { merge3 } from "@/core/merge"
 import { draftOf, dropDraft, keepDraft, type Draft } from "@/core/drafts"
-import { blockFor, fileFormatFor, noteItems, fileViewFor, fillsPane, formatFor, timelineKinds, usePluginsVersion, useReadBlock, type FileCtx, type PageCtx } from "@/core/plugins"
+import { blockFor, fileFormatFor, fileViewFor, fillsPane, formatFor, timelineKinds, usePluginsVersion, useReadBlock, type FileCtx, type PageCtx } from "@/core/plugins"
 import type { FileFormat, FileHead } from "@/core/define"
 import { FormatBox, FormatGuard } from "@/components/FormatView"
-import { Drawn, Guard } from "@/components/Guard"
 import { FileBar } from "@/components/FileBar"
 import { TimelineSection } from "@/components/Timeline"
 import { Markdown } from "@/components/Markdown"
@@ -222,14 +225,6 @@ const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle
 
 const withParts = (path: string, source: boolean, drawing: boolean) => isMd(path) && !source && !drawing
 
-const NoteParts = memo(function NoteParts({ head, place, at, on }: { head: FileHead; place: "page" | "sheet"; at: "top" | "end"; on: boolean }) {
-  const { disabled, enabled } = usePrefs()
-  const plugins = usePluginsVersion()
-  const items = useMemo(() => (on ? noteItems(disabled, at) : []), [disabled, enabled, plugins, at, on])
-  const ctx = useMemo(() => ({ ...head, place }), [head, place])
-  return <>{items.map(({ key, item }) => <Guard key={key} what="This part" reset={head.path}><Drawn draw={() => item.render(ctx)} /></Guard>)}</>
-})
-
 const folderLine = (path: string) => (folderOf(path) ? folderOf(path).split("/").join(" / ") : share?.folder ?? "Vault")
 
 function TitleLine({ icon: Icon, tint = "var(--muted-foreground)", text, head, pane, toggle }: {
@@ -289,17 +284,17 @@ function TextFile({ store, path, pane, docked }: { store: Store; path: string; p
   const padded = (node: ReactNode) => (pane && fillsPane(path, disabled) ? <PaneScroll>{node}</PaneScroll> : node)
   if (missing) return padded(<Missing path={path} pane={pane} />)
   if (notText) return padded(<MediaFile store={store} path={path} pane={pane} kind="binary" note={/too big/.test(String(error)) ? "Too big to open here." : undefined} />)
-  if (!file) return padded(<Opening path={path} pane={pane} read={read} />)
+  if (!file) return padded(<Opening path={path} type={fileAt(store.files.files, path)?.type} pane={pane} read={read} />)
   return <Loaded key={path} store={store} initial={file} pane={pane} docked={docked} onGone={() => setGoneFrom(file)} />
 }
 
 const couldnt = (path: string) => `Couldn't open this ${isMd(path) ? "note" : "file"}`
 
-function Opening({ path, pane, read }: { path: string; pane: boolean; read: Reading<FileText> }) {
+function Opening({ path, type, pane, read }: { path: string; type?: string | null; pane: boolean; read: Reading<FileText> }) {
   if (read.error !== undefined) return <Unopened path={path} pane={pane}><ReadFailed read={read} what={couldnt(path)} className="mt-2" /></Unopened>
   const bar = pane && isDesktop()
   return (
-    <article className={cn("file-view", pane && "mx-auto max-w-(--line-width) pb-24")} data-path={path} data-opening>
+    <article className={cn("file-view", pane && "mx-auto max-w-(--line-width) pb-24")} data-path={path} data-type={type ?? undefined} data-opening>
       {bar && <PathBar path={path} settle={async () => {}} locked />}
       <Pending read={read} what={couldnt(path)}>
         {!bar && <div className="mb-1 flex min-h-8 items-center text-[15px]"><Bar w="30%" /></div>}
@@ -716,6 +711,7 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
     live: shown !== "source",
     writable: !ro,
     resolves: (t) => linkKind(resolve, t),
+    linked: (t) => linkedTarget(resolve, t),
     asset: (name) => assetUrl(store, name, path),
     ...imageActions(store),
     sections,
@@ -728,7 +724,7 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
       return { notes: optionNotes(decl, options, error), about: decl?.description }
     },
     renderEmbed: (target, height, el, edit) => drawEmbed(store, target, height, el, path, edit),
-    renderMarkdown: (md) => renderMarkdown(md, { resolves: resolve, asset: (name) => assetUrl(store, name, path) }),
+    renderMarkdown: (md) => renderMarkdown(md, { resolves: resolve, linked: (f) => linkedFile(f), asset: (name) => assetUrl(store, name, path) }),
     follow: (link, newTab) => followLink(store, link, newTab, path),
     linkMenu: (link, at, text) => openLinkMenu(link, at, { from: path, text }),
     version,
@@ -784,6 +780,8 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
 
   const says = format?.status
   const fileHead = useMemo<FileHead>(() => ({ path, fm: props, type, setProperty: changeable ? setProperty : undefined }), [path, props, type, changeable, setProperty])
+  const regionCtx = useMemo(() => ({ ...fileHead, place: pane ? "page" as const : "sheet" as const }), [fileHead, pane])
+  const region = useRegions()
   const republish = usePublish(pane, () => ({ path, mode: shown, setMode, body: cur.current.body, fm, head: fileHead, views, says }), [path, shown, setMode, tick, fm, fileHead, views, says])
   onTyped.current = () => { republish(); checkJson() }
 
@@ -865,9 +863,17 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
   } : undefined
   if (fills && drawing) return <PaneFile path={path} kind={kind} bar={pathBar("mb-0")} toggle={phoneToggle} notices={notices} onContextMenu={outsideMenu}>{drawing}</PaneFile>
 
-  const parted = withParts(path, !!source, !!drawing), place = pane ? "page" : "sheet"
+  const parted = withParts(path, !!source, !!drawing)
+  const showsTitle = !page && !docked && !(code && pane && !phoneTab)
+  const titleRow = (
+    <TitleRow icon={props.icon} glyph={titleGlyph(path, row, disabled, parted)} tint={props.tint} phone={phoneTab}
+      onIcon={changeable && iconChangeable(path) ? () => changeIcon(path, (n) => setProperty("icon", n)) : undefined}>
+      <Title path={path} editable={shown !== "read" && !ro && !isProtected(path) && !outside} sheet={!pane} focus={fresh} settle={settle}
+        mode={shown} onEnter={toText} />
+    </TitleRow>
+  )
   const fileArticle = (
-    <article ref={article} className={cn("file-view", pane && "pb-24", column && "mx-auto", column && (wide || code || notebook || (format && !format.prose) ? "max-w-[1040px]" : readable && "max-w-(--line-width)"))} data-path={path} data-kind={kind}
+    <article ref={article} className={cn("file-view", pane && "pb-24", column && "mx-auto", column && (wide || code || notebook || (format && !format.prose) ? "max-w-[1040px]" : readable && "max-w-(--line-width)"))} data-path={path} data-kind={kind} data-type={type ?? undefined}
       data-grid={editGrid ? "" : undefined} data-docked={docked}
       onContextMenu={outsideMenu}
       style={zoom && note && readable ? { maxWidth: `calc(var(--line-width) * ${zoom})` } : undefined}>
@@ -878,18 +884,14 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
           <TitleLine icon={view?.icon ?? Folder} tint={view?.tint} text={folderLine(path)} head={fileHead} pane={pane}
             toggle={!pane && !ro && views.length > 1 && <ViewToggle mode={shown} setMode={setMode} edit={edit} views={views} phone="sheet" />} />
         )}
-        {!page && !docked && !(code && pane && !phoneTab) && (titled ? (
-          <TitleRow icon={props.icon} tint={props.tint} phone={phoneTab}
-            onIcon={changeable && iconChangeable(path) ? () => changeIcon(path, (n) => setProperty("icon", n)) : undefined}>
-            <Title path={path} editable={shown !== "read" && !ro && !isProtected(path) && !outside} sheet={!pane} focus={fresh} settle={settle}
-              mode={shown} onEnter={toText} />
-          </TitleRow>
-        ) : <h1 className="sr-only">{stem(path)}</h1>)}
-        {notices}
-        <div className={cn(!page && "mt-4")}>
-          {showProps && <Properties path={path} block={fm} readOnly={ro || shown === "read"} onChange={setProps} types={store.propertyTypes} stamps={kindStamps(store, path)} />}
-          <NoteParts head={fileHead} place={place} at="top" on={parted} />
-          {board && pageView ? pageView.render(pageCtx) : <Suspense fallback={<Arriving className="min-h-40" />}>
+        {region("note.top", regionCtx, [
+          { key: "title", sort: 10, node: showsTitle && (titled ? region("note.title", regionCtx, [{ key: "row", sort: 50, node: titleRow }], parted)
+            : <h1 className="sr-only">{stem(path)}</h1>) },
+          { key: "notices", sort: 15, node: notices },
+          { key: "properties", sort: PROPERTIES_SORT, node: <div className={cn(!page && "mt-4")}>{region("note.properties", regionCtx, [{ key: "block", sort: 50,
+            node: showProps && <Properties path={path} block={fm} readOnly={ro || shown === "read"} onChange={setProps} types={store.propertyTypes} stamps={kindStamps(store, path)} /> }], parted)}</div> },
+        ], parted)}
+        {region("note.body", regionCtx, [{ key: "text", sort: 50, node: board && pageView ? pageView.render(pageCtx) : <Suspense fallback={<Arriving className="min-h-40" />}>
             {drawing ? framed(layout, pane, drawing) : notebook && !source ? (
               <Notebook text={cur.current.body} />
             ) : json && !source ? (
@@ -910,9 +912,8 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
                 }}
                 onChange={(text, start, from) => typed(text, source || fmText ? null : start, from)} />
             )}
-          </Suspense>}
-          <NoteParts head={fileHead} place={place} at="end" on={parted && !board} />
-        </div>
+          </Suspense> }], parted)}
+        {region("note.end", regionCtx, [], parted && !board)}
       </div>
     </article>
   )

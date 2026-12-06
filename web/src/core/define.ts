@@ -523,15 +523,31 @@ export type FileBarItem = {
   sort?: number
 }
 
-/** Drawn in a note's page above its text (noteTop) or under it (noteEnd), in every mode but source; `place`: in a tab
- *  or a sheet, or "print". Nothing when render answers null. */
-export type NoteItem = {
-  render: (file: FileHead & { place: "page" | "sheet" | "print" }) => ReactNode
-  /** Its place, top to bottom, when several plugins have one. */
+/** A part of a page plugins `add` to and `wrap`. A note: `note.top` (the title at sort 10, notices 15, properties 20,
+ *  holding `note.title` and `note.properties`), `note.body` (its text), `note.end` (under it); not in source mode. */
+export type Region = "note.top" | "note.title" | "note.properties" | "note.body" | "note.end"
+
+/** What a region's items and wrappers are given: the note, and where it's drawn (a tab, a sheet, or "print"). */
+export type RegionCtx = FileHead & { place: "page" | "sheet" | "print" }
+
+/** Drawn in a region among its own parts by `sort` (100 unless set: after the core's): a banner at sort 0 in `note.top`
+ *  goes above the title. Nothing when render answers null. */
+export type RegionItem = {
+  render: (ctx: RegionCtx) => ReactNode
   sort?: number
-  /** A noteEnd part a printed note has too (Export to PDF), under its text: a note's references. */
+  /** In `note.end`: a printed note has it too (Export to PDF), under its text: a note's references. */
   print?: true
 }
+
+/** Draws a region inside its own markup: place `children` (the core's region) exactly once. Several nest by `sort`, the
+ *  lowest outermost; one that throws or doesn't place `children` once is left out. */
+export type RegionWrapper = {
+  render: (ctx: RegionCtx & { children: ReactNode }) => ReactNode
+  sort?: number
+}
+
+/** `noteTop` and `noteEnd`'s items: `add` to `note.top` (always after the properties) and to `note.end`. */
+export type NoteItem = RegionItem
 
 /** A plugin that keeps the sidebars' setup itself (Workspaces), in sidebars.json's
  *  shape: `get` null means sidebars.json applies; call `sidebarsChanged()` when `get`'s answer changes. */
@@ -655,8 +671,8 @@ export type FileMenuItem = { label: string; icon?: IconType; run: () => void; di
 export type WebPageAction = { label: string; icon: LucideIcon; run: () => void; kind?: "save" }
 
 /** An icon a plugin gives a file or folder: `icon` a name (Lucide's, a plugin's, or an emoji), `tint` a colour token
- *  (`green`). */
-export type FileIcon = { icon: string; tint?: string }
+ *  (`green`); `image` a vault image file's path drawn in its place (a portrait), `icon` where only an icon goes. */
+export type FileIcon = { icon: string; tint?: string; image?: { path: string; round?: boolean } }
 
 /** A short mark after a file's name in the file tree (Token count's size over its limit), with its tooltip. */
 export type FileMark = { text: string; tip: string; tone?: "red" | "orange" }
@@ -797,9 +813,13 @@ export type PluginDef = {
   ambient?: Record<string, AmbientItem>
   /** What it draws in a file's header, by name (see FileBarItem). */
   fileBar?: Record<string, FileBarItem>
-  /** What it draws at the top of a note's page, by name (see NoteItem). */
+  /** What it adds to a page's regions, by region and name (see Region, RegionItem). */
+  add?: { [R in Region]?: Record<string, RegionItem> }
+  /** What it draws a page's regions inside of, by region and name (see RegionWrapper). */
+  wrap?: { [R in Region]?: Record<string, RegionWrapper> }
+  /** `add["note.top"]`, drawn after the properties whatever its sort (see NoteItem). */
   noteTop?: Record<string, NoteItem>
-  /** What it draws at the end of a note's page, under its text, by name (see NoteItem). */
+  /** `add["note.end"]` (see NoteItem). */
   noteEnd?: Record<string, NoteItem>
   /** Content with a text size of its own apart from the interface size (core/textsize.ts), by id: ⌘+ ⌘- ⌘0 and ⌘+scroll
    *  over it (`useTextSizeWheel`), commands and a Settings row step it; the view reads `useTextSize(id)`. */

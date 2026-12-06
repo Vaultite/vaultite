@@ -235,8 +235,9 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `FileEditorProps`
 - `FileEmbed({ store, path, from, height, fill })`
 - `FileFormat`: A non-Markdown kind of file it draws by extension (.excalidraw).
+- `FileGlyph({ path, size, className })`
 - `FileHead`: The file a file bar item is drawn for, as in its editor now: `fm` (a change redraws, typing doesn't), `type`, and `setProperty` to change one key as a small edit (absent when the file can't be…
-- `FileIcon`: An icon a plugin gives a file or folder: `icon` a name (Lucide's, a plugin's, or an emoji), `tint` a colour token (`green`).
+- `FileIcon`: An icon a plugin gives a file or folder: `icon` a name (Lucide's, a plugin's, or an emoji), `tint` a colour token (`green`); `image` a vault image file's path drawn in its place (a portrait),…
 - `FileMark`: A short mark after a file's name in the file tree (Token count's size over its limit), with its tooltip.
 - `fileMenu(file, opts?)`: A vault file's menu wherever it's shown: `top` (what's about where it is), change it, the plugins' groups, its path, Archive and Delete.
 - `FileMenuItem`: An item in a file's menu.
@@ -290,6 +291,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `GitHubIcon`: GitHub's mark: a project's repository, a plugin's on GitHub.
 - `glide()`: A scroll's `behavior`: smooth, unless things are kept still.
 - `Glide`: A point on its way, and its speed (px/s).
+- `glyphOf(given)`
 - `goHere(to)`: Show `to` in the focused pane whatever it held (a page's tabs, List -> Map: the same place, its own history).
 - `gone(e)`
 - `GridCard`: A block of a run drawn as a grid: `wide` takes the row, `stack` goes under the one before (its fence's layout: core/blocks.ts fenceLayout).
@@ -436,11 +438,11 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `NewTabCtx`
 - `newTabId()`
 - `NewTabSection`: A section of a blank tab's page, among the app's (Buttons 10, Recently opened here 20, Recently changed 30), in newtab.json's order, else by `sort`.
-- `NoteBody({ store, path, body, fm, className, print })`: `path`'s body drawn read-only (`fm`: its frontmatter's text); `print`: with the parts noteEnd prints (`print`).
+- `NoteBody({ store, path, body, fm, className, print })`: `path`'s body drawn read-only (`fm`: its frontmatter's text); `print`: with what's added to `note.end` that prints.
 - `NoteEditor(props)`: Markdown that isn't a file, edited like a note (a canvas's text card).
 - `NoteEditorProps`
 - `noteFor(store, target, from)`: The note an embed names, or null (not a note, or no such file).
-- `NoteItem`: Drawn in a note's page above its text (noteTop) or under it (noteEnd), in every mode but source; `place`: in a tab or a sheet, or "print".
+- `NoteItem`: `noteTop` and `noteEnd`'s items: `add` to `note.top` (always after the properties) and to `note.end`.
 - `NotePreview({ store, target, from })`: A note drawn whole for a glance (Page preview's popover), scrolled to the heading `target` names; a block target shows only that block.
 - `Notice`: The toasts shown lately, newest last: what an agent asks after its command (`vau command`), and the companion when the user points at one that's gone.
 - `noticesSince(t)`: Toasts shown since `t` (ms), newest last.

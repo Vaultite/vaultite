@@ -39,7 +39,7 @@ const references = definePlugin({
   },
   views: { references: { icon: BookBookmark, title: () => "References", render: () => <LazyView /> } },
   editor: (ctx) => (ctx.kind === "markdown" ? import("./editor.ts").then((m) => m.citationsExtension(ctx)) : []),
-  noteEnd: { references: { print: true, sort: 90, render: ({ path, place }) => <LazyBibliography path={path} place={place} /> } },
+  add: { "note.end": { references: { print: true, sort: 90, render: ({ path, place }) => <LazyBibliography path={path} place={place} /> } } },
   background: () => <DrawnCitations />,
   settingsPanel: () => <LazySources />,
   settingsPanelFirst: true,

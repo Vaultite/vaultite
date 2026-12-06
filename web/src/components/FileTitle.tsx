@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
 import { namedIcon, tintOf } from "@/core/pages"
 import { cell } from "@/core/signal"
 import { usePane } from "@/core/pane"
+import type { IconType } from "@/core/icons"
 import { cn } from "@/lib/utils"
 
 export const TITLE = "title-font block w-full text-[24px] leading-[30px] font-bold text-balance break-words md:text-[28px] md:leading-[34px]"
@@ -15,8 +16,8 @@ export function useNoPhoneTitle(on: boolean) {
 export const ICON_BUTTON = "relative isolate grid shrink-0 cursor-pointer before:absolute before:-inset-1 before:-z-10 before:rounded-[6px] " +
   "before:transition-colors hover:before:bg-foreground/[0.06] active:before:bg-foreground/[0.09]"
 
-export function TitleRow({ icon, tint, phone, onIcon, children }: { icon?: unknown; tint?: unknown; phone?: boolean; onIcon?: () => void; children: ReactNode }) {
-  const Icon = typeof icon === "string" ? namedIcon(icon) : null
+export function TitleRow({ icon, glyph, tint, phone, onIcon, children }: { icon?: unknown; glyph?: IconType; tint?: unknown; phone?: boolean; onIcon?: () => void; children: ReactNode }) {
+  const Icon = (typeof icon === "string" ? namedIcon(icon) : null) ?? glyph ?? null
   const row = useRef<HTMLDivElement>(null)
   const { hidden } = usePane()
   useLayoutEffect(() => {

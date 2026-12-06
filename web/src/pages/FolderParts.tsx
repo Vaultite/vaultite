@@ -15,6 +15,7 @@ import type { useVirtual } from "@/core/virtual"
 import { go, setFocusedPane } from "@/core/workspace"
 import type { MenuItem } from "@/components/ContextMenu"
 import { folderIcon, iconAt, type FolderItem } from "@/components/FileTree"
+import { glyphOf } from "@/core/filepicture"
 import { rawUrl, thumbUrl, useFileInfo } from "@/components/FileViewers"
 import { ZoomImage } from "@/components/ZoomView"
 import type { Size } from "@/core/panzoom"
@@ -38,7 +39,7 @@ export function pick(folder: string, path: string) { if (picked.get(folder) !== 
 
 export type Moves = { lines: string[][]; along?: boolean; side?: (dir: -1 | 1) => void; preview?: () => boolean }
 
-export const iconFor = (n: FolderItem) => (n.folder ? folderIcon(n.path) : iconAt(n.path))
+export const iconFor = (n: FolderItem) => { const given = n.folder ? folderIcon(n.path) : iconAt(n.path); return { icon: glyphOf(given), tint: given.tint } }
 export const hrefOf = (n: FolderItem) => (n.folder ? `#view/${encodeURIComponent(folderTarget(n.path).slice(5))}` : `#file/${encodeURIComponent(n.path)}`)
 
 const TIME = { hour: "numeric", minute: "2-digit" } as const

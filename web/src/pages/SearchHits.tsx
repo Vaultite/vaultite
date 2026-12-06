@@ -10,6 +10,7 @@ import { kindOf } from "@/core/filekinds"
 import { usePrefs } from "@/core/prefs"
 import { marked } from "@/components/Palette"
 import { fileIcon } from "@/components/FileTree"
+import { Glyph } from "@/components/FileGlyph"
 import { cn } from "@/lib/utils"
 import { excerpt, marksOf } from "../../../core/searchquery.ts"
 
@@ -52,7 +53,7 @@ function FileRow({ r, store, lines, shut, onToggle, nameMarks, pane }: {
 }) {
   const { disabled, fileIcons } = usePrefs()
   const f = fileOf(store, r.path)
-  const { icon: Icon, tint } = fileIcon(r.path, f?.type ?? null, disabled, f)
+  const given = fileIcon(r.path, f?.type ?? null, disabled, f), { tint } = given
   const where = folderOf(r.path), title = stem(r.path)
   return (
     <div className="group flex h-7 items-center gap-1 rounded-[5px] pr-1.5 text-[13px] hover:bg-foreground/[0.04] max-md:h-11 max-md:text-[17px]">
@@ -64,7 +65,7 @@ function FileRow({ r, store, lines, shut, onToggle, nameMarks, pane }: {
       ) : <span className="size-6 shrink-0" />}
       <button type="button" data-keyrow onClick={(e) => openFileAt(r.path, e, pane)} data-preview={/\.md$/i.test(r.path) ? r.path : undefined} className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
         onPointerDown={(e) => startDrag(e, { from: "row", path: r.path, to: `file:${r.path}`, label: title })}>
-        {fileIcons && <Icon className={cn("size-4 shrink-0", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
+        {fileIcons && <Glyph of={given} className={cn("size-4 shrink-0", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
         <span className="min-w-0 shrink truncate font-medium">{marked(title, marksOf(nameMarks(title)))}</span>
         {where && <span className="min-w-0 flex-1 truncate text-muted-foreground">{marked(where, marksOf(nameMarks(where)))}</span>}
       </button>

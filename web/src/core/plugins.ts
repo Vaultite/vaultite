@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react"
+import { afterProperties, nesting } from "@/core/regions"
 import { signal } from "@/core/signal"
 import { share } from "@/core/share"
 import { PanelTop, Puzzle } from "lucide-react"
@@ -8,7 +9,7 @@ import type { Extension } from "@codemirror/state"
 import type { EditorView } from "@codemirror/view"
 import type { MenuItem } from "@/components/ContextMenu"
 import { editorOf } from "@/core/editors"
-import type { AgentDef, EditorCtx, FileBarItem, FileFormat, FileIcon, FileMark, FileRow, HeaderItem, HostedPlugin, Manifest, NewTabSection, Plugin, PluginDef, PluginHost, ReadingBlock, ReadingDrawn, SidebarCtx, SidebarPanel, TabButton, TimelineKind, ViewDef, WebContainer, WebPageAction } from "@/core/define"
+import type { AgentDef, EditorCtx, FileBarItem, FileFormat, FileIcon, FileMark, FileRow, HeaderItem, HostedPlugin, Manifest, NewTabSection, Plugin, PluginDef, PluginHost, ReadingBlock, Region, RegionItem, ReadingDrawn, SidebarCtx, SidebarPanel, TabButton, TimelineKind, ViewDef, WebContainer, WebPageAction } from "@/core/define"
 import type { Store } from "@/core/data"
 import { defaultSidebars, placePanel, sameSidebars, setCollapsed, setDocked, setHeight, setHeights, sideOf as sideIn, withoutPanel, type Place, type Side, type Sidebars } from "../../../core/sidebars.ts"
 import { getPrefs, restoreUnsavedPrefs, setPrefs, usePrefs } from "@/core/prefs"
@@ -628,7 +629,20 @@ export function fileBarItems(disabled: string[], saved = getPrefs().fileBar) {
   const at = (k: string) => { const i = saved?.indexOf(k) ?? -1; return i < 0 ? Infinity : i }
   return saved ? [...all].sort((a, b) => at(a.key) - at(b.key)) : all
 }
-export const noteItems = (disabled: string[], at: "top" | "end") => slotItems((p) => (at === "top" ? p.noteTop : p.noteEnd), disabled)
+const topAliases = new WeakMap<Record<string, RegionItem>, Record<string, RegionItem>>()
+const aliased = (p: Plugin, region: Region): Record<string, RegionItem> | undefined => {
+  if (region === "note.end") return p.noteEnd
+  const top = region === "note.top" ? p.noteTop : undefined
+  if (!top) return undefined
+  const out = topAliases.get(top) ?? Object.fromEntries(Object.entries(top).map(([name, item]) => [name, { ...item, sort: afterProperties(item.sort) }]))
+  topAliases.set(top, out)
+  return out
+}
+export const regionItems = (disabled: string[], region: Region) => slotItems((p) => ({ ...aliased(p, region), ...p.add?.[region] }), disabled)
+export function regionWrappers(disabled: string[], region: Region) {
+  const all = active(disabled).flatMap((p) => Object.entries(p.wrap?.[region] ?? {}).map(([name, wrapper]) => ({ key: `${p.id}:${name}`, sort: wrapper.sort, wrapper })))
+  return nesting(all)
+}
 
 export function ambientItems(disabled: string[]) {
   const ai = getPrefs().ai
