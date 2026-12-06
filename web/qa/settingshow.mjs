@@ -67,6 +67,10 @@ try {
   const kept = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-setting]`)].map((el) => el.getAttribute("data-setting")), sheetSel)
   check("...each setting in one place: the form leaves out what AI and the page draw", kept.includes("mode") && !["agent", "summoned_model", "summoned_effort", "character", "cursor", "celebrate", "mood", "turn"].some((k) => kept.includes(k)), kept)
 
+  for (const [said, where, member] of [["terminal.shell", "terminal", "terminal"], ["history.keep_days", "files", "history"]]) {
+    const h = await op("settings.show", { setting: said })
+    check(`an always-on plugin's settings are in its section: ${said} in ${where}`, h.found && !!(await until(() => page.locator(`[data-settings-section="${where}"] [data-settings-member="${member}"]`).count(), 4000)), h)
+  }
   const pr = await op("settings.show", { setting: "Organize tabs prompt" })
   check("settings.show a prompt: its row on the Prompts page behind AI", pr.found && pr.where === "AI" && !!(await flashed(page, '[data-settings-section="prompts"] [data-settings-row="prompt-tabs.organize"]')), pr)
   await page.locator('[data-settings-crumb="ai"]').click()

@@ -145,8 +145,7 @@ export const settingsCommands = (): Command[] =>
   }))
 
 const HOMES: Record<string, string> = { writing: "editor", navigation: "files", formats: "files", life: "files", agents: "ai", "ai-apps": "ai", system: "about" }
-const OWN: Record<string, string> = { terminal: "terminal", history: "files" }
-export const settingsHome = (p: Plugin): string | null => (p.alwaysOn ? OWN[p.id] ?? HOMES[p.category ?? ""] ?? "about" : null)
+export const settingsHome = (p: Plugin): string | null => (p.alwaysOn ? p.settingsIn ?? HOMES[p.category ?? ""] ?? "about" : null)
 
 export type SettingsPage = SettingsPageDef & { id: string; key: string; plugin: Plugin }
 const pagesOf = (p: Plugin): SettingsPage[] => Object.entries(p.settingsPages ?? {}).map(([key, d]) => ({ ...d, id: `${p.id}:${key}`, key, plugin: p }))

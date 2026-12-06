@@ -5,7 +5,7 @@ import { z } from "zod"
 import { readJson } from "./jsonfile.ts"
 import { declProblems, declsOf, drawsOf, settingDeclProblems } from "./blocks.ts"
 import { MOVED } from "./migrations.ts"
-import { CATEGORIES, GROUPS, groupOf, SWITCH_SECTIONS } from "./categories.ts"
+import { CATEGORIES, GROUPS, groupOf, SETTINGS_SECTIONS, SWITCH_SECTIONS } from "./categories.ts"
 import { API_VERSION, APP_VERSION, compareVersions, MIN_API_VERSION, parseVersion, tagVersion } from "./version.ts"
 import { DISCLOSURES, EXPORT_NAME, exportsOf, HOST, ICON_FILE, ICON_MAX, ICON_NAME, PLUGIN_MODULE, REPO as REPO_NAME, svgIcon, VERSION } from "./pluginmeta.ts"
 import { isObj as isMap, messageOf } from "./values.ts"
@@ -311,6 +311,9 @@ export function pluginProblems(dir: string, root: string, ids: Map<string, strin
     out.push(`${label}/manifest.json: group is for plugins with a switch, one of ${GROUPS.map((g) => g.id).join(", ")} (core/categories.ts)`)
   }
   if (m.settingsAdvanced !== undefined && (m.alwaysOn !== true || m.settingsAdvanced !== true)) out.push(`${label}/manifest.json: settingsAdvanced is for the app's alwaysOn plugins, and only true`)
+  if (m.settingsIn !== undefined && (m.alwaysOn !== true || !SETTINGS_SECTIONS.some((x) => x === m.settingsIn))) {
+    out.push(`${label}/manifest.json: settingsIn is for the app's alwaysOn plugins, one of ${SETTINGS_SECTIONS.join(", ")}`)
+  }
   const sw = m.switchIn as { section?: unknown; label?: unknown } | undefined
   if (sw !== undefined && (vault || m.alwaysOn === true || m.group !== undefined || !SWITCH_SECTIONS.some((x) => x === sw?.section) || typeof sw?.label !== "string" || !sw.label)) {
     out.push(`${label}/manifest.json: switchIn is {"section": ${SWITCH_SECTIONS.map((x) => `"${x}"`).join(" or ")}, "label": "..."}, for the app's plugins with a switch and no group`)
