@@ -947,13 +947,23 @@ export class Vault {
     if (drained) return this.heardAll(trusting, since).then((ok) => (ok ? false : this.undrained(trusting)))
     const after = trusting ? this.trustedNow() : null
     if (after) return after
-    return this.next ??= turn().then(async () => {
+    return this.walkSoon(trusting)
+  }
+
+  private looking = false
+  private walkSoon(joins: boolean): Promise<boolean> {
+    const under = this.next
+    if (under && (joins || !this.looking)) return under
+    const mine: Promise<boolean> = (under ? under.then(turn, turn) : turn()).then(async () => {
+      this.looking = true
       const pre = await this.looked()
       return this.lock(() => {
-        this.next = null
+        if (this.next === mine) { this.next = null; this.looking = false }
         return this.sync(pre)
       })
     })
+    this.looking = false
+    return this.next = mine
   }
 
   async settle(): Promise<boolean> {
