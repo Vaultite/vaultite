@@ -1,4 +1,4 @@
-import { COLORS, colorVar, currentWorkspace, isColor, openTab, webPages, type Color } from "@vaultite"
+import { COLORS, colorVar, currentWorkspace, isColor, openTab, webPages, type Color, viewTarget } from "@vaultite"
 import { settings, settingsRead, type Settings } from "./state.ts"
 import { linkChoice, ruleIn, whereIn, type Where } from "./where.ts"
 export type { Where } from "./where.ts"
@@ -31,7 +31,7 @@ export const containersOf = (s: Settings) => clean(s.containers) ?? DEFAULTS
 export const containers = () => containersOf(settings.get())
 export const useContainers = () => containersOf(settings.use())
 export const containerById = (id: string | null | undefined) => (id ? containers().find((c) => c.id === id) ?? null : null)
-export const sitesTo = (container: string | null) => (container ? `view:sites/${container}` : "view:sites")
+export const sitesTo = (container: string | null) => (container ? viewTarget("sites", container) : "view:sites")
 export const sitesTitle = (container: string) => { const c = containerById(container); return c ? `Sites in ${c.name}` : "Sites" }
 export const sitesColor = (container: string) => { const c = containerById(container); return c ? colorOf(c) : undefined }
 
@@ -56,7 +56,7 @@ const outside = new Set<string>()
 export const keepOutside = (url: string) => { outside.add(url) }
 export const keptOutside = (url: string) => outside.delete(url)
 export function openBehind(url: string, container: string | null, from?: string) {
-  const id = openTab(`view:web/${argOf(url, container)}`, { background: true, from }), web = webPages
+  const id = openTab(viewTarget("web", argOf(url, container)), { background: true, from }), web = webPages
   if (web) void settingsRead().then(() => web.open(url, null, profileIn(container), id)).then((r) => web.release(r.id), () => {})
 }
 

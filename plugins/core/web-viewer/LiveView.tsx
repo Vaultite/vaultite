@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bot, ChevronLeft, ClipboardPaste, Copy, Globe, Keyboard, MousePointer2, Pause, Play } from "lucide-react"
-import { Button, closePane, cn, copyText, errorText, get, haptic, keysText, LoadingSidebarRows, notify, notifyError, onMachine, openInSplit, PaneControls, post, selectPane, SidebarHeading, SidebarRow, splitMachine, useChosen, useKeptCount, usePane, usePaneTopBar, useGiveKeys, useScopedState, webPages, wheelScale, coarse, type BarKey, type FieldKeys, openSocket, type Socket } from "@vaultite"
+import { Button, closePane, cn, copyText, errorText, get, haptic, keysText, LoadingSidebarRows, notify, notifyError, onMachine, openInSplit, PaneControls, post, selectPane, SidebarHeading, SidebarRow, splitMachine, useChosen, useKeptCount, usePane, usePaneTopBar, useGiveKeys, useScopedState, webPages, wheelScale, coarse, type BarKey, type FieldKeys, openSocket, type Socket, viewTarget } from "@vaultite"
 import { hostOf } from "./address"
 import { argOf, colorOf, containerById } from "./containers"
 import type { LiveStep, LiveTab, LiveTabs } from "./livetabs"
@@ -15,7 +15,7 @@ const idOf = (t: Pick<LiveTab, "tab" | "machine">) => onMachine(String(t.tab), t
 const find = (r: LiveTabs, tab: number, machine: string) => r.tabs.find((x) => x.tab === tab && (x.machine ?? "") === (machine || r.self || ""))
 
 export function showAppTab(t: Pick<LiveTab, "appTab" | "url" | "container">) {
-  if (!selectPane(t.appTab)) openInSplit(`view:web/${argOf(t.url, t.container)}`, "right", true, t.appTab)
+  if (!selectPane(t.appTab)) openInSplit(viewTarget("web", argOf(t.url, t.container)), "right", true, t.appTab)
 }
 
 const whose = (t: { by?: string | null; task?: string }) => (t.by ? [t.by, t.task].filter(Boolean).join("/") : "Yours")

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react"
-import { openTab } from "@vaultite"
+import { openTab, viewTarget } from "@vaultite"
 import { httpFallback } from "./address"
 import { argOf, openBehind } from "./containers"
 
@@ -26,5 +26,5 @@ export function fallbackFor(url: string, error: string) {
 
 export function openWebTab(url: string, container: string | null, background: boolean, from?: string) {
   if (background) openBehind(url, container, from)
-  else openTab(`view:web/${argOf(url, container)}`, { from })
+  else openTab(viewTarget("web", argOf(url, container)), { from })
 }

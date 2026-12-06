@@ -1,5 +1,5 @@
 import { Search } from "lucide-react"
-import { getStore, getTabLayout, onTabLayoutChange, openWebLink, allPanes, focusedPane, shownTab, selectPane, webPages, type PluginDef, type SearchDoc, type Store } from "@vaultite"
+import { getStore, getTabLayout, onTabLayoutChange, openWebLink, allPanes, focusedPane, shownTab, selectPane, webPages, type PluginDef, type SearchDoc, type Store, viewArg } from "@vaultite"
 import { addressOf, guessedHttps, hostOf, searchUrl } from "./address"
 import { matchBookmarks } from "./bookmarks"
 import { colorOf, containerById, containers, destination, keepOutside, splitArg, type Where } from "./containers"
@@ -18,8 +18,9 @@ function webTabs() {
   if (!webPages) return []
   const l = getTabLayout(), front = shownTab(l)
   return allPanes(l).flatMap((p) => {
-    if (!p.to.startsWith("view:web/") || (front && focusedPane(front).id === p.id)) return []
-    const { url, container } = splitArg(p.to.slice("view:web/".length))
+    const arg = viewArg(p.to, "web")
+    if (arg === null || (front && focusedPane(front).id === p.id)) return []
+    const { url, container } = splitArg(arg)
     return http(url) ? [{ id: p.id, url, container }] : []
   })
 }
