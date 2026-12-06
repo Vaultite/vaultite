@@ -1,4 +1,4 @@
-Not merged: ready to land on pass/H-chat (8 commits on origin/main 2026-12-05 21:33, verify ok, three-OS try PASSED).
+Not merged: ready to land on pass/H-chat (915de70bc, 8 commits on origin/main 00fffac1f, verify ok, three-OS try PASSED).
 A streamed word in the Claude Code chat now costs the same at any length: React draws 39 components per update at 300 and 4,000 entries (main: 317 and 3,724).
 Script per update, same moment, main against branch: 300 entries 2.4-2.9 vs 1.4-2.0 ms; 4,000: 12.0-16.2 vs 2.5-2.7; 10,000: 22.1-29.2 vs 2.5-4.8.
 One long live turn (an agent working for hours), 4,000 entries: 15,199 renders vs 41; script 28.1 vs 3.4-6.7 ms.
@@ -16,7 +16,7 @@ Real device: the desktop app on a Mac's GPU, a real 4,000-entry session, and the
 
 # Stream H: a long chat's cost per streamed word
 
-Branch: `pass/H-chat` (8 commits, rebased onto origin/main at 21:33). Pictures, numbers, scripts and proposals: `pass/H-media`, folder `media/`.
+Branch: `pass/H-chat` at 915de70bc (8 commits on origin/main 00fffac1f). Pictures, numbers, scripts and proposals: `pass/H-media`, folder `media/`.
 
 ## How it was measured
 - Sandbox vaults only (`vau sandbox`), servers on ports 8871 (branch) and 8872 (main or the base), headless Chromium, reduced motion, 1280x800.
