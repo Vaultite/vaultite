@@ -247,7 +247,6 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `filesMenu(paths, opts?)`: What files and folders selected together can do (the tree's right-click on one of them, the phone's bar): open the files, move, the plugins' `many` items, copy their paths, delete.
 - `FilesPage({ store })`
 - `FilesPanel({ store, open, phone, file, bounded })`: The vault's files, the file explorer.
-- `FilesSettings()`
 - `filesSettingsSearch`: What the sheet has, for the Settings page's search (the plugin's `settingsSearch`).
 - `FileTree`
 - `FileView`: How a plugin shows its files: the icon in the tree and tabs.

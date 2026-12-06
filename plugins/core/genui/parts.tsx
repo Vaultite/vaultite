@@ -7,6 +7,7 @@ import { AppFrame } from "./AppFrame"
 import { Chart } from "./Chart"
 import { fromChatGpt, specOf, str } from "./chartdata"
 import { Quiz } from "./Quiz"
+import "./parts.css"
 
 type P = Record<string, unknown>
 const ALIGNS = ["left", "center", "right", "justify", "start", "end"] as const

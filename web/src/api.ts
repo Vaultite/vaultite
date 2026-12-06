@@ -309,7 +309,8 @@ export { ActionButtons, AddButton } from "@/components/NewTab"
 // The core's pages that panels open as tabs: the file tree (view:files), a folder's page and the search page.
 export { Files as FilesPage } from "@/pages/Files"
 export { folderBar, folderName, FolderPage, folderTabMenu } from "@/pages/Folder"
-export { FilesSettings, filesSettingsSearch } from "@/components/FilesSettings"
+export { filesSettingsSearch } from "@/components/filesDecls"
+export const FilesSettings = lazy(() => import("@/components/FilesSettings").then((m) => ({ default: m.FilesSettings })))
 // A plugin's settings sheet (components/PluginSettings.tsx), one setting drawn as its form row, and one of its own for its panel.
 export { hasSettings, openPluginSettings, pluginSettings, settingDefault, settingsFile, valueLabel } from "@/core/pluginSettings"
 export { usePluginSettings } from "@/components/PluginSettings"

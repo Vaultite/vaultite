@@ -1,5 +1,6 @@
+import { Suspense } from "react"
 import { Folder, FolderClosed, FolderTree } from "lucide-react"
-import { definePlugin, folderBar, folderName, FolderPage, folderTabMenu, FilesPage, FilesPanel, FilesSettings, filesSettingsSearch, isViewOpen, openView, treeShownItems } from "@vaultite"
+import { Arriving, definePlugin, folderBar, folderName, FolderPage, folderTabMenu, FilesPage, FilesPanel, FilesSettings, filesSettingsSearch, isViewOpen, openView, treeShownItems } from "@vaultite"
 
 export default definePlugin({
   sidebar: { files: { title: "File explorer", names: ["file tree", "tree", "explorer"], heading: false, sort: 35, tall: true, view: "files", flyout: { icon: FolderTree, width: 280 },
@@ -10,7 +11,7 @@ export default definePlugin({
       bar: ({ arg }) => folderBar(arg), render: ({ store, arg }) => <FolderPage key={arg} store={store} path={arg} /> },
   },
   searchQuery: { opens: async (q) => (/[\\/]/.test(q) ? (await import("./typed")).typedRows(q) : []) },
-  settingsPanel: () => <FilesSettings />,
+  settingsPanel: () => <Suspense fallback={<Arriving />}><FilesSettings /></Suspense>,
   settingsSearch: filesSettingsSearch,
   commands: [
     { id: "files:open-tab", name: "Open files in a tab", run: () => openView("files", { newTab: !isViewOpen("files") }) },

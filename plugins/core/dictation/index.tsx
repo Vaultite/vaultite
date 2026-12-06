@@ -5,8 +5,10 @@ import { afterSheets, createFile, definePlugin, op, openView, dictation, dictati
 import { fieldTarget } from "./field"
 import { terminalTarget, type TerminalInput } from "./terminal"
 import { useMicChoices } from "./mics"
-import { askClear, DictationsView } from "./Dictations"
 import { followPlaces, setTargetAt, whereOf } from "./place"
+import { LazyDictations } from "./Lazy"
+
+const askClear = () => import("./Dictations").then((m) => m.askClear())
 
 async function targetHere(): Promise<DictationTarget | null> {
   const el = document.activeElement
@@ -98,7 +100,7 @@ export default definePlugin({
   settingsPanelFirst: true,
   settingsSearch: [{ label: "Dictionary", key: "dictionary" }, { label: "Dictations", key: "dictations" }, { label: "Clear dictations", key: "clear-dictations" }],
   settingChoices: { microphone: useMicChoices },
-  views: { dictations: { icon: AudioLines, title: () => "Dictations", render: () => <DictationsView /> } },
+  views: { dictations: { icon: AudioLines, title: () => "Dictations", render: () => <LazyDictations /> } },
   commands: [
     { id: "dictation:start", name: "Dictate", nameWhenOn: "Stop dictating", keys: ["Mod+J"], on: listening, when: () => !!dictationSource,
       run: () => pressDictation(begin), icon: Mic, label: "Dictate", words: "voice speech microphone talk" },

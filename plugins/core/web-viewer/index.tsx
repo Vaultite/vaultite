@@ -7,7 +7,8 @@ import { iconCame, siteIcon, spinnerIcon } from "./icons"
 import { framedSite } from "./framed"
 import { painted } from "./layers"
 import { DesktopSettings } from "./DesktopSettings"
-import { manageContainers, SitesPanel, sitesPanelMenu, SitesView } from "./Sites"
+import { manageContainers, sitesPanelMenu } from "./sitespanel"
+import { LazySitesPanel, LazySitesView } from "./LazySites"
 import { extensionPageName, extensionsChanged, hasExtensions, popupChanged, setExtensionsOpener } from "./extstate"
 import { liveTitle } from "./livetitles"
 import { act, canAct, openSite } from "./passwords/acting"
@@ -284,7 +285,7 @@ export default definePlugin({
     "web-live": { icon: MonitorPlay, title: (arg) => (arg ? liveTitle(arg) || "Browser tab" : "Browser tabs"), argState: true, full: true,
       onScreen: (arg) => { const p = agentPage(Number(arg.split("@")[0])); return !!p && onScreen.get().has(p.id) },
       render: ({ arg, setArg }) => <Suspense fallback={<Arriving />}><LiveView arg={arg} setArg={setArg} /></Suspense> },
-    sites: { icon: Globe, title: sitesTitle, iconTint: sitesColor, tabColor: sitesColor, argState: true, render: ({ arg, setArg }) => <SitesView openPage={openPage} focus={arg} setFocus={setArg} /> },
+    sites: { icon: Globe, title: sitesTitle, iconTint: sitesColor, tabColor: sitesColor, argState: true, render: ({ arg, setArg }) => <LazySitesView openPage={openPage} focus={arg} setFocus={setArg} /> },
     "web-extensions": { icon: Puzzle, title: () => "Extensions", render: () => <Suspense fallback={<Arriving />}><ExtensionsView openPage={openPage} /></Suspense> },
     "web-history": { icon: History, title: () => "History", render: () => <Suspense fallback={<Arriving />}><HistoryView openPage={(url) => openPage(url)} onImport={() => void askImport()} /></Suspense> },
   },
@@ -297,7 +298,7 @@ export default definePlugin({
   ...switcherSearch(openPage),
   sidebar: {
     "web-pages": { title: "Sites", names: ["logins", "cookies", "signed in", "containers"], heading: false, needsHeading: true, sort: 34, hidden: true, view: "sites",
-      menu: sitesPanelMenu, render: (ctx) => <SitesPanel open={ctx.open} openPage={openPage} newTab={askAddress} /> },
+      menu: sitesPanelMenu, render: (ctx) => <LazySitesPanel open={ctx.open} openPage={openPage} newTab={askAddress} /> },
   },
   webLink: (url, { newTab, front, out, container, fromApp }) => {
     const chosen = chosenFor(container)

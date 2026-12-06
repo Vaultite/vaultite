@@ -18,4 +18,3 @@
 .genui-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.08); }
 .genui-slider::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 9999px; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
 .genui-slider:focus-visible { outline: 2px solid color-mix(in oklab, var(--primary) 45%, transparent); outline-offset: 2px; }
-.genui-block { padding: 2px 0; }
