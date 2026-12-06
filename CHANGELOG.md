@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugin API: a list that draws only the rows near the screen gives `useSelectable` its `order` (every key, in
+  order), and Select all and a shift-click's run reach the rows not drawn.
 - Claude Code: plan limits never hold a page while the `claude` program answers (a Today page took 17.6 s on one
   machine): the block shows the last answer, kept across restarts, and the new one once it's in.
 - Plugins: a stylesheet a vault plugin imports loads with the part that imports it, not at every start: with
