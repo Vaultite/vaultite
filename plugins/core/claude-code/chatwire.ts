@@ -22,8 +22,13 @@ export class Wire {
   constructor(sock: net.Socket, hear: (e: Event) => void, gone: () => void) {
     this.sock = sock
     eachMessage(sock, (m) => {
-      const re = typeof m.re === "number" ? m.re : NaN, w = this.waiting.get(re)
-      if (w) { this.waiting.delete(re); if (typeof m.error === "string") w.fail(new Error(m.error)); else w.ok(m); return }
+      if (typeof m.re === "number") {
+        const w = this.waiting.get(m.re)
+        if (!w) return log.warn(`the chat keeper answered request ${m.re} after it gave up`)
+        this.waiting.delete(m.re)
+        if (typeof m.error === "string") w.fail(new Error(m.error)); else w.ok(m)
+        return
+      }
       const e = Event.safeParse(m)
       if (e.success) try { hear(e.data) } catch (err) { log.error("a message from the chat keeper failed", err, { t: e.data.t }) }
       else log.error("a message from the chat keeper it can't read", new Error(issues(e.error)), { t: String(m.t) })

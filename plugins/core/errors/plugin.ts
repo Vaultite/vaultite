@@ -1,6 +1,6 @@
 import crypto from "node:crypto"
 import { bullets, fmtAgo, HTTPError, OpError, Plugin, section, type ServerError } from "../../../core/plugins.ts"
-import type { ErrorDetail, ErrorEvent, ErrorGroup, ErrorList, Source } from "./model.ts"
+import type { ErrorDetail, ErrorEvent, ErrorGroup, ErrorList } from "./model.ts"
 import { ErrorRow } from "./rows.ts"
 
 export const plugin = new Plugin(import.meta.url)
@@ -23,11 +23,14 @@ const steady = (s: string) => s
   .replace(/:\d+:\d+/g, "").replace(/:\d+\)/g, ")")
   .replace(/https?:\/\/[^/\s]+/g, "")
   .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
+  .replace(/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,}\b/gi, "<hash>")
   .replace(/\b\d+(\.\d+)?\b/g, "<n>")
+const steadyMessage = (kind: string, s: string) =>
+  steady(kind === "plugin" ? s.replace(/^[^:]{1,60}: /, "") : s).replace(/[^\s'"/]+\.(md|json|canvas|base|tsx?|mjs|js|css)\b/g, "<file>")
 /** The first frame of a stack that's the code's (Chrome's "    at f (x.js:1:2)", Safari's "f@x.js:1:2"). */
 const frame = (stack?: string) => stack?.split("\n").map((l) => l.trim()).find((l) => /^at |@/.test(l)) ?? ""
-function kindOf(source: Source, message: string, stack?: string) {
-  return crypto.createHash("sha1").update(`${source}\0${steady(message)}\0${steady(frame(stack))}`).digest("hex").slice(0, 10)
+function kindOf(e: Pick<ErrorEvent, "source" | "kind" | "message" | "stack">) {
+  return crypto.createHash("sha1").update(`${e.source}\0${steadyMessage(e.kind, e.message)}\0${steady(frame(e.stack))}`).digest("hex").slice(0, 10)
 }
 
 let groups: Map<string, ErrorGroup> | null = null
@@ -55,7 +58,7 @@ function loaded() {
   groups = new Map()
   recent.clear()
   const rows = log.days().flatMap(log.read).sort((a, b) => a.t - b.t)
-  for (const e of rows) add(e, false)
+  for (const e of rows) add({ ...e, id: kindOf(e) }, false)
   return groups
 }
 
@@ -64,7 +67,7 @@ let flusher: ReturnType<typeof setInterval> | null = null
 const toldOf = new Set<string>()
 
 function record(e: Omit<ErrorEvent, "id">) {
-  const event: ErrorEvent = { id: kindOf(e.source, e.message, e.stack), ...e }
+  const event: ErrorEvent = { ...e, id: kindOf(e) }
   loaded()
   log.prune(settings().keep)
   const h = held.get(event.id)
@@ -164,7 +167,7 @@ function forget(id?: string) {
   }
   const g = detail(id).group
   for (const d of log.days()) {
-    const rows = log.read(d), kept = rows.filter((e) => e.id !== g.id)
+    const rows = log.read(d), kept = rows.filter((e) => kindOf(e) !== g.id)
     if (kept.length !== rows.length) log.rewrite(d, kept)
   }
   groups!.delete(g.id); recent.delete(g.id); held.delete(g.id)
@@ -205,10 +208,11 @@ server's machine for keep_days (default 30).
     : "No errors recorded.",
 })
 
-function eventText(e: ErrorEvent) {
+function eventText(e: ErrorEvent, g: ErrorGroup) {
   const d = new Date(e.t)
   return [
     `${d.toDateString()} ${d.toTimeString().slice(0, 8)}${(e.n ?? 1) > 1 ? ` (×${e.n})` : ""}: ${e.kind}${e.fatal ? " (fatal)" : ""}`,
+    e.message !== g.message ? `  message: ${e.message}` : "",
     e.device ? `  device: ${e.device}` : "", e.where ? `  request: ${e.where}` : "", e.url ? `  at: ${e.url}` : "", e.build ? `  build: ${e.build}` : "",
     e.trail?.length ? `  before it: ${e.trail.join(" → ")}` : "",
   ].filter(Boolean).join("\n")
@@ -234,7 +238,7 @@ plugin.op({
       `${g.message}`, "",
       `${sourceLabel(g)}, ${g.kind}: ${g.count} time${g.count === 1 ? "" : "s"}${g.fatal ? ` (${g.fatal} fatal)` : ""}, first ${fmtAgo(g.first)}, last ${fmtAgo(g.last)}`,
       e.stack ? `\nStack:\n${e.stack}` : "", e.component ? `\nComponents:${e.component}` : "",
-      `\nTimes (newest first):`, ...d.events.map(eventText),
+      `\nTimes (newest first):`, ...d.events.map((e) => eventText(e, g)),
     ].filter(Boolean).join("\n")
   },
 })
