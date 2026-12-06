@@ -13,6 +13,7 @@ import { ATTEMPT_MIN, checkPush, judge, loadTry, riskKey, startTry, sweep, tried
 import { AWAY_MS, MACHINE_REF, STEPS, machinesOff, parseJob, patient, unfit, type Machine, type Os, type Part } from "./try_machines.ts"
 import { room, vmStatFree } from "./verify_room.ts"
 import { queued } from "./qa_slots.ts"
+import { read as readTransfer, render } from "./perf/transfer_report.ts"
 const t0 = Date.now()
 
 section("osrisk")
@@ -488,6 +489,17 @@ section("a machine away mid-try")
   calls = 0; clock = 0
   const late = await patient(flaky(1000), 60_000, o).catch((e: Error) => e.message)
   check("… never past the part's deadline", late === "the server answered 502, with no reason" && clock >= 60_000 && clock < 80_000, clock)
+}
+
+section("transfer")
+{
+  const kinds = { js: 0, css: 0, api: 0, html: 0, media: 0, other: 0, socket: 0 }
+  const side = (commit: string, serial: number) => ({ commit, profiles: { cellular: { "phone-cold": { wire: 1000, down: 900, up: 100, requests: 81, api: 9, serial, socketMsgs: 15, ms: 3000, sent: kinds, decoded: kinds } } } })
+  const report = (main: number, commit: number) => render(readTransfer(JSON.stringify({ version: 1, runs: 2, idleS: 30, profiles: { cellular: { rttMs: 150, downKbps: 8000, upKbps: 2000 } },
+    results: [side("aaaaaaa", main), side("bbbbbbb", commit)] }), "cellular"), { profile: "cellular", flows: { "phone-cold": { wire: 2000, requests: 90, serial: 5 } } })
+  check("round trips in a row over their ceiling, when main counts as many on the same runner (a slow one), are the runner's: not over", report(6, 6).includes("Transfer stays within every ceiling"), report(6, 6))
+  check("… more than main's there, and over the ceiling: over", report(6, 7).includes("Over its ceiling: Phone: cold start: round trips in a row"), report(6, 7))
+  check("… and over on a runner where main keeps to it: over", report(5, 6).includes("Over its ceiling"), report(5, 6))
 }
 
 await exit(summary("ci", t0))
