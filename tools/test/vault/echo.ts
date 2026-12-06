@@ -58,6 +58,18 @@ async function makes($: VaultTest, told: string) {
   $.check(`echo${told}: a file an agent makes, then deletes, is found and then not, each at its next request`, !missed.length, missed)
 }
 
+async function walksOfAReadWithNothingHeard({ vault }: VaultTest) {
+  let walked = 0
+  for (let tries = 0; tries < 5; tries++) {
+    await vault.synced()
+    const heard = () => `${vault.heardCount}:${vault.settingsVersion}`, before = heard(), walks = looks.walks
+    await vault.synced({ drained: true })
+    walked = looks.walks - walks
+    if (!walked || heard() === before) return walked
+  }
+  return walked
+}
+
 async function watched($: VaultTest, late: boolean) {
   const { VAULT, check, vault, write } = $, abs = path.join(VAULT, REL)
   const told = late && process.platform === "linux" ? ", told late" : ""
@@ -65,17 +77,15 @@ async function watched($: VaultTest, late: boolean) {
   const live = new Live(vault).start({ late })
   try {
     for (let i = 0; i < 40 && !vault.entries.get(REL)?.body.includes(`probe ${i - 1}.`); i++) { write(REL, `probe ${i}.\n`); await $.sleep(100) }
-    await vault.synced()
-    let walks = looks.walks
-    await vault.synced({ drained: true })
-    check(`echo${told}: an agent's read with nothing heard doesn't walk`, looks.walks === walks, looks.walks - walks)
+    const walked = await walksOfAReadWithNothingHeard($)
+    check(`echo${told}: an agent's read with nothing heard doesn't walk (a read that heard a late event of an earlier area, as a delete Windows tells once its handles close, is taken again)`, walked === 0, walked)
     const names = [await lamp($, "Lamp")]
     await edits($, told)
     await makes($, told)
     names.push(await lamp($, "Lamp, renamed"), await lamp($, null))
     check(`echo${told}: a vault plugin an agent makes, edits, then deletes on disk is as it left it at its next request`, JSON.stringify(names) === '["Lamp","Lamp, renamed",null]', names)
     await vault.synced()
-    walks = looks.walks
+    const walks = looks.walks
     const folders = looks.plugins
     fs.writeFileSync(abs, "Edited by an agent, then written through the API.\n")
     const [put] = await servedAsServerTsDoes($, "PUT", "file", { path: REL, text: "Written through the API.\n", base: "Edited by an agent, then written through the API.\n" })
