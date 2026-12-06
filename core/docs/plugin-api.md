@@ -290,6 +290,7 @@ by its path.
 - `provenance:authored` (provenance): Lines agents wrote in a note between two times that are still there, by who (the day's recap).
 - `sample` (claude-code)
 - `screen:front` (screen): What's in front now, or null when no desktop app said.
+- `sessions:seen` (companion)
 - `setting-defaults` (other-apps)
 - `share:public` (share)
 - `share:upgrade` (share)

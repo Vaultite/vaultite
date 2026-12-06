@@ -18,7 +18,7 @@ export const MomentRow = z.object({
   origin: z.object({ x: z.number(), y: z.number() }).optional(), region: RectRow.optional(), clicks: z.array(z.object({ ...Spot, under: s })).optional(),
   shotDown: s, shotDownAt: RectRow.optional(), notices: s,
   closeUp: z.object({ shot: z.string(), at: RectRow, scale: z.number(), mark: z.enum(["ring", "pointer"]).optional() }).optional(),
-  displays: z.array(RectRow).optional(), pane: s, ui: s, row: n, el: s, chrome: s, what: s, url: s,
+  displays: z.array(RectRow).optional(), pane: s, ui: s, row: n, el: s, chrome: s, what: s, url: s, via: s,
 })
 export const ActRow = z.object({ t: z.number(), as: z.string(), op: z.string(), seqs: z.array(z.number()).optional(), text: s, drawing: s })
 export const DrawnRow = z.object({ t: z.number(), drawing: DRAWING })

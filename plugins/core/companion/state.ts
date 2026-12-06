@@ -17,6 +17,7 @@ import { touredAsk, vaultText } from "./edits.ts"
 import { session, sessionId, sessions, isChat, runsOf } from "./alwayson.ts"
 import { lane } from "./lane.ts"
 import { toGuest } from "./people.ts"
+import { logged } from "./talkhook.ts"
 
 export const moments: Moment[] = []
 export let seq = 0
@@ -62,9 +63,14 @@ export const recentSays = () => said
 export const setSaid = (to: Note[]) => { said = to }
 export const SAID = 10
 export const timers = new Map<string, ReturnType<typeof setTimeout>>()
+function heard<T>(l: { append: (t: number, rows: T[]) => void }) {
+  const append = l.append
+  l.append = (t, rows) => { append(t, rows); for (const fn of logged) fn(t) }
+}
 export const log = plugin.dayLog("moments", MomentRow)
 export const acts = plugin.dayLog("actions", ActRow)
 export const drawnLog = plugin.dayLog("drawings", DrawnRow)
+heard(log); heard(acts); heard(drawnLog)
 export const BOOKKEEPING = new Set(["next", "handed", "sent", "done", "again", "result", "withdrawn", "talked", "shown"])
 export const showedAt = new Map<string, number>(), passedAt = new Map<string, number>()
 const SHOWING = new Set(["look", "draw", "highlight", "act"])

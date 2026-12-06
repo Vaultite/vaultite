@@ -1,18 +1,7 @@
 import { Fragment, useEffect, useState } from "react"
-import { addDays, fmtLongDay, notifyError, op } from "@vaultite"
-import { type Day, JobRow, talkOf, Turn } from "./Page"
-
-const LOOK_BACK = 14
-
-async function dayWithTalkBefore(from: string): Promise<Day | null> {
-  let d = from
-  for (let i = 0; i < LOOK_BACK; i++) {
-    d = addDays(d, -1)
-    const r = await op<Day>("companion.conversation", { day: d })
-    if (r.exchanges.length) return r
-  }
-  return null
-}
+import { fmtLongDay, notifyError } from "@vaultite"
+import { JobRow, talkOf, Turn } from "./Page"
+import { type Day, dayWithTalkBefore } from "./talkday"
 
 export function EarlierDays({ before, auto }: { before: string; auto: boolean }) {
   const [days, setDays] = useState<Day[]>([])

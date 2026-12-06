@@ -11,6 +11,12 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs
   you, duplicate questions, settled questions) are in the palette too; `vau prompts` for agents. What Claude is sent and
   the format of its answer stay fixed, so an edit can't break the feature. Plugins: `plugin.prompt`.
+- Companion: its talk is one log across days, channels and sessions. `vau companion conversation` pages back through
+  it or gives a range as text, filtered by channel, kind and dates; every agent session (a job, a terminal's or a
+  chat's agent, whoever started it) leaves a line when it starts, needs you and ends; another program adds what was
+  said on a channel of its own (`vau companion heard`) and reads the talk so far (`vau companion recap`); a fresh
+  session is told the talk across days, after the last summary kept (`vau companion summarize`). The app hears new
+  entries as they're made instead of asking every few seconds.
 - Desktop: a hidden sidebar peeking over the page takes its clicks at the top (its workspace switcher over a new tab),
   where the page's bar under it dragged the window instead.
 - Companion: its cursor's name tag has a small pixel face of its character (Vaulty by default) showing its mood:
