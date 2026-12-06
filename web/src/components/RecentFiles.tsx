@@ -1,4 +1,5 @@
 import type { Store } from "@/core/data"
+import { fileAt } from "@/core/pages"
 import { openFile, stem, type VaultFile } from "@/core/files"
 import { usePrefs } from "@/core/prefs"
 import { useRecentFiles } from "@/core/scope"
@@ -42,7 +43,7 @@ export function changedFiles(store: Store, n: number, skip: string[] = []): stri
 /** A file's icon as the file tree draws it (its own, a dashboard's or a person's, in its colour), by path. */
 export function useFileIcon(store: Store) {
   const { disabled } = usePrefs()
-  return (p: string) => { const f = store.files.files.find((x) => x.path === p); return fileIcon(p, f?.type ?? null, disabled, f) }
+  return (p: string) => { const f = fileAt(store.files.files, p); return fileIcon(p, f?.type ?? null, disabled, f) }
 }
 
 /** The files as a blank tab lists them: the sidebar's rows (a page draws them a size up: `data-size-up`), each with
