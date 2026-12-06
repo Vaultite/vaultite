@@ -14,6 +14,13 @@ async function open({ windows = false } = {}) {
     if (win) Object.defineProperty(Navigator.prototype, "platform", { get: () => "Win32" })
     window.__opened = []
     window.open = (url) => { window.__opened.push(String(url)); return null }
+    window.__gl = []
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+      const c = getContext.call(this, kind, ...rest)
+      if (kind === "webgl2" && c && this.isConnected && !window.__gl.includes(c)) window.__gl.push(c)
+      return c
+    }
   }, windows)
   const page = watch(await ctx.newPage())
   const id = `qa${Date.now().toString(36)}${ids.length}`
@@ -187,6 +194,24 @@ try {
   if (MAC) await win.evaluate(() => { const d = new DataTransfer(); d.setData("text/plain", "from-clip-9"); document.querySelector("[data-term-input]").dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })) })
   await win.keyboard.press("Enter")
   check("Ctrl+Shift+V types nothing itself; the paste comes", !!(await until(async () => /^v:from-clip-9\s*$/m.test(await terminalText(win)), 4000)), (await terminalText(win)).slice(-200))
+
+  const one = await open(), first = ids.at(-1)[1], second = `${first}b`
+  ids.push([one, second])
+  const contexts = () => one.evaluate(() => window.__gl.filter((c) => !c.isContextLost()).length)
+  const drawn = async () => (await one.locator("[data-term-screen] canvas").screenshot()).length
+  await typeLine(one, "echo hid-$((40+2))-den; seq 1 30")
+  await until(async () => /hid-42-den/.test(await terminalText(one)), 4000)
+  const shownFirst = await drawn()
+  check("one terminal shown: one WebGL context", (await contexts()) === 1, await contexts())
+  await one.evaluate((h) => { location.hash = h }, `#view/terminal%2F${second}`)
+  await until(async () => (await one.getAttribute("[data-terminal]", "data-terminal")) === second && /\$|%/.test(await terminalText(one)), 15000)
+  check("a second in its place: the hidden one let go of its context", !!(await until(async () => (await contexts()) === 1, 3000)), await contexts())
+  await one.request.post(`${B}api/terminals/${first}/send`, { headers: { "X-Vaultite-Client": "cli" }, data: { text: "echo while-$((1+1))-away", enter: true } })
+  await one.evaluate((h) => { location.hash = h }, `#view/terminal%2F${first}`)
+  check("shown again: what it printed while hidden is there", !!(await until(async () => (await one.getAttribute("[data-terminal]", "data-terminal")) === first && /while-2-away/.test(await terminalText(one)), 5000)), (await terminalText(one)).slice(-200))
+  check("… drawn with WebGL, one context held", (await one.getAttribute("[data-term]", "data-term-renderer")) === "webgl" && (await contexts()) === 1, await contexts())
+  const shownAgain = await drawn()
+  check("… its screen is drawn, not blank", shownAgain > shownFirst * 0.7, [shownFirst, shownAgain])
 } finally {
   for (const [p, id] of ids) await p.evaluate((s) => { new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/terminal/${s}?end=1`) }, id).catch(() => {})
   await wait(300)

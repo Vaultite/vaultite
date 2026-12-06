@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Terminals: a terminal that isn't shown no longer holds its drawing surface (about 55 MB less each with a long
+  history, and no more running into the browser's limit of 16); it's drawn again when shown, as fast as before.
 - Terminals: a server where no terminal was ever opened no longer starts the terminal server and a spare shell with
   the app (123 MB); the spare that makes new terminals instant is kept from the first terminal on.
 - Terminals: each open terminal takes about 8 MB less memory in the terminal server (40 of them: 888 MB to 566 MB),

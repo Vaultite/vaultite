@@ -52,6 +52,9 @@
 - A spare shell (what makes a new terminal instant) is kept only where terminals are used: the terminal server starts
   with the first terminal, never with the app. Its screens' threads read their code from a compile cache beside its
   socket (a thread loading TypeScript loads Node's stripper, 8 MB each), unless the app gave it one.
+- A page's terminal that isn't shown (its tab behind another, or parked: `live.ts`) rests (`Term.rest`): no renderer, so
+  no WebGL context (browsers allow about 16) or drawing; its screen is kept and drawn again when shown (`wake`). A copy
+  of the page asking for its picture meanwhile gets one drawn with Canvas2D.
 - One terminal has one size, the last device's; a view used again that doesn't match sends its own.
 - A phone's keyboard never resizes the grid (`held.ts`): each size is a redraw of a program's whole screen (Claude
   Code's flickered), so the grid keeps its height and slides up to keep its cursor and last lines above the keys. A
