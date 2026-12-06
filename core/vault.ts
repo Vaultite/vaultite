@@ -794,34 +794,41 @@ export class Vault {
 
   async hear(rels: string[] | null): Promise<boolean> {
     if (!this.walked) return this.heardBefore(rels)
-    const seen = rels?.filter((r) => !unseen(r))
-    const now = seen ? await statsOf(seen.map((r) => this.abs(r))) : []
-    const told = seen?.filter((r, i) => !this.indexedAs(r, now[i] ?? undefined))
-    if (told && !told.length) return false
-    if (told && this.settingsOnly(told)) return this.heardSettings()
-    const why = this.unsureOf(told)
-    if (!told || why) {
-      this.stale(why ?? "unsaid")
-      this.heardCount += told?.length ?? 1
-      return this.synced({ trusting: true })
-    }
+    if (!rels) return this.heardUnsure("unsaid", 1)
+    const seen = rels.filter((r) => !unseen(r))
+    const now = await statsOf(seen.map((r) => this.abs(r)))
+    const told = seen.filter((r, i) => !this.indexedAs(r, now[i] ?? undefined))
+    if (!told.length) return false
+    if (this.settingsOnly(told)) return this.heardSettings()
+    const files = told.filter((r) => !SETTINGS_FILE.test(r))
+    const why = this.unsureOf(files)
+    if (why) return this.heardUnsure(why, told.length)
+    if (files.length < told.length) this.settingsChanged()
     this.heardCount++
-    return this.lock(async () => {
-      if (!this.filesVouched()) return this.sync()
-      const stats = (await statsOf(told.map((r) => this.abs(r)))).map((st) => st ?? undefined)
-      if (this.walks(told, stats)) return this.sync()
-      const md = told.filter((r, i) => stats[i] && r.endsWith(".md"))
-      const { texts, late } = await this.readAll(md)
-      if (late.length || texts.size < md.length) return this.sync()
-      return this.take(told, stats, texts)
-    })
+    return this.lock(() => this.takeHeard(files))
   }
 
-  private unsureOf(told: string[] | undefined): Stale | null {
-    if (!told) return "unsaid"
+  private heardUnsure(why: Stale, heard: number) {
+    this.stale(why)
+    this.heardCount += heard
+    return this.synced({ trusting: true })
+  }
+
+  private async takeHeard(files: string[]) {
+    if (!this.filesVouched()) return this.sync()
+    const stats = (await statsOf(files.map((r) => this.abs(r)))).map((st) => st ?? undefined)
+    if (this.walks(files, stats)) return this.sync()
+    const md = files.filter((r, i) => stats[i] && r.endsWith(".md"))
+    const { texts, late } = await this.readAll(md)
+    if (late.length || texts.size < md.length) return this.sync()
+    const changed = await this.take(files, stats, texts)
+    return await this.settle() || changed
+  }
+
+  private unsureOf(files: string[]): Stale | null {
     if (this.next) return "walking"
     if (!this.filesVouched()) return "unvouched"
-    return told.some((r) => !this.entries.has(r) && !this.others.has(r)) ? "unknown file" : null
+    return files.some((r) => !this.entries.has(r) && !this.others.has(r)) ? "unknown file" : null
   }
 
   private letGo = new Set<string>()

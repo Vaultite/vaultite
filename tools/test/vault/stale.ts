@@ -8,7 +8,7 @@ import { request } from "../fakes.ts"
 import { ECHO_DIR, looks } from "../../../core/listing.ts"
 import { watchVault } from "../../../core/vaultwatch.ts"
 import type { Live } from "../../../core/live.ts"
-import { Kind } from "../../../core/vault.ts"
+import { Kind, Vault } from "../../../core/vault.ts"
 
 const agent = () => request({ "x-vaultite-client": "cli", "x-vaultite-agent": "claude-code" }, { remote: "127.0.0.1" })
 
@@ -155,6 +155,26 @@ async function unknown($: VaultTest, told: string) {
   check(`stale${told}: a watcher that can't say what changed (Windows' buffer ran over) is a walk`, looks.walks - walks === 1, looks.walks - walks)
 }
 
+async function together({ check }: VaultTest) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "stale-together-")), note = "Notes/Beside.md", kept = ".vaultite/plugins/provenance/authorship/Notes/Beside.md.json"
+  const write = (rel: string, text: string) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text) }
+  try {
+    const alone = new Vault(root)
+    write(note, "First.\n")
+    alone.watching(true, () => false)
+    await alone.walkNow()
+    const walked = alone.walked, strangers = alone.strangers, settings = alone.settingsVersion
+    write(note, "Edited, and longer.\n")
+    write(kept, '{ "spans": [] }\n')
+    await alone.hear([kept, note])
+    const got = [alone.walked === walked, alone.strangers - strangers, alone.entries.get(note)?.body.trim(), alone.settingsVersion - settings, alone.entries.has(kept) || alone.others.has(kept)]
+    check("stale: a settings file heard with a note (an agent's write, and its authorship kept beside it) is no unknown file: both are read, without a walk",
+      JSON.stringify(got) === '[true,0,"Edited, and longer.",1,false]', got)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+}
+
 async function joined($: VaultTest, told: string) {
   const { vault, check, write, sleep } = $, rel = "Stale joined.md"
   await asked($)
@@ -243,5 +263,6 @@ async function watched($: VaultTest, late: boolean) {
 
 export default async ($: VaultTest) => {
   for (const late of process.platform === "linux" ? [false, true] : [true]) await watched($, late)
+  await together($)
   await deaf($)
 }
