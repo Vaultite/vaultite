@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import type { Entry } from "../../../plugins/core/claude-code/chatlog.ts"
 import type { Any, VaultTest } from "./harness.ts"
 import { waitFor } from "../lib.ts"
 import { fakeSdk } from "./claude-chat.ts"
@@ -166,7 +167,9 @@ const IDENT = { GIT_AUTHOR_NAME: "Alice Park", GIT_AUTHOR_EMAIL: "alice@example.
 
 async function previewAndChips($: VaultTest) {
   const { check } = $
-  const { previewUrlFrom, isWebView } = await import("../../../plugins/core/claude-code/preview.ts")
+  const { isWebView } = await import("../../../plugins/core/claude-code/preview.ts")
+  const { previewsOf } = await import("../../../plugins/core/claude-code/previewlinks.ts")
+  const previewUrlFrom = (entries: Entry[]) => previewsOf()(entries)
   const { addChip, addPageChip, withChips } = await import("../../../plugins/core/claude-code/chips.ts")
   const at = "2026-11-25T12:00:00.000Z"
   const found = previewUrlFrom([
@@ -178,6 +181,11 @@ async function previewAndChips($: VaultTest) {
     found === "https://home.tail824f01.ts.net:8453/dash" &&
     previewUrlFrom([{ k: "text", id: "1", text: "See https://example.com", at }]) === "" &&
     isWebView("view:web") && isWebView("view:web/http://localhost:3000") && !isWebView("view:diff/a"), found)
+  const kept = previewsOf(), text = (id: string, words: string): Entry => ({ k: "text", id, text: words, at })
+  const a = text("1", "Up at http://localhost:3000"), b = text("2", "and http://localhost:4000 too"), c = text("3", "nothing")
+  const seen = [kept([a, c]), kept([a, c, b]), kept([a, c, text("2", "gone")]), kept([a, c]), kept([c]), kept([a, b, c]), kept([a, text("2", "x"), c])]
+  check("preview: kept from one update to the next, the latest link follows entries put, changed and dropped",
+    JSON.stringify(seen) === JSON.stringify(["http://localhost:3000", "http://localhost:4000", "http://localhost:3000", "http://localhost:3000", "", "http://localhost:4000", "http://localhost:3000"]), seen)
   addChip("c-mix", { path: "src/a.ts", line: 4, text: "const x = 1", comment: "rename" })
   addPageChip("c-mix", { url: "http://localhost:5173/app", title: "App" })
   const out = withChips("c-mix", "Fix both")

@@ -1,9 +1,9 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { GitCompare, Globe, Terminal } from "lucide-react"
 import { cn, usePane } from "@vaultite"
 import type { Entry } from "./chatlog"
 import { showDiff, showPreview, showShell, useAside, useThread } from "./aside"
-import { previewUrlFrom } from "./preview"
+import { previewsOf } from "./previewlinks"
 
 const BUTTON = "chat-term grid h-7 w-auto min-w-7 cursor-pointer grid-flow-col place-items-center gap-1.5 rounded-control px-1.5 text-[13px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
 const ON = "bg-foreground/[0.07] text-foreground"
@@ -12,7 +12,8 @@ export function ThreadButtons({ id, s, entries, hidden }: { id: string; s: { sta
   const { pane } = usePane()
   const t = useThread(id, s?.state ?? "")
   const on = useAside(id, pane)
-  const previewUrl = useMemo(() => previewUrlFrom(entries), [entries])
+  const [latest] = useState(previewsOf)
+  const previewUrl = useMemo(() => latest(entries), [latest, entries])
   if (!t?.git || !pane || hidden) return null
   return (
     <>

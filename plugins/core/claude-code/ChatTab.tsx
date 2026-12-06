@@ -6,7 +6,8 @@ import { type Driven, drivenOf } from "./driven"
 import { nameTab, NEW } from "./titles"
 import { useChat } from "./useChat"
 import { type Ask, useOptions, clipLine } from "./chatbits"
-import { layout, Status, TurnView, TranscriptOf, type Transcript } from "./Entries"
+import { Status, TurnView, TranscriptOf, type Transcript } from "./Entries"
+import { turnsOf } from "./turns"
 import { Composer, type Queued } from "./Composer"
 import { Head, Welcome, Skeleton, Kinfolk, Failed, Away, Unread } from "./Head"
 import { knowChat } from "./chatmenu"
@@ -64,7 +65,10 @@ function ChatOf({ id, setArg, c, d, back }: { id: string; setArg: (arg: string) 
   useLayoutEffect(() => { f.follow() }, [c.entries, c.s?.state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const away = [...pending.map((p) => p.id), ...queued.map((q) => c.entries.findLast((e) => e.id === q.id || (e.k === "user" && e.text === q.text))?.id ?? "")].join(",")
-  const { turns, kids } = useMemo(() => layout(c.entries, new Set(away.split(","))), [c.entries, away])
+  const [group] = useState(turnsOf)
+  const turns = useMemo(() => group(c.entries, new Set(away.split(","))), [group, c.entries, away])
+  const asked = pending.map((p) => p.id).join(",")
+  const asking = useMemo(() => new Set(asked ? asked.split(",") : []), [asked])
   const first = c.entries.find((e) => e.k === "user")
   const said = first?.k === "user" ? clipLine(first.text) || (first.images?.length ? "Pictures" : "") : ""
   const title = fresh ? "New chat" : c.title || d?.title || said || (c.ready ? "Untitled chat" : "")
@@ -119,7 +123,7 @@ function ChatOf({ id, setArg, c, d, back }: { id: string; setArg: (arg: string) 
               )}
               <TranscriptOf.Provider value={transcript}>
                 <div className="flex flex-col gap-8" data-entries>
-                  {turns.map((t, n) => <TurnView key={t.key} t={t} kids={kids} live={going && n === turns.length - 1} id={id} pending={pending} Message={d?.Message}
+                  {turns.map((t, n) => <TurnView key={t.key} t={t} live={going && n === turns.length - 1} id={id} asking={asking} Message={d?.Message}
                     status={going && n === turns.length - 1 ? status : undefined} />)}
                   {going && !turns.length && status}
                 </div>
