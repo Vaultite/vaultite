@@ -373,6 +373,9 @@
           "name": "Vaultite.Markdown",
           "description": "Markdown"
         }
+      ],
+      "files": [
+        "!**/node_modules/node-pty/prebuilds/{linux,darwin}-*/**"
       ]
     },
     "nsis": {
