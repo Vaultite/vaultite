@@ -14,7 +14,7 @@ Measured on Lucas's M4 (macOS 26.5), headless and quiet, sandbox vaults only. Ot
 | `fix(desktop): a copy with its own data folder logs there too` | Tests and Vaultite Dev wrote into the user's `~/Library/Logs/Vaultite/main.log` | 5,000+ lines there from worktrees and tests | logs in `<userData>/logs` (QA check) |
 | `test(perf): desktop run skips the last-screen picture, says footprint` | `tools/perf/desktop.ts` crashed on a Mac relaunch (it waited on the last-screen picture window) and summed working sets | crash on launch 2; "760 MB" | 5 of 5 launches; macOS footprint per process beside it |
 
-`npm run verify` passes (build, check, unit, vault tests, 13 QA scripts, smoke). The 3-OS try: see the end.
+`npm run verify` passes (build, check, unit, vault tests, 13 QA scripts, smoke). The 3-OS try passed on 688f77c (Linux, macOS, Windows, 8.6 min: actions run 47593703492).
 
 ## Issue #13: updating from 0.13 to 0.15
 
