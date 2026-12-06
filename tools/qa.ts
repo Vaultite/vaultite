@@ -7,6 +7,7 @@ import fs from "node:fs"
 import { createRequire } from "node:module"
 import os from "node:os"
 import path from "node:path"
+import { pathToFileURL } from "node:url"
 import { freePort, killTree, lastTimes, record, sleep, stopTerminals, testServer } from "./test/lib.ts"
 import { alone, front, slotTill } from "./qa_slots.ts"
 import { filesState, passes } from "./verify_passed.ts"
@@ -208,7 +209,9 @@ async function setUpAndRun(name: string, mark: string): Promise<Ran> {
     const { vault, local, repos } = copyTemplate(from, tmp)
     const env = envFor(claude, repos)
     if (usageArgs(name).includes("<plugin index>")) Object.assign(env, { VAULTITE_PLUGIN_INDEX: path.join(tmp, "index.json"), VAULTITE_GITHUB: `file://${repos}` })
-    const main = await serve(vault, local, env)
+    const callbacks = path.join(tmp, "callbacks.json")
+    const counted: Record<string, string> = usageArgs(name).includes("<server callbacks file>") ? { VAULTITE_CALLBACKS_FILE: callbacks, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${pathToFileURL(path.join(ROOT, "tools/test/callbackcount.ts")).href}`.trim() } : {}
+    const main = await serve(vault, local, { ...env, ...counted })
     servers.push(main)
     const args: string[] = []
     for (const tok of usageArgs(name)) {
@@ -224,6 +227,7 @@ async function setUpAndRun(name: string, mark: string): Promise<Ran> {
       else if (t === "vault copy") { fs.cpSync(vault, path.join(tmp, "copy"), { recursive: true }); args.push(path.join(tmp, "copy")) }
       else if (/^claude dir$/.test(t)) args.push(claude)
       else if (t === "plugin index") args.push(path.join(tmp, "index.json"))
+      else if (t === "server callbacks file") args.push(callbacks)
       else if (t === "plugin repos") args.push(path.join(tmp, "repos"))
       else if (/(out|shots|screenshots) dir$/.test(t)) args.push(out)
       else if (tok.startsWith("[")) break
