@@ -246,7 +246,7 @@ export function attach(s: Session, ws: ServedSocket, fresh: boolean) {
   s.link.snapshot((picture) => {
     flush(s)
     s.pending.delete(ws)
-    if (!picture || ws.readyState !== ws.OPEN) return
+    if (ws.readyState !== ws.OPEN) return
     const bytes = Buffer.from(picture, "utf8")
     ws.send(bytes)
     sent(s, ws, bytes.length)

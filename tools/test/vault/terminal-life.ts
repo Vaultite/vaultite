@@ -7,6 +7,7 @@ import { request } from "../fakes.ts"
 export default async ($: VaultTest) => {
   const { check } = $
   lifeProperties(check)
+  await picturesAlwaysAnswer(check)
   if (process.platform === "win32") return
   const { waitFor } = await import("../lib.ts")
   const term = await import("../../../plugins/core/terminal/plugin.ts")
@@ -135,4 +136,22 @@ async function lifeProperties(check: VaultTest["check"]) {
     }
   }
   check("terminal life (3000 random runs): an end is final, told as it exited or as a SIGHUP when ended on purpose, and its tabs close only when ended on purpose without keep or clean", broken.length === 0, broken[0])
+}
+
+async function picturesAlwaysAnswer(check: VaultTest["check"]) {
+  const { Wire, termdClient } = await import("../../../plugins/core/terminal/wire.ts")
+  let snapshot: { error: string } | { data: number } = { error: "its screen is off" }
+  let hear: (m: import("../../../plugins/core/terminal/wire.ts").Msg) => void = () => {}
+  const wire = new Wire({ write: (m) => queueMicrotask(() => hear({ re: m.re, ...(m.op === "attach" ? { cols: 80, rows: 24 } : snapshot) })), onMessage: (fn) => { hear = fn },
+    onClose: () => {}, close: () => {}, pause: () => {}, resume: () => {} })
+  const client = termdClient({ name: "fake", label: "Fake", control: async () => wire, running: async () => wire, open: async () => wire })
+  const link = await client.backend.attach("a1", 80, 24)
+  const picture = () => new Promise((ok) => link.snapshot(ok))
+  const pictures = [await picture()]
+  snapshot = { data: 5 }
+  pictures.push(await picture())
+  wire.closed = true
+  pictures.push(await picture())
+  check("terminal server: a picture it can't give (refused, unreadable, the server gone) is an empty one, never no answer: the page waiting for it would get no output again",
+    pictures.join("|") === "||", pictures)
 }

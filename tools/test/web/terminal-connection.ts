@@ -175,11 +175,11 @@ await section("terminal connection", async () => {
 
     l = start()
     say({ t: "attached", fresh: true }); bytes("$ "); draw(); drop(); tick(); took()
-    say({ t: "attached", fresh: false }); bytes("\x1b[c")
+    say({ t: "attached", fresh: false }); bytes(""); draw(); bytes("\x1b[c")
     typed("\x1b[?1;2c", true)
-    const eaten = took()
-    check("terminal connection: with no replay sent (an empty screen), the first output after a reattach is taken for it",
-      same(eaten, ["hold", "reset", 'status {"kind":"live"}', "write \x1b[c"]), eaten)
+    const answered = took()
+    check("terminal connection: an empty replay (a screen that couldn't be pictured) is still the replay: what comes after is answered",
+      same(answered, ["hold", "reset", 'status {"kind":"live"}', "write ", "show", "write \x1b[c", "send bytes \x1b[?1;2c"]), answered)
     l.dispose()
   } finally {
     g.document = was.document; g.window = was.window; g.clearTimeout = clearWas
