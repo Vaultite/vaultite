@@ -51,7 +51,7 @@ change, so an agent the user runs can still use the vault. Without a value, it s
     args: ["on"],
     run: ({ on }) => {
       if (on !== undefined) app.vault.patchConfig("plugins", { ai: on === "off" ? false : null })
-      const ps = pluginList(app), { own, aiOff } = onOff(ps, app.vault.config("plugins"))
+      const ps = pluginList(app), { own, aiOff } = onOff(ps, app.vault.pluginsConfig())
       return { ai: !aiOff, kept: ps.filter((p) => p.ai && own(p)).map((p) => p.name) }
     },
     text: (r) => (r.ai ? "AI is on." : `AI is off${r.kept.length ? `: ${r.kept.join(", ")} stay off until it's on again` : ""}.`),
@@ -66,7 +66,7 @@ installed), its site, and its plugin (the app's, or one to install from Vaultite
   vau ai agents`,
     kind: "read",
     run: (): CodingAgent[] => {
-      const ps = pluginList(app), { own } = onOff(ps, app.vault.config("plugins"))
+      const ps = pluginList(app), { own } = onOff(ps, app.vault.pluginsConfig())
       return CODING_AGENTS.map((a) => {
         const p = ps.find((x) => x.id === a.id)
         return { id: a.id, name: agentName(a.id) ?? a.id, path: whereIs(a), site: agentSite(a.id) ?? "", plugin: !!p, on: !!p && own(p) }

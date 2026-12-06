@@ -28,7 +28,7 @@ const panelDefs = (app: App): PanelDef[] => pluginList(app).flatMap(panelsOf)
  *  every panel, the shown ones in their sidebars' order, then the hidden ones by `sort`. */
 export function panelList(app: App, own?: Sidebars | null): { setup: Sidebars; panels: Panel[] } {
   const plugins = pluginList(app)
-  const { on } = onOff(plugins, app.vault.config("plugins"))
+  const { on } = onOff(plugins, app.vault.pluginsConfig())
   const declared = plugins.flatMap(panelsOf)
   const setup = own ?? readSidebars(app.vault.config("sidebars")) ?? defaultSidebars(declared)
   const defs = [...declared, ...[...setup.left, ...setup.right].flatMap((k) => { const f = filePanelPath(k); return f === null ? [] : [fileDef(f)] })]

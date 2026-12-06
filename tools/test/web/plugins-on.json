@@ -67,6 +67,7 @@
     "safe mode": "always opt ai ai-always needs-opt needs-needs-opt needs-ai",
     "a shared page": "plain opt",
     "previewed (!id)": "always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own",
-    "a host's plugins": "always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own | opt.guest"
+    "a host's plugins": "always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own | opt.guest",
+    "a host's plugins in safe mode": ""
   }
 }

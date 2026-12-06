@@ -171,7 +171,7 @@ export class PluginIndex {
   url() {
     const env = process.env.VAULTITE_PLUGIN_INDEX
     if (env) return env
-    const set = this.vault.config("plugins").index
+    const set = this.vault.pluginsConfig().index
     const v = typeof set === "string" ? set.trim() : ""
     return /^https?:\/\//i.test(v) || IN_REPO.test(v) ? v : DEFAULT_INDEX
   }

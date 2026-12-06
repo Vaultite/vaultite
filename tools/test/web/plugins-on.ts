@@ -1,16 +1,18 @@
-// "Is this plugin on": the six places that answer it, on the same plugins and plugins.json files, held to plugins-on.json
 import fs from "node:fs"
 import { stripTypeScriptTypes } from "node:module"
 import path from "node:path"
-import { check, tempDir, type Any } from "../lib.ts"
+import { z } from "zod"
+import { check, tempDir } from "../lib.ts"
 import { ROOT, same } from "./lib.ts"
+import { App } from "../../../core/app.ts"
+import { Manifest } from "../../../core/contracts/manifest.ts"
+import { PluginsConfig } from "../../../core/contracts/plugins.ts"
+import { onOff, type PluginInfo } from "../../../core/coreops/plugins.ts"
+import { isOn, optsIn, switchedOn } from "../../../core/pluginson.ts"
 import { Vault } from "../../../core/vault.ts"
 import { VaultPlugins } from "../../../core/vaultplugins.ts"
-import { App } from "../../../core/app.ts"
-import { onOff, type PluginInfo } from "../../../core/coreops/plugins.ts"
-import { switchedOn } from "../../../core/bundles.ts"
 
-type Made = { id: string; tier: "core" | "vault"; offByDefault?: true; alwaysOn?: true; ai?: true; requires?: string[] }
+type Made = { id: string; tier: "core" | "vault" | "hosted"; offByDefault?: true; alwaysOn?: true; ai?: true; requires?: string[]; host?: string; problems?: string[]; meta?: { approval: { state: string } } }
 const PLUGINS: Made[] = [
   { id: "plain", tier: "core" },
   { id: "always", tier: "core", alwaysOn: true },
@@ -27,7 +29,7 @@ const PLUGINS: Made[] = [
   { id: "own-ai", tier: "vault", ai: true },
   { id: "needs-own", tier: "core", requires: ["own"] },
 ]
-const CONFS: Record<string, Record<string, unknown>> = {
+const PLUGINS_JSON = {
   "empty": {},
   "opt-ins on": { enabled: ["opt", "own", "own-ai"] },
   "all listed off": { disabled: ["plain", "always", "opt", "ai", "own", "loop-a"], enabled: [] },
@@ -38,72 +40,77 @@ const CONFS: Record<string, Record<string, unknown>> = {
 }
 
 const ids = PLUGINS.map((p) => p.id)
-const manifestOf = ({ tier: _tier, ...m }: Made) => ({ ...m, name: m.id })
+const answers = (on: (id: string) => boolean, among = ids) => among.filter(on).join(" ")
+const manifestOf = ({ id, offByDefault, alwaysOn, ai, requires }: Made) => Manifest.parse({ id, name: id, offByDefault, alwaysOn, ai, requires })
 const tmp = tempDir("vaultite-on-")
-const vaultWith = (name: string, conf: Record<string, unknown>) => {
+function vaultWith(name: string, pluginsJson: (typeof PLUGINS_JSON)[keyof typeof PLUGINS_JSON]) {
   const dir = path.join(tmp, name)
-  fs.mkdirSync(path.join(dir, ".vaultite"), { recursive: true })
-  fs.writeFileSync(path.join(dir, ".vaultite", "plugins.json"), JSON.stringify(conf))
+  for (const p of PLUGINS.filter((x) => x.tier === "vault")) {
+    fs.mkdirSync(path.join(dir, ".vaultite", "plugins", p.id), { recursive: true })
+    fs.writeFileSync(path.join(dir, ".vaultite", "plugins", p.id, "manifest.json"), JSON.stringify(manifestOf(p)))
+  }
+  fs.writeFileSync(path.join(dir, ".vaultite", "plugins.json"), JSON.stringify(pluginsJson))
   const v = new Vault(dir)
-  v.pluginList = PLUGINS.map((p) => ({ id: p.id, tier: p.tier, manifest: manifestOf(p) as Any }))
+  v.pluginList = PLUGINS.map((p) => ({ id: p.id, tier: p.tier, manifest: manifestOf(p) }))
   return v
 }
-const answers = (on: (id: string) => boolean) => ids.filter(on).join(" ")
 
-// The web's copy can't load on Node (its module reads Vite's globs): its three functions run from their source.
 const webSource = fs.readFileSync(path.join(ROOT, "web", "src", "core", "plugins.ts"), "utf8")
-const cut = (from: string, to: string) => { const a = webSource.indexOf(from), b = webSource.indexOf(to, a); if (a < 0 || b < 0) throw new Error(`web/src/core/plugins.ts: no ${from}`); return webSource.slice(a, b) }
-const webCode = stripTypeScriptTypes(`${cut("const optIn = ", "export const safeMode")}\n${cut("export function isEnabled(", "export const offWithAi")}`.replace(/^export /gm, ""))
-type WebPlugin = Made & { problems?: string[]; meta?: { approval: object | null }; host?: string }
-type WebWorld = { prefs: { disabled: string[]; enabled: string[]; ai: boolean }; plugins: WebPlugin[]; safeMode?: boolean; share?: { plugins: string[] } | null; hostedOn?: Map<string, boolean> }
-const webIsEnabled = (w: WebWorld): (id: string, disabled: string[]) => boolean =>
-  new Function("share", "pluginById", "safeMode", "getPrefs", "hostedOn", `${webCode}\nreturn isEnabled`)(
-    w.share ?? null, (id: string) => w.plugins.find((p) => p.id === id), !!w.safeMode, () => w.prefs, w.hostedOn ?? new Map())
-const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : [])
-const webPrefs = (conf: Record<string, unknown>) => ({ disabled: texts(conf.disabled), enabled: texts(conf.enabled), ai: conf.ai !== false })
+function cut(from: string, to: string) {
+  const a = webSource.indexOf(from), b = webSource.indexOf(to, a)
+  if (a < 0 || b < 0) throw new Error(`web/src/core/plugins.ts: no ${from} before ${to}`)
+  return webSource.slice(a, b)
+}
+const NODE_CANT_LOAD_THE_WEBS_MODULE_SO_ITS_FUNCTIONS_RUN_FROM_SOURCE = stripTypeScriptTypes(
+  `${cut("const optIn = ", "export const safeMode")}\n${cut("export function isEnabled(", "export const offWithAi")}`.replace(/^export /gm, ""))
+type Prefs = { disabled: string[]; enabled: string[]; ai: boolean }
+type WebWorld = { prefs: Prefs; plugins: Made[]; safeMode?: boolean; share?: { plugins: string[] }; hostedOn?: Map<string, boolean> }
+function webIsEnabled(w: WebWorld): (id: string, disabled: string[]) => boolean {
+  const names = ["share", "pluginById", "safeMode", "getPrefs", "hostedOn", "PLUGINS", "generation", "isOn", "optsIn", "listedOn"]
+  return new Function(...names, `${NODE_CANT_LOAD_THE_WEBS_MODULE_SO_ITS_FUNCTIONS_RUN_FROM_SOURCE}\nreturn isEnabled`)(
+    w.share ?? null, (id: string) => w.plugins.find((p) => p.id === id), !!w.safeMode, () => w.prefs, w.hostedOn ?? new Map(), w.plugins, 0, isOn, optsIn, switchedOn)
+}
 
 const got: Record<string, Record<string, string>> = {}
-for (const [name, conf] of Object.entries(CONFS)) {
-  const v = vaultWith(name, conf), off = v.switchedOff()
+for (const [name, pluginsJson] of Object.entries(PLUGINS_JSON)) {
+  const v = vaultWith(name, pluginsJson), conf = v.pluginsConfig(), off = v.switchedOff()
   const infos: PluginInfo[] = PLUGINS.map((p) => ({ id: p.id, tier: p.tier, dir: "", name: p.id, description: "", requires: p.requires ?? [],
-    optIn: p.tier === "vault" || !!p.offByDefault, ...(p.alwaysOn ? { alwaysOn: true } : {}), ...(p.ai ? { ai: true } : {}) }))
-  const ops = onOff(infos, v.config("plugins"))
-  const vps = new VaultPlugins(v, [])
-  for (const p of PLUGINS) if (p.tier === "vault") vps.found.set(p.id, { id: p.id, manifest: manifestOf(p) } as Any)
-  const onVault = vps.enabled()
-  const key: string = (App.prototype as Any).onKey.call({ vault: v, plugins: v.pluginList })
-  const prefs = webPrefs(conf), web = webIsEnabled({ prefs, plugins: PLUGINS })
+    optIn: optsIn(p.tier, p.offByDefault), alwaysOn: p.alwaysOn, ai: p.ai }))
+  const ops = onOff(infos, conf), onVault = new VaultPlugins(v, []).enabled()
+  // oxlint-disable-next-line vaultite/no-cast, typescript/no-explicit-any -- App's private key, asked as App asks it, without a whole app
+  const key: string = (App.prototype as any).onKey.call({ vault: v, plugins: v.pluginList })
+  const prefs = PluginsConfig.parse(pluginsJson), web = webIsEnabled({ prefs, plugins: PLUGINS })
   got[name] = {
     "Vault.switchedOff": answers((id) => !off.has(id)),
     "ops onOff.on": answers((id) => ops.on(id)),
-    "ops onOff.own": answers((id) => ops.own(infos.find((p) => p.id === id)!)),
+    "ops onOff.own": infos.flatMap((p) => (ops.own(p) ? [p.id] : [])).join(" "),
     "VaultPlugins.enabled": answers((id) => onVault.has(id)),
-    "bundles switchedOn": answers((id) => { const p = infos.find((x) => x.id === id)!; return switchedOn(v.config("plugins"), id, p.optIn) }),
+    "bundles switchedOn": infos.flatMap((p) => (switchedOn({ id: p.id, optIn: p.optIn }, conf) ? [p.id] : [])).join(" "),
     "App.onKey": key,
     "web isEnabled": answers((id) => web(id, prefs.disabled)),
   }
 }
 
-// What only the web asks: this machine's approval, problems, safe mode, a shared page, a host's plugins, a preview.
 {
-  const prefs = { disabled: ["plain"], enabled: ["own", "own-ai", "opt"], ai: true }
-  const web = (w: Partial<WebWorld>, disabled = prefs.disabled) => { const f = webIsEnabled({ prefs, plugins: PLUGINS, ...w }); return answers((id) => f(id, disabled)) }
-  const waiting = PLUGINS.map((p): WebPlugin => (p.id === "own" ? { ...p, meta: { approval: { state: "new" } } } : p.id === "own-ai" ? { ...p, problems: ["no index.js"] } : p))
-  const hosted: WebPlugin[] = [...PLUGINS, { id: "plain.guest", tier: "hosted" as Any, host: "plain" }, { id: "opt.guest", tier: "hosted" as Any, host: "opt" }, { id: "opt.off", tier: "hosted" as Any, host: "opt" }]
+  const prefs: Prefs = { disabled: ["plain"], enabled: ["own", "own-ai", "opt"], ai: true }
+  const web = (w: Partial<WebWorld>, disabled = prefs.disabled, among = ids) => { const on = webIsEnabled({ prefs, plugins: PLUGINS, ...w }); return answers((id) => on(id, disabled), among) }
+  const waiting = PLUGINS.map((p): Made => (p.id === "own" ? { ...p, meta: { approval: { state: "new" } } } : p.id === "own-ai" ? { ...p, problems: ["no index.js"] } : p))
+  const guests: Made[] = [{ id: "plain.guest", tier: "hosted", host: "plain" }, { id: "opt.guest", tier: "hosted", host: "opt" }, { id: "opt.off", tier: "hosted", host: "opt" }]
+  const hosted: Partial<WebWorld> = { plugins: [...PLUGINS, ...guests], hostedOn: new Map([["plain.guest", true], ["opt.guest", true], ["opt.off", false]]) }
   got["the web's own"] = {
     "waiting to be allowed, or with problems": web({ plugins: waiting }),
     "safe mode": web({ safeMode: true }),
     "a shared page": web({ share: { plugins: ["plain", "opt", "gone"] } }),
     "previewed (!id)": web({}, ["plain", "!plain", "!needs-gone"]),
-    "a host's plugins": answers((id) => webIsEnabled({ prefs, plugins: hosted, hostedOn: new Map([["plain.guest", true], ["opt.guest", true], ["opt.off", false]]) })(id, prefs.disabled))
-      + " | " + ["plain.guest", "opt.guest", "opt.off"].filter((id) => webIsEnabled({ prefs, plugins: hosted, hostedOn: new Map([["plain.guest", true], ["opt.guest", true], ["opt.off", false]]) })(id, prefs.disabled)).join(" "),
+    "a host's plugins": `${web(hosted)} | ${web(hosted, prefs.disabled, guests.map((p) => p.id))}`,
+    "a host's plugins in safe mode": web({ ...hosted, safeMode: true }, prefs.disabled, guests.map((p) => p.id)),
   }
 }
 
 const file = path.join(import.meta.dirname, "plugins-on.json")
 if (process.env.VAULTITE_PIN === "1") fs.writeFileSync(file, `${JSON.stringify(got, null, 2)}\n`)
-const pinned: typeof got = JSON.parse(fs.readFileSync(file, "utf8"))
+const pinned = z.record(z.string(), z.record(z.string(), z.string())).parse(JSON.parse(fs.readFileSync(file, "utf8")))
 for (const [name, row] of Object.entries(got)) {
-  for (const [who, on] of Object.entries(row)) check(`plugins on: ${name}: ${who}`, same(on, pinned[name]?.[who]), on)
+  for (const [who, on] of Object.entries(row)) check(`plugins on: ${name}: ${who}`, on === pinned[name]?.[who], on)
 }
 check("plugins on: every pinned answer is asked", same(Object.keys(pinned), Object.keys(got)) && Object.entries(pinned).every(([k, r]) => same(Object.keys(r), Object.keys(got[k]))))

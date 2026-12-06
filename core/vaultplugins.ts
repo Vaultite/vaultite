@@ -18,6 +18,8 @@ import { type Digest, notesOf, trustOf, type Trust } from "./trust.ts"
 import { official } from "./updates.ts"
 import { served } from "./webbuild.ts"
 import { type Item, readText, type Vault, writeAtomic } from "./vault.ts"
+import { PluginsConfig } from "./contracts/plugins.ts"
+import { isOn } from "./pluginson.ts"
 import { isObj, messageOf } from "./values.ts"
 
 export const DIR = ".vaultite/plugins"
@@ -360,21 +362,19 @@ export class VaultPlugins {
   }
 
   heard(ev: VaultEvent) {
-    const on = this.onIn(this.vault.config("plugins"))
+    const on = this.onIn(this.vault.pluginsConfig())
     this.hooks.heard(ev, [...this.found.values()].filter((v) => v.plugin && on.has(v.id)))
   }
 
   enabled() {
-    let conf: Item
-    try { conf = this.vault.readConfig("plugins") ?? {} } catch { conf = this.vault.config("plugins") }
+    let conf: PluginsConfig
+    try { conf = PluginsConfig.parse(this.vault.readConfig("plugins") ?? {}) } catch { conf = this.vault.pluginsConfig() }
     return this.onIn(conf)
   }
 
-  private onIn(conf: Item) {
-    const e: unknown = conf.enabled
-    const on = new Set<string>(Array.isArray(e) ? e.filter((x) => typeof x === "string") : [])
-    if (conf.ai === false) for (const id of on) if (this.aiOf(id)) on.delete(id)
-    return on
+  private onIn(conf: PluginsConfig) {
+    const all = { get: (id: string) => ({ id, optIn: true, ai: !conf.ai && this.aiOf(id) }) }
+    return new Set(conf.enabled.filter((id) => isOn(all.get(id), conf, all, { requires: "unasked" })))
   }
 
   private aiOf(id: string) {
