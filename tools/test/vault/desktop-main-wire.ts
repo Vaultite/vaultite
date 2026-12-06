@@ -177,9 +177,10 @@ async function menuSync(check: Check) {
   const command = { id: "files:new", name: "New note", keys: ["Mod+N"], custom: true, on: true }
   const file = { path: "Notes/a.md", title: "A" }
   const sync = <T,>(snap: T) => MENU.safeParse(snap).data ?? null
-  check("menu bar: the page's commands and files kept as their types say, anything else left out", same([
+  check("menu bar: the page's commands (a setting's check mark too) and files kept as their types say, anything else left out", same([
     [sync({ commands: [command, { ...command, id: "b", keys: ["K", 5], custom: 0, on: "yes", checked: true }], pinned: [file], recent: [file] }),
-      { commands: [command, { ...command, id: "b", keys: ["K"], custom: false, on: true }], pinned: [file], recent: [file] }],
+      { commands: [command, { ...command, id: "b", keys: ["K"], custom: false, on: true, checked: true }], pinned: [file], recent: [file] }],
+    [sync({ commands: [{ ...command, checked: false }, { ...command, checked: "yes" }], pinned: [], recent: [] }), { commands: [{ ...command, checked: false }, command], pinned: [], recent: [] }],
     [sync({ commands: [null, 5, { ...command, id: 1 }, { ...command, name: null }, { ...command, keys: "Mod+N" }], pinned: [null, { path: 1, title: "x" }, file], recent: "x" }),
       { commands: [], pinned: [file], recent: [] }],
     [sync({ commands: [], pinned: Array(50).fill(file), recent: Array(20).fill(file) }), { commands: [], pinned: Array(40).fill(file), recent: Array(15).fill(file) }],
