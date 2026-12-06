@@ -746,7 +746,7 @@ export class App {
     const t0 = performance.now()
     const end = this.reported("POST", `ops/${op.id}`, {}, who, opts.report)
     try {
-      const out = this.holding.getStore()?.on ? await run() : write && op.lock !== false && !op.input ? await this.hold(run)
+      const out = this.holding.getStore()?.on ? await run() : write && op.lock !== false && !op.input ? await this.hold(run, { trusting: !!opts.synced })
         : opts.synced ? await run() : await this.vault.synced({ trusting: serversOwn }).then(run)
       const text = op.text ? op.text(out.result, out.params, who) : typeof out.result === "string" ? out.result
         : jsonBlock(out.result ?? null)
@@ -782,7 +782,7 @@ export class App {
     const go = () => this.dispatchOrReply(method, parts, query, body ?? {}, http)
     if (this.holding.getStore()?.on || this.unsynced(method, parts)) return go()
     if (method === "GET" || this.unlocked(method, parts)) return synced ? go() : this.vault.synced({ trusting: this.trusts(http), drained: !!http?.socket }).then(go)
-    return this.hold(go, { trusting: this.trusts(http) })
+    return this.hold(go, { trusting: this.trusts(http) || (!!http?.socket && await this.vault.heardAll()) })
   }
 
   async apiAs(method: string, route: string, body?: unknown, who: Who = this.who(), opts: { report?: string; http?: IncomingMessage } = {}): Promise<unknown> {

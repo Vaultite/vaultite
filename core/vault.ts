@@ -744,14 +744,15 @@ export class Vault {
   walked = 0
   private linkedOut = false
 
-  watching(on: boolean, untold?: () => boolean) {
+  watching(on: boolean, untold?: () => boolean, echo?: () => Promise<boolean>) {
     this.watched = on
-    this.untold = on ? untold ?? null : null
+    this.untold = on ? untold ?? null : null; this.echo = on ? echo ?? null : null
     this.stale = true
     this.heardCount++
   }
-  private untold: (() => boolean) | null = null
+  private untold: (() => boolean) | null = null; private echo: (() => Promise<boolean>) | null = null
   private async drain() {
+    if (this.echo && !(this.vouched() && await this.echo())) return false
     await turn(); await turn()
     for (let waited = 0; this.untold?.() && waited < 1000; waited += 20) await new Promise((r) => setTimeout(r, 20))
     return !this.next && this.vouched() && !!this.untold && !this.untold()
@@ -792,8 +793,10 @@ export class Vault {
   private letGo = new Set<string>()
   async caughtUp() {
     await turn(); await turn()
-    return this.vouched() && !!this.untold && !this.untold()
+    return this.vouched() && !!this.untold && !this.echo && !this.untold()
   }
+
+  heardAll(trusting = false): Promise<boolean> { return this.untold && !this.next && !(this.echo && trusting) ? this.drain() : Promise.resolve(false) }
 
   told(rels: Iterable<string>) {
     for (const r of rels) if (!unseen(r) && !this.indexed(r)) return false
@@ -903,9 +906,9 @@ export class Vault {
 
   synced({ trusting = false, drained = false } = {}): Promise<boolean> {
     if (trusting && (!this.next || this.checking) && this.vouched(this.checking ? Infinity : VOUCH)) return Promise.resolve(false)
-    const trusted = trusting && !this.untold?.() ? this.trustedNow() : null
+    const trusted = trusting && !(!this.echo && this.untold?.()) ? this.trustedNow() : null
     if (trusted) return trusted
-    if (drained && this.untold && !this.next) return this.drain().then((ok) => (ok ? false : this.undrained(trusting)))
+    if (drained) return this.heardAll(trusting).then((ok) => (ok ? false : this.undrained(trusting)))
     const after = trusting ? this.trustedNow() : null
     if (after) return after
     return this.next ??= turn().then(async () => {
