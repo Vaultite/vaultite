@@ -20,6 +20,7 @@ import { categoryOf, groupOf } from "../../../core/categories.ts"
 import { hasWords } from "@/core/fuzzy"
 import { openMenu, type MenuItem } from "@/components/ContextMenu"
 import { glide } from "@/core/animation"
+import { cell } from "@/core/signal"
 
 const byName = new Intl.Collator(undefined, { sensitivity: "base" })
 
@@ -189,12 +190,15 @@ function ActiveFilters<K extends string>({ chips, count, remove, clear }: { chip
 
 type Tab = "installed" | "get"
 
+const queryForGetPage = cell("")
+
 export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onView?: (v: Tab) => void; above?: (query: string, filters: GetFilters) => ReactNode }) {
   const all = usePlugins()
   const prefs = usePrefs()
-  const [query, setQuery] = useState("")
   const [own, setOwn] = useState<Tab>("installed")
   const tab = view ?? own, setTab = onView ?? setOwn
+  const [query, setQuery] = useState(() => (tab === "get" ? queryForGetPage.get() : ""))
+  useEffect(() => { if (tab === "get") queryForGetPage.set("") }, [tab])
   // Mirrored in a ref: the open Filter menu redraws right after a pick, before React has applied the new state.
   const [filters, setFiltersState] = useState(NONE)
   const latest = useRef(filters)
@@ -324,7 +328,7 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
       )}
       {q && <DirectoryMatches query={query} showInstalled={reveal} />}
       {q && (
-        <button type="button" onClick={() => setTab("get")} data-plugins-search-more
+        <button type="button" onClick={() => { queryForGetPage.set(query); setTab("get") }} data-plugins-search-more
           className="mt-3 flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-foreground/[0.04]">
           <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-muted text-muted-foreground md:size-8 md:rounded-[8px]"><Search className="size-[18px]" strokeWidth={2} /></span>
           <span className="min-w-0 flex-1">
