@@ -66,10 +66,10 @@ export class Wire {
     if (!this.closed) this.pipe.write({ op, ...params })
   }
   /** A promise's answer would come after the next messages in the same chunk: `fn` gets it between them. */
-  call<O extends Op>(op: O, params: Params<O>, fn: (m: Answer<O>) => void) {
-    if (this.closed) return
+  call<O extends Op>(op: O, params: Params<O>, fn: (m: Answer<O>) => void, unanswered: () => void = () => {}) {
+    if (this.closed) return unanswered()
     const re = ++this.seq
-    this.waiting.set(re, { ok: this.answer(op, (a) => { if (a instanceof Error) log.error(a.message); else fn(a) }), fail: () => {} })
+    this.waiting.set(re, { ok: this.answer(op, (a) => { if (a instanceof Error) { log.error(a.message); unanswered() } else fn(a) }), fail: unanswered })
     this.pipe.write({ op, re, ...params })
   }
   request<O extends Op>(op: O, params: Params<O>, ms = 5000): Promise<Answer<O>> {
@@ -181,7 +181,7 @@ export function termdClient(o: { name: string; label: string; control: () => Pro
         },
         onData: (fn) => { data.add(fn) },
         onExit: (fn) => { exits.add(fn) },
-        snapshot: (fn) => w.call("snapshot", {}, (m) => fn(m.data)),
+        snapshot: (fn) => w.call("snapshot", {}, (m) => fn(m.data), () => fn("")),
         pause: () => w.pipe.pause(),
         resume: () => w.pipe.resume(),
         close: () => { exits.clear(); w.close() },

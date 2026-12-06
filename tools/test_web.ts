@@ -58,6 +58,18 @@ const COTYPE_STUBS: Record<string, string> = {
   "y-codemirror.next": "export const ySyncAnnotation = {}; export const yCollab = (ytext) => ({ ytext })",
   "./text": `export * from ${JSON.stringify(pathToFileURL(path.join(ROOT, "plugins", "core", "companion", "text.ts")).href)}`,
 }
+const TERMINAL_LIVE_STUBS = new Map([
+  ["@vaultite", `const f = () => globalThis.__term; export const agentOfTerminal = () => f().agent; export const appShortcut = () => false; export const askedAt = () => undefined
+    export const closeView = (v) => f().trace.push("closeView " + v); export const isMac = true; export const isWindows = false; export const mintedHere = () => f().minted
+    export const offerPicture = () => {}; export const onLook = () => () => {}; export const pastedFiles = () => []; export const span = () => ({ mark() {}, end() {}, tags: {} })
+    export const textSize = () => 13; export const trackSoon = () => () => {}; export const openSocket = (p) => f().open(p)`],
+  ["./clipboard", "export const copy = () => {}; export const flushCopy = () => {}; export const pasteClipboard = () => {}"],
+  ["./fileLinks", "export const fileLinks = () => []"],
+  ["./linkAction", "export const linkAction = () => {}"],
+  ["./sessions", "export const closedJustNow = () => false; export const parkTerminal = () => {}; export const touch = () => {}; export const unparkTerminal = () => {}"],
+  ["./theme", "export const codeFont = () => 'mono'; export const cursor = () => ({}); export const fontSize = (n) => n; export const glassy = () => false; export const settings = { onChange: () => () => {} }; export const theme = () => ({})"],
+  ["./vt/term", "export const Term = function (o) { return globalThis.__term.term(o) }"],
+])
 const WEB_VIEWER_APP_IDLE = `export { cell } from ${JSON.stringify(pathToFileURL(path.join(WEB, "core", "signal.ts")).href)}
 export const webPages = null; export const currentWorkspace = () => null; export const notifyError = () => {}; export const viewsChanged = () => {}
 export const pluginSettings = () => ({ get: () => ({}), ready: async () => {} })`
@@ -70,6 +82,7 @@ export const notify = (...a) => globalThis.__learn?.toasts.push(a); export const
 registerHooks({
   resolve(spec, context, next) {
     if (spec in COTYPE_STUBS && context.parentURL?.endsWith("/plugins/core/companion/cotype.ts")) return { url: `data:text/javascript,${encodeURIComponent(COTYPE_STUBS[spec])}`, shortCircuit: true }
+    if (TERMINAL_LIVE_STUBS.has(spec) && context.parentURL?.endsWith("/plugins/core/terminal/live.ts")) return { url: `data:text/javascript,${encodeURIComponent(TERMINAL_LIVE_STUBS.get(spec) ?? "")}`, shortCircuit: true }
     if (spec === "@vaultite" && ON_WEB_VIEWER_APP_IDLE.some((f) => context.parentURL?.endsWith(f))) return { url: `data:text/javascript,${encodeURIComponent(WEB_VIEWER_APP_IDLE)}`, shortCircuit: true }
     if (spec === "@vaultite") return { url: pathToFileURL(shim).href, shortCircuit: true }
     if (spec === "@/core/http" && context.parentURL?.endsWith("/web/src/core/prefs.ts")) return { url: `data:text/javascript,${encodeURIComponent(PREFS_HTTP)}`, shortCircuit: true }
@@ -82,7 +95,7 @@ registerHooks({
       if (file) return { url: pathToFileURL(file).href, shortCircuit: true }
     }
     // A relative import without its extension, the way Vite resolves it (core/markdown.ts -> ./richmd).
-    if (spec.startsWith(".") && !/\.[a-z]+$/i.test(spec) && context.parentURL?.startsWith(pathToFileURL(WEB).href)) {
+    if (spec.startsWith(".") && !/\.[a-z]+$/i.test(spec) && (context.parentURL?.startsWith(pathToFileURL(WEB).href) || context.parentURL?.startsWith(pathToFileURL(path.join(ROOT, "plugins", "core", "terminal")).href))) {
       const base = path.resolve(path.dirname(fileURLToPath(context.parentURL)), spec)
       const file = [".ts", ".tsx"].map((x) => base + x).find((f) => fs.existsSync(f))
       if (file) return { url: pathToFileURL(file).href, shortCircuit: true }

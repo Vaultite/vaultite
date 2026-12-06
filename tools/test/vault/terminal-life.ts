@@ -7,6 +7,8 @@ import { request } from "../fakes.ts"
 export default async ($: VaultTest) => {
   const { check } = $
   lifeProperties(check)
+  await picturesAlwaysAnswer(check)
+  await pageMessagesRead(check)
   if (process.platform === "win32") return
   const { waitFor } = await import("../lib.ts")
   const term = await import("../../../plugins/core/terminal/plugin.ts")
@@ -135,4 +137,40 @@ async function lifeProperties(check: VaultTest["check"]) {
     }
   }
   check("terminal life (3000 random runs): an end is final, told as it exited or as a SIGHUP when ended on purpose, and its tabs close only when ended on purpose without keep or clean", broken.length === 0, broken[0])
+}
+
+async function picturesAlwaysAnswer(check: VaultTest["check"]) {
+  const { Wire, termdClient } = await import("../../../plugins/core/terminal/wire.ts")
+  let snapshot: { error: string } | { data: number } = { error: "its screen is off" }
+  let hear: (m: import("../../../plugins/core/terminal/wire.ts").Msg) => void = () => {}
+  const wire = new Wire({ write: (m) => queueMicrotask(() => hear({ re: m.re, ...(m.op === "attach" ? { cols: 80, rows: 24 } : snapshot) })), onMessage: (fn) => { hear = fn },
+    onClose: () => {}, close: () => {}, pause: () => {}, resume: () => {} })
+  const client = termdClient({ name: "fake", label: "Fake", control: async () => wire, running: async () => wire, open: async () => wire })
+  const link = await client.backend.attach("a1", 80, 24)
+  const picture = () => new Promise((ok) => link.snapshot(ok))
+  const pictures = [await picture()]
+  snapshot = { data: 5 }
+  pictures.push(await picture())
+  wire.closed = true
+  pictures.push(await picture())
+  check("terminal server: a picture it can't give (refused, unreadable, the server gone) is an empty one, never no answer: the page waiting for it would get no output again",
+    pictures.join("|") === "||", pictures)
+}
+
+async function pageMessagesRead(check: VaultTest["check"]) {
+  const { readFromPage, readToPage, toPage } = await import("../../../plugins/core/terminal/pagewire.ts")
+  const unmeasured = readFromPage('{"t":"resize","cols":null,"rows":24,"cw":null,"ch":null}')
+  const read = [readFromPage('{"t":"ack","n":4096}')?.t, readFromPage('{"t":"close"}')?.t, readFromPage('{"t":"ack","n":-1}'), readFromPage('{"t":"nope"}'), readFromPage("{"), readToPage(toPage({ t: "gone", ended: true }))]
+  check("terminal: a page's messages are read by their shape (a size not measured yet still read, what isn't one dropped)",
+    unmeasured?.t === "resize" && unmeasured.rows === 24 && JSON.stringify(read) === '["ack","close",null,null,null,{"t":"gone","ended":true}]', [unmeasured, read])
+  const olderPage = ['{"t":"resize","cols":120,"rows":40,"cw":8.4,"ch":17}', '{"t":"resize","cols":80,"rows":24}', '{"t":"ack","n":131072}', '{"t":"close"}',
+    '{"t":"upload","id":"k1","name":"a.png","data":"aGk=","last":true}', '{"t":"ack","n":131072,"since":3}']
+  const olderServer = ['{"t":"attached","fresh":true,"scrollback":10000,"started":"spare 12ms"}', '{"t":"attached","fresh":false,"scrollback":10000}', '{"t":"size","cols":80,"rows":24}', '{"t":"blocked"}',
+    '{"t":"uploaded","path":"/tmp/a.png"}', '{"t":"unreachable","machine":"m1","label":"Studio","reason":"is away"}', '{"t":"unreachable","backend":"herdr","label":"Herdr","reason":"is off"}',
+    '{"t":"refused","reason":"not yours"}', '{"t":"gone"}', '{"t":"gone","ended":true}', '{"t":"exit","code":0,"signal":1,"ended":true}', '{"t":"exit","code":0,"signal":0,"lost":true}']
+  const notOurs = ['{"t":"later","n":1}', '{"t":"upload","id":"k1"}', '{"t":"resize","cols":"80"}', "null", "[]", '"resize"', "", '{"cols":80}']
+  const unreadPage = olderPage.filter((m) => readFromPage(m)?.t !== JSON.parse(m).t), unreadServer = olderServer.filter((m) => readToPage(m)?.t !== JSON.parse(m).t)
+  const kept = notOurs.flatMap((m) => [readFromPage(m), readToPage(m)])
+  check("terminal: while an update leaves builds mixed, the page and server before this union still read each other (every message they sent is read), and one from a later build is dropped, never thrown on",
+    unreadPage.length === 0 && unreadServer.length === 0 && kept.every((m) => m === null), [unreadPage, unreadServer, kept])
 }

@@ -50,6 +50,15 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   left in a pop-out that never came back return to the main window.
 - Mac and desktop: a key you set in hotkeys.json takes ⌘R, ⇧⌘R or ⌥⌘I from the Developer menu's Reload, Force reload
   and developer tools, so your command runs instead of the window reloading (#36).
+- Terminals: a terminal that isn't shown no longer holds its drawing surface (about 55 MB less each with a long
+  history, and no more running into the browser's limit of 16); it's drawn again when shown, as fast as before.
+- Terminals: a server where no terminal was ever opened no longer starts the terminal server and a spare shell with
+  the app (123 MB); the spare that makes new terminals instant is kept from the first terminal on.
+- Terminals: each open terminal takes about 8 MB less memory in the terminal server (40 of them: 888 MB to 566 MB),
+  and new ones start faster. A terminal server already running takes it from its next start.
+- Terminals: a terminal whose screen couldn't be pictured (its screen's thread restarting, an older terminal server's
+  failing) no longer goes silent or stops answering its program when a page attaches again: the page gets an empty
+  picture and carries on from there.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

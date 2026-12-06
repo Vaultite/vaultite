@@ -44,6 +44,17 @@
   protocol below). termd's code changing without the protocol: the running one keeps its old code until it has no
   terminals (for weeks: agents' terminals stay open), so keep changes to it compatible, and bump PROTOCOL for a fix
   that must reach running terminals (a screen's: `vt/`, `screen.ts`).
+- A page's connection to its terminal is one machine (`connection.ts`: unopened, opening, attached with its replay,
+  waiting, over, disposed): every socket event is a step, `live.ts` only runs its effects, and a terminal's last moves
+  are in its `connectionMoves`. The socket's messages, both ways, are `pagewire.ts`' unions: the server and the CLI
+  parse with them, the page takes only their types (zod stays out of the app). An attach is always followed by its
+  replay's frame, empty when the screen couldn't be pictured: a page waits for it before it answers programs.
+- A spare shell (what makes a new terminal instant) is kept only where terminals are used: the terminal server starts
+  with the first terminal, never with the app. Its screens' threads read their code from a compile cache beside its
+  socket (a thread loading TypeScript loads Node's stripper, 8 MB each), unless the app gave it one.
+- A page's terminal that isn't shown (its tab behind another, or parked: `live.ts`) rests (`Term.rest`): no renderer, so
+  no WebGL context (browsers allow about 16) or drawing; its screen is kept and drawn again when shown (`wake`). A copy
+  of the page asking for its picture meanwhile gets one drawn with Canvas2D.
 - One terminal has one size, the last device's; a view used again that doesn't match sends its own.
 - A phone's keyboard never resizes the grid (`held.ts`): each size is a redraw of a program's whole screen (Claude
   Code's flickered), so the grid keeps its height and slides up to keep its cursor and last lines above the keys. A
