@@ -95,8 +95,8 @@ plugin.onUnload(() => shared.flush())
 const DEVICES: [RegExp, string][] = [[/iPhone/, "iPhone"], [/iPad/, "iPad"], [/Android/, "Android"], [/Macintosh/, "Mac"], [/Windows/, "Windows"], [/Linux|CrOS/, "Linux"]]
 const deviceOf = (ua: string) => DEVICES.find(([re]) => re.test(ua))?.[1]
 /** A shared folder's guest joins a page's shared state (plugins/core/share's gateway: the page in their folder, as them). */
-plugin.provide("html:shared", (ws: ServedSocket, rel: string, v: { shown: string; id: string; name: string; ua: string; watch?: string }) =>
-  shared.join(ws, artifactIn(plugin.vault, rel), { shown: v.shown, person: { id: v.id, name: v.name, device: deviceOf(v.ua) }, watch: v.watch }))
+plugin.provide("html:shared", (ws: ServedSocket, rel: string, v: { shown: string; id: string; name: string; ua: string; watch?: string; ended?: () => boolean }) =>
+  shared.join(ws, artifactIn(plugin.vault, rel), { shown: v.shown, person: { id: v.id, name: v.name, device: deviceOf(v.ua) }, watch: v.watch, ended: v.ended }))
 type Host = { m: Machine; folders: string[] }
 const sharedFolders = () => z.array(z.string()).parse(plugin.service("share:folders")?.() ?? [])
 const inside = (rel: string, folder: string) => rel.startsWith(`${folder}/`)

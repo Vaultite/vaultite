@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- A guest whose share ended (expired, or taken back) no longer changes a shared page through a view they left open:
+  the next change they send closes it.
 - Security: for an AI app on the internet, the relay's word on who is calling counts before a header the caller sent,
   and one address can hold 5 pending sign-ins, not all 50.
 - Security: on the server, a query's or base's regular expression that backtracks without end is stopped after 50 ms

@@ -4,7 +4,7 @@ import type { ServedSocket } from "../../../core/plugins.ts"
 import { readText, type Vault, writeAtomic } from "../../../core/vault.ts"
 
 export type Person = { id: string; name: string; device?: string }
-export type Viewer = { person: Person; shown: string; watch?: string }
+export type Viewer = { person: Person; shown: string; watch?: string; ended?: () => boolean }
 type Room = { rel: string; state: Map<string, unknown>; sizes: Map<string, number>; bytes: number; views: Map<ServedSocket, Viewer & { tint: string }>; timer: ReturnType<typeof setTimeout> | null }
 
 export const sharedPath = (rel: string) => `.vaultite/artifacts/${rel}.shared.json`
@@ -92,6 +92,7 @@ export function sharedPages(vaultOf: () => Vault) {
       send(ws, { t: "hello", state: Object.fromEntries(r.state), me: people(r, ws).find((p) => p.me), people: people(r, ws) })
       for (const other of r.views.keys()) if (other !== ws) send(other, { t: "people", people: people(r, other) })
       ws.on("close", () => leave(ws, r))
+      ws.on("message", () => { if (viewer.ended?.()) { leave(ws, r); ws.close(4003, "the share ended") } })
       ws.on("message", (data) => {
         let m: { t?: unknown; n?: unknown; values?: unknown }
         try { m = JSON.parse(String(data)) } catch { return }

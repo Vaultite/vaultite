@@ -10,11 +10,11 @@ export default async ($: VaultTest) => {
   write("Games/Duel.html", "<!doctype html><title>Duel</title><p>Duel</p>")
 
   /** A view: its socket, what it was sent, and its say. */
-  function view(id: string, name: string, rel = "Games/Duel.html") {
-    const got: Any[] = [], on: Record<string, (d?: unknown) => void> = {}
-    const ws = { readyState: 1, OPEN: 1, send: (t: string) => got.push(JSON.parse(t)), on: (e: string, fn: () => void) => { on[e] = fn }, close: () => on.close?.() } as Any
-    pages.join(ws, rel, { shown: rel, person: { id, name } })
-    return { got, say: (m: object) => on.message?.(JSON.stringify(m)), close: () => on.close?.(), last: (t: string) => got.filter((m) => m.t === t).at(-1) }
+  function view(id: string, name: string, rel = "Games/Duel.html", ended?: () => boolean) {
+    const got: Any[] = [], on: Record<string, (d?: string) => void> = {}, closed: string[] = []
+    const ws = { readyState: 1, OPEN: 1, send: (t: string) => got.push(JSON.parse(t)), on: (e: string, fn: (d?: string) => void) => { const first = on[e]; on[e] = first ? (d) => { first(d); fn(d) } : fn }, close: (_?: number, why = "") => { closed.push(why); setImmediate(() => on.close?.()) } } as Any
+    pages.join(ws, rel, { shown: rel, person: { id, name }, ended })
+    return { got, closed, say: (m: object) => on.message?.(JSON.stringify(m)), close: () => on.close?.(), last: (t: string) => got.filter((m) => m.t === t).at(-1) }
   }
   const mac = view("devmac01", "Alice Park"), phone = view("devphone1", "Alice Park")
   check("shared pages: a view is told the state and who's here, each person a colour of their own",
@@ -34,6 +34,17 @@ export default async ($: VaultTest) => {
   phone.say({ t: "set", n: 3, values: [1] })
   check("shared pages: values is an object of keys", phone.last("no")?.n === 3)
 
+  {
+    let over = false
+    const guest = view("g_guest01", "Guest", "Games/Duel.html", () => over)
+    guest.say({ t: "set", n: 1, values: { guest: "while shared" } })
+    over = true
+    guest.say({ t: "set", n: 2, values: { guest: "after it ended" } })
+    const state = pages.read("Games/Duel.html")
+    check("shared pages: a guest whose share ended (expired, taken back) changes nothing more through a view left open, and is let go",
+      state.state.guest === "while shared" && guest.closed.join() === "the share ended" && !state.people.some((p: Any) => p.id === "g_guest01"), [state, guest.closed])
+    phone.say({ t: "set", n: 9, values: { guest: null } })
+  }
   await waitFor(() => exists(sharedPath("Games/Duel.html")), 2000)
   check("shared pages: kept beside the page as JSON a person can read", JSON.parse(read(sharedPath("Games/Duel.html"))).round === 2, read(sharedPath("Games/Duel.html")))
 
