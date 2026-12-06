@@ -18,7 +18,7 @@ export function hydratePalette(saved: PaletteFile | undefined, seeds: { palette?
   publish()
 }
 
-export const pinnedCommands = () => pins
+const pinnedCommands = () => pins
 export const usePinnedCommands = () => changed.use(pinnedCommands)
 
 export function pinCommand(id: string, on: boolean) {

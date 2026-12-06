@@ -61,7 +61,7 @@ export function commandItems(...ids: string[]): MenuItem[] {
   })
 }
 
-export type MenuAt = { x: number; y: number; flip?: number }
+type MenuAt = { x: number; y: number; flip?: number }
 type Open = { at: MenuAt; items: MenuItem[]; up?: boolean
   again?: () => MenuItem[]; closed?: () => void } | null
 

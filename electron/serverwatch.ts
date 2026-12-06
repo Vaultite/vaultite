@@ -23,7 +23,7 @@ export type WatchTiming = {
   quickMs: number
   tries: number
 }
-export const WATCH_TIMING: WatchTiming = { checkMs: 10_000, stopMs: 20_000, aliveMs: 30_000, quickMs: 10_000, tries: 3 }
+const WATCH_TIMING: WatchTiming = { checkMs: 10_000, stopMs: 20_000, aliveMs: 30_000, quickMs: 10_000, tries: 3 }
 
 type State = "up" | "stopping" | "starting" | "down" | "over"
 const isAlive = (pid: number) => { try { process.kill(pid, 0); return true } catch (e) { return e instanceof Error && "code" in e && e.code === "EPERM" } }

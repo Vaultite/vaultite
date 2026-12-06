@@ -22,7 +22,7 @@ export type SpotEffect = "show" | "hide" | "throttle" | "unthrottle" | "to-parke
 /** On screen, where the user sees it. */
 export const shown = (s: Spot) => s.at === "tab" || s.at === "fill"
 
-export type SpotMove = { to: Spot; do: SpotEffect[] }
+type SpotMove = { to: Spot; do: SpotEffect[] }
 
 const parkFrom = (s: Spot, now: number): SpotMove => s.at === "parked" ? { to: s, do: [] }
   : { to: { at: "parked", woke: s.at === "resting" ? now : 0 }, do: ["unfocus", "unthrottle", "to-parked", "show"] }

@@ -35,7 +35,7 @@ function buildKey() {
 const CODE = short(JSON.stringify(JSON.parse(readText(path.join(ROOT, "package.json"))).dependencies ?? {}), JSON.stringify([...SHARED, ...SHARED_EDITOR]),
   ...[bundle, withAssets].map(String))
 
-export type VaultPlugin = {
+type VaultPlugin = {
   id: string; dir: string; manifest: Manifest
   icon: string | null
   stat: string; hash: string

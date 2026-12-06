@@ -854,7 +854,7 @@ export class App {
   }
 }
 
-export type BlockRow = { name: string; plugin: string; pluginName: string; tier: string; on: boolean; declared: boolean; text: boolean | null; description: string
+type BlockRow = { name: string; plugin: string; pluginName: string; tier: string; on: boolean; declared: boolean; text: boolean | null; description: string
   options: Record<string, OptionDecl> }
 
 const messageOf = (cause: unknown) => String(cause instanceof Error ? cause.message : cause)

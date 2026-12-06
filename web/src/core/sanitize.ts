@@ -26,7 +26,7 @@ function safeStyle(css: string) {
   }).join("; ")
 }
 
-export type HtmlLinks = {
+type HtmlLinks = {
   link: (href: string) => string | null
   image: (src: string) => string | null
 }

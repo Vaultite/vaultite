@@ -216,7 +216,7 @@ export const panesShowing = (...to: string[]) => allPanes(here()).filter((p) => 
 export const paneById = (id: string) => allPanes(here()).find((p) => p.id === id)
 /** The vault file in the focused pane ("" when it shows something else, or a file from outside the vault). */
 export const currentFile = () => vaultPath(activePane()?.to ?? "") ?? ""
-export const withPane = (id: string, fn: (p: Pane) => Pane): TabList => mapPane(here(), id, fn)
+const withPane = (id: string, fn: (p: Pane) => Pane): TabList => mapPane(here(), id, fn)
 export const withTab = (id: string, fn: (t: Tab) => Tab, extra: Partial<TabList> = {}): TabList => ({ ...mapTab(here(), id, fn), ...extra })
 
 /** The hash for a target: "file/Notes%2FIdea.md", "view/terminal%2Fabc", "new". */
@@ -672,7 +672,7 @@ function heard(going: Pane[]) {
   going.forEach((p, i) => { if (p.to.startsWith("view:")) onClosed?.(p.to, p.id, last.has(p.to) && !going.slice(i + 1).some((x) => x.to === p.to), false) })
 }
 
-export type ClosedTab = { tab: Tab; at: number }
+type ClosedTab = { tab: Tab; at: number }
 type ClosedSet = { tabs: ClosedTab[]; groups?: Group[]; shown?: string; window?: boolean }
 type ClosedPane = { pane: Pane; tab: string; spot: Spot | null; zoom?: boolean
   beside?: string[]; at?: number }

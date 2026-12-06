@@ -20,11 +20,11 @@ const ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/
 export const MOST = 12_000
 const HEADER = /^\s*<!--[\s\S]*?-->/
 
-export const promptPath = (id: string) => `${DIR}/${id}.md`
+const promptPath = (id: string) => `${DIR}/${id}.md`
 export const promptIdProblem = (id: string, plugin: string) =>
   (!ID.test(id) ? "is lowercase words joined by dots" : !id.startsWith(`${plugin}.`) ? `starts with its plugin's id ("${plugin}.")` : "")
 
-export function guidanceIn(text: string) {
+function guidanceIn(text: string) {
   let s = text.replace(/^﻿/, "")
   while (HEADER.test(s)) s = s.replace(HEADER, "")
   return s.trim()
@@ -53,7 +53,7 @@ export function systemOf(def: PromptDef, guidance: string, fill: Record<string, 
     `<guidance>\n${own}\n</guidance>\n\n${filled(def.contract, fill)}`
 }
 
-export const starterOf = (def: PromptDef) =>
+const starterOf = (def: PromptDef) =>
   `<!-- ${def.name}: ${def.about} The text under this note is yours to change: the next time follows it, with no restart. What Claude is sent and the format ` +
   `of its answer are fixed in the app, and added around your text. To go back to the default, delete this file (or use the command palette's reset for this prompt). -->\n\n${def.guidance}\n`
 

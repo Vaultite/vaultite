@@ -19,7 +19,7 @@ export type Panel = { key: string; title: string; plugin: string; on: boolean
 
 /** Sidebars kept by a plugin (Workspaces: a workspace's), the service "sidebars:of"(n): what to call them, their setup
  *  (null: none of their own, sidebars.json's applies) and how to save a change. */
-export type SidebarsTarget = { label: string; setup: Sidebars | null; save: (next: Sidebars) => unknown }
+type SidebarsTarget = { label: string; setup: Sidebars | null; save: (next: Sidebars) => unknown }
 
 /** Every plugin's panels (on or off), as their source declares them (core/appsource.ts). */
 const panelDefs = (app: App): PanelDef[] => pluginList(app).flatMap(panelsOf)

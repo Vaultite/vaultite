@@ -3,14 +3,14 @@ import path from "node:path"
 
 const HOUR = 60 * 60_000
 
-export type ShipItPlaces = { appId: string; caches: string; tmp: string; now: number }
+type ShipItPlaces = { appId: string; caches: string; tmp: string; now: number }
 
 const names = (dir: string) => { try { return fs.readdirSync(dir) } catch { return [] } }
 const readOr = (file: string) => { try { return fs.readFileSync(file, "latin1") } catch { return "" } }
 const isDir = (p: string) => { try { return fs.lstatSync(p).isDirectory() } catch { return false } }
 const olderThanAnHour = (p: string, now: number) => { try { return now - fs.statSync(p).mtimeMs > HOUR } catch { return false } }
 
-export function shipItLeftovers(p: ShipItPlaces): string[] {
+function shipItLeftovers(p: ShipItPlaces): string[] {
   const own = path.join(p.caches, `${p.appId}.ShipIt`), stagedNow = readOr(path.join(own, "ShipItState.plist"))
   const failedUpdates = names(own).filter((n) => n.startsWith("update.") && !stagedNow.includes(`/${n}/`)).map((n) => path.join(own, n))
   const setAside = names(p.tmp).filter((n) => n.startsWith(`${p.appId}.ShipIt.`)).map((n) => path.join(p.tmp, n)).filter((d) => olderThanAnHour(d, p.now))

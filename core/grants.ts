@@ -7,7 +7,7 @@ import { logger } from "./log.ts"
 
 const log = logger("grants")
 
-export type WriteDecl = { folder?: string; file?: string; why: string
+type WriteDecl = { folder?: string; file?: string; why: string
   /** Written by the writer machine only (core/app.ts). */
   generated?: boolean }
 export type Answer = "allowed" | "not now" | "ask"

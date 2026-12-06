@@ -11,7 +11,7 @@ import { fetchPublic } from "./web.ts"
 import { isObj, messageOf } from "./values.ts"
 import type { Sketch } from "./bundlesketch.ts"
 
-export const DEFAULT_INDEX = "https://raw.githubusercontent.com/Vaultite/plugins/main/directory/index.json"
+const DEFAULT_INDEX = "https://raw.githubusercontent.com/Vaultite/plugins/main/directory/index.json"
 /** An index in a GitHub repository, read with git (so a private one works where git is signed in): owner/name/path.json */
 const IN_REPO = /^[\w.-]+\/[\w.-]+\/(?:[\w.-]+\/)*[\w.-]+\.json$/
 const TTL = 3600_000, STALE = 86400_000
@@ -29,7 +29,7 @@ export type Entry = {
 }
 /** A bundle in a repository (its folder `dir` in it, else at its top), pinned at the commit that last changed it:
  *  imported as `address` (owner/name[/folder]@commit), so what's imported is what was listed. */
-export type BundleEntry = {
+type BundleEntry = {
   name: string; description: string; author: string; repo: string; dir: string | null; commit: string; address: string
   stars: number; updated: string | null; topics: string[]
   /** It brings or installs vault plugins (they run code: applying asks). */

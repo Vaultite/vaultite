@@ -21,7 +21,7 @@ type Source =
   | { kind: "live"; plugin: string; label: string; folders: { path: string; label: string }[] }
 type Sources = { name: string; path: string; line: number | null; sources: Source[] }
 
-export type BlockRef = { name: string; text: string; path: string; nth?: number; edit?: BlockEdit; options?: () => void; showing?: boolean; el?: HTMLElement }
+type BlockRef = { name: string; text: string; path: string; nth?: number; edit?: BlockEdit; options?: () => void; showing?: boolean; el?: HTMLElement }
 
 const SHOWN = 8
 

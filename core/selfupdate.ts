@@ -13,7 +13,7 @@ const MINUTE = 60_000
 export const backendChanged = (files: string[]) => files.some((f) =>
   !/^(web|electron|ios|tools|screenshots|examples|\.github|\.githooks)\//.test(f) && !/\.(tsx|css)$/.test(f) && !/^[^/]+\.md$/.test(f))
 
-export type InPlaceOptions = Omit<UpdaterOptions, "apply"> & {
+type InPlaceOptions = Omit<UpdaterOptions, "apply"> & {
   npm?: (args: string[]) => Promise<unknown>
 }
 

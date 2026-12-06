@@ -469,7 +469,7 @@ export type Previous = {
   tweaks?: Record<string, Tweaks | null>
 }
 type Applied = { bundle: string; name: string; at: string; skip: string[]; added?: Previous["added"]; guided?: string[] }
-export type Trial = { bundle: string; name: string; at: string }
+type Trial = { bundle: string; name: string; at: string }
 
 function readRecord<T>(v: Vault, rel: string, ok: (o: Item) => boolean): T | null {
   try { const o = JSON.parse(readText(v.abs(rel))); return isObj(o) && ok(o) ? o as T : null } catch { return null }
@@ -1020,7 +1020,7 @@ async function forkedFiles(host: Host, b: Bundle, skip: string[], n: number | nu
   return files
 }
 
-export type Tweaks = { bundle: string; at: string; set: Record<string, Item>; drop: string[] }
+type Tweaks = { bundle: string; at: string; set: Record<string, Item>; drop: string[] }
 
 const readTweaks = (v: Vault, id: string) => readRecord<Tweaks>(v, `${TWEAKS}/${id}.json`, (o) => isObj(o.set))
 function writeTweaks(v: Vault, id: string, t: Tweaks | null) {

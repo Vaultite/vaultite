@@ -287,7 +287,7 @@ export type SettingDecl = OptionDecl & { label: string; labels?: Record<string, 
   advanced?: boolean
   /** A number's step: with its min and max, the form draws a slider. */
   step?: number }
-export type SettingWhen = string | Record<string, (string | number | boolean)[]>
+type SettingWhen = string | Record<string, (string | number | boolean)[]>
 export type SettingDecls = Record<string, SettingDecl>
 
 export function settingsOf(manifest: unknown): SettingDecls {

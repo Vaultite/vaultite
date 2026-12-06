@@ -74,7 +74,7 @@ const told = new Set<() => void>()
 let version = 0
 const tell = () => { version++; for (const fn of told) fn() }
 
-export function giveKeys(k: FieldKeys) {
+function giveKeys(k: FieldKeys) {
   given.push(k); tell()
   return () => { const i = given.indexOf(k); if (i >= 0) { given.splice(i, 1); tell() } }
 }
