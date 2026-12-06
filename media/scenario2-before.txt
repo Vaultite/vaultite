@@ -1,0 +1,26 @@
+== vault plugins: on / loaded (vau plugins check --json)
+health: on=true loaded=true
+learning: on=true loaded=true
+today: on=true loaded=true
+quickadd: on=true loaded=true
+templater: on=true loaded=true
+dispatch: on=true loaded=true
+cursor: on=false loaded=false
+grok-bot: on=true loaded=true
+lighthouse: on=true loaded=true
+garden: on=false loaded=false
+harbor: on=true loaded=false waits
+== vau plugins: harbor
+off  harbor         vault     Harbor  (waits to be allowed on this machine: vau plugin allow harbor)
+== dry run
+4. A vault plugin's code stops running while a plugin it requires is off (the app shows it off already).
+   Switched on, running today, and would stop: health (needs logs), learning (needs logs), today (needs daily-notes), grok-bot (needs cursor)
+5. A vault plugin not yet allowed on this machine is listed by no op (today only vau plugins says it waits).
+   Would leave vau which, panels and new-tab sections until allowed: harbor
+== vau context: harbor
+harbor:on
+== vau panels --json: harbor
+[]
+== vau which harbor
+Nothing in the app matches "harbor": no page, sidebar panel, setting, command, operation or docs topic. Try other words for what it shows.
+Settings the app draws itself (appearance, the editor) aren't listed here: vau settings show "harbor" finds one by its words.
