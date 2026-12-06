@@ -11,6 +11,7 @@
     "plugins/core/terminal/vt/**",
     "electron/browser/kdbx/**",
     "tools/test/kdbx/upstream/**",
+    "design/typeface/upstream/source-serif-4/**",
     "tools/oxlint/anti-slop/**",
     "**/*.d.ts"
   ],
