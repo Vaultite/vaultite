@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Server: on macOS and Windows, a request from the CLI, an agent or another local program no longer lists the whole
+  vault before it's answered: the
+  server asks its file watcher instead, and what an agent just wrote to disk is still read by its next command.
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the
