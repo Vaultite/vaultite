@@ -4,18 +4,11 @@ import type { Act, Moment } from "./types.ts"
 import type { Drawing } from "../../../core/desktop/screenmarks.ts"
 import { titleOf } from "./drawings.ts"
 
-export type PressLine = { t: number; press: string; kind: string; ev: string; ms?: number; [k: string]: unknown }
-export type Exchange = {
-  t: number; seq: number; kind: string; text: string
-  where: string; vault?: string; voice: boolean; summoned: boolean
-  said: string[]; did: string[]; results?: string[]
-  word?: number; total?: number
-  press?: { id: string; steps: PressLine[]; cost?: number }
-  shot?: string
-  edit?: { added: number; removed: number }
-  drawings?: KeptDrawing[]
-}
-export type KeptDrawing = { id: string; title: string; marks: number }
+import type { KeptDrawing, Link, PressLine } from "./talkentry.ts"
+import { CHANNELS, type Entry, type SummaryEntry } from "./talkentry.ts"
+import { type Exchange as Turn, exchangesOf, sessionsOf } from "./talkfold.ts"
+export type { KeptDrawing, PressLine } from "./talkentry.ts"
+export type Exchange = Turn & { link?: Link }
 type DrawnRow = { t: number; drawing: Drawing }
 
 const DOES: Record<string, string> = { look: "pointed", draw: "drew", highlight: "highlighted", act: "acted", open: "opened", handoff: "handed off",
@@ -27,7 +20,10 @@ const ANSWERING_MS = 120_000
 const WHERE = new Set(["look", "draw", "stopped"]), WHY = new Set(["pass"])
 const Shown = z.object({ title: z.unknown().optional(), job: z.unknown().optional() })
 const Talked = z.object({ heard: z.unknown().optional(), said: z.unknown().optional() })
-type Heard = { t: number; seq: number; kind: string; text: string; summoned: boolean; voice: true; talked?: string; app?: undefined; title?: undefined; shot?: undefined }
+type Heard = { t: number; seq: number; kind: string; text: string; summoned: boolean; voice: true; talked?: string; app?: undefined; title?: undefined; shot?: undefined; via?: undefined }
+const linkOf = (m: Moment | Heard | Reacted): Link | undefined => (!("path" in m) ? undefined : m.item && m.path ? { kind: "thread", to: m.item }
+  : m.path ? { kind: "note", to: m.path, line: m.line || undefined } : m.url ? { kind: "url", to: m.url } : undefined)
+const channelOf = (m: Moment | Heard | Reacted) => m.via ?? (m.voice ? "voice" : "path" in m && m.path && !m.summoned ? "note" : "app")
 const proofOf = (a: Act): Heard | null => { const x = parseJson(a.text ?? "", Shown); return x ? { t: a.t, seq: -1, kind: "shown", text: `Show me: ${String(x.title ?? x.job ?? "a job")}`, summoned: false, voice: true } : null }
 
 const costOf = (steps: PressLine[]) => { const c = steps.reduce((s, x) => s + (typeof x.cost === "number" ? x.cost : 0), 0); return c > 0 ? c : undefined }
@@ -59,6 +55,20 @@ const answeredOnly = (xs: Exchange[], asks: (Moment | Heard | Reacted)[]) => xs.
   return "edit" in m && m.edit ? [{ ...e, edit: m.edit }] : [e]
 })
 
+export const TALKED_WIN = 15_000
+export function pressTaker(presses: PressLine[]) {
+  const byPress = new Map<string, PressLine[]>()
+  for (const l of presses) byPress.set(l.press, [...(byPress.get(l.press) ?? []), l])
+  const sent = [...byPress.values()].flatMap((steps) => { const end = steps.find((s) => s.ev === "end" && s.outcome === "sent"); return end ? [{ end, steps }] : [] })
+  const used = new Set<string>()
+  return (t: number, win: number) => {
+    const p = sent.find((x) => !used.has(x.end.press) && x.end.t <= t && t - x.end.t < win)
+    if (!p) return undefined
+    used.add(p.end.press)
+    return { id: p.end.press, steps: p.steps, cost: costOf(p.steps) }
+  }
+}
+
 export function exchanges(ms: Moment[], allActs: Act[], presses: PressLine[], name: string, o?: { reactions?: boolean; drawn?: DrawnRow[] }): Exchange[] {
   const mine = (as: string) => as === name || as.startsWith(`${name} (`)
   const acts = allActs.filter((a) => mine(a.as))
@@ -69,28 +79,26 @@ export function exchanges(ms: Moment[], allActs: Act[], presses: PressLine[], na
     ...acts.filter((a) => a.op === "shown").flatMap((a) => proofOf(a) ?? []),
   ].sort((a, b) => a.t - b.t)
   const asks: (Moment | Heard | Reacted)[] = [...asked, ...reactions(ms, asked, acts, o)].sort((a, b) => a.t - b.t)
-  const byPress = new Map<string, PressLine[]>()
-  for (const l of presses) byPress.set(l.press, [...(byPress.get(l.press) ?? []), l])
-  const sent = [...byPress.values()].flatMap((steps) => { const end = steps.find((s) => s.ev === "end" && s.outcome === "sent"); return end ? [{ end, steps }] : [] })
-  const used = new Set<string>()
+  const press = pressTaker(presses)
   return answeredOnly(asks.map((m, i): Exchange => {
     const until = asks[i + 1]?.t ?? Infinity, all = acts.filter((a) => a.t >= m.t && a.t < until)
     const cut = all.findLastIndex((a) => a.op === "withdrawn"), mine = cut >= 0 ? all.slice(cut + 1) : all
     const handed = all.find((a) => a.op === "handed" || a.op === "sent"), word = mine.find((a) => a.op === "word" || a.op === "say"), done = all.filter((a) => a.op === "done" || a.op === "next").at(-1)
-    const win = "talked" in m ? 15_000 : 3000, p = m.summoned ? sent.find((x) => !used.has(x.end.press) && x.end.t <= m.t && m.t - x.end.t < win) : undefined
-    if (p) used.add(p.end.press)
+    const p = m.summoned ? press(m.t, "talked" in m ? TALKED_WIN : 3000) : undefined
     const results = mine.filter((a) => a.op === "result" && a.text).map((a) => a.text!)
     const drawings = keptDrawings(mine, o?.drawn ?? [], until)
     const e: Exchange = {
-      t: m.t, seq: m.seq, kind: m.kind, text: m.text ?? "", summoned: !!m.summoned, voice: !!m.voice,
+      t: m.t, seq: m.seq, kind: m.kind, text: m.text ?? "", summoned: !!m.summoned, voice: !!m.voice, channel: channelOf(m),
       where: m.title ? `${m.title}${m.app ? ` (${m.app})` : ""}` : "path" in m && m.path ? `${m.path.replace(/\.md$/, "")}${m.line ? `, line ${m.line}` : ""}` : "",
       said: "talked" in m ? [m.talked ?? ""] : mine.filter((a) => a.op === "say" && a.text).map((a) => a.text!),
       did: [...new Set(mine.filter((a) => !NOT_SHOWN.has(a.op)).map((a) => `${DOES[a.op] ?? a.op}${WHERE.has(a.op) && a.text ? ` ${a.text}` : WHY.has(a.op) && a.text ? `: ${a.text}` : ""}`))],
       ...(results.length ? { results } : {}),
       ...(handed && word ? { word: Math.max(0, (word.t - m.t) / 1000) } : {}), ...(done ? { total: (done.t - m.t) / 1000 } : {}),
-      ...(p ? { press: { id: p.end.press, steps: p.steps, ...(costOf(p.steps) ? { cost: costOf(p.steps) } : {}) } } : {}),
+      press: p,
       ...(m.shot ? { shot: m.shot } : {}),
     }
+    const link = linkOf(m)
+    if (link) e.link = link
     if (drawings.length) e.drawings = drawings
     return e
   }), asks)
@@ -104,9 +112,11 @@ function keptDrawings(acts: Act[], drawn: DrawnRow[], until: number): KeptDrawin
   })
 }
 
-const ago = (now: number, t: number) => { const m = Math.round((now - t) / 60_000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago` }
+const ago = (now: number, t: number) => { const m = Math.round((now - t) / 60_000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 36 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago` }
 const one = (s: string, n: number) => { const x = s.replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x }
-const placeOf = (e: Exchange) => `${e.vault ? `, in the vault ${e.vault}` : ""}${e.where ? `, in ${one(e.where, 80)}` : ""}`
+const OWN = new Set<string>(CHANNELS)
+const outside = (e: Exchange) => (e.channel && !OWN.has(e.channel) ? e.channel : "")
+const placeOf = (e: Exchange) => `${outside(e) ? `, on ${outside(e)}` : ""}${e.vault ? `, in the vault ${e.vault}` : ""}${e.where ? `, in ${one(e.where, 80)}` : ""}`
 export function talkSoFar(xs: Exchange[], now: number, budget = 6000, whole = 8): string {
   const lines: string[] = []
   let used = 0
@@ -121,7 +131,22 @@ export function talkSoFar(xs: Exchange[], now: number, budget = 6000, whole = 8)
   return lines.join("\n")
 }
 
-export const inVault = (xs: Exchange[], vault: string): Exchange[] => xs.map((e) => ({ ...e, vault }))
+export function recapText(entries: Entry[], now: number, budget = 6000, whole = 8) {
+  const sum = entries.findLast((e): e is SummaryEntry => e.kind === "summary")
+  const said = talkSoFar(exchangesOf(sum ? entries.filter((e) => e.t > sum.to) : entries), now, budget, whole)
+  return [sum ? `- until ${stamp(sum.to)}, in short: ${one(sum.text, 2000)}` : "", said].filter(Boolean).join("\n")
+}
+
+const two = (n: number) => String(n).padStart(2, "0")
+const stamp = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}` }
+const WORD = new Map([["reply", "replied"], ["edit", "edited"], ["accept", "accepted"], ["reject", "turned down"], ["dismiss", "dismissed"], ["point", "pointed"], ["shown", "proof played"]])
+export function talkText(entries: Entry[], name: string) {
+  const turns = exchangesOf(entries).map((e) => ({ t: e.t, text: [`${stamp(e.t)} [${e.channel ?? "app"}] ${WORD.get(e.kind) ?? "asked"}${[e.vault && `in the vault ${e.vault}`, e.where].flatMap((w) => (w ? [` (${w})`] : [])).join("")}: ${e.text.replace(/\s+/g, " ")}`,
+    ...(e.said.length ? [`  ${name}: ${e.said.join(" ").replace(/\s+/g, " ")}`] : []), ...(e.did.length ? [`  did: ${e.did.join("; ")}`] : [])].join("\n") }))
+  const sessions = sessionsOf(entries).map((c) => ({ t: c.at, text: `${stamp(c.at)} [session] ${c.title} (${c.where}; started by ${c.by === "user" ? "you" : c.by === "companion" ? name : "another agent"}): ${c.state}${c.result || c.now ? `: ${one(c.result || c.now || "", 300)}` : ""}` }))
+  const sums = entries.flatMap((e) => (e.kind === "summary" ? [{ t: e.t, text: `${stamp(e.t)} [summary] ${stamp(e.from)} to ${stamp(e.to)}: ${e.text}` }] : []))
+  return [...turns, ...sessions, ...sums].sort((a, b) => a.t - b.t).map((x) => x.text).join("\n")
+}
 export function elsewhereText(xs: Exchange[], now: number) {
   const said = talkSoFar(xs, now, 3000, 4)
   return said ? `(Since your last ask they talked with you in another vault on this machine: the same talk, you there too, its notes and memory kept there. Oldest first:\n${said}\nA follow-up here ("repeat that", "it") may mean something there: answer it from that.)\n` : ""

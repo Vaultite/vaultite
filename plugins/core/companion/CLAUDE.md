@@ -17,3 +17,11 @@ kit's components first), never with a case here.
 ## Its cursor's state
 Never set: `stateOf` (state.ts) works it out from what each agent is doing, kept where it's known (handed, asking, `life`,
 `atWork`, the lane's turn, an act's `writingAt`). Something new for the cursor to show is a new fact there, not a write.
+
+## Its talk's log
+One log, only ever appended to (`talklog.ts`: a file a day under the plugin's local dir, entries in `talkentry.ts`, their
+ids deduping). The moments and actions day logs stay the detail; `talkwriter.ts` turns them into entries as they're
+logged, so a reader calls `written()` first. An answer grows by entries (a delta each, `withdrawn` taking back the ones
+before), a summary is an entry beside what it sums up, and what's drawn folds them (`talkfold.ts`, the client's too).
+A session's lines come through the service `sessions:seen` (`talksessions.ts`): a source says where a session stands,
+`linesUp` decides whether that's a line. A session's own worker (`parent`) and the companion's own sessions get none.

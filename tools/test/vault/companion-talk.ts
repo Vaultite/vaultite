@@ -4,6 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { elsewhereText, exchanges } from "../../../plugins/core/companion/conversation.ts"
 import { localDate } from "../../../core/plugins.ts"
+import { exchangesOf } from "../../../plugins/core/companion/talkfold.ts"
 
 export default async ($: VaultTest) => {
   const now = 10_000_000
@@ -47,10 +48,12 @@ async function anotherVault($: VaultTest) {
   fs.writeFileSync(path.join(other, ".vaultite", "vault.json"), JSON.stringify({ name: "Harbour" }))
   const t = Date.now() - 120_000, day = localDate(t)
   fs.writeFileSync(path.join(dir, "vault.txt"), `${other}\n`)
-  fs.writeFileSync(path.join(dir, `moments-${day}.jsonl`), JSON.stringify({ seq: 1, t, kind: "ask", text: "when does the ferry to Lighthouse leave", summoned: true, voice: true, for: "Juno", title: "Trips" }) + "\n")
-  fs.writeFileSync(path.join(dir, `actions-${day}.jsonl`), [{ t: t + 2000, as: "Juno", op: "say", text: "The 51 ferry leaves at 9:12 from pier 3." }, { t: t + 3000, as: "Juno", op: "done" }].map((r) => JSON.stringify(r)).join("\n") + "\n")
+  fs.mkdirSync(path.join(dir, "talk"))
+  fs.writeFileSync(path.join(dir, "talk", `${new Date(t).toISOString().slice(0, 10)}.jsonl`), [
+    { id: "juno.1", t, kind: "ask", channel: "voice", text: "when does the ferry to Lighthouse leave", summoned: true, where: "Trips" },
+    { id: "juno.1/a0", t: t + 2000, kind: "answer", re: "juno.1", channel: "voice", said: ["The 51 ferry leaves at 9:12 from pier 3."] }].map((r) => JSON.stringify(r)).join("\n") + "\n")
   const [, r] = await $.api("POST", "ops/companion.conversation", { day })
-  const x = (r.result?.exchanges ?? r.exchanges ?? []).find((e: { text: string }) => /ferry/.test(e.text))
+  const x = exchangesOf(r.entries ?? []).find((e) => /ferry/.test(e.text))
   $.check("companion: its chat shows an ask made in another vault on this machine, saying which by its nickname", x?.vault === "Harbour" && x.where === "Trips" && x.said[0]?.includes("9:12"), r)
   const { talkElsewhere } = await import("../../../plugins/core/companion/vaults.ts")
   const told = elsewhereText(talkElsewhere(t - 60_000, Date.now()), Date.now())

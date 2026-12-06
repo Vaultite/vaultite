@@ -1,25 +1,25 @@
 import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
-import { LOCAL, localDate } from "../../../core/plugins.ts"
+import { LOCAL } from "../../../core/plugins.ts"
 import type { Vault } from "../../../core/vault.ts"
 import { AUTO_RULES, NEVER_READ, NEVER_RUN, readableDirs } from "./reach.ts"
 import { anchorsOf, inPicture, inSummoned, type Lane, screenNear, SUMMONED_PROMPT, summonedLane } from "./summoned.ts"
-import { elsewhereText, exchanges, talkSoFar } from "./conversation.ts"
+import { elsewhereText } from "./conversation.ts"
 import { sitesOf } from "./guides.ts"
 import { loginsText, SignedIn } from "./logins.ts"
 import { type ChatTool, chat, onChat, ALLOWED, apiCtx, toolsFor } from "./chat.ts"
 import { plugin } from "./self.ts"
 import type { Moment } from "./types.ts"
 import { sayMs, setting, mode, agentSetting, ownName } from "./settings.ts"
-import { agents, log, acts, did, key, focus, agentOf, setAgent, putNote, life, restate, stateOf } from "./state.ts"
+import { agents, did, key, focus, agentOf, setAgent, putNote, life, restate, stateOf } from "./state.ts"
 import { keepSaid } from "./comments.ts"
 import { takeover, screenDrawing, tours, screenFind } from "./windows.ts"
 import { nearBy } from "./screensocket.ts"
 import { answering } from "./edits.ts"
 import { excerpts, awayIn, momentsText } from "./momentstext.ts"
 import { askOf, jobs } from "./wiring.ts"
-import { learnNicknames, talkElsewhere } from "./vaults.ts"
+import { learnNicknames, recapAt, talkElsewhere } from "./vaults.ts"
 
 export const SUMMONED_TOOLS = ["pass", "open", "edit", "page", "draw", "layer", "see", "act", "check", "follow", "clear", "handoff", "where", "jobs", "job", "job-open", "job-stop", "job-answer", "job-show", "talk", "live-undo", "conversation", "tour", "tour-save"]
 const SUMMONED_ACTS = ["say", "look", "draw"]
@@ -120,14 +120,10 @@ export function browserLogins() {
   }
   return logins.text
 }
-const DAY_MS = 86_400_000
 function talkBefore(t: number) {
-  const days = [...new Set([localDate(t - DAY_MS), localDate(t)])]
-  const xs = [...days.flatMap((d) => exchanges(log.read(d), acts.read(d), [], ownName())).filter((e) => e.t < t && t - e.t < DAY_MS), ...talkElsewhere(t - DAY_MS, t)]
-    .sort((a, b) => a.t - b.t)
   const body = String((plugin.vault.has("me") ? plugin.vault.get("me", "me") : null)?.body ?? "").trim()
   const now = nowNote()
   return { me: body.length > ME_CHARS ? `${body.slice(0, ME_CHARS)}…` : body,
-    now: now?.body ? { path: now.path, body: now.body.length > NOW_CHARS ? `${now.body.slice(0, NOW_CHARS)}…` : now.body } : null, said: talkSoFar(xs, t), logins: browserLogins() }
+    now: now?.body ? { path: now.path, body: now.body.length > NOW_CHARS ? `${now.body.slice(0, NOW_CHARS)}…` : now.body } : null, said: recapAt(t), logins: browserLogins() }
 }
 const ME_CHARS = 5000, NOW_CHARS = 3000

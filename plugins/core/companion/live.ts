@@ -37,9 +37,9 @@ export type StreamMsg = { t: "stream"; m: EditAsk } | { t: "more"; rid: string; 
 type State = { mode: Mode; name: string; agents: Agent[]; notes: Note[]; said: Note[]; picked: string | null; connected: boolean; draft: Draft | null; follows: Follow[]
   people: Record<string, Person[]>
   fresh: How; profiles: Record<string, How>; harnesses: Harness[]
-  riding: string }
+  riding: string; talk: number }
 let state: State = { mode: "quiet", name: "Claude", agents: [], notes: [], said: [], picked: null, connected: false, draft: null, people: {}, follows: [],
-  fresh: { agent: "", model: "", effort: "" }, profiles: {}, harnesses: [], riding: "" }
+  fresh: { agent: "", model: "", effort: "" }, profiles: {}, harnesses: [], riding: "", talk: 0 }
 const subs = new Set<() => void>()
 const changed = () => { for (const fn of [...subs]) fn() }
 export const getState = () => state
@@ -180,7 +180,7 @@ function open() {
   s.onmessage = (ev) => {
     let raw: unknown
     try { raw = JSON.parse(String(ev.data)) } catch { return }
-    if (isRec(raw)) heardLive(raw)
+    if (isRec(raw)) { if (raw.t === "talk") set({ talk: state.talk + 1 }); else heardLive(raw) }
   }
 }
 
