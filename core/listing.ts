@@ -3,7 +3,7 @@ import path from "node:path"
 import { ARCHIVE_DIR } from "./fileprops.ts"
 
 export type Stat = { ns: bigint; size: number; born: number }
-export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; linkedOut: boolean; seen: string }
+export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; linkedOut: boolean; settingsLinked: boolean; seen: string }
 type Evicted = (abs: string, st: fs.BigIntStats) => boolean
 export const CACHES = new Set(["node_modules", "__pycache__"])
 /** The watcher's echoes (vaultwatch.ts): iCloud Drive leaves a folder named `.nosync` alone, device sync a name starting `.~`. */
@@ -13,7 +13,9 @@ export const NOT_SETTINGS = new Set([".vaultite/artifacts", ".vaultite/cache", "
 export const placeholderStat = (st: { blocks: number | bigint; size: number | bigint }) => Number(st.blocks) === 0 && Number(st.size) > 0
 export const ms = (ns: bigint) => Number(ns / 1000000n)
 
-export const looks = { walks: 0, stats: 0, plugins: 0 }
+const unsure = () => ({ "watcher started": 0, "watcher stopped": 0, unsaid: 0, "unknown file": 0, walking: 0, unvouched: 0, kinds: 0, "walk failed": 0 })
+export type Stale = keyof ReturnType<typeof unsure>
+export const looks = { walks: 0, stats: 0, plugins: 0, stale: unsure() }
 
 const STATS_AT_ONCE = 256
 export async function statsOf(paths: (string | null)[]): Promise<(fs.BigIntStats | null | undefined)[]> {
@@ -76,22 +78,22 @@ export async function listVault(vaultPath: string, evicted: Evicted, statAll = s
       else others.set(rel, stat)
     }
   }
-  const seen = await settingsStats(vaultPath, away, evicted, statAll)
+  const { seen, linked: settingsLinked } = await settingsStats(vaultPath, away, evicted, statAll)
   folders.sort()
-  return { found, others, folders, away, linkedOut, seen }
+  return { found, others, folders, away, linkedOut, settingsLinked, seen }
 }
+
+const isLink = (abs: string) => fs.promises.lstat(abs).then((st) => st.isSymbolicLink(), () => false)
 
 export async function settingsStats(vaultPath: string, away: string[], evicted: Evicted, statAll = statsOf) {
   const out: string[] = [], abs = (rel: string) => path.join(vaultPath, rel)
   const stack = [".vaultite"]
+  let linked = (await Promise.all([".vaultite", ".obsidian"].map((rel) => isLink(abs(rel))))).includes(true)
   while (stack.length) {
     const sub = stack.pop()!
-    let names: string[]
-    try {
-      names = await fs.promises.readdir(abs(sub))
-    } catch {
-      continue
-    }
+    const listed = await fs.promises.readdir(abs(sub), { withFileTypes: true }).catch(() => [])
+    const names = listed.map((d) => d.name)
+    linked ||= listed.some((d) => d.isSymbolicLink() && !NOT_SETTINGS.has(`${sub}/${d.name}`) && !CACHES.has(d.name))
     const rels = names.map((name) => `${sub}/${name}`).filter((rel, i) => !(NOT_SETTINGS.has(rel) || CACHES.has(names[i]!) || names[i]!.includes(".tmp-")))
     const stats = await statAll(rels.map((rel) => abs(rel)))
     for (const [i, rel] of rels.entries()) {
@@ -110,5 +112,5 @@ export async function settingsStats(vaultPath: string, away: string[], evicted: 
     ...await look("themes", (n) => `themes/${n}/theme.css`), ...await look("snippets", (n) => (n.endsWith(".css") ? `snippets/${n}` : null))]
   const stats = await statAll(names.map((name) => abs(`.obsidian/${name}`)))
   for (const [i, name] of names.entries()) { const st = stats[i]; if (st) out.push(`${name}:${st.mtimeNs}:${st.size}`) }
-  return out.sort().join("\n")
+  return { seen: out.sort().join("\n"), linked }
 }
