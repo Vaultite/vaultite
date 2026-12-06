@@ -23,12 +23,18 @@ const quicklooks = (abs: string) => {
   return kind === "image" || kind === "pdf" || kind === "video" || kind === "audio" || QUICKLOOK_EXTS.has(path.extname(abs).slice(1).toLowerCase())
 }
 
+const DECODERS = new Map(Object.entries({ png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp", bmp: "bmp", tif: "tiff", tiff: "tiff", heic: "heic", heif: "heic", avif: "avif", ico: "ico" }))
+export function decoderNamed(abs: string) {
+  const decoder = DECODERS.get(path.extname(abs).slice(1).toLowerCase())
+  return decoder ? `${decoder}:${abs}[0]` : null
+}
+
 function commands(abs: string, tmp: string, px: number, quicklook: boolean): [string, string[], string][] {
   if (quicklook) return quicklooks(abs) ? [[QUICKLOOK, ["-t", "-s", String(px), "-o", tmp, abs], path.join(tmp, `${path.basename(abs)}.png`)]] : []
   const out = path.join(tmp, "thumb.png"), kind = kindOf(abs), box = `${px}x${px}>`
   if (kind === "image") {
-    const magick = imageMagick()
-    if (magick) return [[magick, [`${abs}[0]`, "-auto-orient", "-thumbnail", box, out], out]]
+    const magick = imageMagick(), named = decoderNamed(abs)
+    if (magick && named) return [[magick, [named, "-auto-orient", "-thumbnail", box, out], out]]
     const vips = onPath("vips")
     return vips ? [[vips, ["thumbnail", abs, out, String(px), "--height", String(px), "--size", "down"], out]] : []
   }

@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: thumbnails made with ImageMagick (Linux, Windows) name the picture's decoder by its extension, and a
+  drawing (SVG) is no longer given to it.
 - Security: a page an AI app from outside this machine drives (the agents' browser) reaches nothing on this machine,
   its network or the tailnet with its scripts, pictures or sockets either, not only with its frames.
 - Security: an HTML page's yes to ask Claude is for the page as you allowed it (or as it saved itself since), not for

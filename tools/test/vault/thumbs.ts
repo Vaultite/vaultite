@@ -42,6 +42,9 @@ export default async ($: VaultTest) => {
   const { bucket, thumbOf } = await import("../../../core/thumbs.ts")
   const { imageMagick, onPath } = await import("../../../core/heic.ts")
   check("thumbs: a size asked for is made at its bucket", [1, 256, 257, 512, 600, 1024, 5000].map(bucket).join() === "256,256,512,512,1024,1024,1024")
+  const { decoderNamed } = await import("../../../core/thumbs.ts")
+  check("thumbs: ImageMagick is told a picture's decoder by its extension, and is never given a drawing or a script to read (it picks one by content otherwise)",
+    decoderNamed("/v/Photo.JPG") === "jpeg:/v/Photo.JPG[0]" && decoderNamed("/v/a.png") === "png:/v/a.png[0]" && [".svg", ".mvg", ".msl", ".eps", ".ps", ""].every((e) => decoderNamed(`/v/x${e}`) === null))
   const dir = path.join(VAULT, "Thumbs")
   fs.mkdirSync(dir, { recursive: true })
   const at = (name: string, data: string | Buffer) => { const p = path.join(dir, name); fs.writeFileSync(p, data); return p }
