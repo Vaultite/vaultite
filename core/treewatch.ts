@@ -22,10 +22,7 @@ export function watchTree(root: string, skip: (rel: string) => boolean, changed:
         if (name === null || name === undefined) return changed(rel || null)
         const child = rel ? `${rel}/${name}` : String(name)
         changed(child)
-        if (event === "rename") {
-          const st = fs.lstatSync(path.join(root, child), { throwIfNoEntry: false })
-          if (st?.isDirectory()) { if (!skip(child)) add(child, true) } else drop(child)
-        }
+        if (event === "rename") watchTheFolderNowNamed(child)
       })
     } catch (e) {
       // A folder gone between being listed and watched is nothing; anything else (ENOSPC) is.
@@ -41,6 +38,11 @@ export function watchTree(root: string, skip: (rel: string) => boolean, changed:
       if (fresh && !skip(sub)) changed(sub)
       if (e.isDirectory() && !skip(sub)) add(sub, fresh)
     }
+  }
+
+  function watchTheFolderNowNamed(rel: string) {
+    drop(rel)
+    if (!skip(rel) && fs.lstatSync(path.join(root, rel), { throwIfNoEntry: false })?.isDirectory()) add(rel, true)
   }
 
   function drop(rel: string) {

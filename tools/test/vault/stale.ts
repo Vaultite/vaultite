@@ -103,6 +103,25 @@ async function patterns($: VaultTest, told: string) {
     person === "person" && pattern === null && vault.entries.get(rel)?.kind?.type === "person", [person, pattern?.type, vault.entries.get(rel)?.kind?.type])
 }
 
+async function swapped($: VaultTest, told: string) {
+  const { vault, check, write, VAULT } = $, at = (rel: string) => path.join(VAULT, rel)
+  write("Stale/Kept/Note.md", "The folder in place.\n")
+  write("Stale/Coming/Note.md", "The folder that takes its place.\n")
+  await asked($)
+  fs.renameSync(at("Stale/Kept"), at("Stale/Kept.old"))
+  fs.renameSync(at("Stale/Coming"), at("Stale/Kept"))
+  await asked($)
+  const took = vault.entries.get("Stale/Kept/Note.md")?.body.includes("takes its place")
+  write("Stale/Kept/Note.md", "Edited after the swap.\n")
+  await asked($)
+  const edited = vault.entries.get("Stale/Kept/Note.md")?.body.trim()
+  write("Stale/Kept.old/Note.md", "The old one, edited after the swap.\n")
+  await asked($)
+  const now = [edited, vault.entries.get("Stale/Kept.old/Note.md")?.body.trim(), vault.entries.get("Stale/Kept/Note.md")?.body.trim()]
+  check(`stale${told}: a folder put in another's place (the old one renamed aside) is the one watched after: an edit in each is read at the next request`,
+    took === true && now.join("|") === "Edited after the swap.|The old one, edited after the swap.|Edited after the swap.", [took, now])
+}
+
 async function cases($: VaultTest, told: string) {
   const { vault, check, write, VAULT } = $
   write("Stale/lower.md", "A name in lower case.\n")
@@ -202,7 +221,7 @@ async function watched($: VaultTest, late: boolean) {
   try {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
-    for (const part of [kinds, patterns, folders, cases, links, unknown, joined, clock]) await part($, told)
+    for (const part of [kinds, patterns, folders, swapped, cases, links, unknown, joined, clock]) await part($, told)
     await flooded($, told, live)
   } finally {
     live.close()
