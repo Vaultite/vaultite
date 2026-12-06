@@ -1,0 +1,239 @@
+{
+  "fonts": [
+    {
+      "font": "VaultiteText-Light.otf",
+      "sha256": "cb966bedea4376e90ed3492286097ad474bf7a62751b9db8ac5d3c1b8a7a6cc6",
+      "glyphs": 140,
+      "encoded": 119,
+      "requiredCharacterCoverage": true,
+      "allTablesDecompiledAndSerialized": true,
+      "familyName": "Vaultite Text",
+      "postscriptName": "VaultiteText-Light",
+      "hasGPOS": true,
+      "figureAdvances": [
+        483,
+        483,
+        483,
+        483,
+        483,
+        483,
+        483,
+        483,
+        483,
+        483
+      ],
+      "controlBounds": {
+        "H": [
+          43,
+          0,
+          720,
+          703
+        ],
+        "n": [
+          30,
+          0,
+          546,
+          513
+        ],
+        "x": [
+          10,
+          0,
+          496,
+          499
+        ],
+        "g": [
+          39,
+          -253,
+          477,
+          513
+        ]
+      }
+    },
+    {
+      "font": "VaultiteText-Regular.otf",
+      "sha256": "1374c5a8e482ef91a0cf3ffb26d023c4e40a6f0c8051b4a027e7db88dcd2474c",
+      "glyphs": 140,
+      "encoded": 119,
+      "requiredCharacterCoverage": true,
+      "allTablesDecompiledAndSerialized": true,
+      "familyName": "Vaultite Text",
+      "postscriptName": "VaultiteText-Regular",
+      "hasGPOS": true,
+      "figureAdvances": [
+        502,
+        502,
+        502,
+        502,
+        502,
+        502,
+        502,
+        502,
+        502,
+        502
+      ],
+      "controlBounds": {
+        "H": [
+          36,
+          0,
+          736,
+          700
+        ],
+        "n": [
+          31,
+          0,
+          563,
+          521
+        ],
+        "x": [
+          14,
+          0,
+          522,
+          508
+        ],
+        "g": [
+          34,
+          -248,
+          497,
+          521
+        ]
+      }
+    }
+  ],
+  "images": [
+    {
+      "path": "specimens/astra/alphabet.png",
+      "width": 1600,
+      "height": 2452
+    },
+    {
+      "path": "specimens/astra/before-after.png",
+      "width": 1600,
+      "height": 1457
+    },
+    {
+      "path": "specimens/astra/compare-light.png",
+      "width": 1600,
+      "height": 2553
+    },
+    {
+      "path": "specimens/astra/control.png",
+      "width": 1600,
+      "height": 2631
+    },
+    {
+      "path": "specimens/astra/hero-dark.png",
+      "width": 1600,
+      "height": 1119
+    },
+    {
+      "path": "specimens/astra/hero-light.png",
+      "width": 1600,
+      "height": 1119
+    },
+    {
+      "path": "specimens/astra/native-1x.png",
+      "width": 800,
+      "height": 660
+    },
+    {
+      "path": "specimens/astra/note-light.png",
+      "width": 1600,
+      "height": 1431
+    },
+    {
+      "path": "specimens/astra/reference/anthropic-live.png",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "path": "specimens/astra/reference/anthropic-type.png",
+      "width": 1440,
+      "height": 480
+    },
+    {
+      "path": "specimens/astra/round0/alphabet.png",
+      "width": 1600,
+      "height": 2476
+    },
+    {
+      "path": "specimens/astra/round0/before-after.png",
+      "width": 1600,
+      "height": 1478
+    },
+    {
+      "path": "specimens/astra/round0/compare-light.png",
+      "width": 1600,
+      "height": 2576
+    },
+    {
+      "path": "specimens/astra/round0/control.png",
+      "width": 1600,
+      "height": 2588
+    },
+    {
+      "path": "specimens/astra/round0/hero-dark.png",
+      "width": 1600,
+      "height": 1440
+    },
+    {
+      "path": "specimens/astra/round0/hero-light.png",
+      "width": 1600,
+      "height": 1440
+    },
+    {
+      "path": "specimens/astra/round0/note-light.png",
+      "width": 1600,
+      "height": 1488
+    },
+    {
+      "path": "specimens/astra/round0/signatures.png",
+      "width": 1600,
+      "height": 1454
+    },
+    {
+      "path": "specimens/astra/round1/alphabet.png",
+      "width": 1600,
+      "height": 2454
+    },
+    {
+      "path": "specimens/astra/round1/before-after.png",
+      "width": 1600,
+      "height": 1457
+    },
+    {
+      "path": "specimens/astra/round1/compare-light.png",
+      "width": 1600,
+      "height": 2553
+    },
+    {
+      "path": "specimens/astra/round1/control.png",
+      "width": 1600,
+      "height": 2566
+    },
+    {
+      "path": "specimens/astra/round1/hero-dark.png",
+      "width": 1600,
+      "height": 1119
+    },
+    {
+      "path": "specimens/astra/round1/hero-light.png",
+      "width": 1600,
+      "height": 1119
+    },
+    {
+      "path": "specimens/astra/round1/note-light.png",
+      "width": 1600,
+      "height": 1431
+    },
+    {
+      "path": "specimens/astra/round1/signatures.png",
+      "width": 1600,
+      "height": 1597
+    },
+    {
+      "path": "specimens/astra/signatures.png",
+      "width": 1600,
+      "height": 1596
+    }
+  ]
+}

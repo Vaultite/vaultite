@@ -1,0 +1,50 @@
+[
+  {
+    "family": "VS Regular",
+    "pair": "To",
+    "unkerned": 115.69999694824219,
+    "kerned": 110.5
+  },
+  {
+    "family": "VS Regular",
+    "pair": "Ta",
+    "unkerned": 113.19999694824219,
+    "kerned": 108.59999084472656
+  },
+  {
+    "family": "VS Regular",
+    "pair": "AV",
+    "unkerned": 134.5,
+    "kerned": 128
+  },
+  {
+    "family": "VS Regular",
+    "pair": "Va",
+    "unkerned": 120.30000305175781,
+    "kerned": 115.69999694824219
+  },
+  {
+    "family": "VS Light",
+    "pair": "To",
+    "unkerned": 112.09999084472656,
+    "kerned": 106.59999084472656
+  },
+  {
+    "family": "VS Light",
+    "pair": "Ta",
+    "unkerned": 108.59999084472656,
+    "kerned": 103.69999694824219
+  },
+  {
+    "family": "VS Light",
+    "pair": "AV",
+    "unkerned": 129.09999084472656,
+    "kerned": 122.29998779296875
+  },
+  {
+    "family": "VS Light",
+    "pair": "Va",
+    "unkerned": 114.69999694824219,
+    "kerned": 109.80000305175781
+  }
+]

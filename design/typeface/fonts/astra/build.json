@@ -1,0 +1,36 @@
+[
+  {
+    "style": "Regular",
+    "revision": 2,
+    "glyphs": 140,
+    "encoded": 119,
+    "kernPairs": 3371,
+    "baseAxes": {
+      "wght": 410,
+      "opsz": 16
+    },
+    "signatureEdits": {
+      "a": "redrawn hook, bowl, counter and exit",
+      "e": "lower exit and handles raised for a clearer aperture",
+      "g": "redrawn small curved ear; inherited bowls and link",
+      "t": "redrawn crown, bar, stem and foot"
+    }
+  },
+  {
+    "style": "Light",
+    "revision": 2,
+    "glyphs": 140,
+    "encoded": 119,
+    "kernPairs": 4310,
+    "baseAxes": {
+      "wght": 325,
+      "opsz": 18
+    },
+    "signatureEdits": {
+      "a": "redrawn hook, bowl, counter and exit",
+      "e": "lower exit and handles raised for a clearer aperture",
+      "g": "redrawn small curved ear; inherited bowls and link",
+      "t": "redrawn crown, bar, stem and foot"
+    }
+  }
+]

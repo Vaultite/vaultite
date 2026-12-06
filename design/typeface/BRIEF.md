@@ -1,5 +1,7 @@
 # Vaultite type: design brief
 
+> Historical Stage 1 document. The current direction and corrected assessment are in [ASTRA.md](ASTRA.md).
+
 **Purpose.** A type family that is Vaultite's own, drawn from scratch: no outlines copied from any font, references
 used only for proportions and metrics. It replaces PT Serif, Inter and SF Pro across vaultite.com and the app.
 

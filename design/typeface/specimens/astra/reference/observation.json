@@ -1,0 +1,87 @@
+{
+  "url": "https://www.anthropic.com/",
+  "date": "2026-12-05",
+  "method": "Live browser render only. No proprietary font files saved, parsed, traced, or used as inputs.",
+  "observed": [
+    {
+      "text": "Research",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    },
+    {
+      "text": "Policy",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    },
+    {
+      "text": "Commitments",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    },
+    {
+      "text": "Company",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    },
+    {
+      "text": "Try Claude",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    },
+    {
+      "text": "",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    },
+    {
+      "text": "AI research and products that put safety at the frontier. AI will have a vast im",
+      "family": "anthropicSerif, \"anthropicSerif Fallback\", serif"
+    },
+    {
+      "text": "",
+      "family": "anthropicSans, \"anthropicSans Fallback\", sans-serif"
+    }
+  ],
+  "font_status": [
+    {
+      "family": "anthropicSans",
+      "status": "loaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicSans",
+      "status": "unloaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicSans Fallback",
+      "status": "loaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicSerif",
+      "status": "loaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicSerif",
+      "status": "unloaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicSerif Fallback",
+      "status": "loaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicMono",
+      "status": "loaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicMono",
+      "status": "unloaded",
+      "weight": "normal"
+    },
+    {
+      "family": "anthropicMono Fallback",
+      "status": "loaded",
+      "weight": "normal"
+    }
+  ],
+  "claude_ai": "Verification screen in isolated headless session; no reply-font claim."
+}

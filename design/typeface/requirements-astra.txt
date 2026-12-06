@@ -1,0 +1,3 @@
+-r requirements.txt
+brotli==1.2.1
+playwright==1.65.3
