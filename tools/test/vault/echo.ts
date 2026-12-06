@@ -74,6 +74,7 @@ async function watched($: VaultTest, late: boolean) {
   const { VAULT, check, vault, write } = $, abs = path.join(VAULT, REL)
   const told = late && process.platform === "linux" ? ", told late" : ""
   const { Live } = await import("../../../core/live.ts")
+  await $.settled()
   const live = new Live(vault).start({ late })
   try {
     for (let i = 0; i < 40 && !vault.entries.get(REL)?.body.includes(`probe ${i - 1}.`); i++) { write(REL, `probe ${i}.\n`); await $.sleep(100) }
