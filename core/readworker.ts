@@ -2,9 +2,10 @@ import fs from "node:fs"
 import path from "node:path"
 import { parentPort } from "node:worker_threads"
 import { listVault, placeholderStat, statsNow } from "./listing.ts"
+import { WORKER_READS } from "./threadpool.ts"
 import type { FromReader, ReadFile } from "./readahead.ts"
 
-const SEND_EVERY = 500, LANES = 16
+const SEND_EVERY = 500, LANES = WORKER_READS
 const [root = "", lists] = process.argv.slice(2)
 const parsers = Promise.all([import("./frontmatter.ts"), import("./sections.ts")])
 const send = (m: FromReader) => parentPort?.postMessage(m)

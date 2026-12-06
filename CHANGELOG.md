@@ -8,7 +8,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - Server: on macOS and Windows, a request from the CLI, an agent or another local program no longer lists the whole
   vault before it's answered: the
-  server asks its file watcher instead, and what an agent just wrote to disk is still read by its next command.
+  server asks its file watcher instead, and what an agent just wrote to disk is still read by its next command. It
+  also works with 32 threads instead of 128, which terminals and agents started from it no longer inherit.
 - Tabs: with many tabs open, a change to the vault (an agent writing) redraws only the tabs it changes, where every
   tab in the bar drew again: with 60 tabs on an 8,000-file vault, 200 components instead of 680, a third less work.
 - Editor: opening notes all day no longer slows the app down. Each note opened left 5 style rules in the page for good
