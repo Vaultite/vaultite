@@ -66,7 +66,9 @@
 ## Gotchas
 - Audio recorder: the transcriber's `model` is a name, never a path (whisper unpickles a path).
 - File history: a whole top-level folder missing (iCloud) isn't a delete.
-- Coding agent plugins share `core/agents.ts`, the public agents API (vault plugins' too: keep its names stable).
+- Coding agent plugins share `core/agents.ts`, the public agents API (vault plugins' too: its names and call shapes
+  are a contract with every released plugin). `tools/fixtures/skiff` calls it as Vaultite/plugins' released agents do
+  (the `agents-contract` area runs it, tsc types it): a released plugin's new call shape goes there.
   Claude Code's value is at API list prices: add new models to its `PRICES`.
 - Canvas (`canvas/Board.tsx`) never renders React for a pan or zoom (the view lives in a ref); neither Canvas nor
   Excalidraw writes on pan or zoom. Excalidraw's fonts come through its route, never esm.sh.

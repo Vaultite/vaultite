@@ -670,7 +670,7 @@ session is spent goes last until it renews. for (a plugin) says what that plugin
     const accts = agent.accountsFor(p.account)
     const used = accts.length > 1 ? await agent.usedBy(p.for) : new Map<string, string[]>()
     const each = await Promise.all(usedFirst(accts, used).map(async (a) => {
-      const lim = await limits(a)
+      const lim = await limits(a, { waitForClaude: true })
       return { id: a.id, label: a.label, ...(a.uses ? { uses: a.uses } : {}), ...room(lim), windows: lim?.windows ?? [], source: lim?.source ?? null, observed: lim?.observed ?? null }
     }))
     return { accounts: sortBy(each, (a) => [a.session_full ? 1 : 0, a.week_left === null ? 1 : 0, -(a.week_left ?? 0)]) }
