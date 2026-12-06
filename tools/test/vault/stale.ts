@@ -88,6 +88,35 @@ async function links($: VaultTest, told: string) {
   }
 }
 
+async function patterns($: VaultTest, told: string) {
+  const { vault, check, write, VAULT } = $, rel = "Stale/Patterns/A person.md", settings = ".vaultite/plugins/templates/data.json"
+  const was = fs.existsSync(path.join(VAULT, settings)) ? fs.readFileSync(path.join(VAULT, settings), "utf8") : null
+  write(rel, "---\ntype: person\n---\n")
+  await asked($)
+  const person = vault.entries.get(rel)?.kind?.type
+  write(settings, JSON.stringify({ folder: "Stale/Patterns" }))
+  await asked($)
+  const pattern = vault.entries.get(rel)?.kind ?? null
+  if (was === null) fs.rmSync(path.join(VAULT, settings)); else write(settings, was)
+  await asked($)
+  check(`stale${told}: a setting an agent edits on disk that changes what a file is (the templates' folder: its notes are no items) holds at the next request, and back`,
+    person === "person" && pattern === null && vault.entries.get(rel)?.kind?.type === "person", [person, pattern?.type, vault.entries.get(rel)?.kind?.type])
+}
+
+async function cases($: VaultTest, told: string) {
+  const { vault, check, write, VAULT } = $
+  write("Stale/lower.md", "A name in lower case.\n")
+  write("Stale/lowerdir/In.md", "In a folder named in lower case.\n")
+  if (!fs.existsSync(path.join(VAULT, "Stale/LOWER.md"))) return
+  await asked($)
+  fs.renameSync(path.join(VAULT, "Stale/lower.md"), path.join(VAULT, "Stale/Lower.md"))
+  fs.renameSync(path.join(VAULT, "Stale/lowerdir"), path.join(VAULT, "Stale/LowerDir"))
+  await asked($)
+  const names = [...vault.entries.keys()].filter((r) => /^stale\/lower/i.test(r)).sort()
+  check(`stale${told}: a file and a folder renamed only in their letters' case (a disk that ignores case) are under the new names at the next request`,
+    names.join() === "Stale/Lower.md,Stale/LowerDir/In.md", names)
+}
+
 async function unknown($: VaultTest, told: string) {
   const { vault, check } = $
   await asked($)
@@ -173,7 +202,7 @@ async function watched($: VaultTest, late: boolean) {
   try {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
-    for (const part of [kinds, folders, links, unknown, joined, clock]) await part($, told)
+    for (const part of [kinds, patterns, folders, cases, links, unknown, joined, clock]) await part($, told)
     await flooded($, told, live)
   } finally {
     live.close()
