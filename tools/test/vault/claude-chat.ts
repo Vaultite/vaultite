@@ -425,6 +425,17 @@ export default async ($: VaultTest) => {
         check("chat start: none asked, the account's own defaultMode, which the tab shows", sdk.runs.find((r: Any) => r.options.sessionId === s1.id)?.options.permissionMode === "acceptEdits" &&
           opts.accounts?.[0]?.mode === "acceptEdits", [sdk.runs.at(-1)?.options.permissionMode, opts.accounts])
         host.stop(s1.id)
+        fs.writeFileSync(at, JSON.stringify({ model: "opus", effortLevel: "low", modelSettings: { opus: { effortLevel: "high" } } }))
+        const [, own] = await api("GET", "claude-code/chat/options")
+        check("chat options: the account's own model and its effort (the model's over the account's), auto with no defaultMode",
+          own.accounts?.[0]?.model === "opus" && own.accounts[0].effort === "high" && own.accounts[0].mode === "auto", own.accounts)
+        fs.writeFileSync(at, '{"model": 5, "effortLevel": "low", "permissions": {"defaultMode": "nope"}}')
+        const [, odd] = await api("GET", "claude-code/chat/options")
+        check("chat options: a model that isn't text is none, the account's effort, a mode it doesn't know is auto",
+          odd.accounts?.[0]?.model === "" && odd.accounts[0].effort === "low" && odd.accounts[0].mode === "auto", odd.accounts)
+        fs.writeFileSync(at, "{cut off")
+        const [, torn] = await api("GET", "claude-code/chat/options")
+        check("chat options: settings that don't read are no defaults", torn.accounts?.[0]?.model === "" && torn.accounts[0].effort === "" && torn.accounts[0].mode === "auto", torn.accounts)
       } finally { if (had === null) fs.rmSync(at); else fs.writeFileSync(at, had) }
     }
 
