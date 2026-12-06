@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Vault plugins: one whose required plugin is off no longer runs: its hooks, jobs, routes and ops stop (and it isn't
+  updated on its own) until what it requires is on, as its switch already showed. Health with Logs off, or Dispatch
+  with Terminal off, did their work unseen before.
 - Vault plugins: one you turn off stops answering at the switch: its routes, services and ops are off for the server
   at once, not a moment later when its code is unloaded. One that sits in the vault but was never turned on reads as
   off to the server too, as the app shows it.

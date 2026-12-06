@@ -143,3 +143,22 @@ check("plugins on: every pinned answer is asked", same(Object.keys(pinned), Obje
   const fromFiles = dryRun(rowsOfVault(path.join(dir, "vault"), path.join(dir, "app")))
   check("plugins dry run: read from a vault's files", fromFiles.notInEnabled.join() === "garden" && fromFiles.requiredOff.map((r) => r.id).join() === "health", fromFiles)
 }
+
+{
+  const app: Made[] = [{ id: "plain", tier: "core" }, { id: "logs", tier: "core", offByDefault: true }]
+  const own: Made[] = [{ id: "health", tier: "vault", requires: ["logs"] }, { id: "deep", tier: "vault", requires: ["health"] }, { id: "fine", tier: "vault", requires: ["plain"] },
+    { id: "lost", tier: "vault", requires: ["gone"] }]
+  const dir = path.join(tmp, "requires")
+  for (const p of own) {
+    fs.mkdirSync(path.join(dir, ".vaultite", "plugins", p.id), { recursive: true })
+    fs.writeFileSync(path.join(dir, ".vaultite", "plugins", p.id, "manifest.json"), JSON.stringify(manifestOf(p)))
+  }
+  const onWith = (enabled: string[], disabled: string[] = []) => {
+    fs.writeFileSync(path.join(dir, ".vaultite", "plugins.json"), JSON.stringify({ enabled, disabled }))
+    return [...new VaultPlugins(new Vault(dir), app.map((p) => ({ id: p.id, tier: p.tier, manifest: manifestOf(p) }))).enabled()].join(" ")
+  }
+  const all = own.map((p) => p.id)
+  check("vault plugins: with what they require on, they're on", onWith(["logs", ...all]) === "logs health deep fine", onWith(["logs", ...all]))
+  check("vault plugins: one whose required plugin is off is off, and so is one that requires it", onWith(all) === "fine", onWith(all))
+  check("vault plugins: a required plugin switched off by its list turns them off", onWith(["logs", ...all], ["plain"]) === "logs health deep", onWith(["logs", ...all], ["plain"]))
+}
