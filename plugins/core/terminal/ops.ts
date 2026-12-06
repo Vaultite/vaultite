@@ -73,6 +73,7 @@ terminal attach <terminal> shows one in the terminal you run it in (⌃\ detache
   vau terminal --machine all
   vau terminal --ended --json`,
     kind: "read",
+    sync: false,
     params: {
       machine: { type: "string", description: "another of the Machines, by its id (studio), or all: every machine's" },
       ended: { type: "boolean", description: "the terminals that ended in the last hour too, with how" },

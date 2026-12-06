@@ -48,6 +48,7 @@ a guess from a look at one machine's folders.
     owner: "the companion's jobs",
     summary: "A job's worker terminal on this machine as Vaultite reads it: running, its state and title; turn: its last turn, and the diff since base in cwd.",
     kind: "read",
+    sync: false,
     params: { id: { type: "string", required: true, description: "its terminal's id" }, turn: { type: "boolean", description: "its last turn and the diff too" },
       session: { type: "string", description: "its agent's session (its turn read from it, the terminal ended or not)" },
       cwd: { type: "string", description: "its folder (the diff's)" }, base: { type: "string", description: "the commit the diff counts from" },

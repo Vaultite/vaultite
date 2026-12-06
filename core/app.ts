@@ -488,7 +488,7 @@ export class App {
   }
 
   unsynced(method: string, parts: string[]) {
-    return match(this.plugins, method, parts)?.[2].sync === false
+    return (method === "POST" && parts.length === 2 && parts[0] === "ops" ? this.opNamed(parts[1])?.op.sync : match(this.plugins, method, parts)?.[2].sync) === false
   }
 
   streams(method: string, parts: string[], type = "") {
@@ -746,7 +746,7 @@ export class App {
     const t0 = performance.now()
     const end = this.reported("POST", `ops/${op.id}`, {}, who, opts.report)
     try {
-      const out = this.holding.getStore()?.on ? await run() : write && op.lock !== false && !op.input ? await this.hold(run, { trusting: !!opts.synced })
+      const out = this.holding.getStore()?.on || op.sync === false ? await run() : write && op.lock !== false && !op.input ? await this.hold(run, { trusting: !!opts.synced })
         : opts.synced ? await run() : await this.vault.synced({ trusting: serversOwn }).then(run)
       const text = op.text ? op.text(out.result, out.params, who) : typeof out.result === "string" ? out.result
         : jsonBlock(out.result ?? null)

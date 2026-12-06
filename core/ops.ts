@@ -79,6 +79,7 @@ export type OpDef<P = Params, R = unknown> = {
   /** What it answers, for the docs. */
   result?: Schema
   lock?: boolean
+  sync?: false
   /** Only this machine's owner may run it (what it is, for the refusal: "the terminal"): a shell, the screen. Over HTTP
    *  anyone else gets a 403 (core/owner.ts; the plugin's allowUsers / allowRemote apply). */
   owner?: string
@@ -152,6 +153,7 @@ export class OpError extends Error {
 
 export const ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/
 
+const unsyncedPaths = (op: Op) => (op.sync === false ? Object.entries(op.params ?? {}).filter(([, p]) => p.format === "path").map(([k]) => k) : [])
 export function opProblems(op: Op): string[] {
   const out: string[] = []
   if (!ID.test(op.id)) out.push(`op id '${op.id}' should be area.verb, lowercase (note.create)`)
@@ -165,6 +167,7 @@ export function opProblems(op: Op): string[] {
   }
   if (op.cli !== undefined && !/^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$/.test(op.cli)) out.push(`${op.id}: cli name '${op.cli}' should be lowercase words`)
   if (typeof op.mcp === "string" && !/^[a-z][a-z0-9_]{0,63}$/.test(op.mcp)) out.push(`${op.id}: MCP tool name '${op.mcp}' should be snake_case`)
+  out.push(...unsyncedPaths(op).map((k) => `${op.id}: sync: false is for an op that reads no vault file, and its path '${k}' is found in the index`))
   if (op.action) out.push(...actionProblems(op.id, op.action, Object.keys(op.params ?? {})))
   return out
 }
