@@ -347,6 +347,12 @@ export const modifiedSteps = () => [...table().keys()].filter((s) => /(^|\+)(mod
 export const appShortcut = (e: KeyboardEvent) => !!intent(e)
 export const runsCommand = (e: KeyboardEvent) => { const it = intent(e); return !!it && !("cancel" in it) && !!it.exact && !it.longer && !pending }
 
+export function stepOfDefaultKeyOnly(e: KeyboardEvent) {
+  const it = pending ? null : intent(e)
+  if (!it || "cancel" in it || !it.exact || it.longer || isCustom(it.exact.id) || isSeeded(it.exact.id)) return null
+  return it.steps[0]
+}
+
 /** Take a keydown if the app's keys have it (a command, or a sequence step): true if taken. Widgets that stop keys from
  *  reaching the app (Excalidraw) call it first in capture and stop the event when true. */
 export function runShortcut(e: KeyboardEvent) {

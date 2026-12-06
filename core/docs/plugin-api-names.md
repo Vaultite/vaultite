@@ -217,7 +217,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `editAt(path, line, opts?)`: Open a file in editing (its view may be on its way), the cursor at a 0-based line counting frontmatter (`col` in it, or `find` selected there), scrolled to; `from`: a line (numbered the same) on…
 - `editorAt(el)`: The app's editor whose element (.cm-editor) this is, if one is (without loading CodeMirror, as its findFromDOM would).
 - `EditorCtx`: Which editor a plugin's editor extensions go into: a note (Markdown, live preview or source), a code file, or other text (JSON, an artifact's HTML, a CSV's source); `path`: its file, when it's one.
-- `EditorExtension`: CodeMirror extensions it adds to the editor (Vim), before the editor's own keymaps so its keys win.
+- `EditorExtension`: CodeMirror extensions it adds to the editor (Vim): its keys win over the editor's own and an app command's default key (not one the user set).
 - `editorMenuItems(view)`: What the plugins that are on add to this editor's right-click menu (`editorMenu`).
 - `editorOf(view)`: The editor drawn by this view, if it's one of the app's.
 - `editPrompt`

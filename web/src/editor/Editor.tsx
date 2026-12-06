@@ -34,7 +34,9 @@ import type { LinkClick } from "@/core/links"
 import { docChanged, registerDoc } from "@/core/anchors"
 import { keepInPlace, textChanged } from "@/core/anchor"
 import { registerEditor } from "@/core/editors"
-import { runShortcut } from "@/core/commands"
+import { canonical, stepOfDefaultKeyOnly, runShortcut } from "@/core/commands"
+import { boundKeys } from "@/editor/boundKeys"
+import { isMac, isWindows } from "@/core/platform"
 import { textChanges, type Clash } from "@/core/merge"
 import { conflicts, leaveConflicts, revealConflict, showConflicts, type Open } from "./conflicts"
 import { pastedFiles } from "@/core/files"
@@ -224,6 +226,7 @@ export default function Editor({ doc, editable, config, onChange, onOpen, links,
   const edit = useRef(new Compartment())
   const lang = useRef(new Compartment())
   const plugged = useRef(new Compartment())
+  const pluginKeys = useRef<ReturnType<typeof boundKeys>>(new Map())
   const nums = useRef(new Compartment())
   const prose = useRef(new Compartment())
   const naming = useRef(new Compartment())
@@ -247,7 +250,12 @@ export default function Editor({ doc, editable, config, onChange, onOpen, links,
     }
     const leaving = [
       Prec.highest(keymap.of([{ key: "Escape", run: end }, { key: "Mod-Enter", run: end }])),
-      Prec.high(EditorView.domEventHandlers({ keydown: (e) => runShortcut(e) })),
+      Prec.high(EditorView.domEventHandlers({ keydown: (e, view) => {
+        const step = stepOfDefaultKeyOnly(e)
+        if (!step || !pluginKeys.current.get(step)?.some((run) => run(view))) return runShortcut(e)
+        e.preventDefault()
+        return true
+      } })),
       EditorView.domEventHandlers({
         blur(e, view) {
           const to = nodeOf(e.relatedTarget)
@@ -414,7 +422,9 @@ export default function Editor({ doc, editable, config, onChange, onOpen, links,
     let live = true
     const kind = language !== undefined ? "code" : code ? "text" : "markdown"
     editorExtensions({ kind, path: docPath ?? (kind === "markdown" ? undefined : extensionsPath), source: !!source }, disabled).then((ext) => {
-      if (live) view.current?.dispatch({ effects: plugged.current.reconfigure(ext) })
+      if (!live) return
+      pluginKeys.current = boundKeys(ext, isMac ? "mac" : isWindows ? "win" : "linux", (keys) => canonical(keys).toLowerCase())
+      view.current?.dispatch({ effects: plugged.current.reconfigure(ext) })
     })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- kind, path and source are fixed for an editor's life

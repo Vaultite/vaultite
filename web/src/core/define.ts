@@ -620,8 +620,8 @@ export type EditorCtx = { kind: "markdown" | "code" | "text"
   path?: string
   /** Source mode: the frontmatter shown as text, not as Properties. */
   source?: boolean }
-/** CodeMirror extensions it adds to the editor (Vim), before the editor's own keymaps so its keys win. A promise lets
- *  it load only when on; open editors take them in and drop them as it's switched. */
+/** CodeMirror extensions it adds to the editor (Vim): its keys win over the editor's own and an app command's default key (not one the user set).
+ *  A promise lets it load only when on; open editors take them in and drop them as it's switched. */
 export type EditorExtension = (ctx: EditorCtx) => Extension | Promise<Extension>
 
 /** A note's block as reading offers it to a plugin (`reading`): the note, the block's Markdown, what it is, its lines in

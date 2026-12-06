@@ -210,3 +210,17 @@ import { plugin, same, web } from "./lib.ts"
     htmlToMarkdown('<a class="wikilink" data-wiki="Idea#Plans">Idea › Plans</a> and <a data-wiki="Idea">the idea</a>') === "[[Idea#Plans]] and [[Idea|the idea]]",
     [htmlToMarkdown('<b style="font-weight:normal;"><p>Hi <span style="font-weight:700">there</span></p></b>'), htmlToMarkdown('<a class="wikilink" data-wiki="Idea#Plans">Idea › Plans</a> and <a data-wiki="Idea">the idea</a>')])
 }
+
+{
+  const { Prec } = await import("@codemirror/state")
+  const { keymap } = await import("@codemirror/view")
+  const { boundKeys }: typeof import("../../../web/src/editor/boundKeys.ts") = await web("editor/boundKeys.ts")
+  const first = () => true, second = () => false
+  const lower = (k: string) => k.toLowerCase()
+  const keys = boundKeys([Prec.high(keymap.of([{ key: "Alt-ArrowRight", run: first }, { key: "Ctrl-c Ctrl-c", run: first }, { key: "Shift-Tab", run: second }])),
+    keymap.of([{ key: "Alt-ArrowRight", run: second }, { key: "Alt--", linux: "Alt-=", run: first }])], "linux", lower)
+  check("editor keys: a plugin's bindings by the app's name for the keys, in the order they'd run, sequences left out",
+    same([...keys.keys()].sort(), ["alt+=", "alt+arrowright", "shift+tab"]) && same(keys.get("alt+arrowright"), [first, second]), [...keys.keys()])
+  check("editor keys: a platform's own key, else the binding's", boundKeys(keymap.of([{ key: "Alt--", linux: "Alt-=", run: first }]), "mac", lower).has("alt+-"))
+  check("editor keys: extensions with no keymap bind none", boundKeys([], "linux", lower).size === 0)
+}
