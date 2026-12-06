@@ -1,5 +1,5 @@
 import { FileText, SquareArrowOutUpRight } from "lucide-react"
-import { cn, Foldable, HeadingButton, openFile, openView, SidebarHeading, startDrag, type SidebarCtx, type Store } from "@vaultite"
+import { cn, Foldable, HeadingButton, openFile, openView, SidebarHeading, startDrag, type SidebarCtx, type Store, fileTarget } from "@vaultite"
 import type { Level, Sized } from "./limits"
 import { shortTokens } from "./estimate"
 import "./types"
@@ -13,7 +13,7 @@ function Row({ path, size, tip, level, depth = 0, big }: { path: string; size: s
   return (
     <div role="button" tabIndex={0} data-keyrow data-context-row={path} data-level={level} data-preview={path.endsWith(".md") ? path : undefined}
       data-tip={path.endsWith(".md") ? undefined : path} data-tip-trunc
-      onPointerDown={(e) => startDrag(e, { from: "row", path, to: `file:${path}`, label: name(path) })}
+      onPointerDown={(e) => startDrag(e, { from: "row", path, to: fileTarget(path), label: name(path) })}
       onClick={open} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) open(e) }}
       className={cn("flex min-w-0 cursor-pointer items-center gap-2 rounded-[5px] pr-1.5 hover:bg-foreground/[0.04]", big ? "h-8 text-[15px]" : "h-7 text-[13px]")}
       style={{ paddingLeft: `calc(var(--spacing) * ${1.5 + depth * 4})` }}>
