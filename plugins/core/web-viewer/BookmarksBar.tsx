@@ -1,9 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from "react"
 import { ChevronsRight, ExternalLink, Folder, FolderPlus, Link, Pencil, BookOpen, Star, Trash2 } from "lucide-react"
-import { cn, commandKeys, copyText, getStore, menuBelow, menuFor, op, reorder, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useSlide, useStore, type MenuItem } from "@vaultite"
+import { cn, commandKeys, copyText, getStore, menuBelow, menuFor, op, reorder, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useSlide, useStore, type MenuItem, viewTarget, webPlace } from "@vaultite"
 import { hostOf } from "./address"
 import type { Bookmark } from "./bookmarks"
-import { splitArg } from "./containers"
 import { siteIcon } from "./icons"
 import { barItems } from "./pagebar"
 import { moveBookmark, newFolder, openBookmark, openBookmarksNote, removeBookmark, removeFolder, renameFolder } from "./Star"
@@ -63,7 +62,7 @@ export function BookmarksBar({ open, page }: { open: Open; page: { url: string; 
   const keys = links.map((b) => b.url)
   useDropTarget<Hit>(id, (item, x, y, el) => {
     const bar = box.current
-    const url = item.bookmark ?? (item.to?.startsWith("view:web/") ? splitArg(item.to.slice(9)).url : "")
+    const url = item.bookmark ?? webPlace(item.to ?? "")?.url ?? ""
     if (!bar || !/^https?:\/\//i.test(url)) return null
     const b = bar.getBoundingClientRect()
     if (x < b.left || x > b.right || y < b.top - 6 || y > b.bottom + 6) return null
@@ -76,7 +75,7 @@ export function BookmarksBar({ open, page }: { open: Open; page: { url: string; 
     if (r.same && had && !had.folder) return null
     return { order: r.order, before: r.before ?? "", add: had ? undefined : { url, title: item.label ?? "" } }
   }, (item, h) => {
-    const url = item.bookmark ?? splitArg(item.to!.slice(9)).url
+    const url = item.bookmark ?? webPlace(item.to!)?.url ?? ""
     const add = "order" in h ? h.add : !item.bookmark ? { url, title: item.label ?? "" } : undefined
     const move = () => moveBookmark(url, "into" in h ? h.into : "", "into" in h ? "" : h.before)
     if (add) void op("bookmarks.add", { url: add.url, title: add.title }).then(move)
@@ -128,7 +127,7 @@ export function BookmarksBar({ open, page }: { open: Open; page: { url: string; 
           return (
             <button key={b.url} type="button" data-slide={b.url} data-web-mark={b.url} data-tip={`${labelOf(b)}\n${b.url}`}
               className={cn(chip, hidden(i) && "invisible", lifted === b.url && "opacity-40")}
-              onPointerDown={(e) => startDrag(e, { from: "bookmark", bookmark: b.url, to: `view:web/${b.url}`, label: labelOf(b) })}
+              onPointerDown={(e) => startDrag(e, { from: "bookmark", bookmark: b.url, to: viewTarget("web", b.url), label: labelOf(b) })}
               onClick={(e) => open(b.url, e.metaKey || e.ctrlKey ? (e.shiftKey ? "front" : "back") : "here")}
               onAuxClick={(e) => { if (e.button === 1) open(b.url, "back") }}
               onContextMenu={(e) => { const el = e.currentTarget; menuFor(() => markMenu(b, el))(e) }}>

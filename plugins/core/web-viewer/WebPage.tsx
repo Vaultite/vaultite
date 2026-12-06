@@ -3,7 +3,7 @@ import { AppWindow, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Ell
   Search, ShieldAlert, Star, Undo2, Volume2, VolumeX, WifiOff, X, type LucideIcon } from "lucide-react"
 import {
   Button, canNavigate, cn, commandKeys, getTabLayout, ink, menuBelow, menuFor, navigate, navigateInNewTab, notify, notifyError, onPaneMotion, openInSplit, paneLanded, openMenu, openView, allPanes, PaneControls, post, trace, typingIn, useEnabled, usePane, usePaneTopBar, useStore, useZoomTarget, webPageActions, webPages,
-  type MenuItem, type WebPageAction, type WebPageState, type WebPages,
+  type MenuItem, type WebPageAction, type WebPageState, type WebPages, isViewOf, fileTarget
 } from "@vaultite"
 import { hostOf } from "./address"
 import { floatCover, hitCover, matters, moved, painted, passPointer, popupOpen, setCover, setHole, SLIDES } from "./layers"
@@ -77,7 +77,7 @@ const ownPage = (u: string) => http(u) || /^(chrome-extension:\/\/|(view-source|
 
 const stillWeb = (id: string) => {
   const t = allPanes(getTabLayout()).find((x) => x.id === id)
-  return !t || t.to === "view:web" || t.to.startsWith("view:web/")
+  return !t || isViewOf(t.to, "web")
 }
 
 function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: WebPages }) {
@@ -185,9 +185,9 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     try {
       const page = await web.html(id)
       const r = await post<{ path: string; title: string; existing?: boolean; video?: boolean }>("clip", { url: page.url, html: page.html })
-      if (!r.existing) notify(`Saved "${r.title}"${r.video ? ": its video follows in a few minutes" : ""}`, { action: { label: "Open", run: () => openInSplit(`file:${r.path}`) } })
+      if (!r.existing) notify(`Saved "${r.title}"${r.video ? ": its video follows in a few minutes" : ""}`, { action: { label: "Open", run: () => openInSplit(fileTarget(r.path)) } })
       else {
-        openInSplit(`file:${r.path}`)
+        openInSplit(fileTarget(r.path))
         notify(`Already saved: ${r.title}`, { action: { label: "Update", run: async () => {
           await post("clip", { url: page.url, html: page.html, update: true })
           notify(`Updated "${r.title}"`)
