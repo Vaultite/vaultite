@@ -13,7 +13,6 @@ import { hideGhost, showGhost, type GhostLook } from "./dragghost.ts"
 import { sandboxPath } from "./sandbox.ts"
 import { plainText } from "../core/plainerror.ts"
 import * as Setup from "./setup.ts"
-import { strings } from "../core/values.ts"
 import { MAC, WIN } from "./mainbase.ts"
 import { applyLights, bare, BUTTONS, CONTROLS_HEIGHT, LIGHTS, setLights } from "./titlebar.ts"
 import { buildMenu, find, helperPrefs, known, learnNames, listedNames, remotes, save, setHelperPrefs, setKnown, setRemotes, setUpdates, UPDATE_MODES, updates, type UpdateMode, zoom } from "./vaultlist.ts"
@@ -21,7 +20,8 @@ import { macPermissions, popouts, wins } from "./servers.ts"
 import { shellReady } from "./shellready.ts"
 import { focusedVault, manager, openVault, sandbox, showManager, waiting } from "./vaultwindow.ts"
 import { openRemote, probe, remoteWins } from "./remotewin.ts"
-import { folderName, handle, str, who } from "./handle.ts"
+import { folderName, handle, serve, serveSync, str, who } from "./handle.ts"
+import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -91,25 +91,37 @@ handle("app:computer-use", async (w) => {
   }
   return failed
 })
-handle("files:copy-in", (w, paths: string[], folder: string, move: boolean) => {
-  if (!w) throw new Error("no vault here")
-  return copyIn(w, strings(paths), str(folder), !!move)
+serve(FILES, {
+  "files:copy-in": ({ w }, paths, folder, move) => {
+    if (!w) throw new Error("no vault here")
+    return copyIn(w, paths, folder, move)
+  },
+  "files:open": ({ w }, paths) => openFiles(paths, w),
+  "files:pick": async ({ w }) => pickOutside(w),
+  "files:kind": (_, p) => pathKind(p),
+  "files:show": (_, p) => showFolder(p),
+  "print:pdf": async ({ w }, name) => {
+    if (!w) throw new Error("no vault here")
+    const file = `${name.replace(/[/\\:*?"<>|]/g, " ").trim() || "Untitled"}.pdf`
+    const r = await dialog.showSaveDialog(w.win, { defaultPath: path.join(app.getPath("downloads"), file), filters: [{ name: "PDF", extensions: ["pdf"] }] })
+    if (r.canceled || !r.filePath) return null
+    const letter = ["US", "CA", "MX", "PH"].includes(app.getLocaleCountryCode())
+    const pdf = await w.win.webContents.printToPDF({ printBackground: true, pageSize: letter ? "Letter" : "A4", preferCSSPageSize: true })
+    fs.writeFileSync(r.filePath, pdf)
+    return r.filePath
+  },
+  "print:reveal": (_, p) => { if (p.endsWith(".pdf")) shell.showItemInFolder(p) },
 })
-handle("files:open", (w, paths: string[]) => openFiles(strings(paths), w))
-handle("files:pick", async (w) => pickOutside(w))
-handle("files:kind", (_w, p: string) => pathKind(str(p)))
-handle("files:show", (_w, p: string) => showFolder(str(p)))
 const DIALOG_KEYS = ["title", "defaultPath", "buttonLabel", "filters", "properties", "message", "detail", "nameFieldLabel", "showsTagField", "buttons", "type", "defaultId", "cancelId", "checkboxLabel", "noLink"]
-ipcMain.on("dialog:sync", (e, kind: unknown, options: unknown) => {
-  try {
-    const w = who(e)
-    const o = Object.fromEntries(Object.entries(options && typeof options === "object" ? options : {}).filter(([k]) => DIALOG_KEYS.includes(k)))
+serveSync(DIALOGS, {
+  "dialog:sync": ({ w, e }, kind, options) => {
+    const o = Object.fromEntries(Object.entries(options ?? {}).filter(([k]) => DIALOG_KEYS.includes(k)))
     const parent = w?.win ?? AppWindow.fromWebContents(e.sender)
     if (!parent) throw new Error("no window")
-    e.returnValue = kind === "open" ? dialog.showOpenDialogSync(parent, o) ?? null
+    return kind === "open" ? dialog.showOpenDialogSync(parent, o) ?? null
       : kind === "save" ? dialog.showSaveDialogSync(parent, o) || null
-        : kind === "message" ? dialog.showMessageBoxSync(parent, { message: "", ...o }) : null
-  } catch { e.returnValue = null }
+        : dialog.showMessageBoxSync(parent, { message: "", ...o })
+  },
 })
 handle("app:ready", (w) => {
   if (!w) return []
@@ -144,20 +156,9 @@ handle("menu:sync", (w, snap: MenuSnapshot) => {
   w.menu = menu
   if (focusedVault() === w) buildMenu()
 })
-handle("print:pdf", async (w, name: string) => {
-  if (!w) throw new Error("no vault here")
-  const file = `${str(name).replace(/[/\\:*?"<>|]/g, " ").trim() || "Untitled"}.pdf`
-  const r = await dialog.showSaveDialog(w.win, { defaultPath: path.join(app.getPath("downloads"), file), filters: [{ name: "PDF", extensions: ["pdf"] }] })
-  if (r.canceled || !r.filePath) return null
-  const letter = ["US", "CA", "MX", "PH"].includes(app.getLocaleCountryCode())
-  const pdf = await w.win.webContents.printToPDF({ printBackground: true, pageSize: letter ? "Letter" : "A4", preferCSSPageSize: true })
-  fs.writeFileSync(r.filePath, pdf)
-  return r.filePath
-})
 // macOS asks once whether Vaultite may use the microphone; the page's getUserMedia works only after.
 handle("media:microphone", async () => !MAC || systemPreferences.askForMediaAccess("microphone"))
 handle("app:permission", (_w, id: string) => { if (MAC) return macPermissions().then((p) => p.permissionAct(str(id))) })
-handle("print:reveal", (_w, p: string) => { if (str(p).endsWith(".pdf")) shell.showItemInFolder(p) })
 // A Notification nothing refers to is collected, and its click lost.
 const shown = new Set<Notification>()
 handle("dock:set", (_w, png: string | null) => {

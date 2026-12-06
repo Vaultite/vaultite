@@ -1,0 +1,27 @@
+import type { z } from "zod"
+import { DIALOGS, FILES } from "./ipcfiles.ts"
+import type { Call, Row } from "./ipcrow.ts"
+
+export const IPC = { ...FILES, ...DIALOGS }
+export type Channel = keyof typeof IPC
+
+type Leaf = Channel | { sync: Channel }
+type Bridge = { [member: string]: Leaf | Bridge | { maybe: Leaf | Bridge } }
+const maybeMissing = <T extends Leaf | Bridge>(of: T) => ({ maybe: of })
+const sync = <C extends Channel>(channel: C) => ({ sync: channel })
+
+export const BRIDGE = {
+  copyIn: "files:copy-in",
+  openOutside: "files:open",
+  pickOutside: "files:pick",
+  pathKind: maybeMissing("files:kind"),
+  showFolder: maybeMissing("files:show"),
+  dialogSync: maybeMissing(sync("dialog:sync")),
+  printToPDF: maybeMissing("print:pdf"),
+  revealPdf: maybeMissing("print:reveal"),
+} satisfies Bridge
+
+type Sync<R extends Row> = (...args: z.input<R["args"]>) => z.output<R["result"]>
+type Member<L> = L extends Channel ? Call<(typeof IPC)[L]> : L extends { sync: infer C extends Channel } ? Sync<(typeof IPC)[C]> : Bridged<L>
+export type Bridged<B> = { [K in keyof B as B[K] extends { maybe: unknown } ? never : K]: Member<B[K]> }
+  & { [K in keyof B as B[K] extends { maybe: unknown } ? K : never]?: B[K] extends { maybe: infer L } ? Member<L> : never }

@@ -2,8 +2,9 @@ import type { DictationSource } from "@/core/dictation"
 import type { SetupApi } from "@/components/Onboarding"
 import { notify } from "@/core/notify"
 import { isMac, showLabel } from "@/core/platform"
+import type { BRIDGE, Bridged } from "../../../core/desktop/ipc.ts"
 
-export type DesktopApi = {
+export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
   platform?: string
   vaults: () => Promise<{ current?: string | null; home?: string; vaults: { path: string; name: string; open?: boolean; sandbox?: boolean; remote?: boolean }[] }>
@@ -20,14 +21,6 @@ export type DesktopApi = {
   welcome?: () => Promise<boolean>
   computerUse?: () => Promise<Record<string, string>>
   pathOf: (file: File) => string
-  copyIn: (paths: string[], folder: string, move: boolean) => Promise<string[]>
-  openOutside: (paths: string[]) => Promise<string[]>
-  pickOutside: () => Promise<string[]>
-  pathKind?: (path: string) => Promise<{ path: string; kind: "file" | "folder" | "vault" } | null>
-  showFolder?: (path: string) => Promise<boolean>
-  /** Electron's sync dialogs (its options): "open" answers the paths or null, "save" a path or null, "message" the
-   *  button's index. */
-  dialogSync?: (kind: "open" | "save" | "message", options: Record<string, unknown>) => unknown
   ready: () => Promise<string[]>
   drawn?: () => Promise<void>
   restartToUpdate: () => Promise<unknown>
@@ -37,8 +30,6 @@ export type DesktopApi = {
   interfaceSize?: { get: () => Promise<number>; step: (step: -1 | 0 | 1) => Promise<number>; on: (fn: (zoom: number) => void) => void }
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
   syncMenu?: (snap: MenuSnapshot) => Promise<unknown>
-  printToPDF?: (name: string) => Promise<string | null>
-  revealPdf?: (path: string) => Promise<unknown>
   /** macOS asks for the microphone once; later answers come from System Settings. */
   microphone?: () => Promise<boolean>
   permission?: (id: string) => Promise<unknown>
