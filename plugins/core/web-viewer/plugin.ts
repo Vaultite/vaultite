@@ -331,8 +331,10 @@ plugin.op({
   cli: "browser wait",
   mcp: "browser_wait",
   summary: "Wait until a tab's page shows some text, has an element (a CSS selector), is at an address, has downloaded a file, or the user did what you asked.",
-  help: `Each waits for the page to be done loading too. download: the tab's last download finished (answers its path, in
-the Downloads folder of the Mac whose browser it is). helped: the user said Done to what you asked with browser ask.
+  help: `text and selector are met once the page shows them, loaded or not; url and download wait for it to be done
+loading too. download: the tab's last download finished (answers its path, in the Downloads folder of the Mac whose
+browser it is). helped: the user said Done to what you asked with browser ask. A wait for text that times out says what
+the page shows instead.
 
   vau browser wait 3 --text "Order placed"
   vau browser wait 3 --selector "[aria-label=Chats]"

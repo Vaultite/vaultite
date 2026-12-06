@@ -1,6 +1,6 @@
 // What the browser tools answer on the made-up sites, with no agent: each page's snapshot, read and open sizes, and a
 // few acts (fill replacing, a control by name, text by where it's drawn, paste). Cheap, so run it on every change.
-//   node tools/browser-evals/probe.mjs [--app <checkout>] [--show]   (--show prints each answer)
+//   node tools/browser-evals/probe.mjs [--app <checkout>] [--show] [--slow]   (--show prints each answer; --slow adds a 30 s hung script)
 import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
@@ -100,6 +100,11 @@ try {
     await new Promise((r) => setTimeout(r, 400))
     await tried("evaluate while the page loads", "evaluate", { tab, expression: "document.title" }, (t) => /Slow/.test(t))
     await tried("navigate --reload (a parameter agents guess)", "navigate", { tab, reload: true, diff: "none" }, (t) => !t.startsWith("error"))
+    if (process.argv.includes("--slow")) {
+      await op("wait", { tab, text: "Loaded at last", timeout: 10 })
+      await tried("evaluate that never ends (30 s)", "evaluate", { tab, expression: "for (;;) {}" }, (t) => /stopped/.test(t))
+      await tried("…the page answers after it", "read", { tab }, (t) => /Loaded at last/.test(t))
+    }
     await op("close", { tab })
   }
   {
@@ -107,14 +112,20 @@ try {
     const archive = refOf(await op("snapshot", { tab }), 'button "Archive Harbor permit"')
     await op("act", { tab, action: "click", name: "Refresh", diff: "none" })
     await tried("a ref the page drew again (same button, new node)", "act", { tab, action: "click", ref: archive }, (t) => !t.startsWith("error"))
+    await op("navigate", { tab, to: sites.url + "/chats", diff: "none" })
+    await tried("wait for text on a page whose picture never finishes loading", "wait", { tab, text: "Chats", timeout: 5 }, (t) => !t.startsWith("error"))
+    await tried("wait for text that isn't there", "wait", { tab, text: "Groups", timeout: 2 }, (t) => /it shows/.test(t))
+    await tried("read a page whose picture never finishes loading", "read", { tab }, (t) => /see you at noon/.test(t))
+    await tried("evaluate there", "evaluate", { tab, expression: "document.querySelector('h1').textContent" }, (t) => /Chats/.test(t))
     await op("close", { tab })
-    await tried("a tab that's gone", "read", { tab }, (t) => /redraw/.test(t))
+    await tried("a tab that's gone", "read", { tab }, (t) => /open .*\/chats/.test(t))
   }
   console.log(`\ncalls agents got wrong: ${wrong.filter((w) => w.startsWith("worked")).length} of ${wrong.length} work\n${wrong.join("\n")}`)
 } finally {
   console.log(rows.map(([w, n, ms]) => `${String(n).padStart(7)} ${String(ms).padStart(6)}ms  ${w}`).join("\n"))
   console.log(`total ${rows.reduce((s, [, n]) => s + n, 0)} chars, ${rows.reduce((s, [, , ms]) => s + ms, 0)} ms`)
   sites.server.close()
+  sites.server.closeAllConnections()
   await app.close().catch(() => {})
   fs.rmSync(TMP, { recursive: true, force: true })
 }

@@ -242,6 +242,8 @@ export function startSites(state = freshState()) {
     }
     if (u.pathname.startsWith("/billing")) { res.setHeader("Set-Cookie", "beacon_session=ok; Path=/; HttpOnly"); return html(consolePage(u.pathname)) }
     if (u.pathname === "/redraw") return html(redrawPage())
+    if (u.pathname === "/chats") return html(`<!doctype html><title>Chats</title><h1>Chats</h1><p>Alice Park: see you at noon</p><img alt="" src="/never">`)
+    if (u.pathname === "/never") { res.writeHead(200, { "Content-Type": "image/png" }); return }
     if (u.pathname === "/slow") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.write("<!doctype html><title>Slow</title><h1>Slow</h1>"); await new Promise((r) => setTimeout(r, 3000)); return res.end("<p>Loaded at last</p>") }
     if (u.pathname === "/settings") return html(settingsPage(state))
     if (u.pathname === "/orders") return html(ordersPage(u))

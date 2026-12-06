@@ -12,7 +12,7 @@ const AGENT = `(globalThis.__vaultiteAgent ??= (${agentWorld})((${pageAX})(), ${
 const NOW = z.union([z.null(), z.object({ gone: z.literal(true) }),
   z.object({ gone: z.literal(false), role: z.string(), name: z.string(), was: z.object({ role: z.string(), name: z.string() }).optional() })])
 
-type WorldName = "vaultite-agent" | "vaultite-evaluate"
+type WorldName = "vaultite-agent" | "vaultite-evaluate" | "vaultite-tools"
 const worlds = new WeakMap<WebContents, Map<WorldName, { doc: number; id: Promise<number> }>>()
 export function worldOf(wc: WebContents, name: WorldName = "vaultite-agent") {
   const mine = worlds.get(wc) ?? new Map<WorldName, { doc: number; id: Promise<number> }>(), had = mine.get(name), doc = docOf(wc)
@@ -27,6 +27,17 @@ export function worldOf(wc: WebContents, name: WorldName = "vaultite-agent") {
   return id
 }
 export const forgetWorld = (wc: WebContents, name: WorldName) => worlds.get(wc)?.delete(name)
+
+export async function inWorld(wc: WebContents, code: string, again = true): Promise<unknown> {
+  const contextId = await worldOf(wc, "vaultite-tools")
+  const r = await cdpAnswer(wc, EVALUATED, "Runtime.evaluate", { contextId, expression: code, awaitPromise: true, returnByValue: true, silent: true }).catch((e) => {
+    if (again && /context|frame/i.test(messageOf(e))) { forgetWorld(wc, "vaultite-tools"); return null }
+    throw e
+  })
+  if (!r) return inWorld(wc, code, false)
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
+  return r.result.value
+}
 
 async function inPage(wc: WebContents, call: string, byValue = true, again = true): Promise<{ value?: unknown; objectId?: string }> {
   const contextId = await worldOf(wc)
