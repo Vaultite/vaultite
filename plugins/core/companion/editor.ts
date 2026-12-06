@@ -2,10 +2,9 @@ import { EditorState, type Extension, Prec } from "@codemirror/state"
 import { EditorView, keymap } from "@codemirror/view"
 import { type EditorCtx } from "@vaultite"
 import { cotype } from "./cotype"
-import { accept, answer, setFolder, setStreamer, setTyper, setUndoer, views } from "./live"
-import { decide, proposals } from "./proposed"
+import { setFolder, setStreamer, setTyper, setUndoer, views } from "./live"
 import { lastEdit, span, stopThinking, stopTyping, streamAt, streamMsg, type, typed, undoLast } from "./typing"
-import { chips, foldNear, sentAt, suggestionAt } from "./decorate"
+import { chips, foldNear, sentAt } from "./decorate"
 import { watcher } from "./watcher"
 import { chooser, chooserKey, mentions } from "./chooser"
 
@@ -22,12 +21,7 @@ const theme = EditorView.baseTheme({
   "@media (prefers-reduced-motion: reduce)": { ".cm-companion-asked": { animation: "none" } },
   ".cm-companion-hl": { backgroundColor: "color-mix(in srgb, var(--c) 32%, transparent)", borderRadius: "3px", animation: "cm-companion-in .4s ease-out" },
   ".cm-companion-hl-line": { backgroundColor: "color-mix(in srgb, var(--c) 14%, transparent)" },
-  ".cm-companion-anchor": { backgroundColor: "color-mix(in srgb, var(--c) 18%, transparent)", borderRadius: "2px", transition: "background-color .2s, box-shadow .2s" },
   ".cm-companion-line": { boxShadow: "inset 2px 0 0 color-mix(in srgb, var(--c) 70%, transparent)" },
-  ".cm-companion-picked": { backgroundColor: "color-mix(in srgb, var(--c) 13%, transparent)", transition: "background-color .3s" },
-  ".cm-companion-del": { textDecoration: "line-through", textDecorationColor: "var(--c)", textDecorationThickness: "2px", opacity: ".6" },
-  ".cm-companion-ins": { color: "var(--c)", backgroundColor: "color-mix(in srgb, var(--c) 12%, transparent)", borderRadius: "3px", padding: "0 2px", marginLeft: "2px",
-    animation: "cm-companion-in .3s ease-out" },
   ".cm-companion-veiled, .cm-companion-veiled *": { color: "transparent !important" },
   ".cm-tooltip.cm-companion-start": { background: "var(--card)", border: "0.5px solid var(--border)", borderRadius: "10px", padding: "4px", boxShadow: "0 10px 30px rgb(0 0 0 / 0.18)",
     fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--foreground)", minWidth: "260px", maxWidth: "min(420px, calc(100vw - 24px))" },
@@ -62,14 +56,9 @@ export function companionExtension(ctx: EditorCtx): Extension {
   if (ctx.kind !== "markdown" || !ctx.path) return []
   const path = ctx.path
   const keys = Prec.highest(keymap.of([
-    ...["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "Shift-Tab"].map((key) => ({ key, run: chooserKey(key) })),
-    { key: "Tab", run: (v) => { if (chooserKey("Tab")(v)) return true; const n = suggestionAt(v, path); if (!n) return decide(v, path, "accept"); void accept(n); return true } },
-    { key: "Escape", run: (v) => {
-      if (chooserKey("Escape")(v) || stopTyping(v)) return true
-      const n = suggestionAt(v, path)
-      if (n) { answer(n.id, "reject"); return true }
-      return decide(v, path, "reject") || stopThinking(path)
-    } },
+    ...["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", "Shift-Tab", "Tab"].map((key) => ({ key, run: chooserKey(key) })),
+    { key: "Escape", run: (v) => chooserKey("Escape")(v) || stopTyping(v) },
   ]))
-  return [typed, span, streamAt, lastEdit, sentAt, chooser, watcher(path), chips(path), proposals(path), keys, theme, EditorState.languageData.of(() => [{ suggest: mentions(path) }]), cotype(path)]
+  const after = Prec.high(keymap.of([{ key: "Escape", run: () => stopThinking(path) }]))
+  return [typed, span, streamAt, lastEdit, sentAt, chooser, watcher(path), chips(path), keys, after, theme, EditorState.languageData.of(() => [{ suggest: mentions(path) }]), cotype(path)]
 }

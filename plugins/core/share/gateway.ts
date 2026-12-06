@@ -49,7 +49,7 @@ const PLUGIN_FIELDS = ["id", "name", "description", "requires", "enhances", "run
 const PAGE_CSP = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; " +
   "img-src data: blob:; font-src data:; media-src data: blob:; worker-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"
 const wrapCsp = (at: string) => `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src ${at}; base-uri 'none'; frame-ancestors 'self'`
-const GUEST_PLUGINS: string[] = ["share", "files", "editing", "folding", "outline", "find", "properties", "tags", "shortcodes", "page-preview", "backlinks", "search", "companion", "html", ...VIEWS]
+const GUEST_PLUGINS: string[] = ["share", "files", "editing", "folding", "outline", "find", "properties", "tags", "shortcodes", "page-preview", "backlinks", "search", "companion", "comments", "html", ...VIEWS]
 
 export function guestPluginsOf(rows: HostPlugin[], vault: string[], share: string[] = []) {
   const chosen = new Set([...vault, ...share])
@@ -113,7 +113,7 @@ export class Gateway {
   secret = crypto.randomBytes(32)
   hits = new Map<string, { n: number; until: number }>()
   wss = new WebSocketServer({ noServer: true, maxPayload: 64 << 10 })
-  sockets = new Map<ServedSocket, { g: Guest; kind: "events" | "threads" | "page" }>()
+  sockets = new Map<ServedSocket, { g: Guest; kind: "events" | "typing" | "comments" | "page" }>()
   keeper: (x: string) => Promise<Machine | null>
   passed = new WeakMap<IncomingMessage, string>()
   addresses: () => string[]
@@ -178,14 +178,14 @@ export class Gateway {
 
   admit(req: IncomingMessage) {
     const url = new URL(req.url ?? "/", "http://x"), p = url.pathname
-    const m = /^\/s\/([A-Za-z0-9_-]{11})\/api\/(events|companion\/live|artifact\/shared)$/.exec(p)
+    const m = /^\/s\/([A-Za-z0-9_-]{11})\/api\/(events|companion\/live|comments\/live|artifact\/shared)$/.exec(p)
     const g = m && this.sameSite(req) ? this.guestOf(req, m[1]) : null
     let page = ""
     if (g && m![2] === "artifact/shared") try { page = this.folderOf(g).at(url.searchParams.get("path")) } catch {}
     const join = this.plugin.service("html:shared")
     if (!g || [...this.sockets.values()].filter((s) => s.g.id === g.id).length >= SOCKETS
       || (m![2] === "artifact/shared" && (!/\.html?$/i.test(page) || !fs.existsSync(this.plugin.vault.abs(page)) || typeof join !== "function"))) return null
-    return { g, page, kind: m![2] === "events" ? "events" as const : m![2] === "artifact/shared" ? "page" as const : "threads" as const }
+    return { g, page, kind: m![2] === "events" ? "events" as const : m![2] === "artifact/shared" ? "page" as const : m![2] === "comments/live" ? "comments" as const : "typing" as const }
   }
 
   attach(ws: ServedSocket, req: IncomingMessage, { g, page, kind }: NonNullable<ReturnType<Gateway["admit"]>>) {
@@ -196,10 +196,11 @@ export class Gateway {
     if (kind === "events") return ws.send(JSON.stringify({ type: "hello", v: this.v(), role: g.share.role }))
     if (kind === "page") return join?.(ws, page, { shown: this.folderOf(g).see(page) ?? "",
       id: `g_${g.id}`, name: g.share.guest, ua: String(req.headers["user-agent"] ?? ""), watch: g.share.role === "read" ? "you can only view this folder" : undefined })
-    const threads = this.plugin.service("companion:guest"), f = this.folderOf(g)
-    if (typeof threads === "function") threads(ws, { id: g.id, since: Date.parse(g.share.created), name: g.share.guest, who: guestWho(g.share), role: g.share.role, see: (rel: string) => f.see(rel), at: (q: string) => f.at(q), said: () => this.limited(`say:${g.id}`, SAYS), holds: () => this.holds(g),
-      may: (rel: string, before: string, after: string) => this.mayWrite(g, rel, before, after), slow: () => this.limited(`type:${g.id}`, TYPES) })
-    else ws.send(JSON.stringify({ t: "state", mode: "quiet", name: "", agents: [], notes: [], said: [] }))
+    const f = this.folderOf(g), guest = { id: g.id, since: Date.parse(g.share.created), name: g.share.guest, who: guestWho(g.share), role: g.share.role, see: (rel: string) => f.see(rel), at: (q: string) => f.at(q), said: () => this.limited(`say:${g.id}`, SAYS), holds: () => this.holds(g),
+      may: (rel: string, before: string, after: string) => this.mayWrite(g, rel, before, after), slow: () => this.limited(`type:${g.id}`, TYPES) }
+    const serve = this.plugin.service(kind === "comments" ? "comments:guest" : "companion:guest")
+    if (typeof serve === "function") serve(ws, guest)
+    else ws.send(JSON.stringify(kind === "comments" ? { t: "state", comments: [] } : { t: "state", mode: "quiet", name: "", agents: [], notes: [], said: [] }))
   }
 
   async elsewhere(x: string) {

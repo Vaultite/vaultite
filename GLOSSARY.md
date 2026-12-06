@@ -16,6 +16,11 @@ _Avoid_: document, record, entry.
 **Block**: a fenced view in a note (```` ```block-person ````) that the app draws in place: a view, never data.
 _Avoid_: widget, embed, component.
 
+**Comment**: words left by a line or a passage of a note, with their replies, by the user, an agent or a shared
+folder's guest; resolved, it's kept with the note's resolved ones. A **suggestion** is a comment that replaces its
+passage (taken with Tab), a **proposal** one with tracked changes taken one by one.
+_Avoid_: thread (an agent's session in the inbox), annotation, note (that's a file).
+
 **Setting**: a choice the user makes about how the app works, kept as a file in `.vaultite/`.
 _Avoid_: config (that's the server's own, out of the vault), preference.
 

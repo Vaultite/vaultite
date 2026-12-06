@@ -3,7 +3,7 @@ import { Annotation, StateEffect, StateField, type Text, Transaction } from "@co
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view"
 import { heldByConflict, notify, notifyError, op, speakingIn } from "@vaultite"
 import { type EditAsk, getState, liveAgents, say, setTyping, type StreamMsg, tintOf, typing, views } from "./live"
-import { nearest } from "./text"
+import { nearest } from "@plugins/comments/text"
 
 export const own = Annotation.define<boolean>()
 export const refresh = StateEffect.define<null>()

@@ -3,7 +3,6 @@ import "./pageops.ts"
 import { plugin } from "./self.ts"
 import { mode, ownName } from "./settings.ts"
 import { agents, seen, broadcast, snapshot, offers, key, setAgent } from "./state.ts"
-import { loadAll } from "./comments.ts"
 import { session, sessions, running, isChat, stop } from "./alwayson.ts"
 import { chat, chatOptions } from "./chat.ts"
 import { lane } from "./lane.ts"
@@ -25,7 +24,6 @@ let lastSaid = ""
 plugin.onSync((vault) => {
   if (loadedFor !== vault) {
     loadedFor = vault
-    loadAll(true)
     void rejoin(); setTimeout(() => void rejoin(), 5000).unref?.()
   }
   const now = JSON.stringify([mode(), ownName(), offers()])

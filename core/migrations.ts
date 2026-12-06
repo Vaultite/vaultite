@@ -219,6 +219,34 @@ function nowOptIn(v: Vault, ids: string[]) {
 
 /** A step: what it changes in the vault. One that changes files (`only` those, when some were left) returns the files it
  *  couldn't read yet, to change at a later start. */
+const OLD_COMMENTS = ".vaultite/plugins/companion/comments", COMMENTS = ".vaultite/plugins/comments/files"
+
+function moveTree(from: string, to: string) {
+  if (!fs.existsSync(from)) return
+  if (!fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(from, to); return }
+  for (const f of fs.readdirSync(from, { recursive: true, encoding: "utf8" })) {
+    const a = path.join(from, f), b = path.join(to, f)
+    if (fs.statSync(a).isDirectory() || fs.existsSync(b)) continue
+    fs.mkdirSync(path.dirname(b), { recursive: true })
+    fs.renameSync(a, b)
+  }
+  fs.rmSync(from, { recursive: true, force: true })
+}
+
+function commentsOut(v: Vault) {
+  moveTree(v.abs(OLD_COMMENTS), v.abs(COMMENTS))
+  eachSettings(v, (get, set) => {
+    const c = get("plugins/companion/data")
+    if (c && "comments" in c) {
+      const { comments: place, ...rest } = c
+      set("plugins/companion/data", rest)
+      if (place === "sidebar") set("plugins/comments/data", { ...get("plugins/comments/data"), show: "sidebar" })
+    }
+    const keys = get("hotkeys"), hk = keys && renamedKey(keys, "companion:comment", "comments:add")
+    if (hk) set("hotkeys", hk)
+  })
+}
+
 const STEPS: { id: string; run: (v: Vault, only?: string[]) => void | Promise<string[]> }[] = [
   { id: "stamps-local-2026-10", run: stampsToLocal },
   { id: "base-layout-2026-10", run: (v, only) => eachMarkdown(v, only, (_, text) => baseLayoutOut(text)) },
@@ -343,6 +371,7 @@ const STEPS: { id: string; run: (v: Vault, only?: string[]) => void | Promise<st
       fs.rmSync(v.abs(".vaultite/plugins/review"), { recursive: true, force: true })
     },
   },
+  { id: "comments-own-plugin-2026-12", run: commentsOut },
 ]
 
 /** The app's plugins that moved to Vaultite's plugin directory: id -> where they're installed from now. Off the app in

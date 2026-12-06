@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import type { Any, VaultTest } from "./harness.ts"
-import type { Moment, Note } from "../../../plugins/core/companion/types.ts"
+import type { Moment } from "../../../plugins/core/companion/types.ts"
+import type { Comment } from "../../../plugins/core/comments/types.ts"
 import type { Entry } from "../../../plugins/core/claude-code/chatlog.ts"
 import type { Outcome, Step } from "../../evals/companion/score.ts"
 import { fileURLToPath } from "node:url"
@@ -13,7 +14,10 @@ export default async ($: VaultTest) => {
   const cAlwayson = await import("../../../plugins/core/companion/alwayson.ts")
   const cChat = await import("../../../plugins/core/companion/chat.ts")
   const cChatturns = await import("../../../plugins/core/companion/chatturns.ts")
-  const cComments = await import("../../../plugins/core/companion/comments.ts")
+  const cBubbles = await import("../../../plugins/core/companion/bubbles.ts")
+  const cStore = await import("../../../plugins/core/comments/store.ts")
+  const cAnswer = (await import("../../../plugins/core/comments/socket.ts")).answer
+  const cProposals = await import("../../../plugins/core/comments/proposals.ts")
   const cEdits = await import("../../../plugins/core/companion/edits.ts")
   const cLane = await import("../../../plugins/core/companion/lane.ts")
   const cMoments = await import("../../../plugins/core/companion/momentstext.ts")
@@ -22,7 +26,6 @@ export default async ($: VaultTest) => {
   const cSettings = await import("../../../plugins/core/companion/settings.ts")
   const cState = await import("../../../plugins/core/companion/state.ts")
   const cIntake = await import("../../../plugins/core/companion/intake.ts")
-  const cText = await import("../../../plugins/core/companion/text.ts")
   const cWindowpanes = await import("../../../plugins/core/companion/windowpanes.ts")
   const cScreen = await import("../../../plugins/core/companion/screensocket.ts")
   check("companion: a chat session reads what a summoned one does (its jobs, where they run, the talk), as tools",
@@ -40,7 +43,6 @@ export default async ($: VaultTest) => {
         === "Agents: cloudflare.com as alice@example.com; Work (--container work): github.com" &&
       /no login here[^.]*is no dead end/.test(SUMMONED_PROMPT) && SUMMONED_PROMPT.includes("vau browser sites"))
   }
-  check("companion: text found nearest the line it was said to be on", cText.nearest("a\nx\nb\nx\n", "x", 4) === 6 && cText.nearest("a\nx\nb\nx\n", "x") === 2 && cText.nearest("abc", "z") === -1)
   check("companion: an edit replaces found text, or adds lines after a line, at the top or at the end",
     cEdits.editText("a\nb\n", { find: "b", text: "B" }) === "a\nB\n" && cEdits.editText("a\nb\n", { line: 1, text: "x" }) === "a\nx\nb\n" &&
     cEdits.editText("a\nb\n", { line: 0, text: "x" }) === "x\na\nb\n" && cEdits.editText("a\nb\n", { append: true, text: "x" }) === "a\nb\nx\n" &&
@@ -388,7 +390,7 @@ export default async ($: VaultTest) => {
     ;[, r] = await api("POST", "ops/companion.say", { text: "For you, or a note to yourself?", ask: true, path: "Notes/B.md", find: "How do modes" })
     const q = r
     check("companion: a say with ask is a question bubble, longer words show longer", q.question === true && cSettings.sayMs("a b c") === 12_000 && cSettings.sayMs("w ".repeat(60)) > 12_000 && cSettings.sayMs("w ".repeat(900)) === 45_000, q)
-    cComments.answer(q.id, "reply", "for you")
+    cBubbles.answer(q.id, "reply", "for you")
     ;[, r] = await api("POST", "ops/companion.next", { timeout: 0 })
     check("companion: a reply in a bubble is a reply moment, that quotes it", r.moments.some((m: Any) => m.kind === "reply" && m.bubble && m.item === q.id && m.text === "for you") &&
       cMoments.momentsText(r.moments, "pair", null).includes('reply to your bubble') && cMoments.momentsText(r.moments, "pair", null).includes("note to yourself"), r.moments)
@@ -396,7 +398,7 @@ export default async ($: VaultTest) => {
     const said = r
     const waiting = api("POST", "ops/companion.next", { timeout: 1 })
     await $.sleep(50)
-    cComments.answer(said.id, "dismiss")
+    cBubbles.answer(said.id, "dismiss")
     ;[, r] = await waiting
     check("companion: a bubble closed wakes no one", r.moments.length === 0, r.moments)
     ;[st, r] = await api("POST", "ops/companion.place", { id: said.id })
@@ -477,19 +479,19 @@ export default async ($: VaultTest) => {
       n === 3 && !!ex[0]?.lines.some((l) => l.includes("@claude why?")) && reads === 1 && took < 150 && ex2.length === 1, { n, reads, took, ex, ex2 })
   }
 
-  ;[st, r] = await api("POST", "ops/companion.suggest", { path: "Notes/A.md", find: "friday", replace: "Friday", why: "A day's name" })
+  ;[st, r] = await api("POST", "ops/comments.suggest", { path: "Notes/A.md", find: "friday", replace: "Friday", why: "A day's name" })
   const id = r.id
   ;[, r] = await api("POST", "ops/companion.status", {})
-  check("companion: a suggestion is kept, by its agent, Claude in orange", st === 200 && r.notes.some((n: Any) => n.id === id && n.kind === "suggestion" && n.agent === "Claude") &&
+  check("companion: a suggestion is kept, by its agent, Claude in orange", st === 200 && cStore.comments.get(id)?.kind === "suggestion" && cStore.comments.get(id)?.agent === "Claude" &&
     r.agents.some((a: Any) => a.name === "Claude" && a.tint === "orange"), r)
-  cComments.answer(id, "accept")
+  cAnswer(id, "accept")
   ;[, r] = await api("POST", "ops/companion.next", { timeout: 0 })
   check("companion: taking it is a moment for the agent, and it's gone", r.moments.some((m: Any) => m.kind === "accept" && m.item === id && m.to === "Friday") &&
-    !(await api("POST", "ops/companion.status", {}))[1].notes.some((n: Any) => n.id === id), r)
+    !cStore.comments.has(id), r)
 
   {
     // Proposals: a large change as tracked changes, taken in part (web/qa/proposals.mjs draws them).
-    const t = await import("../../../plugins/core/companion/proposals.ts")
+    const t = await import("../../../plugins/core/comments/text.ts")
     let k = 0
     const ids = () => `c${k++}`, ch = t.changesOf("a\nb\nc\nd\n", "a\nB\nc\nd\ne\n", ids)
     check("companion: a proposal is cut into changes found by their lines, one that adds taking the line above along",
@@ -499,41 +501,40 @@ export default async ($: VaultTest) => {
       top[0].find === "a\n" && top[0].text === "x\na\n" && tail[0].find === "b" && tail[0].text === "b\nc", [top, tail])
     const P = "Notes/P.md", user = $.sentBy("app/desktop")
     write(P, "---\ntitle: P\n---\n# Plan\n\nOne\nTwo\nThree\n\n## Risks\n")
-    let [st, r] = await api("POST", "ops/companion.propose", { path: P, pending: "Risks: checking last week", find: "## Risks" })
+    let [st, r] = await api("POST", "ops/comments.propose", { path: P, pending: "Risks: checking last week", find: "## Risks" })
     const pid = r.id
     check("companion: a placeholder is a proposal being written, by the line it comes after", st === 200 && r.kind === "proposal" && r.changes[0].intent === "Risks: checking last week" && r.changes[0].line === 10, [st, r])
-    ;[st, r] = await api("POST", "ops/companion.propose", { id: pid, path: P, text: "# Plan\n\nOne\n2\nThree\n\n## Risks\n- Rain\n", why: "Tighter" })
+    ;[st, r] = await api("POST", "ops/comments.propose", { id: pid, path: P, text: "# Plan\n\nOne\n2\nThree\n\n## Risks\n- Rain\n", why: "Tighter" })
     check("companion: proposed with its id, the note (frontmatter left out) fills it: two changes, the file as it was",
       st === 200 && r.id === pid && r.changes.length === 2 && !r.changes.some((x: Any) => x.intent) && read(P).includes("title: P\n---\n# Plan\n\nOne\nTwo"), [st, r])
     const [two, rain] = r.changes
-    ;[st, r] = await api("POST", "ops/companion.review", { id: pid, verdict: "accept" })
+    ;[st, r] = await api("POST", "ops/comments.review", { id: pid, verdict: "accept" })
     check("companion: an agent can't take its own proposal", st === 403, [st, r])
-    ;[st, r] = await api("POST", "ops/companion.review", { id: pid, verdict: "accept", change: two.id }, user)
+    ;[st, r] = await api("POST", "ops/comments.review", { id: pid, verdict: "accept", change: two.id }, user)
     check("companion: the user takes one change: in the file, the rest still proposed", st === 200 && r.took === 1 && r.open === 1 && read(P).includes("One\n2\nThree") && !read(P).includes("- Rain"), [st, r, read(P)])
-    ;[st, r] = await api("POST", "ops/companion.review", { id: pid, verdict: "reject", change: rain.id }, user)
+    ;[st, r] = await api("POST", "ops/comments.review", { id: pid, verdict: "reject", change: rain.id }, user)
     ;[, r] = await api("POST", "ops/companion.next", { timeout: 0 })
     check("companion: the last one left closes it, and its agent hears what was taken, once",
       r.moments.filter((m: Any) => m.item === pid).length === 1 && r.moments.some((m: Any) => m.item === pid && m.kind === "accept" && /took 1 of 2 changes/.test(m.text)) &&
-      !(await api("POST", "ops/companion.status", {}))[1].notes.some((n: Any) => n.id === pid) && !read(P).includes("- Rain"), r)
+      !cStore.comments.has(pid) && !read(P).includes("- Rain"), r)
     // A big edit is never typed over the note: it's proposed.
     write(P, "# Plan\n\n1\n2\n3\n4\n5\n6\n7\n8\n")
     ;[st, r] = await api("POST", "ops/companion.edit", { path: P, find: "1\n2\n3\n4\n5\n6\n7\n", text: "Seven steps, in short.\n" })
     check("companion: an edit replacing more than 6 lines comes as a proposal, the note untouched", st === 200 && r.how === "proposed" && read(P).includes("1\n2\n3") &&
-      (await api("POST", "ops/companion.status", {}))[1].notes.some((n: Any) => n.id === r.id && n.kind === "proposal"), [st, r])
+      cStore.comments.get(r.id)?.kind === "proposal", [st, r])
     const big = r.id
     write(P, "# Plan\n\nOne, by hand\n2\n3\n4\n5\n6\n7\n8\n")
-    cComments.loadAll()
-    ;[, r] = await api("POST", "ops/companion.status", {})
-    check("companion: a change whose text the user has since changed is stale (it can only be left)", r.notes.find((n: Any) => n.id === big)?.changes?.[0]?.stale === true, r.notes.find((n: Any) => n.id === big))
-    ;[st, r] = await api("POST", "ops/companion.review", { id: big, verdict: "accept" }, user)
+    cStore.loadAll()
+    check("companion: a change whose text the user has since changed is stale (it can only be left)", cStore.comments.get(big)?.changes?.[0]?.stale === true, cStore.comments.get(big))
+    ;[st, r] = await api("POST", "ops/comments.review", { id: big, verdict: "accept" }, user)
     check("companion: accepting all takes none that's stale; leaving all closes it", st === 200 && r.took === 0 && r.open === 1 && read(P).includes("One, by hand"), [st, r])
-    await api("POST", "ops/companion.review", { id: big, verdict: "reject" }, user)
+    await api("POST", "ops/comments.review", { id: big, verdict: "reject" }, user)
     await api("POST", "ops/companion.next", { timeout: 0 })
-    check("companion: closed", !(await api("POST", "ops/companion.status", {}))[1].notes.some((n: Any) => n.id === big))
+    check("companion: closed", !cStore.comments.has(big))
   }
 
-  ;[st, r] = await api("POST", "ops/companion.comment", { path: "Notes/A.md", find: "Alice", text: "Alice is away until Monday." })
-  cComments.answer(r.id, "reply", "Then Tuesday")
+  ;[st, r] = await api("POST", "ops/comments.add", { path: "Notes/A.md", find: "Alice", text: "Alice is away until Monday." })
+  cAnswer(r.id, "reply", "Then Tuesday")
   ;[, r] = await api("POST", "ops/companion.next", { timeout: 0 })
   check("companion: a reply to a comment comes back with its words", r.moments.some((m: Any) => m.kind === "reply" && m.text === "Then Tuesday"), r)
 
@@ -573,77 +574,6 @@ export default async ($: VaultTest) => {
   check("companion: an edit of text that isn't there says so", st >= 400 && /isn't in the file/.test(JSON.stringify(r)), [st, r])
 
   {
-    // Comments and suggestions kept: a sidecar per note, read again when the server starts or another machine writes it.
-    const side = (p: string) => `.vaultite/plugins/companion/comments/${p}.json`
-    const kept = (p: string) => (exists(side(p)) ? JSON.parse(read(side(p))).comments : null)
-    const status = async (): Promise<Any[]> => (await api("POST", "ops/companion.status", {}))[1].notes
-    check("companion: an item's line follows its text, or its line's text; gone, null",
-      cComments.anchorLine("x\na\nb\n", { find: "b", line: 2 }) === 3 && cComments.anchorLine("x\ny\na\n", { anchor: "a", line: 1 }) === 3 &&
-      cComments.anchorLine("x\n", { find: "b", line: 1 }) === null && cComments.anchorLine("x\ny\n", { line: 9 }) === 2)
-    write("Kept/K.md", "# K\n\nMeet Bob\nPlan the trip\n")
-    let [, cm] = await api("POST", "ops/companion.comment", { path: "Kept/K.md", find: "Bob", text: "Bob is in Lisbon." })
-    const [, ln] = await api("POST", "ops/companion.comment", { path: "Kept/K.md", line: 4, text: "Which trip?" })
-    const [, sg] = await api("POST", "ops/companion.suggest", { path: "Kept/K.md", find: "Plan", replace: "Book" })
-    await api("POST", "ops/companion.comment", { id: cm.id, text: "Back on Friday." })
-    cComments.answer(cm.id, "reply", "Thanks")
-    let k = kept("Kept/K.md")
-    check("companion: comments and suggestions are kept in the note's sidecar, replies too", k?.length === 3 && !("path" in k[0]) &&
-      k.find((n: Any) => n.id === cm.id)?.replies?.map((r: Any) => r.text).join() === "Back on Friday.,Thanks" && k.find((n: Any) => n.id === ln.id)?.anchor === "Plan the trip", k)
-    cComments.loadAll(true)
-    check("companion: and read again as the server starts", (await status()).filter((n) => n.path === "Kept/K.md").map((n) => n.id).sort().join() === [cm.id, ln.id, sg.id].sort().join())
-    write("Kept/K.md", "# K\n\nNew line\nAnother\nMeet Bob\nPlan the trip\n")
-    cComments.loadAll()
-    k = kept("Kept/K.md")
-    check("companion: lines written above move them with their text", k.find((n: Any) => n.id === cm.id).line === 5 && k.find((n: Any) => n.id === ln.id).line === 6, k)
-    write("Kept/K.md", "# K\n\nNew line\nAnother\nMeet\n")
-    cComments.loadAll()
-    k = kept("Kept/K.md")
-    check("companion: their text gone, a comment stays by its last line, orphaned, a suggestion goes", k.length === 2 && k.find((n: Any) => n.id === cm.id).line === 5 &&
-      k.find((n: Any) => n.id === cm.id).orphaned && k.find((n: Any) => n.id === ln.id).line === 5 && !(await status()).some((n) => n.id === sg.id), k)
-    write("Kept/K.md", "# K\n\nNew line\nMeet Bob\n")
-    cComments.loadAll()
-    k = kept("Kept/K.md")
-    check("companion: its text back (an undo), it's found again", k.find((n: Any) => n.id === cm.id).line === 4 && !k.find((n: Any) => n.id === cm.id).orphaned, k)
-    write("Kept/K.md", "# K\n\nNew line\nAnother\nMeet\n")
-    cComments.loadAll()
-    k = kept("Kept/K.md")
-
-    write(side("Kept/K.md"), JSON.stringify({ comments: [...k, { id: "nzz1", kind: "comment", agent: "Claude", t: 1, text: "From the phone", line: 1 }] }))
-    $.app.changed([side("Kept/K.md")])
-    check("companion: a sidecar another machine wrote is read again", (await status()).some((n) => n.id === "nzz1" && n.path === "Kept/K.md"))
-
-    await api("POST", "ops/file.move", { from: "Kept/K.md", to: "Kept/Sub/L.md" })
-    check("companion: moved or renamed, the sidecar follows its note", !exists(side("Kept/K.md")) && kept("Kept/Sub/L.md")?.length === 3 &&
-      (await status()).filter((n) => n.path === "Kept/Sub/L.md").length === 3)
-    await api("POST", "ops/file.move", { from: "Kept/Sub", to: "Kept/Moved" })
-    check("companion: and with its folder", kept("Kept/Moved/L.md")?.length === 3 && !exists(side("Kept/Sub/L.md")))
-    const [, del] = await api("DELETE", "file", { path: "Kept/Moved/L.md" })
-    check("companion: deleted, it goes into the trash with it", kept(del.trashed)?.length === 3 && !exists(side("Kept/Moved/L.md")), del)
-    await api("POST", "file/restore", { path: del.trashed })
-    check("companion: and comes back with it", kept("Kept/Moved/L.md")?.length === 3 && !exists(side(del.trashed)))
-    for (const n of await status()) if (n.path === "Kept/Moved/L.md") cComments.answer(n.id, "dismiss")
-    const sc = JSON.parse(read(side("Kept/Moved/L.md")))
-    check("companion: dismissed comments stay in the note's history, in its sidecar", sc.comments.length === 0 && sc.past.length === 3 && sc.past.every((n: Any) => n.dismissed), sc)
-    let [, h] = await api("POST", "ops/companion.history", { path: "Kept/Moved/L.md" })
-    check("companion: history lists them", h.open.length === 0 && h.past.length === 3 && h.past.some((n: Any) => n.id === cm.id && n.replies?.length === 2), h)
-    cComments.reopen(cm.id)
-    ;[, h] = await api("POST", "ops/companion.history", { path: "Kept/Moved/L.md" })
-    check("companion: one reopened is back in the margin, as it was", h.open.some((n: Any) => n.id === cm.id && n.replies?.length === 2 && !n.dismissed) && h.past.length === 2, h)
-    cComments.loadAll(true)
-    ;[, h] = await api("POST", "ops/companion.history", { path: "Kept/Moved/L.md" })
-    check("companion: history is read again as the server starts", h.open.length === 1 && h.past.length === 2, h)
-    const back = h.past[0].id
-    await api("POST", "ops/companion.comment", { id: back, text: "One more thing" })
-    ;[, h] = await api("POST", "ops/companion.history", { path: "Kept/Moved/L.md" })
-    check("companion: its agent's word in a dismissed thread brings it back", h.open.some((n: Any) => n.id === back && n.replies?.at(-1)?.text === "One more thing") && h.past.length === 1, h)
-    await api("POST", "ops/companion.clear", {})
-    await api("DELETE", "file", { path: "Kept/Moved/L.md" })
-    const left = (await status()).filter((n) => n.path?.endsWith("Kept/Moved/L.md"))
-    check("companion: a note deleted takes its history to the trash", left.length === 0 && !exists(side("Kept/Moved/L.md")), [left, exists(side("Kept/Moved/L.md"))])
-    await api("POST", "ops/companion.next", { timeout: 0 }) // (its replies and dismissals, for the replay's below)
-  }
-
-  {
     // The harness: recorded moments sent again, spaced as they came (faster with speed).
     const fs = await import("node:fs"), file = `${$.tmp}/moments.jsonl`
     fs.writeFileSync(file, [{ kind: "ask", text: "first", t: 1000 }, { kind: "ask", text: "second", t: 1400 }].map((m) => JSON.stringify(m)).join("\n"))
@@ -677,8 +607,8 @@ export default async ($: VaultTest) => {
     cIntake.addMoment({ kind: "edit", path: "Notes/A.md", hunks: [] })
     ;[, got] = await api("POST", "ops/companion.next", { timeout: 0, as: "Ada", watch: true })
     check("companion: an agent with watch gets edits too", got.moments.some((m: Any) => m.kind === "edit"), got)
-    ;[, r] = await api("POST", "ops/companion.comment", { path: "Notes/A.md", find: "Alice", text: "From Ada", as: "Ada" })
-    cComments.answer(r.id, "reply", "Thanks Ada")
+    ;[, r] = await api("POST", "ops/comments.add", { path: "Notes/A.md", find: "Alice", text: "From Ada", as: "Ada" })
+    cAnswer(r.id, "reply", "Thanks Ada")
     ;[, got] = await api("POST", "ops/companion.next", { timeout: 0, as: "Ada" })
     const [, mainGot] = await api("POST", "ops/companion.next", { timeout: 0 })
     check("companion: a reply goes to the agent whose comment it is", got.moments.some((m: Any) => m.kind === "reply" && m.text === "Thanks Ada") &&
@@ -752,11 +682,11 @@ export default async ($: VaultTest) => {
     check("companion: what the user asks it is kept with its says (an ask going on, one row), not costing a say",
       asked.length === 1 && asked[0].text === "Can you water it tomorrow too" && asked[0].by === "user" && asked[0].seen &&
       cState.recentSays().filter((n: Any) => n.kind === "say" && n.agent === "Claude").length === 10, cState.recentSays())
-    const pinned = cComments.pin(mine[9].id)
+    const pinned = cBubbles.pin(mine[9].id)
     ;[, r] = await api("POST", "ops/companion.status", {})
     check("companion: a say pinned is a comment, same words, same line, and no longer a bubble", pinned?.kind === "comment" && pinned.text === "Say 12" && pinned.line === 4 &&
-      !r.notes.some((n: Any) => n.id === mine[9].id) && cState.recentSays().find((n: Any) => n.id === mine[9].id)?.pinned === pinned.id && cComments.pin(mine[9].id) === null, [pinned, r.notes])
-    const old = cComments.pin(mine[0].id)
+      !r.notes.some((n: Any) => n.id === mine[9].id) && cState.recentSays().find((n: Any) => n.id === mine[9].id)?.pinned === pinned.id && cBubbles.pin(mine[9].id) === null, [pinned, r.notes])
+    const old = cBubbles.pin(mine[0].id)
     check("companion: an old say, gone from the screen, can be pinned too", old?.kind === "comment" && old.text === "Say 3", old)
     await api("POST", "ops/companion.clear", {})
   }
@@ -786,8 +716,8 @@ export default async ($: VaultTest) => {
     await api("PUT", "file", { path: R, text: read(R) + "\nMore\n", base: read(R) }, $.sentBy("app/desktop"))
     const versions = async () => (await api("GET", `history?path=${R}`))[1].versions.length
     const was = await versions()
-    await call("companion.comment", { path: R, find: "More", text: "Why?", as: "Ada" })
-    await call("companion.suggest", { path: R, find: "More", replace: "Less", as: "Ada" })
+    await call("comments.add", { path: R, find: "More", text: "Why?", as: "Ada" })
+    await call("comments.suggest", { path: R, find: "More", replace: "Less", as: "Ada" })
     await call("companion.clear", { as: "Ada" })
     check("companion: a comment or a suggestion keeps no version of the note", await versions() === was, [was, await versions()])
     // Typed into a window: the app's save of that note is the agent's while it types, and the user's again after.
@@ -871,11 +801,11 @@ export default async ($: VaultTest) => {
     await api("POST", "ops/companion.next", { timeout: 0 })
     fs.rmSync(file, { force: true })
     check("companion: no session, no handover", (await api("POST", "ops/companion.handover", { summary: "x", as: "Nobody" }))[0] === 404)
-    const items: Note[] = [{ id: "n1", kind: "comment", agent: "Claude", t: 0, path: "A.md", line: 3, text: "Alice is away", replies: [{ by: "user", text: "Then Tuesday" }] },
-      { id: "n2", kind: "say", agent: "Claude", t: 0, path: "A.md", line: 4, text: "Done" },
+    const items: Comment[] = [{ id: "n1", kind: "comment", agent: "Claude", t: 0, path: "A.md", line: 3, text: "Alice is away", replies: [{ by: "user", text: "Then Tuesday" }] },
+      { id: "n2", kind: "comment", agent: "Claude", by: "user", t: 0, path: "A.md", line: 4, text: "Mine" },
       { id: "n3", kind: "suggestion", agent: "Ada", t: 0, path: "A.md", find: "x", replace: "y" }]
     const h = cAlwayson.handoverText("Claude", "Working on the Lisbon trip.", items, [{ seq: 1, t: 0, kind: "ask", path: "A.md", line: 2, text: "budget?" }])
-    check("companion: the fresh one is told the summary, its own open threads and the last asks", h.includes("Working on the Lisbon trip.") &&
+    check("companion: the fresh one is told the summary, its own open comments and the last asks", h.includes("Working on the Lisbon trip.") &&
       h.includes("- n1 comment in A.md:3") && h.includes("the user: \"Then Tuesday\"") && !h.includes("n2") && !h.includes("n3") && h.includes("budget?") && /don't greet/.test(h), h)
   }
   {
@@ -908,8 +838,8 @@ export default async ($: VaultTest) => {
     check("companion: and back in a note, the UI's place gone", st2 === 200 && !(await me())?.ui)
     ;[st2] = await api("POST", "ops/companion.look", { pane: "nope" })
     check("companion: a pane no window has is a 404", st2 === 404)
-    ;[st2] = await api("POST", "ops/companion.comment", { text: "x", ui: "tab:t3" })
-    check("companion: comments are for notes", st2 === 400)
+    ;[st2] = await api("POST", "ops/comments.add", { text: "x" })
+    check("comments: with no note open, one needs a path", st2 === 400)
     ;[st2, r2] = await api("POST", "ops/companion.follow", { group: "s1", as: "Claude" })
     const f = r2?.follows?.[0]
     ;[, r2] = await api("POST", "ops/companion.status", {})
@@ -1151,7 +1081,6 @@ export default async ($: VaultTest) => {
   {
     await api("PATCH", "config/plugin/companion", { mode: "pair" })
     const { EventEmitter } = await import("node:events")
-    const cPropose = await import("../../../plugins/core/companion/propose.ts")
     const live = c.plugin.sockets.find((x: Any) => x.pattern.join("/") === "companion/live")!
     const req: Any = { headers: {}, socket: { remoteAddress: "127.0.0.1" } }
     const fake = (answer?: (m: Any, ws: Any) => void) => {
@@ -1187,20 +1116,20 @@ export default async ($: VaultTest) => {
     got.passes = await shown(() => api("POST", "ops/companion.pass", { reason: "not mine", ...kit }))
     got.editsShown = await shown(() => api("POST", "ops/companion.edit", { path: "Notes/K.md", find: "Buy basil today", text: "Buy basil and mint", ...kit }))
     got.editsUnshown = await shown(() => api("POST", "ops/companion.edit", { path: "Notes/K2.md", find: "Unshown", text: "Written", ...kit }))
-    got.pending = await shown(() => api("POST", "ops/companion.propose", { path: "Notes/K.md", find: "Call Alice friday", pending: "More to come", ...kit }))
+    got.pending = await shown(() => api("POST", "ops/comments.propose", { path: "Notes/K.md", find: "Call Alice friday", pending: "More to come", ...kit }))
     got.afterPending = await shown(next)
     got.keepsHighlight = await shown(() => api("POST", "ops/companion.highlight", { path: "Notes/K.md", find: "Call Alice", keep: true, ...kit }))
     got.afterHighlight = await shown(next)
-    got.comments = await shown(() => api("POST", "ops/companion.comment", { path: "Notes/K.md", find: "Alice", text: "Hm", ...kit }))
-    got.suggests = await shown(() => api("POST", "ops/companion.suggest", { path: "Notes/K.md", find: "mint", replace: "Mint", ...kit }))
+    got.comments = await shown(() => api("POST", "ops/comments.add", { path: "Notes/K.md", find: "Alice", text: "Hm", ...kit }))
+    got.suggests = await shown(() => api("POST", "ops/comments.suggest", { path: "Notes/K.md", find: "mint", replace: "Mint", ...kit }))
     const [, bubble] = await api("POST", "ops/companion.say", { text: "Words to keep", path: "Notes/K.md", line: 3, ...kit })
     await next()
-    got.userPlaces = await shown(() => cComments.place(bubble.id))
+    got.userPlaces = await shown(() => cBubbles.place(bubble.id))
     got.afterPlace = await shown(next)
-    got.userFolds = await shown(() => cComments.fold("Kit", "Notes/K.md", 3, "Folded words"))
-    const [, proposal] = await api("POST", "ops/companion.propose", { path: "Notes/K.md", find: "# K", replace: "# Kay", ...kit })
+    got.userFolds = await shown(() => cBubbles.fold("Kit", "Notes/K.md", 3, "Folded words"))
+    const [, proposal] = await api("POST", "ops/comments.propose", { path: "Notes/K.md", find: "# K", replace: "# Kay", ...kit })
     await next()
-    got.userTakes = await shown(() => cPropose.review(proposal.id, "accept"))
+    got.userTakes = await shown(() => cProposals.review(proposal.id, "accept"))
     await next()
     got.helperFlies = await shown(async () => { helper.emit("message", JSON.stringify({ t: "takeover-at", agent: "Kit", sx: 300, sy: 200 })); await $.sleep(50) })
     got.afterFly = await shown(next)

@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react"
-import { Crosshair, Gem, Play, MessageCircle, MessageCirclePlus, MessageSquarePlus, MessagesSquare, Power, Undo2 } from "lucide-react"
-import { answerPlaceAt, Arriving, cn, openSocket, currentEditor, definePlugin, menuAbove, notify, notifyError, op, pluginById, pluginSettings, share, useAgentChoices, useFocusedFile, type MenuItem } from "@vaultite"
+import { Crosshair, Gem, Play, MessageCircle, MessageCirclePlus, MessagesSquare, Power, Undo2 } from "lucide-react"
+import { answerPlaceAt, Arriving, cn, openSocket, currentEditor, definePlugin, menuAbove, notify, notifyError, op, pluginById, pluginSettings, share, useAgentChoices, type MenuItem } from "@vaultite"
 import { drawDriven } from "@plugins/claude-code/driven"
+import { startComment } from "@plugins/comments/client"
+import "./lend"
 import { askDrawing, watchCanvases } from "./canvas"
-import { ConversationsIcon, ConversationsPanel, ConversationsView } from "./Conversations"
-import { type Agent, canUndoEdit, connect, getState, liveAgents, type Note, setGuest, startComment, subscribe, undoEdit, unread, viewOf } from "./live"
+import { ConversationsPanel, ConversationsView } from "./Conversations"
+import { type Agent, canUndoEdit, connect, getState, liveAgents, setGuest, subscribe, undoEdit, unread } from "./live"
 import { presence } from "../../../core/desktop/cursor"
 import { Arrow } from "./Cursor"
 import { follow } from "./spots"
@@ -17,7 +19,6 @@ import { checkUi, clickUi, readUi, watchPanes } from "./panes"
 import { doTask } from "./doit"
 import { ConversationBlock, UsageBlock } from "./Page"
 import { privateNote } from "./private"
-import { offerThreads } from "./threads"
 
 let loading: Promise<typeof import("./editor")> | null = null
 let loaded: typeof import("./editor") | null = null
@@ -43,16 +44,6 @@ const LookPage = lazy(() => import("./vaulty/LookPage"))
 const timeline = () => import("./Timeline")
 drawDriven("companion", { name: "Timeline", title: "Companion", View: lazy(() => timeline().then((m) => ({ default: m.CompanionView }))),
   Message: lazy(() => timeline().then((m) => ({ default: m.MomentMessage }))) })
-
-const comments = () => !share || share.role !== "read"
-const noteEditor = () => { const ed = currentEditor(); return ed?.path && ed.kind === "markdown" ? { ...ed, path: ed.path } : null }
-function addComment() {
-  const ed = noteEditor()
-  if (!ed) return
-  const v = ed.view, sel = v.state.selection.main, find = v.state.sliceDoc(sel.from, sel.to).trim().slice(0, 200)
-  startComment({ path: ed.path, line: v.state.doc.lineAt(sel.from).number, ...(find ? { find } : {}) })
-}
-const COMMENT = { id: "companion:comment", name: "Add comment", label: "Comment", keys: ["Mod+Alt+M"], when: () => !!noteEditor(), run: addComment, icon: MessageSquarePlus }
 
 function Status() {
   const s = useSyncExternalStore(subscribe, getState)
@@ -87,27 +78,10 @@ function Status() {
 }
 const HOMES = 3
 
-const isThread = (n: Note) => n.kind === "comment" || n.kind === "suggestion" || n.kind === "proposal"
-
-function useOffer() {
-  const { path } = useFocusedFile()
-  useEffect(() => { if (path && getState().mode !== "off" && getState().notes.some((n) => n.path === path && isThread(n))) offerThreads() }, [path])
-  useEffect(() => {
-    let known = new Set<string>()
-    return subscribe(() => {
-      const s = getState()
-      const fresh = s.mode !== "off" && s.notes.some((n) => isThread(n) && !known.has(n.id) && !!n.path && !!viewOf(n.path))
-      known = new Set(s.notes.map((n) => n.id))
-      if (fresh) offerThreads()
-    })
-  }, [])
-}
-
 function Background() {
   useEffect(() => connect(openSocket), [])
   useEffect(() => watchCanvases(), [])
   useEffect(() => (share ? undefined : watchPanes()), [])
-  useOffer()
   return <><PlaceAt /><Overlay /></>
 }
 
@@ -134,12 +108,11 @@ export default definePlugin({
   blocks: { "companion-conversation": () => <ConversationBlock />, "companion-usage": () => <UsageBlock /> },
   ambient: share ? undefined : { status: { title: "Companion", sort: 25, left: true, render: () => <Status /> } },
   fileBar: { presence: { title: "Who's here", sort: 45, render: (file) => (file.path.endsWith(".md") ? <Presence file={file} /> : null) } },
-  sidebar: { conversations: { title: "Conversations", sort: 20, side: "right", view: "conversations", names: ["comments", "threads", "talk"], flyout: { icon: ConversationsIcon, width: 320 },
-    render: (ctx) => <ConversationsPanel {...ctx} /> } },
+  sidebar: { conversations: { title: "Conversations", sort: 20, side: "right", view: "conversations", names: ["talk"], flyout: { icon: MessagesSquare, width: 320 },
+    render: (ctx) => (share ? null : <ConversationsPanel {...ctx} />) } },
   views: { conversations: { icon: MessagesSquare, full: true, title: () => "Conversations", render: () => <ConversationsView /> } },
-  commands: share ? (comments() ? [COMMENT] : []) : [
+  commands: share ? [] : [
     { id: "companion:ask", name: "Ask the companion", label: "Ask", keys: ["Mod+Shift+K"], run: () => ask(), icon: MessageCirclePlus },
-    COMMENT,
     ...MODES.map((m) => ({ id: `companion:${m.mode}`, name: `Companion: ${m.label}`, when: () => getState().mode !== m.mode, run: () => setMode(m.mode) })),
     { id: "companion:session", name: "Show the companion's chat", words: "session talk history conversations", run: () => showSession(), icon: MessagesSquare },
     { id: "companion:page", name: "Show the companion's page", words: "conversation usage jobs", run: () => op("companion.page").catch((e) => notifyError(e, "Couldn't open its page")), icon: MessagesSquare },
@@ -150,6 +123,5 @@ export default definePlugin({
     ...(path && !share && getState().mode !== "off" && loaded ? loaded.foldItems(view, path) : []),
     ...(path && !share && !view.state.selection.main.empty && getState().mode !== "off" && !privateNote(path)
       ? (liveAgents().length > 1 ? liveAgents().map((a) => a.name) : [getState().name]).map((n) => ({ label: `Ask ${n} about this`, icon: MessageCirclePlus, run: () => ask(n) })) : []),
-    ...(path && comments() ? [{ label: "Add comment", icon: MessageSquarePlus, run: addComment }] : []),
   ],
 })

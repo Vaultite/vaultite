@@ -1,12 +1,12 @@
 import { type EditorState, type Extension, Prec, StateEffect, StateField } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, keymap, showTooltip, type Tooltip, ViewPlugin, WidgetType } from "@codemirror/view"
 import { keyHint } from "@vaultite"
-import { getState, type Note, review, subscribe, tintOf } from "./live"
+import { type Comment, getState, review, subscribe, tintOf } from "./client"
 import { type Change, changeAt, span } from "./text"
 
 const redraw = StateEffect.define<null>()
 
-export type Placed = { n: Note; c: Change; from: number; to: number; lineFrom: number; lineTo: number; table?: { end: number; head: string } }
+export type Placed = { n: Comment; c: Change; from: number; to: number; lineFrom: number; lineTo: number; table?: { end: number; head: string } }
 
 const ROW = /^\s*\|/
 const rowsOf = (s: string) => s.split("\n").filter((l, i, all) => l || i < all.length - 1)
@@ -23,9 +23,9 @@ function tableOf(state: EditorState, c: Change, lineFrom: number, lineTo: number
   return { end: doc.line(last).to, head: doc.line(first).text }
 }
 
-export function placedIn(state: EditorState, path: string): Placed[] {
+function placedIn(state: EditorState, path: string): Placed[] {
   const text = state.doc.toString(), out: Placed[] = []
-  for (const n of getState().notes) {
+  for (const n of getState().comments) {
     if (n.kind !== "proposal" || n.path !== path) continue
     for (const c of n.changes ?? []) {
       const at = c.stale ? -1 : changeAt(text, c)
@@ -38,7 +38,7 @@ export function placedIn(state: EditorState, path: string): Placed[] {
   return out.sort((a, b) => a.from - b.from)
 }
 
-export function changeAtCursor(state: EditorState, path: string): Placed | null {
+function changeAtCursor(state: EditorState, path: string): Placed | null {
   const head = state.selection.main.head
   return placedIn(state, path).find((p) => !p.c.intent && !p.table && head >= p.lineFrom && head <= p.lineTo) ?? null
 }
@@ -54,14 +54,14 @@ class Coming extends WidgetType {
     const d = document.createElement("div")
     d.style.setProperty("--c", this.tint)
     if (this.intent) {
-      d.className = "cm-companion-pending"
+      d.className = "cm-comment-pending"
       d.appendChild(document.createElement("b")).textContent = this.agent
       d.appendChild(document.createTextNode(` ${this.intent}`))
       const dots = d.appendChild(document.createElement("span"))
-      dots.className = "companion-dots"
+      dots.className = "comments-dots"
       for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"))
     } else {
-      d.className = "cm-companion-coming"
+      d.className = "cm-comment-coming"
       d.textContent = this.text
     }
     return d
@@ -76,7 +76,7 @@ class Inline extends WidgetType {
   eq(o: Inline) { return o.text === this.text && o.tint === this.tint }
   toDOM() {
     const s = document.createElement("span")
-    s.className = "cm-companion-ins"
+    s.className = "cm-comment-ins"
     s.style.setProperty("--c", this.tint)
     s.textContent = this.text
     return s
@@ -91,11 +91,11 @@ class Cells extends WidgetType {
   eq(o: Cells) { return o.tint === this.tint && o.p.c.id === this.p.c.id && o.p.c.find === this.p.c.find && o.p.c.text === this.p.c.text && o.p.table?.head === this.p.table?.head }
   toDOM() {
     const { n, c, table } = this.p, d = document.createElement("div")
-    d.className = "cm-companion-cells marked"
-    d.setAttribute("data-companion-change", c.id)
+    d.className = "cm-comment-cells marked"
+    d.setAttribute("data-comment-change", c.id)
     d.style.setProperty("--c", this.tint)
     const top = d.appendChild(document.createElement("div"))
-    top.className = "cm-companion-cells-top"
+    top.className = "cm-comment-cells-top"
     top.appendChild(document.createElement("b")).textContent = n.agent
     top.appendChild(document.createTextNode(" proposes"))
     top.appendChild(document.createElement("span")).style.flex = "1"
@@ -103,7 +103,7 @@ class Cells extends WidgetType {
       const b = top.appendChild(document.createElement("button"))
       b.type = "button"
       b.textContent = label
-      if (verdict === "accept") b.className = "cm-companion-take"
+      if (verdict === "accept") b.className = "cm-comment-take"
       b.onmousedown = (e) => e.preventDefault()
       b.onclick = () => review(n.id, verdict, c.id)
     }
@@ -117,12 +117,12 @@ class Cells extends WidgetType {
     for (let i = 0; i < Math.max(gone.length, come.length); i++) {
       const was = gone[i] === undefined ? null : cellsOf(gone[i]!), now = come[i] === undefined ? null : cellsOf(come[i]!)
       const tr = body.appendChild(document.createElement("tr"))
-      if (!now) tr.className = "cm-companion-row-gone"
-      else if (!was) tr.className = "cm-companion-row-come"
+      if (!now) tr.className = "cm-comment-row-gone"
+      else if (!was) tr.className = "cm-comment-row-come"
       for (let k = 0; k < Math.max(head.length, was?.length ?? 0, now?.length ?? 0); k++) {
         const td = tr.appendChild(document.createElement("td")), a = was?.[k] ?? "", b = now?.[k] ?? ""
         if (!was || !now || a === b) { td.textContent = now ? b : a; continue }
-        td.className = "cm-companion-cell-changed"
+        td.className = "cm-comment-cell-changed"
         if (a) td.appendChild(document.createElement("del")).textContent = a
         if (b) td.appendChild(document.createElement("ins")).textContent = b
       }
@@ -147,7 +147,7 @@ function drawn(state: EditorState, path: string): DecorationSet {
     }
     const on = active?.c.id === c.id
     for (let l = doc.lineAt(p.from).number, last = doc.lineAt(p.lineTo).number; on && l <= last; l++)
-      marks.push({ from: doc.line(l).from, to: doc.line(l).from, deco: Decoration.line({ class: "cm-companion-change-on", attributes: { style } }) })
+      marks.push({ from: doc.line(l).from, to: doc.line(l).from, deco: Decoration.line({ class: "cm-comment-change-on", attributes: { style } }) })
     if (c.find && c.text.startsWith(c.find)) {
       const add = c.text.slice(c.find.length)
       if (c.find.endsWith("\n")) marks.push({ from: p.to, to: p.to, deco: Decoration.widget({ widget: new Coming(add.replace(/\n$/, ""), tint), block: true, side: -1 }) })
@@ -161,13 +161,13 @@ function drawn(state: EditorState, path: string): DecorationSet {
     const one = (s: string) => !s.replace(/\n$/, "").includes("\n")
     if (one(c.find) && one(c.text) && c.find.endsWith("\n") === c.text.endsWith("\n")) {
       const [head, tail] = span(c.find, c.text), from = p.from + head, to = p.to - tail
-      if (to > from) marks.push({ from, to, deco: Decoration.mark({ class: "cm-companion-del", attributes: { style } }) })
+      if (to > from) marks.push({ from, to, deco: Decoration.mark({ class: "cm-comment-del", attributes: { style } }) })
       const add = c.text.slice(head, c.text.length - tail)
       if (add) marks.push({ from: to, to, deco: Decoration.widget({ widget: new Inline(add, tint), side: 1 }) })
       continue
     }
     for (let l = doc.lineAt(p.from).number, last = doc.lineAt(p.lineTo).number; l <= last; l++)
-      marks.push({ from: doc.line(l).from, to: doc.line(l).from, deco: Decoration.line({ class: "cm-companion-gone", attributes: { style } }) })
+      marks.push({ from: doc.line(l).from, to: doc.line(l).from, deco: Decoration.line({ class: "cm-comment-gone", attributes: { style } }) })
     const add = c.text.replace(/\n$/, "")
     if (add || c.text) marks.push({ from: p.lineTo, to: p.lineTo, deco: Decoration.widget({ widget: new Coming(add, tint), block: true, side: 1 }) })
   }
@@ -185,13 +185,13 @@ function bar(state: EditorState, path: string): Tooltip | null {
     arrow: false,
     create: () => {
       const dom = document.createElement("div")
-      dom.className = "cm-companion-review"
-      dom.setAttribute("data-companion-review", p.c.id)
+      dom.className = "cm-comment-review"
+      dom.setAttribute("data-comment-review", p.c.id)
       dom.style.setProperty("--c", tintOf(p.n.agent))
       const button = (label: string, key: string, verdict: "accept" | "reject") => {
         const b = dom.appendChild(document.createElement("button"))
         b.type = "button"
-        b.className = verdict === "accept" ? "cm-companion-take" : ""
+        b.className = verdict === "accept" ? "cm-comment-take" : ""
         b.textContent = label
         b.appendChild(document.createElement("kbd")).textContent = keyHint(key)
         b.onmousedown = (e) => e.preventDefault()
@@ -252,35 +252,35 @@ export function proposals(path: string): Extension {
 }
 
 const theme = EditorView.baseTheme({
-  ".cm-companion-coming": { whiteSpace: "pre-wrap", color: "var(--foreground)", backgroundColor: "color-mix(in srgb, var(--c) 9%, transparent)",
-    boxShadow: "inset 2px 0 0 var(--c)", padding: "1px 0 1px 8px", margin: "1px 0", borderRadius: "0 4px 4px 0", animation: "cm-companion-in .3s ease-out" },
-  ".cm-companion-gone": { textDecoration: "line-through", textDecorationColor: "color-mix(in srgb, var(--c) 70%, transparent)", textDecorationThickness: "1.5px",
+  ".cm-comment-coming": { whiteSpace: "pre-wrap", color: "var(--foreground)", backgroundColor: "color-mix(in srgb, var(--c) 9%, transparent)",
+    boxShadow: "inset 2px 0 0 var(--c)", padding: "1px 0 1px 8px", margin: "1px 0", borderRadius: "0 4px 4px 0", animation: "cm-comment-in .3s ease-out" },
+  ".cm-comment-gone": { textDecoration: "line-through", textDecorationColor: "color-mix(in srgb, var(--c) 70%, transparent)", textDecorationThickness: "1.5px",
     color: "color-mix(in srgb, var(--foreground) 50%, transparent)" },
-  ".cm-companion-change-on": { backgroundColor: "color-mix(in srgb, var(--c) 6%, transparent)" },
-  ".cm-companion-pending": { color: "var(--muted-foreground)", fontSize: ".92em", padding: "2px 0 2px 8px", margin: "2px 0", boxShadow: "inset 2px 0 0 var(--c)",
-    display: "flex", alignItems: "center", gap: "6px", animation: "cm-companion-breathe 2.4s ease-in-out infinite" },
-  ".cm-companion-pending > b": { color: "var(--c)", fontWeight: "600" },
-  ".cm-companion-pending .companion-dots": { color: "var(--c)" },
-  "@keyframes cm-companion-breathe": { "0%, 100%": { opacity: ".65" }, "50%": { opacity: "1" } },
-  "@media (prefers-reduced-motion: reduce)": { ".cm-companion-pending, .cm-companion-coming": { animation: "none" } },
-  ".cm-companion-cells": { "--mark": "var(--c)", "--mark-tint": "6%", margin: "4px 0 6px", padding: "6px 8px 8px", paddingLeft: "calc(var(--mark-x) + 11px)",
-    fontSize: ".9em", animation: "cm-companion-in .3s ease-out" },
-  ".cm-companion-cells-top": { display: "flex", alignItems: "center", gap: "4px", marginBottom: "4px", fontSize: "12px", color: "var(--muted-foreground)", fontFamily: "var(--font-sans)" },
-  ".cm-companion-cells-top > b": { color: "var(--c)", fontWeight: "600" },
-  ".cm-companion-cells-top button": { padding: "1px 8px", borderRadius: "6px", cursor: "pointer", fontWeight: "550", color: "var(--foreground)", lineHeight: "18px" },
-  ".cm-companion-cells-top button:hover": { background: "color-mix(in srgb, var(--foreground) 7%, transparent)" },
-  ".cm-companion-cells-top button.cm-companion-take": { background: "var(--c)", color: "white" },
-  ".cm-companion-cells table": { borderCollapse: "collapse", width: "100%" },
-  ".cm-companion-cells th": { textAlign: "left", fontWeight: "600", fontSize: "12px", color: "var(--muted-foreground)", padding: "2px 8px 2px 0", borderBottom: "0.5px solid var(--border)" },
-  ".cm-companion-cells td": { padding: "3px 8px 3px 0", verticalAlign: "top", color: "color-mix(in srgb, var(--foreground) 55%, transparent)" },
-  ".cm-companion-cells del": { textDecorationColor: "var(--c)", opacity: ".6", marginRight: "4px" },
-  ".cm-companion-cells ins, .cm-companion-row-come td": { textDecoration: "none", color: "var(--c)", fontWeight: "550" },
-  ".cm-companion-row-gone td": { textDecoration: "line-through", textDecorationColor: "var(--c)", opacity: ".6" },
-  ".cm-tooltip.cm-companion-review": { display: "flex", alignItems: "center", gap: "2px", padding: "2px", borderRadius: "8px", background: "var(--card)",
+  ".cm-comment-change-on": { backgroundColor: "color-mix(in srgb, var(--c) 6%, transparent)" },
+  ".cm-comment-pending": { color: "var(--muted-foreground)", fontSize: ".92em", padding: "2px 0 2px 8px", margin: "2px 0", boxShadow: "inset 2px 0 0 var(--c)",
+    display: "flex", alignItems: "center", gap: "6px", animation: "cm-comment-breathe 2.4s ease-in-out infinite" },
+  ".cm-comment-pending > b": { color: "var(--c)", fontWeight: "600" },
+  ".cm-comment-pending .comments-dots": { color: "var(--c)" },
+  "@keyframes cm-comment-breathe": { "0%, 100%": { opacity: ".65" }, "50%": { opacity: "1" } },
+  "@media (prefers-reduced-motion: reduce)": { ".cm-comment-pending, .cm-comment-coming": { animation: "none" } },
+  ".cm-comment-cells": { "--mark": "var(--c)", "--mark-tint": "6%", margin: "4px 0 6px", padding: "6px 8px 8px", paddingLeft: "calc(var(--mark-x) + 11px)",
+    fontSize: ".9em", animation: "cm-comment-in .3s ease-out" },
+  ".cm-comment-cells-top": { display: "flex", alignItems: "center", gap: "4px", marginBottom: "4px", fontSize: "12px", color: "var(--muted-foreground)", fontFamily: "var(--font-sans)" },
+  ".cm-comment-cells-top > b": { color: "var(--c)", fontWeight: "600" },
+  ".cm-comment-cells-top button": { padding: "1px 8px", borderRadius: "6px", cursor: "pointer", fontWeight: "550", color: "var(--foreground)", lineHeight: "18px" },
+  ".cm-comment-cells-top button:hover": { background: "color-mix(in srgb, var(--foreground) 7%, transparent)" },
+  ".cm-comment-cells-top button.cm-comment-take": { background: "var(--c)", color: "white" },
+  ".cm-comment-cells table": { borderCollapse: "collapse", width: "100%" },
+  ".cm-comment-cells th": { textAlign: "left", fontWeight: "600", fontSize: "12px", color: "var(--muted-foreground)", padding: "2px 8px 2px 0", borderBottom: "0.5px solid var(--border)" },
+  ".cm-comment-cells td": { padding: "3px 8px 3px 0", verticalAlign: "top", color: "color-mix(in srgb, var(--foreground) 55%, transparent)" },
+  ".cm-comment-cells del": { textDecorationColor: "var(--c)", opacity: ".6", marginRight: "4px" },
+  ".cm-comment-cells ins, .cm-comment-row-come td": { textDecoration: "none", color: "var(--c)", fontWeight: "550" },
+  ".cm-comment-row-gone td": { textDecoration: "line-through", textDecorationColor: "var(--c)", opacity: ".6" },
+  ".cm-tooltip.cm-comment-review": { display: "flex", alignItems: "center", gap: "2px", padding: "2px", borderRadius: "8px", background: "var(--card)",
     border: "0.5px solid var(--border)", boxShadow: "0 4px 14px rgb(0 0 0 / 0.12)", fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--foreground)" },
-  ".cm-companion-review > span": { padding: "0 6px 0 4px", color: "var(--muted-foreground)", whiteSpace: "nowrap" },
-  ".cm-companion-review button": { display: "flex", alignItems: "center", gap: "5px", padding: "2px 7px", borderRadius: "6px", cursor: "pointer", fontWeight: "550", lineHeight: "18px" },
-  ".cm-companion-review button:hover": { background: "color-mix(in srgb, var(--foreground) 7%, transparent)" },
-  ".cm-companion-review button.cm-companion-take": { background: "var(--c)", color: "white" },
-  ".cm-companion-review kbd": { fontFamily: "inherit", fontSize: "11px", opacity: ".7" },
+  ".cm-comment-review > span": { padding: "0 6px 0 4px", color: "var(--muted-foreground)", whiteSpace: "nowrap" },
+  ".cm-comment-review button": { display: "flex", alignItems: "center", gap: "5px", padding: "2px 7px", borderRadius: "6px", cursor: "pointer", fontWeight: "550", lineHeight: "18px" },
+  ".cm-comment-review button:hover": { background: "color-mix(in srgb, var(--foreground) 7%, transparent)" },
+  ".cm-comment-review button.cm-comment-take": { background: "var(--c)", color: "white" },
+  ".cm-comment-review kbd": { fontFamily: "inherit", fontSize: "11px", opacity: ".7" },
 })

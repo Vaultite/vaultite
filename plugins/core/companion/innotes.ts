@@ -4,10 +4,10 @@ import { byUser, OpError } from "../../../core/plugins.ts"
 import "./wiring.ts"
 import { plugin } from "./self.ts"
 import { str } from "./settings.ts"
-import { asking, notes, did, MAX_TEXT, broadcast, key, focus, setAgent, putNote, dropNote } from "./state.ts"
-import { past, save, place, fold, reopen } from "./comments.ts"
-import { streams, toolUse, cut, lineText } from "./edits.ts"
-import { AS, PATH, LINE, FIND, target, notOnDrawing, who } from "./args.ts"
+import { asking, did, MAX_TEXT, key, setAgent } from "./state.ts"
+import { place, fold } from "./bubbles.ts"
+import { cut } from "./edits.ts"
+import { AS, LINE, who } from "./args.ts"
 
 const Card = z.looseObject({ id: z.string(), title: z.string(), state: z.string() })
 
@@ -118,91 +118,4 @@ plugin.op({
     return { id: n.id }
   },
   text: (r) => `Folded into bubble ${r.id}.`,
-})
-
-plugin.op({
-  id: "companion.comment",
-  cli: "companion comment",
-  summary: "Leave a comment in the margin by a line, until the user dismisses it; they can reply (a reply moment).",
-  help: `For what's worth keeping a moment: an answer to their ask, a thought on what they wrote. Replying to their reply to
-it: with id (the comment's), your words join its thread.
-
-  vau companion comment "Alice moved this to Thursday." --path Notes/Plans.md --find "Meet Alice"
-  vau companion comment "Yes, both work." --id n12`,
-  kind: "write",
-  lock: false,
-  params: { id: { type: "string", description: "a comment to reply in" }, path: PATH, line: LINE, find: FIND,
-    text: { type: "string", required: true, description: "the comment (Markdown, short)" }, as: AS },
-  args: ["text"],
-  run: async (p) => {
-    const name = who(p)
-    did(name, "comment")
-    const use = toolUse.getStore(), s = use ? streams.get(use) : undefined
-    const gone = s?.reply && !notes.has(s.reply.id) ? s.reply.id : s?.note && !notes.has(s.note) ? s.note : undefined
-    if (gone) {
-      const n = [...past.values()].flat().find((x) => x.id === gone)
-      if (!n) return { id: gone }
-      const r = s!.reply && n.replies?.[s!.reply.at]
-      if (r) r.text = str(p.text); else if (!s!.reply) n.text = str(p.text)
-      save(n.path!)
-      return n
-    }
-    if (s?.reply && notes.get(s.reply.id)?.replies?.[s.reply.at]) {
-      const n = notes.get(s.reply.id)!
-      n.replies![s.reply.at].text = str(p.text)
-      broadcast({ t: "note", note: n })
-      save(n.path!)
-      return n
-    }
-    const shown = s?.note ? notes.get(s.note) : undefined
-    if (shown && p.id) { s!.note = undefined; dropNote(shown.id) }
-    else if (shown) {
-      const t = target(p), anchor = !t.find && t.line ? lineText(t.path!, t.line) : ""
-      Object.assign(shown, { text: str(p.text), ...t, ...(anchor ? { anchor } : {}) })
-      broadcast({ t: "note", note: shown })
-      save(shown.path!)
-      return shown
-    }
-    if (p.id) {
-      const n = notes.get(p.id) ?? reopen(p.id)
-      if (!n || n.kind !== "comment") throw new OpError(`there's no comment ${p.id}`, 404)
-      n.replies = [...(n.replies ?? []), { by: "agent", text: str(p.text), t: Date.now(), ...(n.by ? { name } : {}) }]
-      broadcast({ t: "note", note: n })
-      save(n.path!)
-      setAgent(name, { path: n.path, line: n.line, find: n.find })
-      return n
-    }
-    const t = target(p)
-    notOnDrawing(t, "say it by an element (companion say --find <id>), or draw a text (companion draw)")
-    setAgent(name, t)
-    const anchor = !t.find && t.line ? lineText(t.path!, t.line) : ""
-    return putNote({ kind: "comment", agent: name, text: str(p.text), ...t, ...(anchor ? { anchor } : {}) })
-  },
-  text: (r) => `Commented (${r.id}).`,
-  did: (p) => ({ action: "ui", text: `Commented in ${str(p.path) || focus()?.path || "a note"}`, paths: [], by: who(p) }),
-})
-
-plugin.op({
-  id: "companion.suggest",
-  cli: "companion suggest",
-  summary: "Suggest a change in a note: shown struck through and in your colour; the user takes it (Tab) or not (Esc).",
-  help: `find is the text to change, exactly as in the file; replace what it becomes (empty: removed). An accept or reject
-moment tells you what they chose.
-
-  vau companion suggest --path Notes/Idea.md --find "recieve" --replace "receive"
-  vau companion suggest --find "We could maybe try" --replace "We'll try" --why "Firmer"`,
-  kind: "write",
-  lock: false,
-  params: { find: { ...FIND, description: "the text to change, exactly as in the file" }, replace: { type: "string", required: true, description: "what it becomes" },
-    why: { type: "string", description: "a few words on why, by it" }, path: PATH, line: LINE, as: AS },
-  run: async (p) => {
-    if (!str(p.find)) throw new OpError("give `find`: the text to change")
-    const name = who(p), t = target(p)
-    notOnDrawing(t, "change it with companion draw")
-    did(name, "suggest")
-    setAgent(name, t)
-    return putNote({ kind: "suggestion", agent: name, ...t, replace: str(p.replace), ...(str(p.why) ? { text: str(p.why) } : {}) })
-  },
-  text: (r) => `Suggested (${r.id}).`,
-  did: (p) => ({ action: "ui", text: `Suggested a change in ${str(p.path) || focus()?.path || "a note"}`, paths: [], by: who(p) }),
 })

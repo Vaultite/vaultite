@@ -39,7 +39,7 @@ check("scrolled while reading, the caret follows to the first line in sight", !!
 
 const at = await yOf(read.line)
 await page.evaluate(() => globalThis.__vaultite.modules["@vaultite"].runCommandById("companion:ask"))
-const card = page.locator("[data-companion-note=draft]")
+const card = page.locator("[data-comment=draft]")
 const field = card.locator("input, textarea").first()
 check("Ask opens a card to write in, @ the companion", !!(await until(async () => /^@\w+/.test(await field.inputValue().catch(() => "")) && field.evaluate((e) => e === document.activeElement), 4000)))
 check("…on the line read", !!(await until(() => page.evaluate((n) => {

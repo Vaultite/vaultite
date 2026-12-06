@@ -11,7 +11,7 @@ mkdirSync(OUT, { recursive: true })
 const file = (rel) => `${VAULT}/${rel}`
 const text = (rel) => { try { return readFileSync(file(rel), "utf8") } catch { return "" } }
 const keep = (rel) => { const was = existsSync(file(rel)) ? readFileSync(file(rel), "utf8") : null; return () => { if (was === null) rmSync(file(rel), { force: true }); else writeFileSync(file(rel), was) } }
-const restore = [keep(".vaultite/plugins/companion/data.json"), keep(".vaultite/plugins.json")]
+const restore = [keep(".vaultite/plugins/companion/data.json"), keep(".vaultite/plugins/comments/data.json"), keep(".vaultite/plugins.json")]
 const api = (method, p, body) => fetch(`${B}/api/${p}`, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).then((r) => r.json())
 /** An op as the companion's agent calls it (`vau` under Claude Code). */
 const op = (id, params = {}) => fetch(`${B}/api/ops/${id}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Vaultite-Client": "cli", "X-Vaultite-Agent": "claude-code" }, body: JSON.stringify(params) }).then((r) => r.json())
@@ -23,9 +23,10 @@ if (!(plugins.enabled ?? []).includes("companion")) {
   writeFileSync(file(".vaultite/plugins.json"), JSON.stringify({ ...plugins, enabled: [...(plugins.enabled ?? []), "companion"] }, null, 2))
   await wait(1500)
 }
-await api("PATCH", "config/plugin/companion", { mode: "quiet", comments: null })
+await api("PATCH", "config/plugin/companion", { mode: "quiet" })
+await api("PATCH", "config/plugin/comments", { show: null })
 const DIR = "QA threads", NOTE = `${DIR}/Garden.md`
-const SIDE = `.vaultite/plugins/companion/comments/${DIR}`
+const SIDE = `.vaultite/plugins/comments/files/${DIR}`
 rmSync(file(DIR), { recursive: true, force: true })
 rmSync(file(SIDE), { recursive: true, force: true })
 await api("PUT", "file", { path: NOTE, text: "# Garden\n\nTomatoes along the fence, where it's sunny.\n\nBasil between them.\n" })
@@ -48,7 +49,7 @@ await page.keyboard.type("@claude how far apart should they be?\n")
 const line = await next("ask")
 check("ask line: asked at Enter, what follows its name, no thread", line?.text === "how far apart should they be?" && !line.item && line.path === NOTE, line)
 check("ask line: stays in the note", text(NOTE).includes("@claude how far apart should they be?"), text(NOTE))
-check("ask line: no card in the margin", (await page.locator("[data-companion-note]").count()) === 0)
+check("ask line: no card in the margin", (await page.locator("[data-comment]").count()) === 0)
 
 // Mid-line: the user's prose stays, asked at the pause.
 await page.keyboard.press("ControlOrMeta+End")
@@ -64,7 +65,7 @@ await page.keyboard.press("Home")
 // (a word: ⌥ on a Mac, Ctrl elsewhere)
 await page.keyboard.press(`Shift+${process.platform === "darwin" ? "Alt" : "Control"}+ArrowRight`)
 await page.keyboard.press("ControlOrMeta+Shift+K")
-const input = page.locator('[data-companion-note="draft"] input')
+const input = page.locator('[data-comment="draft"] input')
 await input.waitFor({ timeout: 3000 }).catch(() => {})
 check("Ask: a comment box that starts with @claude", (await input.inputValue().catch(() => "")) === "@claude ")
 await page.keyboard.type("is this spelled right?")
@@ -72,13 +73,13 @@ await page.keyboard.press("Enter")
 const ask = await next("ask")
 check("Ask: the agent hears it with the selection, in its thread", !!ask?.item && ask.text === "@claude is this spelled right?" && ask.selection === "Tomatoes" && ask.path === NOTE, ask)
 check("Ask: the note unchanged", text(NOTE) === before)
-const card = page.locator(`[data-companion-note="${ask?.item}"]`)
+const card = page.locator(`[data-comment="${ask?.item}"]`)
 await card.waitFor({ timeout: 4000 }).catch(() => {})
 check("Ask: a card in the margin with the ask, by the user", (await card.count()) === 1 && (await card.innerText()).includes("is this spelled right"))
 await page.screenshot({ path: `${OUT}ask.png` })
 
 // It answers in the thread; the user's reply there reaches it without an @name.
-await op("companion.comment", { id: ask?.item, text: "Yes: Tomatoes, with an e." })
+await op("comments.add", { id: ask?.item, text: "Yes: Tomatoes, with an e." })
 await until(async () => /1 reply/.test(await card.innerText()), 4000)
 await card.click()
 await until(async () => (await card.innerText()).includes("with an e"), 4000)

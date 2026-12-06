@@ -1,16 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react"
+import { lazy, Suspense, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
-import { Arriving, dictationSource, share, useDictation } from "@vaultite"
-import type { EditorView } from "@codemirror/view"
-import { type Agent, arrivedAt, getState, type Target, type Note, onBump, pick, subscribe, typing, viewOf, views } from "./live"
-import { useInMargin } from "./threads"
-import { DRAFT, coarse, usePhone } from "./overlaykit"
-import { IDLE_MS, home, lastShown, placeKey, placeOf, posIn, screenSpot, spotOf, type Left, type Place, type Spot } from "./spots"
+import { Arriving, dictationSource, useDictation } from "@vaultite"
+import { type Agent, arrivedAt, getState, type Target, type Note, onBump, subscribe, tintOf, typing, viewOf } from "./live"
+import { usePhone } from "./overlaykit"
+import { IDLE_MS, home, lastShown, paneBox, placeKey, placeOf, screenSpot, spotOf, type Left, type Place, type Spot } from "./spots"
+import { uiElement } from "./uidom"
 import { Cursor } from "./Cursor"
-import { AddComment, Card, Gutter, PaneMark } from "./Card"
 
 const PhoneLayer = lazy(() => import("./Phone"))
-const MARGIN = 228
 
 const STYLE = `
 .companion-bob { animation: companion-bob 1.1s ease-in-out infinite; }
@@ -29,7 +26,6 @@ const STYLE = `
 @keyframes companion-pop { from { opacity: 0; scale: .9; } }
 .companion-fade { animation: companion-fade .25s ease-out; }
 @keyframes companion-fade { from { opacity: 0; } }
-.companion-more { mask-image: linear-gradient(to bottom, #000 55%, transparent); }
 .note-prose.companion-md { font-size: inherit; line-height: inherit; }
 .note-prose.companion-md :where(p, ul, ol, pre, blockquote, table) { margin: 0 0 4px; }
 .note-prose.companion-md > :last-child { margin-bottom: 0; }
@@ -40,43 +36,6 @@ html[data-drawer] .companion-overlay { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .companion-cursor, .companion-bob, .companion-pop, .companion-fade, .companion-dots i, .companion-wave i, .companion-seen { animation: none !important; transition: none !important; } }
 `
 
-type Placed = { n: Note; v: EditorView; x: number; y: number; folded: boolean; nudge: number; open?: boolean }
-type Dot = { n: Note; x: number; y: number }
-type Pane = { id: number; top: number; bottom: number; under: number; cards: Placed[]; dots: Dot[]; add?: { x: number; y: number } }
-const paneIds = new WeakMap<Element, number>()
-let lastPane = 0
-let insets = new WeakMap<Element, { top: number; foot: number }>()
-const roomy = new Set<EditorView>()
-let adding = false
-function selecting() {
-  if (coarse.matches || (share && share.role === "read")) return null
-  for (const v of views.keys()) {
-    const sel = v.state.selection.main
-    if (v.hasFocus && !sel.empty && (share?.role === "comment" || v.contentDOM.contentEditable === "true") && v.state.sliceDoc(sel.from, sel.to).trim()) return v
-  }
-  return null
-}
-
-function shownOf(el: Element) {
-  let i = insets.get(el)
-  if (!i) {
-    const probe = document.createElement("div")
-    probe.style.cssText = "position:absolute;visibility:hidden;height:var(--vau-panel-top,0px);width:var(--vau-panel-bottom,0px)"
-    el.append(probe)
-    i = { top: probe.offsetHeight, foot: probe.offsetWidth }
-    probe.remove()
-    insets.set(el, i)
-  }
-  const r = el.matches("[data-pane]") ? el.getBoundingClientRect() : { top: 0, bottom: innerHeight }, bar = document.querySelector("[data-phone-bar]")?.getBoundingClientRect()
-  const bottom = Math.min(bar?.height ? bar.top : innerHeight, innerHeight, r.bottom - i.foot)
-  return { top: Math.max(0, r.top + i.top), bottom, under: r.bottom - bottom }
-}
-
-function topOf(v: EditorView, pos: number) {
-  try { const c = v.coordsAtPos(pos); if (c && c.bottom > c.top) return c.top } catch {}
-  return v.documentTop + v.lineBlockAt(pos).top
-}
-
 let popOpen: ((name: string | null) => void) | null = null
 export const showSaid = (name: string) => popOpen?.(name)
 
@@ -85,14 +44,10 @@ export function Overlay() {
   const spokeAt = useDictation((d) => d?.spokeAt ?? 0)
   const heldBack = (n: Note) => spokeAt > 0 && arrivedAt(n.id) >= spokeAt
   const says = (a: Agent) => s.notes.filter((n) => n.kind === "say" && n.agent === a.name && !!n.text?.trim())
-  const margin = useInMargin()
   const [, redraw] = useReducer((x: number) => x + 1, 0)
   const [popped, setPopped] = useState<string | null>(null)
   popOpen = setPopped
   const phone = usePhone()
-  const [hovered, setHovered] = useState<string | null>(null)
-  const heights = useRef(new Map<string, number>())
-  const rooms = useRef(new Map<EditorView, number>())
   const holds = useRef(new Map<string, Place>()), drawn = useRef(new Map<string, Place>()), lastSpots = useRef(new Map<string, Spot>())
   const hold = (name: string, on: boolean, at?: { x: number; y: number }, text?: Target) => {
     if (!on) { if (!holds.current.get(name)?.left && holds.current.delete(name)) redraw(); return }
@@ -117,23 +72,14 @@ export function Overlay() {
     return true
   }
   useEffect(() => {
-    const down = (e: PointerEvent) => {
-      const t = e.target instanceof Element ? e.target : null, mark = t?.closest<HTMLElement>("[data-companion-mark]")
-      if (mark) pick(mark.dataset.companionMark!)
-      else if (!t?.closest("[data-companion-note], [data-companion-dot], [data-companion-gutter], [data-companion-thread], [data-companion-add]")) pick(null)
-    }
-    addEventListener("pointerdown", down, true)
-    return () => removeEventListener("pointerdown", down, true)
-  }, [])
-  useEffect(() => {
     let frame = 0
     const placed = (n: Note) => !n.path || !!viewOf(n.path)
-    const idle = () => { const st = getState(); return !st.draft && !roomy.size && !adding && (st.mode === "off" ? !st.notes.some((n) => n.by && placed(n)) : !st.agents.length && !st.notes.some(placed)) && !selecting() }
+    const idle = () => { const st = getState(); return st.mode === "off" || (!st.agents.length && !st.notes.some(placed)) }
     let tick = 0, busy = false
     const later = () => { if (idle() && !busy) return; arm(); if (!frame) frame = requestAnimationFrame(() => { frame = 0; watch(); busy = !idle(); redraw() }) }
     const arm = () => { if (!tick && !idle()) tick = window.setInterval(() => { if (idle()) { clearInterval(tick); tick = 0; later() } else if (document.visibilityState === "visible") later() }, 1500) }
     const off = onBump(later)
-    const resized = () => { insets = new WeakMap(); later() }
+    const resized = () => later()
     addEventListener("scroll", later, { capture: true, passive: true })
     addEventListener("resize", resized)
     const ro = new ResizeObserver(later), watch = () => { for (const el of document.querySelectorAll("[data-pane], #main-scroll")) ro.observe(el) }
@@ -142,22 +88,10 @@ export function Overlay() {
     arm()
     return () => { off(); unsub(); ro.disconnect(); removeEventListener("scroll", later, { capture: true }); removeEventListener("resize", resized); clearInterval(tick); cancelAnimationFrame(frame) }
   }, [])
-  useLayoutEffect(() => {
-    for (const v of roomy) if (!rooms.current.has(v)) { v.contentDOM.style.marginBottom = ""; roomy.delete(v) }
-    for (const [v, px] of rooms.current) {
-      const m = px > 0 ? `${Math.ceil(px)}px` : ""
-      if (v.contentDOM.style.marginBottom !== m) v.contentDOM.style.marginBottom = m
-      if (m) roomy.add(v); else roomy.delete(v)
-    }
-  })
-  rooms.current = new Map()
   const off = s.mode === "off"
-  const notes = [...(off ? s.notes.filter((n) => n.by) : s.notes), ...(s.draft ? [{ ...s.draft, id: DRAFT, kind: "comment", agent: "", by: share ? "guest" : "user", t: Date.now() } satisfies Note] : [])]
-  const sv = s.draft ? null : selecting()
-  adding = false
-  if (off && !notes.length && !sv) return null
+  if (off) return null
 
-  const cursors = (off ? [] : s.agents).map((a, i) => {
+  const cursors = s.agents.map((a, i) => {
     if (dictationSource && !a.path && (a.app || a.sx !== undefined)) {
       const was = lastSpots.current.get(a.name)
       return { a, i, spot: was ? { ...was, away: true } : null, said: null, waiting: false, with: new Array<Agent>(), under: false, shift: 0, held: undefined }
@@ -183,94 +117,26 @@ export function Overlay() {
   for (const c of cursors) if (c.held) c.shift = c.held.shift
   for (const c of cursors) if (c.spot && !c.spot.away) { lastSpots.current.set(c.a.name, c.spot); if (!c.spot.docked) lastShown.set(c.a.name, c.spot) }
   drawn.current = new Map(cursors.map((c) => [c.a.name, c.held ?? { at: placeOf(c.a), i: c.i, shift: c.shift, dx: 0, dy: 0 }]))
-  const panes = new Map<Element, Pane>()
-  const perLine = new Map<string, number>()
-  let caret: string | null = null
-  const paneOf = (v: EditorView) => {
-    const el = v.dom.closest("[data-pane]") ?? v.dom.closest("#main-scroll")
-    if (!el?.getClientRects().length) return null
-    let p = panes.get(el)
-    if (!p) {
-      if (!paneIds.has(el)) paneIds.set(el, ++lastPane)
-      panes.set(el, p = { id: paneIds.get(el)!, ...shownOf(el), cards: [], dots: [] })
-    }
-    return { el, p }
-  }
-  for (const n of notes) {
-    if (n.kind !== "comment" && n.kind !== "suggestion" && n.kind !== "proposal") continue
-    const v = n.path ? viewOf(n.path) : null
-    const pos = v ? posIn(v, n) : null
-    if (!v || pos === null) continue
-    const at = paneOf(v)
-    if (!at) continue
-    const { el, p } = at
-    const box = el.getBoundingClientRect(), text = v.contentDOM.getBoundingClientRect()
-    if (!margin && n.id !== DRAFT) {
-      const line = v.state.doc.lineAt(pos).number, k = `${paneIds.get(el)}:${views.get(v)}:${line}`, i = perLine.get(k) ?? 0
-      perLine.set(k, i + 1)
-      const gutter = text.left - box.left >= 18
-      const x = gutter ? text.left - 15 - i * 9 : Math.min(text.right + 2 + i * 9, box.right - 22)
-      p.dots.push({ n, x, y: topOf(v, pos) + v.defaultLineHeight / 2 })
-      continue
-    }
-    const edge = box.right, right = text.right
-    const folded = edge - right < MARGIN
-    p.cards.push({ n, v, x: folded ? Math.min(right + 4, edge - 26) : right + 10, y: topOf(v, pos), folded, nudge: Math.max(0, Math.min(12, edge - right - MARGIN)) })
-    if (!caret && v.hasFocus) {
-      const doc = v.state.doc, head = doc.lineAt(v.state.selection.main.head).number
-      if (head >= doc.lineAt(pos).number && head <= doc.lineAt(Math.min(doc.length, pos + (n.find?.length ?? 0))).number) caret = n.id
-    }
-  }
-  const open = s.picked ?? caret
-  const hOf = (c: Placed) => heights.current.get(c.n.id) ?? (c.folded && !c.open ? 20 : 80)
-  for (const p of panes.values()) {
-    const lo = p.top + 8, hi = p.bottom - 8
-    const fit = (c: Placed) => { if (c.y < hi && c.y + hOf(c) > hi) c.y = Math.max(lo, hi - hOf(c)) }
-    p.cards.sort((a, b) => a.y - b.y)
-    for (const c of p.cards) {
-      c.open = c.n.id === open
-      if (c.folded && c.open) { c.x -= 198; c.y += 24; fit(c) }
-      if (!c.open) c.x += c.nudge
-    }
-    const stack = p.cards.filter((c) => !c.folded), f = stack.findIndex((c) => c.open)
-    if (f >= 0) fit(stack[f])
-    for (let i = Math.max(0, f) + (f >= 0 ? 1 : 0), bottom = f >= 0 ? stack[f].y + hOf(stack[f]) : -Infinity; i < stack.length; i++) {
-      stack[i].y = Math.max(stack[i].y, bottom + 8); bottom = stack[i].y + hOf(stack[i])
-    }
-    for (let i = f - 1; i >= 0; i--) stack[i].y = Math.min(stack[i].y, stack[i + 1].y - 8 - hOf(stack[i]))
-    for (const c of p.cards) {
-      const need = c.y + hOf(c) + 16 + p.under - c.v.contentDOM.getBoundingClientRect().bottom
-      rooms.current.set(c.v, Math.max(rooms.current.get(c.v) ?? 0, need))
-    }
-  }
-  const sp = sv && paneOf(sv)
-  if (sv && sp) {
-    const sel = sv.state.selection.main, box = sp.el.getBoundingClientRect(), right = sv.contentDOM.getBoundingClientRect().right
-    const head = sel.head === sel.to && sv.state.doc.lineAt(sel.to).from === sel.to ? sel.to - 1 : sel.head, y = topOf(sv, head)
-    if (y >= sp.p.top && y <= sp.p.bottom - 28) { sp.p.add = { x: box.right - right < MARGIN ? Math.min(right + 4, box.right - 30) : right + 10, y: y - 2 }; adding = true }
-  }
-  const lit = [...new Set([open, hovered])].filter((x): x is string => !!x).map((id) => `.cm-content .cm-companion-anchor[data-companion-mark="${CSS.escape(id)}"]`).join(", ")
-  const minute = Math.floor(Date.now() / 60000)
-  const measured = (id: string, h: number) => { if (heights.current.get(id) !== h) { heights.current.set(id, h); requestAnimationFrame(redraw) } }
   return createPortal(
     <div className="companion-overlay" data-companion={s.connected ? "on" : "off"}>
       <style>{STYLE}</style>
-      {lit && <style>{`${lit} { background-color: color-mix(in srgb, var(--c) 38%, transparent); box-shadow: 0 1.5px 0 color-mix(in srgb, var(--c) 85%, transparent); }`}</style>}
-      {[...panes.values()].map((p) => (
-        <div key={p.id} className="pointer-events-none fixed inset-x-0 z-(--z-page-float) overflow-hidden" style={{ top: p.top, height: Math.max(0, p.bottom - p.top) }}>
-          {p.cards.map((c) => <Card key={c.n.id} n={c.n} x={c.x} y={c.y - p.top} folded={c.folded} open={!!c.open} cap={Math.max(120, p.bottom - p.top - 16)}
-            minute={minute} onHeight={(h) => measured(c.n.id, h)} onOpen={(o) => pick(o ? c.n.id : null)} onHover={(on) => setHovered((h) => (on ? c.n.id : h === c.n.id ? null : h))} />)}
-          {p.add && <AddComment x={p.add.x} y={p.add.y - p.top} />}
-          {p.dots.map((d) => <Gutter key={d.n.id} n={d.n} x={d.x} y={d.y - p.top} picked={s.picked === d.n.id} />)}
-        </div>
-      ))}
-      {!off && notes.filter((n) => n.kind === "highlight" && !n.path && (n.pane || n.ui)).map((n) => <PaneMark key={n.id} n={n} />)}
-      {phone && <Suspense fallback={<Arriving />}><PhoneLayer agents={off ? [] : s.agents} popped={popped} setPopped={setPopped}
+      {s.notes.filter((n) => n.kind === "highlight" && !n.path && (n.pane || n.ui)).map((n) => <PaneMark key={n.id} n={n} />)}
+      {phone && <Suspense fallback={<Arriving />}><PhoneLayer agents={s.agents} popped={popped} setPopped={setPopped}
         sayOf={(a) => { const mine = says(a); return { said: mine.findLast((n) => !heldBack(n)) ?? null, waiting: mine.some(heldBack) } }} /></Suspense>}
       {!phone && cursors.map(({ a, spot, said, waiting, with: others, under, shift }) => spot && <Cursor key={a.name} a={a} spot={spot} said={said} waiting={waiting} others={others} under={under} shift={shift}
         age={Date.now() - a.t < 3000 ? 0 : Date.now() - a.t <= 4000 ? 1 : Date.now() - a.t <= 8000 ? 2 : 3} typed={typing?.agent === a.name}
         open={popped === a.name} setOpen={(o) => setPopped((was) => (o ? a.name : was === a.name ? null : was))} pop={setPopped} hold={(on, at, text) => hold(a.name, on, at, text)} />)}
     </div>,
     document.body,
+  )
+}
+
+function PaneMark({ n }: { n: Note }) {
+  const el = n.ui ? uiElement(n.ui) : null, b = el ? el.getBoundingClientRect() : paneBox(n)
+  if (!b || !b.width) return null
+  const over = !el && "over" in b && !!b.over, tint = tintOf(n.agent)
+  return (
+    <div data-companion-highlight={n.id} data-floats={over ? "" : undefined} data-under-pages={over ? undefined : ""} className="companion-fade pointer-events-none fixed rounded-[5px] z-(--z-page-float)"
+      style={{ left: b.left - 3, top: b.top - 2, width: b.width + 6, height: b.height + 4, boxShadow: `0 0 0 2px ${tint}`, background: `color-mix(in srgb, ${tint} 14%, transparent)` }} />
   )
 }

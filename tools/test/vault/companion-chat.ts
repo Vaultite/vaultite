@@ -59,10 +59,12 @@ async function window(path: string, how: { hidden?: boolean; closes?: boolean } 
     else if (m.t === "stream-more") typed.set(m.rid, (typed.get(m.rid) ?? "") + m.add)
     else if (m.t === "stream-end") reply({ t: "done", rid: m.rid, ok: true, text: m.text })
   }
-  return { ws, got, typed, open: (plugins: Any[]) => {
+  const comments = socket((d) => got.push(JSON.parse(d)))
+  return { ws, got, typed, comments, open: (plugins: Any[]) => {
     matchSocket(plugins, ["companion", "live"])![1].fn(ws, request(), { wild: [], query: {} })
+    matchSocket(plugins, ["comments", "live"])![1].fn(comments, request(), { wild: [], query: {} })
     ws.emit("message", Buffer.from(JSON.stringify({ t: "where", open: [path], shown: [path], focus: { path, line: 3 }, active: true })))
-  }, close: () => ws.emit("close") }
+  }, close: () => { ws.emit("close"); comments.emit("close") } }
 }
 
 export default async ($: VaultTest) => {
@@ -114,6 +116,7 @@ export default async ($: VaultTest) => {
   // message, each action a tool it calls, relayed back to the server.
   const c = await import("../../../plugins/core/companion/plugin.ts")
   const cIntake = await import("../../../plugins/core/companion/intake.ts")
+  const cComments = await import("../../../plugins/core/comments/store.ts")
   const cScreen = await import("../../../plugins/core/companion/screensocket.ts")
   const status = async () => (await api("POST", "ops/companion.status", {}))[1]
   const claude = async () => (await status()).agents.find((a: Any) => a.name === "Claude")
@@ -184,7 +187,7 @@ export default async ($: VaultTest) => {
       /Allowed: mcp__vaultite-app,Bash\(vau docs:\*\)/.test(tools) && !/Allowed: [^.]*vau companion/.test(tools) && /Denied: Bash\(vau companion:\*\)/.test(tools) && /Told: tools/.test(tools), tools)
     await idle(id)
     cIntake.addMoment({ kind: "ask", path: "Notes/Chat.md", line: 3, text: 'call comment {"text":"Alice is away","path":"Notes/Chat.md","find":"Alice"}' })
-    const comment = await waitFor(async () => (await status()).notes.find((n: Any) => n.kind === "comment" && n.text === "Alice is away"), 15_000, 50)
+    const comment = await waitFor(async () => [...cComments.comments.values()].find((n) => n.kind === "comment" && n.text === "Alice is away"), 15_000, 50)
     check("companion chat: a comment it calls stays by its words", comment?.agent === "Claude" && comment.find === "Alice" && comment.path === "Notes/Chat.md", comment)
     await idle(id)
 
@@ -277,19 +280,21 @@ export default async ($: VaultTest) => {
     const long = (what: string) => `${what} with a long answer that keeps going for a while, word after word, so it can be closed before it ends, and a little more to be sure`
     const dismissed = async (kind: string, ask: string, words: string) => {
       w.got.length = 0
+      const on = kind === "comment" ? { t: "comment", key: "comment", ws: w.comments } : { t: "note", key: "note", ws: w.ws }
       cIntake.addMoment({ kind: "ask", path: "Notes/Chat.md", line: 3, text: ask })
-      const shown = await waitFor(() => w.got.find((m) => m.t === "note" && m.note.kind === kind && m.note.text?.length > 8 && words.startsWith(m.note.text))?.note, 5000, 5)
-      w.ws.emit("message", Buffer.from(JSON.stringify({ t: "answer", id: shown?.id, verdict: "dismiss" })))
+      const shown = await waitFor(() => w.got.find((m) => m.t === on.t && m[on.key].kind === kind && m[on.key].text?.length > 8 && words.startsWith(m[on.key].text))?.[on.key], 5000, 5)
+      on.ws.emit("message", Buffer.from(JSON.stringify({ t: "answer", id: shown?.id, verdict: "dismiss" })))
       await waitFor(() => w.got.some((m) => m.t === "drop" && m.id === shown?.id), 3000, 5)
       fs.writeFileSync(RELEASE, "")
       await idle(id)
       fs.rmSync(RELEASE, { force: true })
-      return { shown, back: w.got.some((m) => m.t === "note" && m.note.kind === kind && m.note.text === words), open: (await status()).notes.some((n: Any) => n.id === shown?.id || n.text === words) }
+      const open = [...(await status()).notes, ...cComments.comments.values()].some((n: Any) => n.id === shown?.id || n.text === words)
+      return { shown, back: w.got.some((m) => m.t === on.t && m[on.key].kind === kind && m[on.key].text === words), open }
     }
     const bub = await dismissed("say", `hold say {"text":"${long("A bubble")}"}`, long("A bubble"))
     check("companion chat: a bubble closed as it's written stays closed when its call comes", !!bub.shown && !bub.back && !bub.open, bub)
     const card = await dismissed("comment", `hold comment {"path":"Notes/Chat.md","find":"Alice","text":"${long("A comment")}"}`, long("A comment"))
-    const past = (await api("POST", "ops/companion.history", { path: "Notes/Chat.md" }))[1].past as Any[]
+    const past = (await api("POST", "ops/comments.history", { path: "Notes/Chat.md" }))[1].past as Any[]
     check("companion chat: a comment dismissed as it's written stays dismissed, with all its words", !!card.shown && !card.back && !card.open &&
       past.some((n) => n.id === card.shown.id && n.text === long("A comment")), [card, past])
 

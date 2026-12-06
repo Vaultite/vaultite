@@ -10,7 +10,7 @@ mkdirSync(OUT, { recursive: true })
 const file = (rel) => `${VAULT}/${rel}`
 const text = (rel) => { try { return readFileSync(file(rel), "utf8") } catch { return "" } }
 const keep = (rel) => { const was = existsSync(file(rel)) ? readFileSync(file(rel), "utf8") : null; return () => { if (was === null) rmSync(file(rel), { force: true }); else writeFileSync(file(rel), was) } }
-const restore = [keep(".vaultite/plugins/companion/data.json"), keep(".vaultite/plugins.json")]
+const restore = [keep(".vaultite/plugins/companion/data.json"), keep(".vaultite/plugins/comments/data.json"), keep(".vaultite/plugins.json")]
 const api = (method, p, body) => fetch(`${B}/api/${p}`, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).then((r) => r.json())
 const op = (id, params = {}) => fetch(`${B}/api/ops/${id}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Vaultite-Client": "cli", "X-Vaultite-Agent": "claude-code" }, body: JSON.stringify(params) }).then((r) => r.json())
 const appearance = await api("GET", "config/appearance")
@@ -24,7 +24,8 @@ if (!(plugins.enabled ?? []).includes("companion")) {
 const DIR = "QA peek layers", NOTE = `${DIR}/Garden.md`, W = 1440
 rmSync(file(DIR), { recursive: true, force: true })
 try {
-  await api("PATCH", "config/plugin/companion", { mode: "quiet", comments: null })
+  await api("PATCH", "config/plugin/companion", { mode: "quiet" })
+  await api("PATCH", "config/plugin/comments", { show: null })
   await api("PUT", "config/appearance", { ...appearance, rails: false, peekShade: false })
   await api("PUT", "config/sidebars", { left: ["search:search", "pages:pages"], right: ["files:files"], collapsed: [] })
   await api("PUT", "file", { path: NOTE, text: `# Garden\n\nTomatoes along the fence, where it's sunny.\n\n${"Basil between them keeps the aphids off, and it smells of summer. ".repeat(4)}\n\nBee.\n` })
@@ -42,9 +43,9 @@ try {
   const editor = page.locator(`.file-view[data-path="${NOTE}"]:visible .cm-content`)
   await editor.waitFor({ timeout: 10000 })
   await wait(1000)
-  const id = (await op("companion.comment", { path: NOTE, find: "Tomatoes", text: "@claude how is it going?" })).id
+  const id = (await op("comments.add", { path: NOTE, find: "Tomatoes", text: "@claude how is it going?" })).id
   await op("companion.look", { path: NOTE, find: "Basil" })
-  const card = page.locator(`[data-companion-note="${id}"]`)
+  const card = page.locator(`[data-comment="${id}"]`)
   await card.waitFor({ timeout: 5000 }).catch(() => {})
   check("a comment card in the margin", (await card.count()) === 1)
   // (the agent looks at the long paragraph's first row: its cursor at the row's end, in the right margin)
@@ -74,14 +75,14 @@ try {
   }
 
   // Before: nothing slid in, the card and the cursor are on top where they are.
-  check("hidden: the card is on top", (await top(`[data-companion-note="${id}"]`, "right")).self)
+  check("hidden: the card is on top", (await top(`[data-comment="${id}"]`, "right")).self)
   // (its name shows a moment after it looks: what's on top there)
   await op("companion.look", { path: NOTE, find: "Basil" })
   await wait(900)
   check("hidden: the cursor is on top", (await top(".companion-cursor[data-agent] [data-companion-flag]", "right")).self)
 
   await slide("right")
-  const c = await top(`[data-companion-note="${id}"]`, "right")
+  const c = await top(`[data-comment="${id}"]`, "right")
   check("right slid in: it covers the card", c.under && c.sidebar, c)
   const k = await top(".companion-cursor[data-agent] [data-companion-flag]", "right")
   check("right slid in: it covers the agent's cursor", k.under && k.sidebar, k)

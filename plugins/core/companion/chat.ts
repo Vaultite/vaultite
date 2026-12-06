@@ -7,7 +7,7 @@ import { ALLOW, sessions, promptFor } from "./alwayson.ts"
 import { plugin } from "./self.ts"
 import { ownName } from "./settings.ts"
 import { atWork, did, key, isMain, restate } from "./state.ts"
-import { toolUse, type Streaming, streamed, streamDone } from "./edits.ts"
+import { toolUse, type Streaming, streamed, streamDone, streamedComment } from "./edits.ts"
 import { turning } from "./chatturns.ts"
 import { inSummoned } from "./summoned.ts"
 import { messageOf } from "./errors.ts"
@@ -43,7 +43,7 @@ const QUIET_RESULTS = new Set(["see", "check", "history", "status", "conversatio
 const DONE = { type: "boolean", description: "true on your last call for this moment: your turn ends with it" } as const
 const STREAMS = ["say", "comment", "edit", "draw"] as const satisfies readonly Streaming[], ENDS = new Set(["say", "pass", "comment", "suggest", "propose", "edit", "look", "highlight", "draw", "layer", "act", "follow", "unfollow", "keep", "clear", "handover", "handoff", "open", "page", "job", "job-open", "job-stop", "job-answer", "job-show", "tour"])
 const LAST = new Set(["pass", "handover", "handoff"])
-export const ALLOWED = ["mcp__vaultite-app", ...ALLOW.filter((c) => c !== "vau companion").map((c) => `Bash(${c}:*)`)]
+export const ALLOWED = ["mcp__vaultite-app", ...ALLOW.filter((c) => c !== "vau companion" && c !== "vau comments").map((c) => `Bash(${c}:*)`)]
 export const AS_TOOL = whoOf("cli", "claude-code")
 const itsTool = new AsyncLocalStorage<string>()
 export const asItsTool = <T>(fn: () => T, name = ownName()) => itsTool.run(key(name), fn)
@@ -56,9 +56,15 @@ export const apiCtx = plugin.ctx()
 export const liveCtx = (from?: IncomingMessage) => plugin.ctx({ http: from })
 
 const ToolArgs = z.looseObject({ done: z.unknown().optional() }).catch({})
+const COMMENT_OPS = new Map([["comment", "comments.add"], ["suggest", "comments.suggest"], ["propose", "comments.propose"], ["history", "comments.history"]])
+const opOf = (short: string) => {
+  const id = COMMENT_OPS.get(short) ?? `companion.${short}`
+  return [...plugin.ops, ...(plugin.peer("comments")?.ops ?? [])].find((o) => o.id === id)
+}
+
 export function toolsFor(name: string, list = TOOLS): ChatTool[] {
   return list.flatMap((short) => {
-    const op = plugin.ops.find((o) => o.id === `companion.${short}`)
+    const op = opOf(short)
     if (!op) return []
     const params = Object.entries(op.params ?? {}).filter(([k]) => k !== "as")
     const properties = Object.fromEntries(params.map(([k, p]) => {
@@ -75,7 +81,10 @@ export function toolsFor(name: string, list = TOOLS): ChatTool[] {
       run: async (args: unknown, use?: string) => {
         const { done, ...given } = ToolArgs.parse(args)
         try {
-          const r = await toolUse.run(use, () => asItsTool(() => plugin.host.call(op.id, { ...given, ...(isMain(name) ? {} : { as: name }) }, AS_TOOL, { report: `companion ${short}` }), name))
+          const typedIn = short === "comment" ? streamedComment(use, given) : null
+          if (typedIn) did(name, "comment")
+          const r = typedIn ? { text: `Commented (${typedIn.id}).` }
+            : await toolUse.run(use, () => asItsTool(() => plugin.host.call(op.id, { ...given, ...(isMain(name) ? {} : { as: name }) }, AS_TOOL, { report: `companion ${short}` }), name))
           if (!QUIET_RESULTS.has(short) && r.text) did(name, "result", undefined, `${short}: ${String(r.text).slice(0, 400)}`)
           if (ends && done !== true && turning.has(key(name)) && !inSummoned.getStore()) restate(name, () => atWork.add(key(name)))
           return { content: [{ type: "text", text: r.text }], ...((ends && done === true) || LAST.has(short) ? { endsTurn: true } : {}) }
@@ -92,5 +101,5 @@ export function chatOptions(name: string, how: { runs?: string; agent?: string; 
   const runs = how.runs || how.agent || "claude"
   return { cwd: plugin.vault.path, account: runs.split("_")[1] || undefined, model: how.model || undefined, effort: how.effort || undefined,
     append: promptFor(name, true), title: isMain(name) ? "Companion" : `Companion: ${name}`, by: "companion", inbox: false, allowed: ALLOWED,
-    denied: ["Bash(vau companion:*)"], tools: toolsFor(name) }
+    denied: ["Bash(vau companion:*)", "Bash(vau comments:*)"], tools: toolsFor(name) }
 }

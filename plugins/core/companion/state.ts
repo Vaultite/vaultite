@@ -9,14 +9,13 @@ import { TINTS, setting, mode, agentSetting, howOf, ownName, nameOf, profiles, i
 import { plugin } from "./self.ts"
 import type { Act, Moment, Agent, KeptAgent, Note } from "./types.ts"
 import { ActRow, DrawnRow, MomentRow } from "./rows.ts"
-import { KEPT, save, anchorLine } from "./comments.ts"
+import { comments } from "@plugins/comments/api"
 import { screens } from "./windows.ts"
 import { SCREEN_NEWS, riding } from "./screensocket.ts"
 import { followed } from "./windowpanes.ts"
-import { touredAsk, vaultText } from "./edits.ts"
+import { touredAsk } from "./edits.ts"
 import { session, sessionId, sessions, isChat, runsOf } from "./alwayson.ts"
 import { lane } from "./lane.ts"
-import { toGuest } from "./people.ts"
 import { logged } from "./talkhook.ts"
 
 export const moments: Moment[] = []
@@ -93,12 +92,9 @@ export const showed = (as: string, add: ShownMark[]) => { if (add.length) shownB
 type Win = { open: string[]; shown: string[]; focus: Target | null; at: number; was?: string
   panes: Pane[]; pane?: string; told?: string }
 export const windows = new Map<ServedSocket, Win>()
-export type Guest = { id: string; name: string; who: Who; role: "read" | "comment" | "edit"; see: (rel: string) => string | null; at: (p: string) => string; said: () => boolean
-  holds: () => boolean
-  may: (rel: string, before: string, after: string) => string; slow: () => boolean
-  since: number }
-export const guests = new Map<ServedSocket, Guest>()
-export const MAX_TEXT = 4000, MAX_THREADS = 100, MAX_REPLIES = 100
+export type Guest = { name: string; who: Who; role: "read" | "comment" | "edit"; see: (rel: string) => string | null; at: (p: string) => string
+  may: (rel: string, before: string, after: string) => string; slow: () => boolean }
+export const MAX_TEXT = 4000
 export const asked = new Map<string, { ws: ServedSocket; done: (ok: boolean, error?: string, reply?: Record<string, unknown>) => void }>()
 
 export const send = (ws: ServedSocket, m: object) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)) }
@@ -108,7 +104,6 @@ export const broadcast = <M extends { t: string; note?: Note; id?: string }>(m: 
   const text = JSON.stringify(m)
   for (const ws of windows.keys()) if (ws.readyState === ws.OPEN) ws.send(text)
   if (SCREEN_NEWS.has(m.t)) for (const ws of screens) if (ws.readyState === ws.OPEN) ws.send(text)
-  for (const [ws, g] of guests) if (ws.readyState === ws.OPEN) toGuest(ws, g, m)
 }
 export const snapshot = () => ({ t: "state", mode: mode(), name: ownName(), agents: [...agents.values()].map(shown), notes: [...notes.values()], said, follows: followed.list(), riding: riding(), ...offers() })
 export function offers() {
@@ -221,21 +216,14 @@ export function newId() {
 
 export function putNote(n: Omit<Note, "id" | "t">, ttl?: number) {
   const note: Note = { ...n, id: newId(), t: Date.now() }
-  if (note.kind !== "proposal" && KEPT.has(note.kind) && note.path && note.find && note.line === undefined) {
-    const text = vaultText(note.path)
-    if (text !== null) note.line = anchorLine(text, note) ?? undefined
-  }
   notes.set(note.id, note)
   broadcast({ t: "note", note })
   if (ttl) timers.set(note.id, setTimeout(() => dropNote(note.id), ttl))
-  if (KEPT.has(note.kind)) save(note.path!)
   return note
 }
-export const personThread = (id: string) => !!notes.get(id)?.by
+export const personThread = (id: string) => !!comments.get(id)?.by
 export function dropNote(id: string) {
   clearTimeout(timers.get(id)); timers.delete(id)
-  const n = notes.get(id)
-  if (!n || !notes.delete(id)) return
+  if (!notes.delete(id)) return
   broadcast({ t: "drop", id })
-  if (KEPT.has(n.kind) && n.path) save(n.path)
 }

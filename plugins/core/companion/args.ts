@@ -3,7 +3,7 @@ import type { Target } from "../../../core/desktop/places.ts"
 import "./chatturns.ts"
 import { str, ownName } from "./settings.ts"
 import { agents, key, focus } from "./state.ts"
-import { drawing, point } from "./comments.ts"
+import { drawing, point } from "./bubbles.ts"
 import { nearBy } from "./screensocket.ts"
 
 export const AS = { type: "string", description: "your name in the app, when several agents keep the user company (default: the companion's, Claude)" } as const

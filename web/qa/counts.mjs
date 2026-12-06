@@ -72,14 +72,14 @@ await typeCounted("typing", " the quick brown fox jumps")
 const op = (id, params = {}) => fetch(new URL(`/api/ops/${id}`, B), { method: "POST", headers: { "Content-Type": "application/json", "X-Vaultite-Client": "cli", "X-Vaultite-Agent": "claude-code" }, body: JSON.stringify(params) }).then((r) => r.json())
 const SPOT = "Where this vault keeps things"
 await op("companion.look", { path: NOTE, find: SPOT })
-await op("companion.comment", { path: NOTE, find: SPOT, text: "A comment the keys don't move." })
-await until(() => page.evaluate(() => !!document.querySelector(".companion-cursor") && !!document.querySelector("[data-companion-note], [data-companion-gutter]")), 8000)
+await op("comments.add", { path: NOTE, find: SPOT, text: "A comment the keys don't move." })
+await until(() => page.evaluate(() => !!document.querySelector(".companion-cursor") && !!document.querySelector("[data-comment], [data-comment-gutter]")), 8000)
 await page.click(".cm-content")
 await page.keyboard.press("ControlOrMeta+End")
 await ui.idle()
 await typeCounted("companion", " over the lazy dog")
 await op("companion.clear")
-await page.waitForFunction(() => !document.querySelector("[data-companion-note], [data-companion-gutter]"))
+await page.waitForFunction(() => !document.querySelector("[data-comment], [data-comment-gutter]"))
 await ui.idle()
 let c
 

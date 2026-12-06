@@ -1,11 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Check, ChevronDown, ChevronUp, Copy, Ellipsis, MessageSquarePlus, Trash2, UserRound, X } from "lucide-react"
 import { cn, commandKeys, confirmDialog, copyText, dateText, fmtStamp, keyHint, Markdown, menuBelow, menuFor, type MenuItem, plural, runCommandById, share, snippet } from "@vaultite"
-import { uiElement } from "./uidom"
-import { accept, answer, authorOf, comment, getState, type Note, type Reply, replyAuthor, review, startComment, threadTint, tintOf } from "./live"
-import { showThread } from "./threads"
-import { DRAFT, cut, proposes, sameProps, stepTo, unsent } from "./overlaykit"
-import { paneBox } from "./spots"
+import { accept, answer, authorOf, comment, type Comment, getState, type Reply, replyAuthor, review, startComment, threadTint, tintOf } from "./client"
+import { showComment } from "./showing"
+import { DRAFT, cut, proposes, sameProps, stepTo, unsent } from "./kit"
 
 const CLOCK = { hour: "numeric", minute: "2-digit" } as const, DAY = { day: "numeric", month: "short" } as const, YEAR = { ...DAY, year: "numeric" } as const
 function when(t: number) {
@@ -32,7 +30,7 @@ function Who({ name, tint, t, small, suffix }: { name: string; tint: string; t?:
 
 const BTN = "grid size-6 shrink-0 cursor-pointer place-items-center rounded-[6px] text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground [@media(pointer:coarse)]:size-9"
 
-export const Card = memo(function Card({ n, x, y, folded, open, cap, onHeight, onOpen, onHover }: { n: Note; x: number; y: number; folded: boolean; open: boolean; cap: number
+export const Card = memo(function Card({ n, x, y, folded, open, cap, onHeight, onOpen, onHover }: { n: Comment; x: number; y: number; folded: boolean; open: boolean; cap: number
   minute: number
   onHeight: (h: number) => void; onOpen: (open: boolean) => void; onHover: (on: boolean) => void }) {
   const ref = useRef<HTMLElement | null>(null), keep = (el: HTMLElement | null) => { ref.current = el }
@@ -51,7 +49,7 @@ export const Card = memo(function Card({ n, x, y, folded, open, cap, onHeight, o
   useEffect(() => { if (replies.length > had.current) body.current?.scrollTo({ top: body.current.scrollHeight }); had.current = replies.length }, [replies.length])
   if (folded && !open) {
     return (
-      <button ref={keep} type="button" aria-label={`${author}'s ${n.kind}`} data-companion-dot={n.id} className="companion-fade pointer-events-auto absolute top-0 left-0 grid size-5 cursor-pointer place-items-center rounded-full shadow"
+      <button ref={keep} type="button" aria-label={`${author}'s ${n.kind}`} data-comment-dot={n.id} className="comments-fade pointer-events-auto absolute top-0 left-0 grid size-5 cursor-pointer place-items-center rounded-full shadow"
         style={{ transform: `translate(${x}px, ${y}px)`, background: tint }} onClick={() => onOpen(true)}>
         <span className="size-1.5 rounded-full bg-white" />
       </button>
@@ -71,9 +69,9 @@ export const Card = memo(function Card({ n, x, y, folded, open, cap, onHeight, o
   ]
   const replyTint = (r: Reply) => (r.by === "agent" ? (n.by ? tintOf(r.name ?? n.ask ?? n.agent) : tint) : r.by === "guest" && r.name === n.agent ? tint : "var(--muted-foreground)")
   return (
-    <div ref={keep} data-companion-note={n.id} data-open={open || undefined} onPointerDown={(e) => !open && !(e.target instanceof Element && e.target.closest("button")) && onOpen(true)}
+    <div ref={keep} data-comment={n.id} data-open={open || undefined} onPointerDown={(e) => !open && !(e.target instanceof Element && e.target.closest("button")) && onOpen(true)}
       onPointerEnter={() => onHover(true)} onPointerLeave={() => onHover(false)} onContextMenu={writing ? undefined : menuFor(items)}
-      className={cn("companion-pop pointer-events-auto absolute top-0 left-0 flex w-[212px] flex-col rounded-[10px] border bg-background text-[13px] leading-snug transition-[transform,box-shadow,border-color] duration-[250ms] ease-out",
+      className={cn("comments-pop pointer-events-auto absolute top-0 left-0 flex w-[212px] flex-col rounded-[10px] border bg-background text-[13px] leading-snug transition-[transform,box-shadow,border-color] duration-[250ms] ease-out",
         open ? "border-transparent shadow-[0_2px_6px_rgb(0_0_0/0.10),0_10px_28px_rgb(0_0_0/0.14)]" : "cursor-pointer border-border/70 shadow-[0_1px_2px_rgb(0_0_0/0.06)] hover:border-border")}
       style={{ transform: `translate(${x}px, ${y}px)`, maxHeight: cap, zIndex: open ? 2 : undefined }}>
       <div className="flex shrink-0 items-center gap-0.5 pt-2 pr-1.5 pl-2.5">
@@ -84,14 +82,14 @@ export const Card = memo(function Card({ n, x, y, folded, open, cap, onHeight, o
         </button>}
         {!writing && items().length > 0 && <button type="button" aria-label="More" data-tip="More" className={BTN} onClick={(e) => menuBelow(e, items())}><Ellipsis className="size-4" /></button>}
       </div>
-      <div ref={body} className={cn("min-h-0 px-2.5", open ? "overflow-y-auto overscroll-contain" : "max-h-[62px] overflow-hidden", more && "companion-more")}>
+      <div ref={body} className={cn("min-h-0 px-2.5", open ? "overflow-y-auto overscroll-contain" : "max-h-[62px] overflow-hidden", more && "comments-more")}>
         {n.orphaned && <div className="pt-1.5 text-[12px] text-muted-foreground">Its text was removed</div>}
-        {n.text && <div className="pt-1.5 text-foreground"><Markdown text={n.text} className="companion-md" /></div>}
+        {n.text && <div className="pt-1.5 text-foreground"><Markdown text={n.text} className="comments-md" /></div>}
         {proposal && <Proposal n={n} tint={tint} />}
         {open && replies.map((r, i) => (
           <div key={i} className="mt-2 border-t border-border/50 pt-2">
             <Who small name={replyAuthor(n, r)} tint={replyTint(r)} t={r.t} />
-            <div className="mt-1"><Markdown text={r.text} className="companion-md" /></div>
+            <div className="mt-1"><Markdown text={r.text} className="comments-md" /></div>
           </div>
         ))}
       </div>
@@ -137,14 +135,14 @@ export const Card = memo(function Card({ n, x, y, folded, open, cap, onHeight, o
   )
 }, sameProps)
 
-function Proposal({ n, tint }: { n: Note; tint: string }) {
+function Proposal({ n, tint }: { n: Comment; tint: string }) {
   const changes = n.changes ?? [], intents = changes.filter((c) => c.intent), stale = changes.filter((c) => c.stale && !c.intent)
   const ready = changes.length - intents.length - stale.length, done = (n.took ?? 0) + (n.left ?? 0)
   return (
     <div className="flex flex-col gap-1 pt-1.5 text-[12px] text-muted-foreground">
-      {ready > 0 && <div data-companion-count>{done > 0 ? `${ready} of ${changes.length - intents.length + done} left` : plural(ready, "change", "changes")}</div>}
+      {ready > 0 && <div data-comment-count>{done > 0 ? `${ready} of ${changes.length - intents.length + done} left` : plural(ready, "change", "changes")}</div>}
       {intents.map((c) => (
-        <div key={c.id} className="flex items-center gap-1.5"><span className="companion-dots shrink-0" style={{ color: tint }}><i /><i /><i /></span><span className="min-w-0 truncate">{c.intent}</span></div>
+        <div key={c.id} className="flex items-center gap-1.5"><span className="comments-dots shrink-0" style={{ color: tint }}><i /><i /><i /></span><span className="min-w-0 truncate">{c.intent}</span></div>
       ))}
       {stale.length > 0 && (
         <div className="flex items-center gap-1">
@@ -157,32 +155,22 @@ function Proposal({ n, tint }: { n: Note; tint: string }) {
 }
 
 export function AddComment({ x, y }: { x: number; y: number }) {
-  const keys = commandKeys("companion:comment")
+  const keys = commandKeys("comments:add")
   return (
-    <button type="button" aria-label="Add comment" data-tip={`Add comment${keys ? ` (${keys})` : ""}`} data-companion-add onMouseDown={(e) => e.preventDefault()} onClick={() => runCommandById("companion:comment")}
-      className="companion-fade pointer-events-auto absolute top-0 left-0 grid size-7 cursor-pointer place-items-center rounded-full border border-border/70 bg-background text-muted-foreground shadow-md hover:text-foreground"
+    <button type="button" aria-label="Add comment" data-tip={`Add comment${keys ? ` (${keys})` : ""}`} data-comment-add onMouseDown={(e) => e.preventDefault()} onClick={() => runCommandById("comments:add")}
+      className="comments-fade pointer-events-auto absolute top-0 left-0 grid size-7 cursor-pointer place-items-center rounded-full border border-border/70 bg-background text-muted-foreground shadow-md hover:text-foreground"
       style={{ transform: `translate(${x}px, ${y}px)`, zIndex: 3 }}>
       <MessageSquarePlus className="size-4" />
     </button>
   )
 }
 
-export function PaneMark({ n }: { n: Note }) {
-  const el = n.ui ? uiElement(n.ui) : null, b = el ? el.getBoundingClientRect() : paneBox(n)
-  if (!b || !b.width) return null
-  const over = !el && !!(b as { over?: boolean }).over, tint = tintOf(n.agent)
-  return (
-    <div data-companion-highlight={n.id} data-floats={over ? "" : undefined} data-under-pages={over ? undefined : ""} className="companion-fade pointer-events-none fixed rounded-[5px] z-(--z-page-float)"
-      style={{ left: b.left - 3, top: b.top - 2, width: b.width + 6, height: b.height + 4, boxShadow: `0 0 0 2px ${tint}`, background: `color-mix(in srgb, ${tint} 14%, transparent)` }} />
-  )
-}
-
-export function Gutter({ n, x, y, picked }: { n: Note; x: number; y: number; picked: boolean }) {
+export function Gutter({ n, x, y, picked }: { n: Comment; x: number; y: number; picked: boolean }) {
   const tint = threadTint(n)
   return (
-    <button type="button" aria-label={`${authorOf(n)}'s ${n.kind}`} data-companion-gutter={n.id} data-picked={picked || undefined} data-tip={`${authorOf(n)}: ${cut(snippet(n.text ?? n.replace ?? ""), 80)}`}
-      onClick={() => showThread(n.id)}
-      className="companion-fade pointer-events-auto absolute top-0 left-0 grid size-5 cursor-pointer place-items-center rounded-full [@media(pointer:coarse)]:size-8"
+    <button type="button" aria-label={`${authorOf(n)}'s ${n.kind}`} data-comment-gutter={n.id} data-picked={picked || undefined} data-tip={`${authorOf(n)}: ${cut(snippet(n.text ?? n.replace ?? ""), 80)}`}
+      onClick={() => showComment(n.id)}
+      className="comments-fade pointer-events-auto absolute top-0 left-0 grid size-5 cursor-pointer place-items-center rounded-full [@media(pointer:coarse)]:size-8"
       style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }}>
       <span className={cn("rounded-full transition-[width,height,box-shadow]", picked ? "size-2.5" : "size-2")}
         style={{ background: tint, boxShadow: picked ? `0 0 0 3px color-mix(in srgb, ${tint} 30%, transparent)` : undefined }} />

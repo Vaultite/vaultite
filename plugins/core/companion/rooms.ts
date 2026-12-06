@@ -8,7 +8,7 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwareness
 import { logger, merge3, type Plugin, type Who, type ServedSocket } from "../../../core/plugins.ts"
 import { readText } from "../../../core/vault.ts"
 import { parseJson } from "../../../core/agents.ts"
-import { span } from "./text.ts"
+import { span } from "@plugins/comments/text"
 import { messageOf } from "./errors.ts"
 
 export const Message = z.looseObject({ t: z.string() })

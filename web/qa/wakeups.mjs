@@ -44,7 +44,7 @@ await page.addInitScript(HOOK)
 await page.goto(B)
 // (a vault's threads in notes not open place nothing: the companion's overlay stays asleep)
 check("a thread left in another note", await page.evaluate(() => new Promise((ok) => {
-  const ws = new WebSocket(new URL("api/companion/live", location.href).href.replace(/^http/, "ws"))
+  const ws = new WebSocket(new URL("api/comments/live", location.href).href.replace(/^http/, "ws"))
   ws.onopen = () => ws.send(JSON.stringify({ t: "comment", path: "Notes/Lisbon trip.md", line: 1, text: "A thread elsewhere" }))
   ws.onmessage = (e) => { if (String(e.data).includes("A thread elsewhere")) { ws.close(); ok(true) } }
   setTimeout(() => ok(false), 8000)

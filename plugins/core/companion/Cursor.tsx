@@ -4,7 +4,8 @@ import { type Agent, answered, type Target, type Note } from "./live"
 import { arrowBox, boxAt } from "../../../core/desktop/boxes"
 import { presence } from "../../../core/desktop/cursor"
 import { agentMenu } from "./session"
-import { answerAsk, sameProps } from "./overlaykit"
+import { sameProps } from "@plugins/comments/kit"
+import { answerAsk } from "./overlaykit"
 import { follow, type Spot } from "./spots"
 import { Bubble, CORNER, Fan, Mark, Popover } from "./Bubble"
 
@@ -120,7 +121,7 @@ export const Cursor = memo(function Cursor({ a, spot, said, waiting, others, und
   if (spot.drawn && !bubble && !a.asks) return null
   const enter = (e: React.PointerEvent) => { if (e.pointerType !== "touch") setHover(true) }
   return (
-    <div ref={box} className="companion-cursor pointer-events-none fixed top-0 left-0 z-(--z-page-float)" data-agent={a.name} data-floats={floats ? "" : undefined} data-state={a.state} data-seen={seen || undefined} data-open={open || undefined} data-stacked={many ? others.length + 1 : undefined}
+    <div ref={box} className="companion-cursor pointer-events-none fixed top-0 left-0 z-[calc(var(--z-page-float)+1)]" data-agent={a.name} data-floats={floats ? "" : undefined} data-state={a.state} data-seen={seen || undefined} data-open={open || undefined} data-stacked={many ? others.length + 1 : undefined}
       onPointerEnter={enter} onPointerLeave={() => setHover(false)}
       data-docked={docked || undefined} data-faded={(docked && spot.faded) || undefined} data-away={away || undefined} data-loose={spot.loose} data-to={`${Math.round(tx)},${Math.round(ty)}`}
       style={{

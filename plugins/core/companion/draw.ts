@@ -6,7 +6,8 @@ import "./opening.ts"
 import { plugin } from "./self.ts"
 import { EDIT_WAIT, str } from "./settings.ts"
 import { notes, did, showed, key, agentOf, setAgent, writingAt, dropNote, drawnLog } from "./state.ts"
-import { type Draw, drawer } from "./comments.ts"
+import { comments, drop as dropComment } from "@plugins/comments/api"
+import { type Draw, drawer } from "./bubbles.ts"
 import { screenDrawing } from "./windows.ts"
 import { asLeft } from "./drawings.ts"
 import { editorFor, inTurn, askWindow, streams, toolUse, saidUndrawn } from "./edits.ts"
@@ -165,15 +166,17 @@ marks come back where they were drawn, beat by beat, on its layer, in place of w
 plugin.op({
   id: "companion.clear",
   cli: "companion clear",
-  summary: "Take back your comments and suggestions (one by id, or all of yours, and your layer on the screen).",
+  summary: "Take back what you showed and left: bubbles, highlights, comments and suggestions (one by id, or all of yours, and your layer on the screen).",
   kind: "write",
   lock: false,
   params: { id: { type: "string", description: "the item (n12); default: all of yours" }, as: AS },
   run: async (p) => {
-    const name = who(p), gone = [...notes.values()].filter((n) => !n.by && (p.id ? n.id === p.id : n.agent === name))
+    const name = who(p), mine = (x: { id: string; agent: string }) => (p.id ? x.id === p.id : x.agent === name)
+    const gone = [...notes.values()].filter(mine), left = [...comments.values()].filter((c) => !c.by && mine(c))
     for (const n of gone) dropNote(n.id)
+    for (const c of left) dropComment(c.id)
     const drew = !p.id && screenDrawing.clear({ agent: name })
-    return { cleared: gone.length + (drew ? 1 : 0) }
+    return { cleared: gone.length + left.length + (drew ? 1 : 0) }
   },
   text: (r) => `Cleared ${r.cleared}.`,
   did: (p) => ({ action: "ui", text: p.id ? `Took back ${str(p.id)}` : "Took back its comments and suggestions", paths: [], by: who(p) }),

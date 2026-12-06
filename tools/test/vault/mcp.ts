@@ -197,8 +197,8 @@ export default async ($: VaultTest) => {
         && /^source: chatgpt$/m.test(fromGpt), [fromClaude, fromGpt])
       check("public mcp read-only: an unknown op is unknown, a write grant isn't refused", accessRefusal("A", "read", null, "nope.x").startsWith("No operation")
         && accessRefusal("A", undefined, app.catalog().find((e) => e.id === "note.create")!, "note.create") === "")
-      const marks = ["companion.comment", "companion.suggest", "companion.clear"].map((id) => app.catalog().find((e) => e.id === id))
-      check("public mcp read-only: Companion's comments and suggestions in the user's notes are refused, saying is not",
+      const marks = ["comments.add", "comments.suggest", "companion.clear"].map((id) => app.catalog().find((e) => e.id === id))
+      check("public mcp read-only: comments and suggestions in the user's notes are refused, the companion saying is not",
         marks.every((e) => e && accessRefusal("A", "read", e, e.id) !== "") && accessRefusal("A", "read", app.catalog().find((e) => e.id === "companion.say")!, "companion.say") === "", marks.map((e) => e?.kind))
       // What the owner withholds from internet apps (mcp.public.withhold: a plugin or an op) or leaves out of `tools`:
       // never listed, ops doesn't show it, and call refuses it.

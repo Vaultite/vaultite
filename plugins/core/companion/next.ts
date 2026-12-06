@@ -5,7 +5,7 @@ import { plugin } from "./self.ts"
 import type { Moment, Note } from "./types.ts"
 import { sayMs, wakes, str, mode } from "./settings.ts"
 import { moments, seq, delivered, handed, asking, waiters, agents, seen, ends, dead, watching, notes, timers, did, showed, broadcast, key, isMain, meantFor, focus, placeOf, batches, ROOTS, setAgent, putNote, dropNote, life, atWork, stateOf, turnBegan, turnEnded } from "./state.ts"
-import { keepSaid } from "./comments.ts"
+import { keepSaid } from "./bubbles.ts"
 import { paneById, headAware, resolve } from "./windowpanes.ts"
 import { streams, toolUse, answering } from "./edits.ts"
 import { session, writeSession, ASK_AGAIN, handing, fresh, due, handOver } from "./alwayson.ts"
@@ -18,7 +18,7 @@ plugin.op({
   summary: "Wait for what the user does next in the app (asks you, writes, opens a note, answers you), as the companion.",
   help: `Answers the moments since you last asked, or waits for one (up to timeout seconds; none by then: an empty list).
 ask: they addressed you, a line with your @name (it stays in their note), @claude in a comment of theirs or Ask
-companion (answer in that thread, companion comment --id). Always answer. edit: lines they changed after a pause (pair
+companion (answer in that comment, comments add --id). Always answer. edit: lines they changed after a pause (pair
 mode): answer what's meant for you, @name or not; writing to themselves, pass. point: an ask without words (they held
 your Talk key and drew or pointed): look there and answer, as for an ask. open: the note they went to, with the next moment. reply,
 accept, reject, dismiss: their answer to your comment, suggestion or bubble. move: they moved your words, a bubble into

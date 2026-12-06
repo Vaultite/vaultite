@@ -3,6 +3,7 @@ import { Bot, Check, ChevronRight, CircleAlert, Crosshair, Ellipsis, Eraser, Eye
   MessageSquareText, MousePointerClick, Pencil, Replace, RotateCcw, Search, Shapes, ShieldQuestion, SquareTerminal, User, X } from "lucide-react"
 import { Button, cn, fmtStamp, fmtTime, getTabLayout, isDesktop, isViewOpen, Markdown, menuBelow, notifyError, op, openFile, openView, allPanes, panesOf, plural, tabOfPane, usePane } from "@vaultite"
 import type { ChatLive } from "@plugins/claude-code/driven"
+import { getState as commentsNow, subscribe as onComments } from "@plugins/comments/client"
 import { getState, subscribe, type Agent } from "./live"
 import type { Lines, Message, Read } from "./moments"
 import { readMoments } from "./moments"
@@ -33,7 +34,8 @@ export function CompanionView({ id, c, chat }: { id: string; c: ChatLive; chat: 
   const name = nameIn(c.title)
   const agent = s.agents.find((a) => a.name.toLowerCase() === name.toLowerCase())
   const turns = useMemo(() => turnsOf(c.entries), [c.entries])
-  const open = useMemo(() => new Set(s.notes.map((n) => n.id)), [s.notes])
+  const comments = useSyncExternalStore(onComments, commentsNow).comments
+  const open = useMemo(() => new Set([...s.notes, ...comments].map((n) => n.id)), [s.notes, comments])
   const tasks = useTasks(id, turns)
   const { pane } = usePane()
   const items = useMemo(() => new Set(turns.flatMap((t) => t.acts.flatMap((a) => (a.item ? [a.item] : [])))), [turns])

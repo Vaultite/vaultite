@@ -6,6 +6,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Comments are their own feature, as in a shared document: the user, agents and shared folders' guests write them the
+  same way, and they stay with AI off. A note's comments are the Comments panel's (in the panel picker; where a
+  comment goes with Comments: In the sidebar); the Conversations panel is the companion's talk alone. Agents write them
+  with `vau comments add|suggest|propose`; a vault's are moved to `.vaultite/plugins/comments/files/` once.
 - Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the
   whole vault again when both files are heard at once.
 - MCP from the internet: turning a plugin off, letting a plugin write on its own and the Use AI switch wait for your

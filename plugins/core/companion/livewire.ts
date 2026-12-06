@@ -1,9 +1,8 @@
 import type { Condition, Target as UiTarget } from "../../../core/desktop/uimodel.ts"
 import type { CursorState } from "../../../core/desktop/cursor.ts"
 import type { Target } from "../../../core/desktop/places.ts"
-import type { Agent, Boxed, EditAsk, Follow, Harness, How, Mode, Note, Reply } from "./live.ts"
+import type { Agent, Boxed, EditAsk, Follow, Harness, How, Mode, Note } from "./live.ts"
 import type { Entry } from "./talkentry.ts"
-import type { Change } from "./text.ts"
 
 /* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- the live socket's parser in the app's first load, where zod would add ~90 KB */
 export type Rec = Record<string, unknown>
@@ -13,7 +12,6 @@ const num = (v: unknown) => (typeof v === "number" ? v : undefined)
 const bool = (v: unknown) => (typeof v === "boolean" ? v : undefined)
 const oneOf = <T extends string>(xs: readonly T[], v: unknown) => xs.find((x) => x === v)
 const each = <T>(v: unknown, read: (o: Rec) => T | null): T[] => (Array.isArray(v) ? v.flatMap((x) => { const y = isRec(x) ? read(x) : null; return y === null ? [] : [y] }) : [])
-const listOf = <T>(v: unknown, read: (o: Rec) => T | null): T[] | undefined => (Array.isArray(v) ? each(v, read) : undefined)
 const objOf = <T>(v: unknown, read: (o: Rec) => T | null): T | undefined => (isRec(v) ? read(v) ?? undefined : undefined)
 function defined<T extends object>(o: T): T {
   for (const [k, v] of Object.entries(o)) if (v === undefined) Reflect.deleteProperty(o, k)
@@ -34,21 +32,12 @@ export function agentOf(o: Rec): Agent | null {
 }
 export const agentsOf = (v: unknown) => each(v, agentOf)
 
-const reply = (o: Rec): Reply | null => {
-  const by = oneOf(["user", "agent", "guest"], o.by), text = str(o.text)
-  return by && text !== undefined ? defined({ by, text, name: str(o.name), t: num(o.t) }) : null
-}
-const change = (o: Rec): Change | null => {
-  const id = str(o.id), find = str(o.find), text = str(o.text), line = num(o.line)
-  return id !== undefined && find !== undefined && text !== undefined && line !== undefined ? defined({ id, find, text, line, intent: str(o.intent), stale: bool(o.stale) }) : null
-}
-const KINDS: readonly Note["kind"][] = ["say", "comment", "suggestion", "proposal", "highlight", "ask"]
+const KINDS: readonly Note["kind"][] = ["say", "highlight", "ask"]
 export function noteOf(o: Rec): Note | null {
   const id = str(o.id), kind = oneOf(KINDS, o.kind), agent = str(o.agent), t = num(o.t)
   if (id === undefined || !kind || agent === undefined || t === undefined) return null
-  return defined({ ...placeOf(o), id, kind, agent, t, text: str(o.text), replace: str(o.replace), replies: listOf(o.replies, reply), pinned: str(o.pinned),
-    changes: listOf(o.changes, change), took: num(o.took), left: num(o.left), by: oneOf(["user", "guest"], o.by), tint: str(o.tint), ask: str(o.ask),
-    dismissed: num(o.dismissed), orphaned: bool(o.orphaned), question: bool(o.question), seen: bool(o.seen), placed: bool(o.placed) })
+  return defined({ ...placeOf(o), id, kind, agent, t, text: str(o.text), pinned: str(o.pinned), by: oneOf(["user"], o.by),
+    question: bool(o.question), seen: bool(o.seen), placed: bool(o.placed) })
 }
 export const notesOf = (v: unknown) => each(v, noteOf)
 

@@ -4,7 +4,7 @@ import { pointFor } from "./canvas"
 import { resolveDom, uiElement } from "./uidom"
 import { type Agent, type Target, typing, viewOf } from "./live"
 import { interfaceZoom, type Screen, screenOf } from "./locate"
-import { nearest } from "./text"
+import { nearest } from "@plugins/comments/text"
 
 export type Spot = { x: number; y: number; parked?: boolean; low?: boolean; drawn?: boolean; docked?: boolean; rides?: boolean
   away?: boolean

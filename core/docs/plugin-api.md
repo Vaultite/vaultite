@@ -227,6 +227,7 @@ by its path.
 - `cloud-ready:claude` (claude-code)
 - `cloud-start:claude` (claude-code)
 - `cloud-tell:claude` (claude-code)
+- `comments:guest` (comments): A guest's comments socket, as the share's gateway checked them: their comments, and what they say in them.
 - `companion:who` (companion): The agent whose session runs in app terminal `terminal`, as Provenance names who wrote a line: its name, colour, and the model and effort it was started with; null when it's no companion's.
 - `companion:panes` (companion): The panes the windows show (but private ones): each one's id, title, tab group and what it shows (note:, terminal:, site:).
 - `companion:private` (companion): Whether a web page (its address, its container) is private: the companion never sees it, nor do watches.
@@ -234,7 +235,9 @@ by its path.
 - `companion:watch` (companion): A watch's hit: a moment for the companion while it runs (true), else the watches' inbox (false).
 - `companion:review` (companion): The terminals whose job is ready for review, as Terminal's list names them (another machine's `<id>@<machine>`): its rows keep them in view, never folded away.
 - `companion:job-named` (companion)
-- `companion:guest` (companion): A guest's app's socket (the share's gateway checked who and what): their threads, and what they say in them.
+- `companion:edit` (companion)
+- `companion:named` (companion)
+- `companion:guest` (companion): A guest's app's socket, as the share's gateway checked them: typing with the owner in the notes they share.
 - `context` (pages, workspaces): What `vau context` says of it: the pinned pages the user's window shows.
 - `delegate:lineage` (delegate)
 - `dictation:terms` (companion): Its names, for dictation to expect (@claude, "ask Ada").

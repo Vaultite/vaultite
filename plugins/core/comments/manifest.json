@@ -1,0 +1,12 @@
+{
+  "id": "comments",
+  "icon": "message-square-text",
+  "category": "writing",
+  "alwaysOn": true,
+  "exports": ["api", "client", "kit", "text", "types"],
+  "name": "Comments",
+  "description": "Comments on a note's text, as in a shared document: you, your agents and the guests of a shared folder leave them by a line or a passage, reply in them and resolve them. Agents may also suggest a change (struck through, taken with Tab) or propose larger ones as tracked changes you take one by one. They show as cards in the margin, or in the Comments panel.",
+  "settings": {
+    "show": { "type": "enum", "values": ["margin", "sidebar"], "default": "margin", "label": "Comments", "labels": { "margin": "In the margin", "sidebar": "In the sidebar" }, "description": "where comments and suggestions show; as cards beside the text, or in the Comments panel (a dot by each one's line)" }
+  }
+}

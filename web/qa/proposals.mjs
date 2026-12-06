@@ -12,7 +12,7 @@ mkdirSync(OUT, { recursive: true })
 const file = (rel) => `${VAULT}/${rel}`
 const text = (rel) => { try { return readFileSync(file(rel), "utf8") } catch { return "" } }
 const keep = (rel) => { const was = existsSync(file(rel)) ? readFileSync(file(rel), "utf8") : null; return () => { if (was === null) rmSync(file(rel), { force: true }); else writeFileSync(file(rel), was) } }
-const restore = [keep(".vaultite/plugins/companion/data.json"), keep(".vaultite/plugins.json")]
+const restore = [keep(".vaultite/plugins/companion/data.json"), keep(".vaultite/plugins/comments/data.json"), keep(".vaultite/plugins.json")]
 const api = (method, p, body) => fetch(`${B}/api/${p}`, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).then((r) => r.json())
 /** An op as the companion's agent calls it (vau run by Claude Code). */
 const op = (id, params = {}) => fetch(`${B}/api/ops/${id}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Vaultite-Client": "cli", "X-Vaultite-Agent": "claude-code" }, body: JSON.stringify(params) }).then((r) => r.json())
@@ -25,7 +25,8 @@ if (want.length) {
   writeFileSync(file(".vaultite/plugins.json"), JSON.stringify({ ...plugins, enabled: [...(plugins.enabled ?? []), ...want] }, null, 2))
   await wait(1500)
 }
-await api("PATCH", "config/plugin/companion", { mode: "quiet", comments: null })
+await api("PATCH", "config/plugin/companion", { mode: "quiet" })
+await api("PATCH", "config/plugin/comments", { show: null })
 await op("plugin.grant", { id: "activity", allow: false })
 const DIR = "QA proposals", NOTE = `${DIR}/Lisbon trip.md`
 rmSync(file(DIR), { recursive: true, force: true })
@@ -44,12 +45,12 @@ await editor.waitFor({ timeout: 10000 })
 await wait(1200)
 
 // A placeholder first: where the change will land, its agent and what it's writing.
-let r = await op("companion.propose", { path: NOTE, pending: "Risks: checking the forecast", find: "## Risks" })
+let r = await op("comments.propose", { path: NOTE, pending: "Risks: checking the forecast", find: "## Risks" })
 const pid = r.id
-const pending = page.locator(".cm-companion-pending")
+const pending = page.locator(".cm-comment-pending")
 await pending.waitFor({ timeout: 4000 })
 check("placeholder: under the line it comes after, with its agent and intent", /Claude\s+Risks: checking the forecast/.test(await pending.innerText()), await pending.innerText())
-const card = page.locator(`[data-companion-note="${pid}"]`)
+const card = page.locator(`[data-comment="${pid}"]`)
 await card.waitFor({ timeout: 3000 })
 check("placeholder: its card says it's writing", /is writing/.test(await card.innerText()), await card.innerText())
 await page.screenshot({ path: `${OUT}pending.png` })
@@ -57,21 +58,21 @@ await page.screenshot({ path: `${OUT}pending.png` })
 // Filled: tracked changes, one card; the file as it was.
 const was = text(NOTE)
 const AFTER = "# Trip plan\n\nWe fly to Lisbon on Thursday evening.\nThe hotel is near the river.\n\n## Budget\n\nAbout 1,100 euros, with the train to Sintra.\nFlights are paid.\n\n## Risks\n\n- Rain on Saturday: museums first.\n- The Sintra train fills up: book it ahead.\n"
-r = await op("companion.propose", { id: pid, path: NOTE, text: AFTER, why: "Thursday flight, budget and risks" })
+r = await op("comments.propose", { id: pid, path: NOTE, text: AFTER, why: "Thursday flight, budget and risks" })
 check("propose: filled with its id, three changes", r.id === pid && r.changes?.length === 3, r)
 await until(async () => !(await pending.count()), 3000)
-await page.locator(".cm-companion-coming").first().waitFor({ timeout: 3000 })
-check("propose: what goes struck through in the line, what comes beside it", (await page.locator(".cm-companion-del").first().innerText()) === "Friday" && /Thursday evening/.test(await page.locator(".cm-companion-ins").first().innerText()))
-check("propose: added lines under the line above, removed ones struck", (await page.locator(".cm-companion-coming").count()) === 2 && (await page.locator(".cm-companion-gone").count()) === 1 &&
-  /Rain on Saturday/.test(await page.locator(".cm-companion-coming").last().innerText()), await page.locator(".cm-companion-coming").allInnerTexts())
+await page.locator(".cm-comment-coming").first().waitFor({ timeout: 3000 })
+check("propose: what goes struck through in the line, what comes beside it", (await page.locator(".cm-comment-del").first().innerText()) === "Friday" && /Thursday evening/.test(await page.locator(".cm-comment-ins").first().innerText()))
+check("propose: added lines under the line above, removed ones struck", (await page.locator(".cm-comment-coming").count()) === 2 && (await page.locator(".cm-comment-gone").count()) === 1 &&
+  /Rain on Saturday/.test(await page.locator(".cm-comment-coming").last().innerText()), await page.locator(".cm-comment-coming").allInnerTexts())
 check("propose: one card, proposes 3 changes, its why", /proposes[\s\S]*3 changes/.test(await card.innerText()) && /Thursday flight/.test(await card.innerText()), await card.innerText())
 check("propose: none of it is in the file", text(NOTE) === was, text(NOTE))
-check("propose: nothing on screen but the changes until the cursor is in one", !(await page.locator(".cm-companion-review").count()))
+check("propose: nothing on screen but the changes until the cursor is in one", !(await page.locator(".cm-comment-review").count()))
 await page.screenshot({ path: `${OUT}proposal.png` })
 
 // The cursor in a change: a bar, which of how many; Tab takes it.
 await editor.getByText("We fly to Lisbon").click()
-const bar = page.locator(".cm-companion-review")
+const bar = page.locator(".cm-comment-review")
 await bar.waitFor({ timeout: 2000 })
 check("bar: by the change the cursor is in: who, 1 of 3, Accept and Reject", /Claude · 1 of 3/.test(await bar.innerText()) && /Accept/.test(await bar.innerText()) && /Reject/.test(await bar.innerText()), await bar.innerText())
 await page.screenshot({ path: `${OUT}bar.png` })
@@ -108,11 +109,11 @@ await wait(1500)
 const now = text(NOTE)
 r = await op("companion.edit", { path: NOTE, find: now.slice(now.indexOf("We fly"), now.indexOf("## Risks")), text: "One short paragraph.\n\n" })
 check("edit: more than 6 lines replaced comes as a proposal", r.how === "proposed" && text(NOTE) === now, r)
-await page.locator(`[data-companion-note="${r.id}"]`).waitFor({ timeout: 3000 })
-await page.locator(`[data-companion-note="${r.id}"]`).getByRole("button", { name: "Reject all" }).click()
-await page.locator(`[data-companion-note="${r.id}"]`).waitFor({ state: "detached", timeout: 3000 })
-await until(async () => !(await page.locator(".cm-companion-gone, .cm-companion-coming").count()), 2000)
-check("Reject all: gone, the note as it was", text(NOTE) === now && !(await page.locator(".cm-companion-gone, .cm-companion-coming").count()), { same: text(NOTE) === now, drawn: await page.locator(".cm-companion-gone, .cm-companion-coming").allInnerTexts() })
+await page.locator(`[data-comment="${r.id}"]`).waitFor({ timeout: 3000 })
+await page.locator(`[data-comment="${r.id}"]`).getByRole("button", { name: "Reject all" }).click()
+await page.locator(`[data-comment="${r.id}"]`).waitFor({ state: "detached", timeout: 3000 })
+await until(async () => !(await page.locator(".cm-comment-gone, .cm-comment-coming").count()), 2000)
+check("Reject all: gone, the note as it was", text(NOTE) === now && !(await page.locator(".cm-comment-gone, .cm-comment-coming").count()), { same: text(NOTE) === now, drawn: await page.locator(".cm-comment-gone, .cm-comment-coming").allInnerTexts() })
 
 // A table's change, cell by cell under the table: old struck, new in its colour; its own Accept.
 const TABLE = `${DIR}/Packing.md`
@@ -121,14 +122,14 @@ await page.goto(`${B}/#file/${enc(TABLE)}`)
 await page.locator(`.file-view[data-path="${TABLE}"]:visible .cm-content`).waitFor({ timeout: 10000 })
 await wait(1000)
 const tableWas = text(TABLE)
-r = await op("companion.propose", { path: TABLE, text: "# Packing\n\n| Item | Who | Done |\n| --- | --- | --- |\n| Tent | Alice | yes |\n| Stove | Ben | yes |\n| Maps | Chloe | no |\n\nThat's it.\n", why: "Tent packed, maps added" })
+r = await op("comments.propose", { path: TABLE, text: "# Packing\n\n| Item | Who | Done |\n| --- | --- | --- |\n| Tent | Alice | yes |\n| Stove | Ben | yes |\n| Maps | Chloe | no |\n\nThat's it.\n", why: "Tent packed, maps added" })
 check("table: proposed, two changes (a cell, a row)", r.changes?.length === 2, r)
-const cells = page.locator(".cm-companion-cells")
+const cells = page.locator(".cm-comment-cells")
 await cells.first().waitFor({ timeout: 3000 })
 const [cell, row] = [cells.nth(0), cells.nth(1)]
 check("table: under the table, the changed cell old struck and new in its colour; the new row in its colour",
   (await cell.locator("del").allInnerTexts()).join() === "no" && (await cell.locator("ins").allInnerTexts()).join() === "yes" &&
-  /Maps\s+Chloe\s+no/.test(await row.locator(".cm-companion-row-come").innerText()) && (await cell.locator("th").allInnerTexts()).join() === "Item,Who,Done", await cells.allInnerTexts())
+  /Maps\s+Chloe\s+no/.test(await row.locator(".cm-comment-row-come").innerText()) && (await cell.locator("th").allInnerTexts()).join() === "Item,Who,Done", await cells.allInnerTexts())
 check("table: a changed row's other cells stay plain; the row it was found by isn't drawn; the file as it was",
   /Tent\s+Alice/.test(await cell.locator("tbody tr").innerText()) && (await row.locator("tbody tr").count()) === 1 && text(TABLE) === tableWas, await cells.allInnerTexts())
 await page.screenshot({ path: `${OUT}table.png` })

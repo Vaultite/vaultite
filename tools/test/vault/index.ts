@@ -110,6 +110,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "token-count", deps: ["pages"] },
   { name: "ai", deps: ["pages"] },
   { name: "installs", deps: ["pages","vault-plugins","cli"] },
+  { name: "comments", deps: ["pages"] },
   { name: "companion", deps: ["pages"] },
   { name: "talkturn", deps: [] },
   { name: "companion-talk", deps: [] },

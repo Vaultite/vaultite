@@ -10,20 +10,17 @@ import type { Pane } from "../../../core/desktop/places.ts"
 import { isBrowser, macOpen, nearText } from "./takeover.ts"
 import { LAND_MS } from "./inpanes.ts"
 import { plugin } from "./self.ts"
-import type { Moment, Note } from "./types.ts"
+import type { Moment } from "./types.ts"
 import { str, ownName } from "./settings.ts"
 import { agents, acted, did, key, setAgent, writingAt, wroteAt } from "./state.ts"
-import { past, kept } from "./comments.ts"
 import { takeover } from "./windows.ts"
 import { nearBy } from "./screensocket.ts"
 import { allPanes, paneById, privatePane, paneFocus, resolve, followed, sourceOf } from "./windowpanes.ts"
-import { cut } from "./edits.ts"
 import { session } from "./alwayson.ts"
 import { laneOf, lane } from "./lane.ts"
-import { AS, PATH, PANE, UI, target, who } from "./args.ts"
+import { AS, PANE, UI, target, who } from "./args.ts"
 import { askOf } from "./wiring.ts"
 import { messageOf } from "./errors.ts"
-import { byText } from "./people.ts"
 
 const Watch = z.looseObject({ id: z.string(), source: z.string() })
 
@@ -251,16 +248,3 @@ waits for happens (vau docs watches). The follow ends: the watch tells you inste
   text: (r) => `Kept as a watch: ${r.id}.md (${r.source}).`,
 })
 
-plugin.op({
-  id: "companion.history",
-  cli: "companion history",
-  summary: "A note's margin threads: the comments in it now, and those the user dismissed (newest last).",
-  kind: "read",
-  params: { path: PATH },
-  run: async (p) => {
-    const path = target(p).path!
-    return { path, open: kept(path).filter((n) => n.kind === "comment"), past: past.get(path) ?? [] }
-  },
-  text: (r) => [`${r.path}: ${r.open.length} open, ${r.past.length} dismissed.`,
-    ...[...r.open, ...r.past].map((n: Note) => `- ${n.id}${n.dismissed ? " (dismissed)" : ""} by ${byText(n)} at line ${n.line ?? "?"}: ${cut(n.text ?? "", 80)}${n.replies?.length ? ` (${n.replies.length} replies)` : ""}`)].join("\n"),
-})

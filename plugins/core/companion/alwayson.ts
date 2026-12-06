@@ -5,16 +5,16 @@ import { type OpCtx, OpError } from "../../../core/plugins.ts"
 import type { Target } from "../../../core/desktop/places.ts"
 import { cut } from "./edits.ts"
 import { plugin } from "./self.ts"
-import type { Moment, KeptAgent, Note } from "./types.ts"
+import type { Moment, KeptAgent } from "./types.ts"
 import { str, setting, agentSetting, ownName, howFor } from "./settings.ts"
-import { moments, seq, delivered, handed, asking, waiters, agents, seen, ends, dead, watching, notes, did, key, isMain, setAgent, life, atWork } from "./state.ts"
-import { KEPT } from "./comments.ts"
+import { moments, seq, delivered, handed, asking, waiters, agents, seen, ends, dead, watching, did, key, isMain, setAgent, life, atWork } from "./state.ts"
+import { type Comment, comments } from "@plugins/comments/api"
 import { followed } from "./windowpanes.ts"
 import { chat, onChat } from "./chat.ts"
 import { lane, nowNote } from "./lane.ts"
 import { startChat, handOverChat } from "./chatturns.ts"
 
-export const ALLOW = ["vau companion", "vau docs", "vau which", "vau read", "vau search", "vau render", "vau links", "vau context", "vau tasks", "vau dataview", "vau remember", "vau dictation add", "vau watches", "vau tabs", "vau browser", "vau limits", "vau voice off", "vau voice on", "vau voice always"]
+export const ALLOW = ["vau companion", "vau comments", "vau docs", "vau which", "vau read", "vau search", "vau render", "vau links", "vau context", "vau tasks", "vau dataview", "vau remember", "vau dictation add", "vau watches", "vau tabs", "vau browser", "vau limits", "vau voice off", "vau voice on", "vau voice always"]
 export const sessionFile = (name?: string | null) => `${plugin.localDir()}/${name && !isMain(name) ? `session-${key(name)}` : "session"}.json`
 const SessionIn = z.object({ id: z.string(), name: z.string(), t: z.number(), model: z.string().optional(), effort: z.string().optional(), handed: z.number().optional(),
   runs: z.string().optional() })
@@ -90,12 +90,12 @@ export async function due(s: Session) {
   return !!m?.tokens && m.tokens >= Math.min(FRESH_TOKENS, (m.window || Infinity) * FRESH_SHARE)
 }
 
-export function handoverText(name: string, summary: string, items: Note[], asks: Moment[], chat = false) {
-  const open = items.filter((n) => !n.by && key(n.agent) === key(name) && KEPT.has(n.kind)).slice(-20)
-  const last = (n: Note) => n.replies?.at(-1), now = nowNote()
+export function handoverText(name: string, summary: string, items: Comment[], asks: Moment[], chat = false) {
+  const open = items.filter((n) => !n.by && key(n.agent) === key(name)).slice(-20)
+  const last = (n: Comment) => n.replies?.at(-1), now = nowNote()
   return [`This session continues an earlier one of yours that grew long. The user sees no change: don't greet them or say you're new. ${chat ? "Read `vau docs companion`, then end your turn: their next moments come as your messages" : `Read \`vau docs companion\`, then run \`${nextCmd(name)}\` at once`} (ME.md${now ? ` or ${now.path}` : ""} when a moment needs it).`,
     summary.trim() ? `What your last session handed over:\n${summary.trim()}` : "",
-    open.length ? `Your open threads (reply with ${chat ? "your comment tool and its id" : "`vau companion comment --id <id>`"}):\n${open.map((n) => `- ${n.id} ${n.kind} in ${n.path}${n.line ? `:${n.line}` : ""}${n.orphaned ? " (its text is gone)" : ""}: ${JSON.stringify(cut(n.text ?? n.replace ?? "", 160))}${last(n) ? `; last, ${last(n)!.by === "user" ? "the user" : "you"}: ${JSON.stringify(cut(last(n)!.text, 160))}` : ""}`).join("\n")}` : "",
+    open.length ? `Your open comments (reply with ${chat ? "your comment tool and its id" : "`vau comments add --id <id>`"}):\n${open.map((n) => `- ${n.id} ${n.kind} in ${n.path}${n.line ? `:${n.line}` : ""}${n.orphaned ? " (its text is gone)" : ""}: ${JSON.stringify(cut(n.text ?? n.replace ?? "", 160))}${last(n) ? `; last, ${last(n)!.by === "user" ? "the user" : "you"}: ${JSON.stringify(cut(last(n)!.text, 160))}` : ""}`).join("\n")}` : "",
     asks.length ? `The user's last asks:\n${asks.map((m) => `- ${m.path ?? ""}${m.line ? `:${m.line}` : ""} ${JSON.stringify(cut(m.text ?? "", 160))}`).join("\n")}` : ""].filter(Boolean).join("\n\n")
 }
 
@@ -104,9 +104,9 @@ export async function handOver(ctx: OpCtx, name: string, summary: string) {
   if (!old) throw new OpError(`${name} has no session to hand over`, 404)
   const k = key(name)
   const asks = [...new Map(moments.filter((m) => m.kind === "ask" && key(m.for ?? "") === k).map((m) => [m.text, m])).values()].slice(-5)
-  if (isChat(old.id)) return await handOverChat(name, old, handoverText(name, summary, [...notes.values()], asks, true))
+  if (isChat(old.id)) return await handOverChat(name, old, handoverText(name, summary, [...comments.values()], asks, true))
   const id = newTerminalId(runsOf(old) || agentSetting())
-  await startAgent(ctx, id, `${promptFor(name)}\n\n${handoverText(name, summary, [...notes.values()], asks)}`,
+  await startAgent(ctx, id, `${promptFor(name)}\n\n${handoverText(name, summary, [...comments.values()], asks)}`,
     { allow: ALLOW, model: old.model || null, effort: old.effort || null })
   writeSession({ ...old, id, t: Date.now(), handed: 0 })
   handing.delete(k); handed.delete(k)

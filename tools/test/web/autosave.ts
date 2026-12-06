@@ -268,7 +268,7 @@ await section("autosave", async () => {
   // Typed together (plugins/core/companion/cotype.ts) on a made-up room: the server's doc, written to the file when the
   // test says (its turn, a pause after typing), and what's written on disk merged into it.
   const Y = await import("yjs"), { fromBase64, toBase64 } = await import("lib0/buffer")
-  const { span } = await plugin("companion/text.ts")
+  const { span } = await plugin("comments/text.ts")
   const co: Any = g.__cotype = { state: { connected: true }, subs: new Set(), rooms: null, settleFile: async () => {}, say: (m: Any) => co.state.connected && room.said(m) }
   const { cotype } = await plugin("companion/cotype.ts")
   const to = (m: Any) => setImmediate(() => co.rooms.heard(m))

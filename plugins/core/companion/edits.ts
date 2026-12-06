@@ -2,8 +2,8 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import { type OpCtx, OpError, readFile, type ServedSocket } from "../../../core/plugins.ts"
 import { readText } from "../../../core/vault.ts"
 import { partialArgs } from "./partial.ts"
-import { BIG_EDIT, linesIn } from "./proposals.ts"
-import { nearest } from "./text.ts"
+import { changed, comments, drop as dropComment, put, resolved, save as keepComments } from "@plugins/comments/api"
+import { linesIn, nearest } from "@plugins/comments/text"
 import { checkMarks } from "../../../core/desktop/screenmarks.ts"
 import { inSummoned } from "./summoned.ts"
 import { languageIn } from "../../../core/desktop/spoken.ts"
@@ -11,8 +11,8 @@ import "./windowpanes.ts"
 import { plugin } from "./self.ts"
 import type { Moment, KeptAgent, Note } from "./types.ts"
 import { EDIT_WAIT, SAVED_MS, sayMs, str } from "./settings.ts"
-import { moments, agents, notes, timers, did, windows, asked, send, broadcast, key, isMain, meantFor, setAgent, wroteAt, writingAt, newId, putNote, dropNote } from "./state.ts"
-import { drawing, save, keepSaid } from "./comments.ts"
+import { moments, agents, notes, timers, did, windows, asked, send, broadcast, key, isMain, meantFor, setAgent, wroteAt, writingAt, putNote, dropNote } from "./state.ts"
+import { drawing, keepSaid } from "./bubbles.ts"
 import { AS_TOOL } from "./chat.ts"
 import { lane } from "./lane.ts"
 import { target, type Given } from "./args.ts"
@@ -20,6 +20,7 @@ import { statusOf } from "./errors.ts"
 import { shown, askOf } from "./wiring.ts"
 
 let nid = 0
+export const BIG_EDIT = 6
 
 type Edit = { path: string; find?: string; after?: string; text: string; line?: number; append?: boolean }
 
@@ -164,38 +165,17 @@ const sameStart = (a: string, b: string) => { const x = a.trim().toLowerCase(), 
 
 function noteStream(s: Streamed, given: Given & { id?: unknown; ask?: unknown }, keys: string[], text: string) {
   if (!text.trim()) return
-  const n = s.note ? notes.get(s.note) : s.reply ? notes.get(s.reply.id) : undefined
+  if (s.tool === "comment") return commentStream(s, given, keys, text)
+  const n = s.note ? notes.get(s.note) : undefined
   if (n) {
-    const r = s.reply ? n.replies?.[s.reply.at] : null
     if (s.again && n.text?.startsWith(text)) return
-    if (r && r.text !== text) r.text = text
-    else if (!s.reply && n.text !== text) n.text = text
-    else return
+    if (n.text === text) return
+    n.text = text
     return void broadcast({ t: "note", note: n })
   }
-  if (s.note || s.reply) return
+  if (s.note) return
   const placed = s.tool !== "draw" && keys.slice(0, keys.indexOf("text")).some((k) => ["path", "line", "find", "x", "y", "id"].includes(k))
-  if (s.tool === "comment") {
-    const a = agents.get(key(s.agent))
-    if (!placed && !a?.path) { s.whole = true; return }
-    if (!placed) given = { path: a!.path, line: a!.line, ...(a!.find ? { find: a!.find } : {}) }
-    const to = given.id ? notes.get(str(given.id)) : undefined
-    if (given.id) {
-      if (to?.kind !== "comment") { s.whole = true; return }
-      to.replies = [...(to.replies ?? []), { by: "agent", text, t: Date.now(), ...(to.by ? { name: s.agent } : {}) }]
-      s.reply = { id: to.id, at: to.replies.length - 1 }
-      setAgent(s.agent, { path: to.path, line: to.line, find: to.find })
-      broadcast({ t: "note", note: to })
-    } else {
-      const t = target(given)
-      if (drawing(t.path!)) { s.whole = true; return }
-      setAgent(s.agent, t)
-      const note: Note = { kind: "comment", agent: s.agent, text, ...t, id: newId(), t: Date.now() }
-      notes.set(note.id, note)
-      broadcast({ t: "note", note })
-      s.note = note.id
-    }
-  } else {
+  {
     const undrawn = s.tool === "draw" ? saidUndrawn.get(key(s.agent)) : undefined
     if (undrawn && undrawn.ask === askOf(s.agent)?.t && notes.has(undrawn.note) && sameStart(undrawn.text, text)) {
       saidUndrawn.delete(key(s.agent)); s.note = undrawn.note; s.again = true
@@ -207,6 +187,61 @@ function noteStream(s: Streamed, given: Given & { id?: unknown; ask?: unknown },
     s.note = putNote({ kind: "say", agent: s.agent, text, ...t, ...(given.ask === true ? { question: true } : {}), ...(answers ? { answers } : {}), writer: { client: AS_TOOL.client, agent: AS_TOOL.agent } }).id
   }
   did(s.agent, "word")
+}
+
+function commentStream(s: Streamed, given: Given & { id?: unknown }, keys: string[], text: string) {
+  const c = s.note ? comments.get(s.note) : s.reply ? comments.get(s.reply.id) : undefined
+  if (c) {
+    const r = s.reply ? c.replies?.[s.reply.at] : null
+    if (r && r.text !== text) r.text = text
+    else if (!s.reply && c.text !== text) c.text = text
+    else return
+    return void changed(c, false)
+  }
+  if (s.note || s.reply) return
+  const placed = keys.slice(0, keys.indexOf("text")).some((k) => ["path", "line", "find", "x", "y", "id"].includes(k))
+  const a = agents.get(key(s.agent))
+  if (!placed && !a?.path) { s.whole = true; return }
+  if (!placed) given = { path: a!.path, line: a!.line, ...(a!.find ? { find: a!.find } : {}) }
+  if (given.id) {
+    const to = comments.get(str(given.id))
+    if (to?.kind !== "comment") { s.whole = true; return }
+    to.replies = [...(to.replies ?? []), { by: "agent", text, t: Date.now(), ...(to.by ? { name: s.agent } : {}) }]
+    s.reply = { id: to.id, at: to.replies.length - 1 }
+    setAgent(s.agent, { path: to.path, line: to.line, find: to.find })
+    changed(to, false)
+  } else {
+    const t = target(given)
+    if (drawing(t.path!)) { s.whole = true; return }
+    setAgent(s.agent, t)
+    s.note = put({ kind: "comment", agent: s.agent, text, path: t.path, line: t.line, find: t.find }, false).id
+  }
+  did(s.agent, "word")
+}
+
+export function streamedComment(use: string | undefined, p: Given & { id?: unknown; text?: unknown }) {
+  const s = use ? streams.get(use) : undefined, text = str(p.text)
+  if (!s || s.tool !== "comment" || (!s.note && !s.reply)) return null
+  const id = s.reply?.id ?? s.note!
+  const c = comments.get(id)
+  if (!c) {
+    const gone = resolved(id)
+    if (!gone) return { id }
+    const r = s.reply && gone.replies?.[s.reply.at]
+    if (r) r.text = text; else if (!s.reply) gone.text = text
+    keepComments(gone.path!)
+    return gone
+  }
+  if (s.reply) {
+    const r = c.replies?.[s.reply.at]
+    if (r) { r.text = text; changed(c) }
+    return c
+  }
+  if (p.id) { s.note = undefined; dropComment(c.id); return null }
+  const t = target(p), anchor = !t.find && t.line ? lineText(t.path!, t.line) : ""
+  Object.assign(c, { text, path: t.path, line: t.line, find: t.find, anchor: anchor || c.anchor })
+  changed(c)
+  return c
 }
 
 function editStream(s: Streamed, given: Given & { after?: unknown; append?: unknown }, keys: string[], text: string) {
@@ -258,9 +293,10 @@ function endEdit(s: Streamed, x: NonNullable<Streamed["edit"]>) {
   send(x.ws, { t: "stream-end", rid: x.rid, text: x.text })
 }
 export function finishStream(s: Streamed) {
-  const n = s.note ? notes.get(s.note) : s.reply ? notes.get(s.reply.id) : undefined
+  const n = s.tool !== "comment" && s.note ? notes.get(s.note) : undefined
   if (n?.kind === "say" && !timers.has(n.id)) { timers.set(n.id, setTimeout(() => dropNote(n.id), sayMs(n.text ?? ""))); if (s.ended === "stop") keepSaid(n) }
-  else if (n?.kind === "comment" && n.path) save(n.path)
+  const c = s.tool === "comment" ? comments.get(s.note ?? s.reply?.id ?? "") : undefined
+  if (c) changed(c)
   const x = s.edit
   if (x && !x.final) { x.final = true; if (x.open) endEdit(s, x) }
 }

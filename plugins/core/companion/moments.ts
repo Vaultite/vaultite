@@ -20,8 +20,8 @@ function place(s: string) {
 
 const AT = String.raw`(?: at line (\d+)| at -?[\d.]+,-?[\d.]+)`
 const HEAD = new RegExp(String.raw`^Mode: (\w+)\.(?: The user is in (?:(.+?), not Vaultite(?: \(Vaultite shows (.+?)${AT}\))?|(.+?)${AT})\.)?$`)
-const ASK = /^- ask(?: (.+?))?( \(in their comment thread (\S+), by the line: [^)]*\))?(?: \(in [^)]*\))?( \(they went on writing it: the whole line now\))?: (".*")$/
-const REPLY = /^- reply to (\S+)(?: (.+?))?( \(in their comment thread (\S+), by the line: [^)]*\))?: (".*")$/
+const ASK = /^- ask(?: (.+?))?( \(in their comment(?: thread)? (\S+), by the line: [^)]*\))?(?: \(in [^)]*\))?( \(they went on writing it: the whole line now\))?: (".*")$/
+const REPLY = /^- reply to (\S+)(?: (.+?))?( \(in their comment(?: thread)? (\S+), by the line: [^)]*\))?: (".*")$/
 const POINT = /^- point(?: (.+?))?: they pointed you here/
 const ANSWER = /^- (accept|reject|dismiss) (\S+)(?: (.+?))?(?: \(now (".*")\))?$/
 const BARE = /^- (edit|open)(?: (.+))?$/

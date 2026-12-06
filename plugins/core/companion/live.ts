@@ -1,7 +1,8 @@
 import type { EditorView } from "@codemirror/view"
 import type { CursorState } from "../../../core/desktop/cursor.ts"
 import { profileOf } from "./profiles.ts"
-import type { Change, Hunk } from "./text.ts"
+import type { Hunk } from "./text.ts"
+import type { Note } from "./types.ts"
 
 export type Mode = "off" | "quiet" | "pair"
 import type { Target } from "../../../core/desktop/places.ts"
@@ -20,25 +21,16 @@ export type Agent = Target & Boxed & { name: string; tint: string; state: Cursor
   runs?: string; model?: string; effort?: string; asks?: { event: string; text: string } }
 export type How = { agent: string; model: string; effort: string }
 export type Harness = { id: string; name: string; installed: boolean; models: { id: string; label: string }[]; efforts: string[] }
-export type Note = Target & Boxed & { id: string; kind: "say" | "comment" | "suggestion" | "proposal" | "highlight" | "ask"; agent: string; t: number
-  text?: string; replace?: string; replies?: Reply[]; pinned?: string
-  changes?: Change[]; took?: number; left?: number
-  by?: "user" | "guest"; tint?: string
-  ask?: string
-  dismissed?: number
-  orphaned?: boolean
-  question?: boolean; seen?: boolean; placed?: boolean }
-export type Reply = { by: "user" | "agent" | "guest"; text: string; name?: string; t?: number }
-export type Draft = { path: string; line: number; find?: string; text?: string; selection?: string }
+export type { Note } from "./types.ts"
 export type Person = { id: number; name: string; color: string }
 export type EditAsk = Target & { rid: string; agent: string; text: string; after?: string; append?: boolean; animate?: boolean }
 export type StreamMsg = { t: "stream"; m: EditAsk } | { t: "more"; rid: string; at: number; add: string } | { t: "end"; rid: string; text: string } | { t: "cut" }
 
-type State = { mode: Mode; name: string; agents: Agent[]; notes: Note[]; said: Note[]; picked: string | null; connected: boolean; draft: Draft | null; follows: Follow[]
+type State = { mode: Mode; name: string; agents: Agent[]; notes: Note[]; said: Note[]; connected: boolean; follows: Follow[]
   people: Record<string, Person[]>
   fresh: How; profiles: Record<string, How>; harnesses: Harness[]
   riding: string; talk: Rec | null }
-let state: State = { mode: "quiet", name: "Claude", agents: [], notes: [], said: [], picked: null, connected: false, draft: null, people: {}, follows: [],
+let state: State = { mode: "quiet", name: "Claude", agents: [], notes: [], said: [], connected: false, people: {}, follows: [],
   fresh: { agent: "", model: "", effort: "" }, profiles: {}, harnesses: [], riding: "", talk: null }
 const subs = new Set<() => void>()
 const changed = () => { for (const fn of [...subs]) fn() }
@@ -96,9 +88,6 @@ export function hear(path: string | null, line = 0, hidden = false) {
 export const tintOf = (name: string) => `var(--${state.agents.find((a) => a.name === name)?.tint ?? "orange"})`
 let share: { guest: string } | null = null
 export const setGuest = (g: { guest: string } | null) => { share = g }
-export const threadTint = (n: Note) => (n.tint ? `var(--${n.tint})` : n.by === "user" ? "var(--muted-foreground)" : tintOf(n.agent))
-export const authorOf = (n: Note) => (n.by === "user" ? (share ? "Owner" : "You") : n.by === "guest" && share?.guest === n.agent ? "You" : n.agent)
-export const replyAuthor = (n: Note, r: Reply) => (r.by === "user" ? (share ? "Owner" : "You") : r.by === "guest" ? (share?.guest === r.name ? "You" : r.name ?? "Guest") : r.name ?? n.agent)
 
 export const setPeople = (path: string, list: Person[]) => {
   const { [path]: _, ...rest } = state.people
@@ -108,14 +97,6 @@ let rooms: { heard: (m: Record<string, unknown>) => void; goTo: (path: string, i
 export const setRooms = (r: typeof rooms) => { rooms = r }
 export const goToPerson = (path: string, id: number) => rooms?.goTo(path, id)
 
-export const startComment = (d: Draft | null) => set({ draft: d, picked: d ? "draft" : state.picked === "draft" ? null : state.picked })
-export function comment(text: string) {
-  const d = state.draft
-  if (!d || !text.trim()) return true
-  if (!say({ t: "comment", ...d, text: text.trim() })) return false
-  set({ draft: null, picked: null })
-  return true
-}
 
 
 export const views = new Map<EditorView, string>()
@@ -256,22 +237,11 @@ export const sawShown = (id: string) => { if (!drawnAt.has(id)) drawnAt.set(id, 
 export const shownFor = (id: string) => { const t = drawnAt.get(id); return t === undefined ? 0 : Date.now() - t }
 export const hideSay = (id: string) => { set({ notes: state.notes.filter((x) => x.id !== id) }); say({ t: "hide", id }) }
 export const unread = (agent: string) => state.said.filter((n) => n.agent === agent && !n.seen && !n.placed && !n.pinned)
-export const reopen = (id: string) => say({ t: "reopen", id })
-export const pick = (id: string | null) => { if (state.picked !== id) set({ picked: id }) }
-
-export function answer(id: string, verdict: "accept" | "reject" | "dismiss" | "reply", text?: string) {
+export function answer(id: string, verdict: "dismiss" | "reply", text?: string) {
   if (verdict === "reply" && ws?.readyState !== WebSocket.OPEN) return false
-  if (verdict !== "reply" || state.notes.find((x) => x.id === id)?.kind === "say") set({ notes: state.notes.filter((x) => x.id !== id) })
+  set({ notes: state.notes.filter((x) => x.id !== id) })
   say({ t: "answer", id, verdict, text })
   return true
-}
-
-export function review(id: string, verdict: "accept" | "reject", change?: string) {
-  if (verdict === "reject") {
-    const n = state.notes.find((x) => x.id === id), rest = (n?.changes ?? []).filter((c) => change && c.id !== change)
-    set({ notes: rest.length ? state.notes.map((x) => (x.id === id ? { ...x, changes: rest } : x)) : state.notes.filter((x) => x.id !== id) })
-  }
-  say({ t: "review", id, verdict, ...(change ? { change } : {}) })
 }
 
 let saidWhere = ""
@@ -315,11 +285,8 @@ export const onBump = (fn: () => void) => { bumps.add(fn); return () => { bumps.
 export let typing: { view: EditorView; pos: number; agent: string } | null = null
 export const setTyping = (t: typeof typing) => { typing = t; bump() }
 
-export async function accept(n: Note) {
-  const v = n.path ? viewOf(n.path) : null
-  if (v && typer && n.find !== undefined) await inTurn(() => typer!(v, { rid: "", agent: n.agent, path: n.path, find: n.find, line: n.line, text: n.replace ?? "", animate: false }))
-  answer(n.id, "accept")
-}
+export const typeAs = (v: EditorView, e: { agent: string; path: string; find: string; line?: number; text: string }) =>
+  inTurn(async () => { if (typer) await typer(v, { rid: "", ...e, animate: false }) })
 
 
 export function hunksIn(a: string[], b: string[], spans: [number, number, number, number][]): Hunk[] {

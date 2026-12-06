@@ -6,7 +6,7 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwareness
 import * as Y from "yjs"
 import { keepLive, merge3, notify, settleFile } from "@vaultite"
 import { getState, type Person, say, setPeople, setRooms, subscribe } from "./live"
-import { span } from "./text"
+import { span } from "@plugins/comments/text"
 
 type Room = { path: string; doc: Y.Doc; text: Y.Text; aw: Awareness | null; views: Set<EditorView>; ready: boolean; bound: boolean; others: number
   hold: ReturnType<typeof keepLive> | null; joining: boolean

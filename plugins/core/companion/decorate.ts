@@ -1,29 +1,14 @@
 import { RangeSetBuilder, StateEffect, StateField, type Text } from "@codemirror/state"
-import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view"
-import { type MenuItem, notifyError, op, share } from "@vaultite"
+import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view"
+import { type MenuItem, notifyError, op } from "@vaultite"
 import { MessageCircle } from "lucide-react"
 import { authorAt } from "@plugins/provenance/gutter"
-import { getState, hideSay, shownFor, liveAgents, mentionAgent, mentionNames, mentionsOf, midNames, type Note, threadTint, tintOf, viewOf } from "./live"
+import { getState, hideSay, shownFor, liveAgents, mentionAgent, mentionNames, mentionsOf, midNames, tintOf, viewOf } from "./live"
 import { privateNote } from "./private"
-import { nearest } from "./text"
+import { nearest } from "@plugins/comments/text"
 import { refresh } from "./typing"
 
-class Ghost extends WidgetType {
-  readonly text: string
-  readonly tint: string
-  constructor(text: string, tint: string) { super(); this.text = text; this.tint = tint }
-  eq(o: Ghost) { return o.text === this.text && o.tint === this.tint }
-  toDOM() {
-    const s = document.createElement("span")
-    s.className = "cm-companion-ins"
-    s.style.setProperty("--c", this.tint)
-    s.textContent = this.text
-    return s
-  }
-  ignoreEvent() { return false }
-}
-
-export function placeOf(doc: Text, n: { line?: number; find?: string }): { from: number; to: number } | null {
+function placeOf(doc: Text, n: { line?: number; find?: string }): { from: number; to: number } | null {
   if (n.find) {
     const i = nearest(doc.toString(), n.find, n.line)
     return i < 0 ? null : { from: i, to: i + n.find.length }
@@ -33,57 +18,24 @@ export function placeOf(doc: Text, n: { line?: number; find?: string }): { from:
   return { from: l.from, to: l.from }
 }
 
-const litOf = (n: Pick<Note, "by" | "tint" | "agent">) => (n.by === "user" ? "var(--yellow)" : threadTint(n as Note))
-
 export function decorate(view: EditorView, path: string): DecorationSet {
-  const st = getState(), draft = st.draft?.path === path ? st.draft : null
-  const mine = st.notes.filter((n) => n.path === path && n.kind !== "say")
-  if (!mine.length && !draft) return Decoration.none
+  const mine = getState().notes.filter((n) => n.path === path && n.kind === "highlight")
+  if (!mine.length) return Decoration.none
   const marks: { from: number; to: number; deco: Decoration }[] = []
-  const picked = st.picked
   const doc = view.state.doc
-  const anchor = (id: string, p: { from: number; to: number }, tint: string) => {
-    const line = doc.lineAt(p.from)
-    const r = p.to > p.from ? p : { from: line.from + (line.text.length - line.text.trimStart().length), to: line.to }
-    if (r.to > r.from) marks.push({ ...r, deco: Decoration.mark({ class: "cm-companion-anchor", attributes: { style: `--c: ${tint}`, "data-companion-mark": id } }) })
-    else marks.push({ from: line.from, to: line.from, deco: Decoration.line({ class: "cm-companion-line", attributes: { style: `--c: ${tint}` } }) })
-  }
-  if (draft) { const p = placeOf(doc, draft); if (p) anchor("draft", p, litOf({ by: share ? "guest" : "user", agent: share?.guest ?? "" })) }
   for (const n of mine) {
     const p = placeOf(doc, n)
     if (!p) continue
     const style = `--c: ${tintOf(n.agent)}`
-    if (n.kind === "proposal") continue
-    if (n.kind === "comment") { anchor(n.id, p, litOf(n)); continue }
-    if (n.id === picked) {
-      const a = doc.lineAt(p.from), b = doc.lineAt(p.to)
-      for (let l = a.number; l <= b.number; l++) marks.push({ from: doc.line(l).from, to: doc.line(l).from, deco: Decoration.line({ class: "cm-companion-picked", attributes: { style } }) })
-    }
     if (p.to === p.from) {
       const line = doc.lineAt(p.from)
-      marks.push({ from: line.from, to: line.from, deco: Decoration.line({ class: n.kind === "highlight" ? "cm-companion-hl-line" : "cm-companion-line", attributes: { style } }) })
-      continue
-    }
-    if (n.kind === "highlight") marks.push({ ...p, deco: Decoration.mark({ class: "cm-companion-hl", attributes: { style } }) })
-    else if (n.kind === "suggestion") {
-      marks.push({ ...p, deco: Decoration.mark({ class: "cm-companion-del", attributes: { style } }) })
-      if (n.replace) marks.push({ from: p.to, to: p.to, deco: Decoration.widget({ widget: new Ghost(n.replace, tintOf(n.agent)), side: 1 }) })
-    }
+      marks.push({ from: line.from, to: line.from, deco: Decoration.line({ class: "cm-companion-hl-line", attributes: { style } }) })
+    } else marks.push({ ...p, deco: Decoration.mark({ class: "cm-companion-hl", attributes: { style } }) })
   }
   marks.sort((a, b) => a.from - b.from || a.to - b.to)
   const b = new RangeSetBuilder<Decoration>()
   for (const m of marks) b.add(m.from, m.to, m.deco)
   return b.finish()
-}
-
-export function suggestionAt(view: EditorView, path: string): Note | null {
-  const head = view.state.doc.lineAt(view.state.selection.main.head).number
-  for (const n of getState().notes) {
-    if (n.kind !== "suggestion" || n.path !== path) continue
-    const p = placeOf(view.state.doc, n)
-    if (p && head >= view.state.doc.lineAt(p.from).number && head <= view.state.doc.lineAt(p.to).number) return n
-  }
-  return null
 }
 
 

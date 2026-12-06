@@ -1,4 +1,4 @@
-// The Conversations panel's Talk and Comments: the day's talk as a chat, asks answered live, desktop and phone.
+// The Conversations panel: the day's talk as a chat, asks answered live, desktop and phone; a note's comments are the Comments panel's.
 // WRITES "QA talk/", the plugin's data.json and the vault's sidebars: throwaway server only.
 //   node web/qa/companion-talk.mjs <base url> <vault path> [out dir]
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -25,6 +25,7 @@ rmSync(file(DIR), { recursive: true, force: true })
 await api("PUT", "file", { path: PLAIN, text: "# Plain\n\nNothing to talk about here.\n" })
 await api("PUT", "file", { path: THREADS, text: "# Threads\n\nTomatoes along the fence.\n\nBasil between them.\n" })
 await api("POST", "ops/panel.right", { panel: "conversations", vault: true })
+await api("POST", "ops/panel.right", { panel: "comments", vault: true })
 await op("companion.next", { timeout: 0 })
 await op("companion.clear")
 
@@ -35,7 +36,7 @@ await page.goto(`${B}/#file/${enc(PLAIN)}`)
 await page.locator(`.file-view[data-path="${PLAIN}"]:visible .cm-content`).waitFor({ timeout: 15000 })
 const panel = page.locator('aside[data-side="right"] [data-companion-panel]')
 await panel.waitFor({ timeout: 8000 })
-check("a note without threads shows the talk", (await panel.getAttribute("data-tab")) === "talk")
+check("it shows the talk, with no Talk and Comments switch", await panel.locator("[data-companion-talk]").isVisible() && !(await panel.locator('[role="radiogroup"]').count()))
 
 const ASKS = ["What's on my plate today?", "Remind me what Alice said about the launch.", "How long is the Lisbon trip?", "Any notes on Thinking in Systems?", "What's due this week?", "Who is Ben?",
   "Is the garden note done?", "Thanks, that's all."]
@@ -67,19 +68,17 @@ await page.emulateMedia({ colorScheme: "dark" }); await page.evaluate(() => docu
 await page.screenshot({ path: `${OUT}desktop-dark.png` })
 await page.emulateMedia({ colorScheme: "light" }); await page.evaluate(() => document.documentElement.classList.remove("dark"))
 
-const c = await op("companion.comment", { path: THREADS, find: "Basil between", text: "Basil keeps aphids off." })
+const c = await op("comments.add", { path: THREADS, find: "Basil between", text: "Basil keeps aphids off." })
 await page.goto(`${B}/#file/${enc(THREADS)}`)
 await page.locator(`.file-view[data-path="${THREADS}"]:visible .cm-content`).waitFor({ timeout: 15000 })
-await panel.locator(`[data-companion-thread="${c.id}"]`).waitFor({ timeout: 6000 })
-check("a note with threads shows Comments, counted", (await panel.getAttribute("data-tab")) === "note" && /Comments\s*1/.test(await panel.locator('[data-option="note"]').innerText()))
-await panel.locator('[data-option="talk"]').click()
-check("Talk is a click away", await until(async () => (await panel.getAttribute("data-tab")) === "talk" && (await panel.locator("[data-companion-turn]").count()) >= recent.length))
-await panel.locator('[data-option="note"]').click()
-await panel.locator(`[data-companion-thread="${c.id}"] [aria-label="Resolve"]`).click()
-check("resolving the last keeps Comments", await until(async () => !(await panel.locator(`[data-companion-thread="${c.id}"]`).count())) && (await panel.getAttribute("data-tab")) === "note")
-await page.locator(".file-view:visible .cm-content").first().click()
+const comments = page.locator('aside[data-side="right"] [data-comments-panel]')
+await comments.locator(`[data-comment-card="${c.id}"]`).waitFor({ timeout: 6000 })
+check("a note with comments: the Comments panel lists them, the talk stays as it was", (await comments.locator("[data-comment-card]").count()) === 1 &&
+  await panel.locator("[data-companion-talk]").isVisible() && (await panel.locator("[data-companion-turn]").count()) >= recent.length)
+await page.screenshot({ path: `${OUT}desktop-comments.png` })
+await comments.locator(`[data-comment-card="${c.id}"] [aria-label="Resolve"]`).click()
+check("resolved from the Comments panel, it goes", await until(async () => !(await comments.locator(`[data-comment-card="${c.id}"]`).count())))
 await page.goto(`${B}/#file/${enc(PLAIN)}`)
-await until(async () => (await panel.getAttribute("data-tab")) === "talk")
 await panel.locator("[data-companion-open-page]").click()
 check("its page a click away", await until(async () => !!(await page.$("[data-companion-conversation] [data-companion-turn]")), 8000))
 await ctx.close()
@@ -105,7 +104,7 @@ const tab = watch(await tctx.newPage(), { label: "tab" })
 await tab.goto(`${B}/#view/conversations`)
 const tv = tab.locator("[data-conversations-view] [data-companion-panel]")
 await tv.waitFor({ timeout: 10000 })
-check("the tab: the talk", await until(async () => (await tv.getAttribute("data-tab")) === "talk" && (await tv.locator("[data-companion-turn]").count()) >= ASKS.length, 8000))
+check("the tab: the talk", await until(async () => (await tv.locator("[data-companion-turn]").count()) >= ASKS.length, 8000))
 const tbox = tv.locator("[data-companion-talk] > .overflow-y-auto"), tline = tv.locator("[data-ask-line]")
 const lineAt = async () => (await tline.boundingBox()).y
 const atEnd = await lineAt()
@@ -128,10 +127,10 @@ await pq.locator(`.file-view[data-path="${PLAIN}"]:visible .cm-content`).waitFor
 await pq.getByRole("button", { name: "Open right sidebar" }).tap()
 const pp = pq.locator("[data-companion-panel]:visible")
 await pp.waitFor({ timeout: 5000 })
-check("phone: the drawer shows the talk", await until(async () => (await pp.getAttribute("data-tab")) === "talk" && (await pp.locator("[data-companion-turn]").count()) >= recent.length, 8000))
+check("phone: the drawer shows the talk", await until(async () => (await pp.locator("[data-companion-turn]").count()) >= recent.length, 8000))
 await wait(500)
-const send = await pp.locator("[data-ask-line] [data-send]").boundingBox(), seg = await pp.locator('[data-option="talk"]').boundingBox()
-check("phone: its targets fit a finger", !!send && send.width >= 40 && !!seg && seg.height >= 40, { send, seg })
+const send = await pp.locator("[data-ask-line] [data-send]").boundingBox()
+check("phone: its targets fit a finger", !!send && send.width >= 40, { send })
 const asides = await pp.evaluate((el) => [...el.querySelectorAll("[data-turn-meta], [data-turn-did]")].map((a) => {
   const r = a.getBoundingClientRect(), turn = a.closest("[data-companion-turn]").getBoundingClientRect()
   return { h: r.height, inside: r.bottom <= turn.bottom + 0.5, shown: getComputedStyle(a).opacity === "1" }

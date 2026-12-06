@@ -116,17 +116,17 @@ export default function PhoneLayer({ agents, sayOf, popped, setPopped }: {
   return <>
     <style>{STYLE}</style>
     {flashes.map((f) => (
-      <div key={f.key} data-companion-flash className="companion-flash pointer-events-none fixed top-0 left-0 z-(--z-page-float) rounded-[6px]"
+      <div key={f.key} data-companion-flash className="companion-flash pointer-events-none fixed top-0 left-0 z-[calc(var(--z-page-float)+1)] rounded-[6px]"
         style={{ translate: `${f.r.left}px ${f.r.top}px`, width: f.r.width, height: f.r.height, background: `color-mix(in srgb, ${f.tint} 18%, transparent)` }} />
     ))}
     {drawn.map((d) => <Caret key={d.name} d={d} />)}
     {up.length > 0 && (
-      <div className="pointer-events-none fixed inset-x-0 z-(--z-page-float) flex flex-col items-center" style={{ top: Math.min(...up.map((c) => c.top)) + 4 }}>
+      <div className="pointer-events-none fixed inset-x-0 z-[calc(var(--z-page-float)+1)] flex flex-col items-center" style={{ top: Math.min(...up.map((c) => c.top)) + 4 }}>
         {up.map((c) => <Chip key={c.act.a.name} c={c} />)}
       </div>
     )}
     {(down.length > 0 || card) && (
-      <div ref={stack} data-companion-stack className="pointer-events-none fixed inset-x-2 z-(--z-page-float) mx-auto flex max-w-md flex-col items-center" style={{ bottom: innerHeight - floor + 8 }}>
+      <div ref={stack} data-companion-stack className="pointer-events-none fixed inset-x-2 z-[calc(var(--z-page-float)+1)] mx-auto flex max-w-md flex-col items-center" style={{ bottom: innerHeight - floor + 8 }}>
         {down.map((c) => <Chip key={c.act.a.name} c={c} />)}
         {card}
       </div>
@@ -142,7 +142,7 @@ function Caret({ d }: { d: Drawn }) {
   const corner = after ? "" : d.below ? (left ? "rounded-tr-none" : "rounded-tl-none") : (left ? "rounded-br-none" : "rounded-bl-none")
   return (
     <div data-companion-caret={d.name} data-doing={d.doing} data-gone={d.goneAt ? "" : undefined} data-flag={after ? "after" : d.below ? "below" : "above"}
-      className={cn("pointer-events-none fixed top-0 left-0 z-(--z-page-float) transition-opacity duration-400", d.goneAt ? "opacity-0" : "companion-fade")}
+      className={cn("pointer-events-none fixed top-0 left-0 z-[calc(var(--z-page-float)+1)] transition-opacity duration-400", d.goneAt ? "opacity-0" : "companion-fade")}
       style={{ translate: `${d.x}px ${d.top}px`, height: d.h }}>
       <span className={cn("absolute -inset-y-px -left-px w-[2px] rounded-full", d.doing === "thinking" && "companion-caret-think")} style={{ background: d.tint }} />
       <span ref={flag} data-companion-flag className={cn("absolute flex h-[18px] items-center gap-1 rounded-[5px] px-1.5 text-[11.5px] leading-none font-semibold whitespace-nowrap text-white shadow-sm", corner,

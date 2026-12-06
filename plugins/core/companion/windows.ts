@@ -1,7 +1,7 @@
 import path from "node:path"
 import type { RawData } from "ws"
 import { z } from "zod"
-import { LOCAL, logger, vaultPath, type Who, type ServedSocket } from "../../../core/plugins.ts"
+import { LOCAL, vaultPath, type Who, type ServedSocket } from "../../../core/plugins.ts"
 import { bridges } from "./bridge.ts"
 import { type Message, messageFrom, rooms } from "./rooms.ts"
 import { paneSource } from "../../../core/desktop/places.ts"
@@ -11,7 +11,7 @@ import { bestFound, byLabel, type Found, type Rect as ScreenRect } from "../../.
 import { layerOwner } from "./proof.ts"
 import { toursOf } from "./tours.ts"
 import { takeovers } from "./takeover.ts"
-import { drawing, point, answer, saw, hide, reopen, pin } from "./comments.ts"
+import { drawing, point, answer, saw, hide, pin } from "./bubbles.ts"
 import { plugin } from "./self.ts"
 import type { Near } from "./types.ts"
 import { str, hidden, privatePage } from "./settings.ts"
@@ -19,18 +19,14 @@ import { moments, notes, windows, asked, send, snapshot, key, agentOf, wroteAt }
 import { addMoment } from "./intake.ts"
 import { panesFrom, privatePane, resolve, paneMoment } from "./windowpanes.ts"
 import { askWindow } from "./edits.ts"
-import { messageOf } from "./errors.ts"
 import { READ_ONLY } from "./lane.ts"
 import { target, who } from "./args.ts"
 import { awayIn } from "./momentstext.ts"
 import { shown, askOf, jobs } from "./wiring.ts"
-import { review } from "./propose.ts"
 import { openedFor } from "./opening.ts"
-import { personComment, mentioned, askIn } from "./people.ts"
 import { nearBy, screenSocket } from "./screensocket.ts"
 import { ownTour, screenOf } from "./tourscreen.ts"
 
-const log = logger("companion")
 
 export const co = rooms(plugin)
 plugin.onChange((paths) => co.changed(paths))
@@ -185,15 +181,8 @@ plugin.socket("companion/live", (ws, req, { query }) => {
       saw(m.ids.filter((x): x is string => typeof x === "string"))
     } else if (m.t === "hide" && typeof m.id === "string") {
       hide(m.id)
-    } else if (m.t === "reopen" && typeof m.id === "string") {
-      reopen(m.id)
     } else if (m.t === "answer" && typeof m.id === "string" && isVerdict(m.verdict)) {
       answer(m.id, m.verdict, str(m.text) || undefined, req)
-    } else if (m.t === "review" && typeof m.id === "string" && (m.verdict === "accept" || m.verdict === "reject")) {
-      void review(m.id, m.verdict, str(m.change) || undefined, req).catch((e) => log.error(messageOf(e)))
-    } else if (m.t === "comment") {
-      const c = personComment({ by: "user", agent: "" }, str(m.path), { text: m.text, line: m.line, find: m.find }), to = c && mentioned(c.text!)
-      if (c && to) askIn(c, to, str(m.selection).slice(0, 20_000), req)
     } else if (m.t === "done" && typeof m.rid === "string") {
       asked.get(m.rid)?.done(m.ok === true, str(m.error) || undefined, m)
     }

@@ -19,7 +19,6 @@ import { summonedModel, summonedEffort, lane } from "./lane.ts"
 import { pump, INTERRUPT, STOPPED, stopped } from "./chatturns.ts"
 import { LINE, who } from "./args.ts"
 import { followText } from "./opening.ts"
-import { byText } from "./people.ts"
 
 plugin.op({
   id: "companion.status",
@@ -44,7 +43,7 @@ plugin.op({
       const s = r.sessions.find((x: { name: string }) => key(x.name) === key(a.name))
       return `- ${a.name} (${a.tint})${isMain(a.name) ? ", the companion" : ""}: ${a.live || isMain(a.name) ? a.state : "away"}${a.path ? ` at ${a.path}${a.line ? `:${a.line}` : ""}` : ""}${s ? `, session ${s.id}` : ""}`
     }),
-    ...r.notes.map((n: Note) => `- ${n.id} ${n.kind} by ${byText(n)}${n.path ? ` in ${n.path}` : ""}: ${cut(n.text ?? n.replace ?? n.find ?? "", 80)}`),
+    ...r.notes.map((n: Note) => `- ${n.id} ${n.kind} by ${n.agent}${n.path ? ` in ${n.path}` : ""}: ${cut(n.text ?? n.find ?? "", 80)}`),
     ...r.follows.map((f: Follow) => `- ${f.agent} follows ${followText(f)}`)].join("\n"),
 })
 

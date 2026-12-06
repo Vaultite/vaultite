@@ -218,7 +218,7 @@ export default async ($: VaultTest) => {
   }
   {
     // An emoji changed on disk comes in whole (Yjs makes half a character a U+FFFD).
-    const { span } = await import("../../../plugins/core/companion/text.ts")
+    const { span } = await import("../../../plugins/core/comments/text.ts")
     const [a, b] = span("mood 😀 ok", "mood 😁 ok")
     check("cotype: a change is never cut inside a character", a === 5 && b === 3, [a, b])
     fs.writeFileSync(path.join(VAULT, "Co/N.md"), read("Co/N.md") + "mood 😀 ok\n")
