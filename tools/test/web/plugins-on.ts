@@ -6,11 +6,13 @@ import { check, tempDir } from "../lib.ts"
 import { ROOT, same } from "./lib.ts"
 import { App } from "../../../core/app.ts"
 import { Manifest } from "../../../core/contracts/manifest.ts"
+import { requiringInACircle } from "../../../core/rules.ts"
 import { PluginsConfig } from "../../../core/contracts/plugins.ts"
 import { onOff, type PluginInfo } from "../../../core/coreops/plugins.ts"
 import { isOn, optsIn, switchedOn } from "../../../core/pluginson.ts"
 import { Vault } from "../../../core/vault.ts"
 import { VaultPlugins } from "../../../core/vaultplugins.ts"
+import { dryRun, dryRunText, rowsOfVault, type DryRow } from "../../plugins_dryrun.ts"
 
 type Made = { id: string; tier: "core" | "vault" | "hosted"; offByDefault?: true; alwaysOn?: true; ai?: true; requires?: string[]; host?: string; problems?: string[]; meta?: { approval: { state: string } } }
 const PLUGINS: Made[] = [
@@ -85,7 +87,7 @@ for (const [name, pluginsJson] of Object.entries(PLUGINS_JSON)) {
     "ops onOff.on": answers((id) => ops.on(id)),
     "ops onOff.own": infos.flatMap((p) => (ops.own(p) ? [p.id] : [])).join(" "),
     "VaultPlugins.enabled": answers((id) => onVault.has(id)),
-    "bundles switchedOn": infos.flatMap((p) => (switchedOn({ id: p.id, optIn: p.optIn }, conf) ? [p.id] : [])).join(" "),
+    "bundles switchedOn": infos.flatMap((p) => (switchedOn({ id: p.id, optIn: p.optIn, alwaysOn: p.alwaysOn }, conf) ? [p.id] : [])).join(" "),
     "App.onKey": key,
     "web isEnabled": answers((id) => web(id, prefs.disabled)),
   }
@@ -114,3 +116,30 @@ for (const [name, row] of Object.entries(got)) {
   for (const [who, on] of Object.entries(row)) check(`plugins on: ${name}: ${who}`, on === pinned[name]?.[who], on)
 }
 check("plugins on: every pinned answer is asked", same(Object.keys(pinned), Object.keys(got)) && Object.entries(pinned).every(([k, r]) => same(Object.keys(r), Object.keys(got[k]))))
+
+{
+  const circles = (requires: Record<string, string[]>) => requiringInACircle(new Map(Object.entries(requires))).map((c) => c.join(">")).join(" ")
+  check("plugins on: no circle among plugins that require in a line", circles({ a: ["b"], b: ["c"], c: [], d: ["gone"] }) === "", circles({ a: ["b"], b: ["c"], c: [], d: ["gone"] }))
+  check("plugins on: two that require each other are a circle, named once", circles({ a: ["b"], b: ["a"], c: ["a"] }) === "a>b>a", circles({ a: ["b"], b: ["a"], c: ["a"] }))
+  check("plugins on: a longer circle, and one requiring itself", circles({ a: ["b"], b: ["c"], c: ["a"], d: ["d"] }) === "a>b>c>a d>d", circles({ a: ["b"], b: ["c"], c: ["a"], d: ["d"] }))
+}
+
+{
+  const row = (id: string, tier: string, more: Partial<DryRow> = {}): DryRow => ({ id, tier, switchedOn: true, requires: [], ...more })
+  const rows = [row("logs", "core", { switchedOn: false }), row("notes", "core"), row("agent", "core", { aiOff: true }), row("needs-garden", "core", { requires: ["garden"] }),
+    row("garden", "vault", { switchedOn: false }), row("health", "vault", { requires: ["logs"] }), row("deep", "vault", { requires: ["health"] }), row("fine", "vault", { requires: ["notes"] }),
+    row("bot", "vault", { requires: ["agent"] }), row("new", "vault", { waiting: true }), row("new-off", "vault", { waiting: true, switchedOn: false })]
+  const d = dryRun(rows)
+  check("plugins dry run: vault plugins switched off, and the app's that require one", d.notInEnabled.join() === "garden,new-off" && JSON.stringify(d.requiringThem) === '[{"id":"needs-garden","needs":["garden"]}]', d)
+  check("plugins dry run: vault plugins switched on whose required plugin is off, however far", d.requiredOff.map((r) => `${r.id}<${r.needs}`).join(" ") === "health<logs deep<health bot<agent", d.requiredOff)
+  check("plugins dry run: those waiting to be allowed, when switched on", d.notAllowed.join() === "new", d.notAllowed)
+  check("plugins dry run: said in lines, approval unknown from files", dryRunText(d, true).endsWith("until allowed: new") && dryRunText(d, false).includes("not known from files"))
+  const dir = path.join(tmp, "dry"), put = (rel: string, json: string) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), json) }
+  put("app/logs/manifest.json", JSON.stringify({ id: "logs", name: "Logs", offByDefault: true }))
+  put("app/notes/manifest.json", JSON.stringify({ id: "notes", name: "Notes" }))
+  put("vault/.vaultite/plugins/health/manifest.json", JSON.stringify({ id: "health", name: "Health", requires: ["logs"] }))
+  put("vault/.vaultite/plugins/garden/manifest.json", JSON.stringify({ id: "garden", name: "Garden" }))
+  put("vault/.vaultite/plugins.json", JSON.stringify({ enabled: ["health"] }))
+  const fromFiles = dryRun(rowsOfVault(path.join(dir, "vault"), path.join(dir, "app")))
+  check("plugins dry run: read from a vault's files", fromFiles.notInEnabled.join() === "garden" && fromFiles.requiredOff.map((r) => r.id).join() === "health", fromFiles)
+}

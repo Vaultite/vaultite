@@ -233,12 +233,12 @@ export function problems(files: Files): string[] {
 }
 
 function known(host: Host) {
-  const out = new Map<string, { name: string; optIn: boolean; vault: boolean; settings: SettingDecls; ai?: boolean }>()
+  const out = new Map<string, { id: string; name: string; optIn: boolean; alwaysOn: boolean; vault: boolean; settings: SettingDecls; ai?: boolean }>()
   for (const p of host.plugins()) {
-    out.set(p.id, { name: p.manifest.name ?? p.id, optIn: optsIn(p.tier, p.manifest.offByDefault), vault: p.tier === "vault", settings: settingsOf(p.manifest), ai: p.manifest.ai === true })
+    out.set(p.id, { id: p.id, name: p.manifest.name ?? p.id, optIn: optsIn(p.tier, p.manifest.offByDefault), alwaysOn: p.manifest.alwaysOn === true, vault: p.tier === "vault", settings: settingsOf(p.manifest), ai: p.manifest.ai === true })
   }
   for (const v of host.vaultPlugins()) {
-    if (!out.has(v.id)) out.set(v.id, { name: String(v.name ?? v.id), optIn: true, vault: true, settings: settingsOf(v), ai: v.ai === true })
+    if (!out.has(v.id)) out.set(v.id, { id: v.id, name: String(v.name ?? v.id), optIn: true, alwaysOn: false, vault: true, settings: settingsOf(v), ai: v.ai === true })
   }
   return out
 }
@@ -353,7 +353,7 @@ export async function plan(b: Bundle, host: Host, n: number | null, { skip = new
   for (const [id, want] of [...targets ?? [], ...(offAdded ? added.map((id): [string, boolean] => [id, false]) : [])]) {
     if (allCode.some((c) => c.id === id && !c.kept) && !codeInfo.some((c) => c.id === id)) continue
     const k = kinds.get(id)
-    const now = k ? switchedOn({ id, optIn: k.optIn }, conf) : false
+    const now = k ? switchedOn(k, conf) : false
     if (want !== now && take({ id: `plugin:${id}`, part: "plugin", label: `${want ? "Turn on" : "Turn off"} ${nameOf(id)}` })) (want ? on : off).push(id)
   }
   if (!n && on.includes("workspaces")) n = landing ?? await firstWorkspace(host)
@@ -869,7 +869,7 @@ async function setupOf(host: Host, o: SaveOptions, files: Files, put: (rel: stri
       const d = k.settings[key], val = data[key] ?? d?.default
       if (d && !d.local && val !== undefined) keep[key] = val
     }
-    if (switchedOn({ id, optIn: k.optIn }, conf) && (!k.vault || vaultOn.includes(id))) {
+    if (switchedOn(k, conf) && (!k.vault || vaultOn.includes(id))) {
       for (const [key, val] of Object.entries(data)) { const d = k.settings[key]; if (d && !d.local && !same(val, d.default)) keep[key] = val }
     }
     if (Object.keys(keep).length) put(`plugins/${id}/data.json`, keep)
@@ -995,7 +995,7 @@ async function forkedFiles(host: Host, b: Bundle, skip: string[], n: number | nu
       put(rel, o)
     } else if (part === "plugin") {
       const pj = obj("plugins.json"), k = kinds.get(what), optIn = k?.optIn ?? true
-      put("plugins.json", { ...pj, ...switched({ disabled: strs(pj.disabled), enabled: strs(pj.enabled) }, what, k ? switchedOn({ id: what, optIn }, v.pluginsConfig()) : false, optIn) })
+      put("plugins.json", { ...pj, ...switched({ disabled: strs(pj.disabled), enabled: strs(pj.enabled) }, what, k ? switchedOn(k, v.pluginsConfig()) : false, optIn) })
     } else if (part === "install") {
       const pj = obj("plugins.json"), install = isObj(pj.install) ? { ...pj.install } : {}
       delete install[what]

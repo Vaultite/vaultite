@@ -21,7 +21,9 @@ const log = logger("mcp")
 
 const GATED: Record<string, string> = {
   "plugin.enable": "turn on a plugin (a vault plugin runs code on this machine)",
+  "plugin.disable": "turn off a plugin",
   "plugin.allow": "let a vault plugin run code on this machine",
+  "plugin.grant": "let a plugin write in your vault on its own, where its manifest says",
   "plugin.install": "install a plugin from a repository",
   "plugin.update": "update installed plugins",
   "plugin.uninstall": "remove a plugin",
@@ -29,8 +31,20 @@ const GATED: Record<string, string> = {
   "bundle.import": "import a bundle",
   "bundle.restore": "restore the setup from before a bundle (it turns plugins on and off)",
   "settings.set": "change the app's settings",
+  "ai.set": "turn Use AI on or off (off, every plugin for AI is off)",
   "ui.command": "run a command in your window",
-  "dispatch.run": "start a coding agent on your machine with a file",
+}
+const GATED_IN_MOVED_PLUGINS = new Map([["dispatch.run", { plugin: "dispatch", says: "start a coding agent on your machine with a file" }]])
+const askedFirst = (id: string): string | undefined => GATED[id] ?? GATED_IN_MOVED_PLUGINS.get(id)?.says
+
+export function gatedProblems(ops: ReadonlySet<string>, moved: Readonly<Record<string, string>>, definedThere: (plugin: string, id: string) => boolean = () => true): string[] {
+  const at = "plugins/core/mcp/public.ts"
+  return [
+    ...Object.keys(GATED).flatMap((id) => (ops.has(id) ? [] : [`${at}: GATED names '${id}', which is no operation of the app's (one a plugin in Vaultite/plugins defines goes in GATED_IN_MOVED_PLUGINS)`])),
+    ...[...GATED_IN_MOVED_PLUGINS].flatMap(([id, { plugin }]) => (ops.has(id) ? [`${at}: GATED_IN_MOVED_PLUGINS names '${id}', an operation of the app's: it goes in GATED`]
+      : !moved[plugin] || !id.startsWith(`${plugin}.`) ? [`${at}: GATED_IN_MOVED_PLUGINS names '${id}', but '${plugin}' isn't a plugin moved to Vaultite/plugins with it (core/migrations.ts MOVED)`]
+      : definedThere(plugin, id) ? [] : [`${at}: GATED_IN_MOVED_PLUGINS names '${id}', which Vaultite/plugins' ${plugin} no longer defines`])),
+  ]
 }
 const APP_FILES = /^\.vaultite(\/|$)/i
 const asPath = (v: string) => v.replaceAll("\\", "/").trim().split("/").filter((x) => x !== "" && x !== ".").join("/")
@@ -53,7 +67,8 @@ export function gateOf(id: string, kind: OpEntry["kind"], params: Record<string,
   lands: (p: string) => string | null | undefined = () => undefined): string {
   if (id === "dispatch.run" && params.allow === true) return "run a shell command a setting names, on your machine"
   if (id === "plugin.allow" && params.edits === true) return "let a vault plugin run code on this machine, and its later edits without asking"
-  if (GATED[id]) return GATED[id]
+  const asked = askedFirst(id)
+  if (asked) return asked
   const app = kind !== "read" && stringsIn(params).map(asPath).find((v) => APP_FILES.test(v) && !code(v))
   if (app) return `write ${app} (the app's settings and plugins)`
   const hidden = kind !== "read" && stringsIn(params).find((v) => hiddenPath(v) && !APP_FILES.test(asPath(v)))
@@ -648,7 +663,7 @@ export class PublicMcp {
 
   toolsFor(g: Grant) {
     const allow = this.settings.tools && new Set(this.settings.tools)
-    const entries = this.plugin.host.catalog().filter((e) => (!e.owner || GATED[e.id]) && !this.withheld(e) && (g.access !== "read" || e.kind === "read"))
+    const entries = this.plugin.host.catalog().filter((e) => (!e.owner || askedFirst(e.id)) && !this.withheld(e) && (g.access !== "read" || e.kind === "read"))
     return toolsOf(entries).filter((t) => !allow || allow.has(t.name))
   }
 
@@ -666,7 +681,7 @@ export class PublicMcp {
   opFor([grantId, g]: [string, Grant], who: Who, tool: string, req?: IncomingMessage) {
     return async (name: string, params: Record<string, unknown>) => {
       const entry = this.entryOf(name)
-      if (entry?.owner && !GATED[entry.id]) throw new ToolError(`${entry.id} is only for this machine's owner, on that machine: not an app on the internet.`)
+      if (entry?.owner && !askedFirst(entry.id)) throw new ToolError(`${entry.id} is only for this machine's owner, on that machine: not an app on the internet.`)
       const limit = this.limitOf(entry)
       if (limit) throw new ToolError(limit)
       const refused = accessRefusal(g.name, g.access, entry, name)
@@ -818,4 +833,4 @@ const COPY = svg(`<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 1
 const CHECK = svg(`<path d="M20 6 9 17l-5-5"/>`)
 
 const READ_ONLY = "You have read-only access to this vault: the tools only read. The user can give you write access in Vaultite's Connections."
-const WAITS = `What can run code on the user's machine (turning a plugin on or allowing it, writing a hidden file or folder: .vaultite/ except a vault plugin's code, .claude/, .codex/..., bundles, settings, palette commands, dispatch.run: a coding agent given a note to work on) waits for their yes on their phone: if a tool says it's waiting, tell them, and call it again with the same arguments once they approve.`
+const WAITS = `What can run code on the user's machine (turning a plugin on or off, allowing it or what it writes on its own, the Use AI switch, writing a hidden file or folder: .vaultite/ except a vault plugin's code, .claude/, .codex/..., bundles, settings, palette commands, dispatch.run: a coding agent given a note to work on) waits for their yes on their phone: if a tool says it's waiting, tell them, and call it again with the same arguments once they approve.`

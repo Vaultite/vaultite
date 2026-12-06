@@ -607,6 +607,17 @@ export default async ($: VaultTest) => {
     check("bundles: with it, theirs is replaced, not applied", code === 200 && r.bundle.id === shared && exists(`.vaultite/bundles/${shared}/Dashboards/Shelf.md`) && setup() === now, [code, r])
     check("bundles: the same again changes nothing", (await api("POST", "bundles/import/preview", { ...v2 }))[1].changes?.changed.length === 0)
 
+    const lists = JSON.parse(read(".vaultite/plugins.json")), errorsData = exists(".vaultite/plugins/errors/data.json") ? read(".vaultite/plugins/errors/data.json") : null
+    await api("PATCH", "config/plugins", { disabled: [...lists.disabled ?? [], "errors"] })
+    await api("PATCH", "config/plugin/errors", { keep_days: 7 })
+    ;[code, r] = await api("POST", "bundles", { name: "Always on" })
+    const alwaysOnSave = r.bundle?.id
+    check("bundles: an always-on plugin left in disabled is on, so a saved bundle keeps its settings", code === 200 &&
+      JSON.parse(read(`.vaultite/bundles/${alwaysOnSave}/plugins/errors/data.json`)).keep_days === 7, r)
+    await api("DELETE", `bundles/${alwaysOnSave}`)
+    await api("PATCH", "config/plugins", { disabled: lists.disabled ?? null })
+    if (errorsData === null) fs.rmSync(path.join(VAULT, ".vaultite/plugins/errors/data.json"), { force: true }); else write(".vaultite/plugins/errors/data.json", errorsData)
+
     git("tag", "-f", "books/v1.0.0", pinned)
     if (github === undefined) delete process.env.VAULTITE_GITHUB; else process.env.VAULTITE_GITHUB = github
     for (const id of [mineId, whole, forked.id, "reader", readerAgain, shared, "days"]) await api("DELETE", `bundles/${id}`)

@@ -9,7 +9,7 @@ import type { ESTree } from "rolldown/utils"
 import { z } from "zod"
 import { declsOf, drawnBy, drawsOf, optionNotes, parseOptions, type BlockDecls } from "../core/blocks.ts"
 import { blocksIn } from "../core/sections.ts"
-import { blockProblems, iconNames, inside, listedPackage, nodeSide, PLUGIN_PACKAGES, pluginProblems, SHARED, SHARED_EDITOR, walk } from "../core/rules.ts"
+import { blockProblems, iconNames, inside, listedPackage, nodeSide, PLUGIN_PACKAGES, pluginProblems, requiringInACircle, SHARED, SHARED_EDITOR, walk } from "../core/rules.ts"
 import { ICON_NAME } from "../core/pluginmeta.ts"
 import { opProblems } from "../core/ops.ts"
 import { isObj } from "../core/values.ts"
@@ -66,6 +66,8 @@ const decls: BlockDecls = {} // every app plugin's blocks
 const drawers = new Map<string, string[]>() // block -> the app plugins that draw it for its declarer (`draws`)
 const vaultManifests = new Map<string, Record<string, unknown>>()
 const alwaysOn = new Set<string>() // app plugins with no switch: bundles leave them out
+const requires = new Map<string, string[]>()
+const Required = z.array(z.string()).catch([])
 for (const [name, [tier, d]] of found) {
   if (tier === "vault") {
     const r = checkVaultPlugin(d, { ids, label: `.vaultite/plugins/${name}` })
@@ -73,6 +75,7 @@ for (const [name, [tier, d]] of found) {
     warnings.push(...r.warnings)
     problems.push(...iconProblems(r.manifest, `.vaultite/plugins/${name}/manifest.json`))
     if (r.manifest) vaultManifests.set(name, r.manifest)
+    requires.set(name, Required.parse(r.manifest?.requires))
     continue
   }
   const label = `plugins/${tier}/${name}`
@@ -84,9 +87,11 @@ for (const [name, [tier, d]] of found) {
   if (m.alwaysOn === true && (m.essential !== undefined || m.offByDefault !== undefined)) problems.push(`${label}/manifest.json: an alwaysOn plugin is neither essential nor offByDefault`)
   if (m.alwaysOn !== true && m.essential !== true && m.offByDefault !== true) problems.push(`${label}/manifest.json: a built-in that isn't alwaysOn or essential (a Vaultite plugin) is offByDefault`)
   if (m.alwaysOn === true) alwaysOn.add(name)
+  requires.set(name, Required.parse(m.requires))
   Object.assign(decls, declsOf(m))
   for (const b of drawsOf(m)) drawers.set(b, [...drawers.get(b) ?? [], name])
 }
+for (const c of requiringInACircle(requires)) problems.push(`plugins ${c.join(" > ")}: they require each other in a circle, so none could ever be on: drop one \`requires\``)
 
 const AT_LOAD = new Set(["agentPlugin", "cell", "definePlugin", "devicePref", "pluginSettings", "removals"])
 const INSIDE = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression", "ClassBody"])
@@ -307,6 +312,9 @@ if (agentsSize > AGENTS_MAX) problems.push(`core/AGENTS.md (the vault's rules) i
     const tool = toolOf(o.op)
     if (tool && RESERVED.has(tool)) problems.push(`${at(o)}: MCP tool name '${tool}' is one MCP keeps for itself (${[...RESERVED].join(", ")})`)
   }
+  const { gatedProblems } = await import("../plugins/core/mcp/public.ts")
+  const inOfficial = (plugin: string, id: string) => { const file = path.join(OFFICIAL, plugin, "plugin.ts"); return !officialDecls || (fs.existsSync(file) && fs.readFileSync(file, "utf8").includes(`"${id}"`)) }
+  problems.push(...gatedProblems(new Set(all.flatMap((o) => (o.vault ? [] : [o.op.id]))), MOVED, inOfficial))
   const { skillProblems } = await import("./skills.ts")
   problems.push(...await skillProblems({ commands: [...names.keys()], ops: all.filter((o) => !o.vault).map((o) => o.op),
     topic: (t) => app.runOp("docs.read", { topic: t }).then(() => true, () => false) }))
