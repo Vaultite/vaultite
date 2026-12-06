@@ -122,6 +122,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "browser-wire", deps: [] },
   { name: "agent-runs", deps: [] },
   { name: "desktop-wire", deps: [] },
+  { name: "desktop-ipc", deps: [] },
   { name: "desktop-main-wire", deps: [] },
   { name: "helper", deps: ["pages"] },
   { name: "keytap", deps: [] },
