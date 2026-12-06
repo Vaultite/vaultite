@@ -9,6 +9,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Browser: agents' read, wait, evaluate and acts work on a page that never quite finishes loading (a chat, a feed, a
   stuck picture), where each waited till "the desktop app didn't answer in 90 s"; a wait for text that times out says
   what the page shows instead.
+- Browser: an agent's script still running after 30 s is stopped, so its page answers again, where every later call
+  on it failed after 90 s; a page stuck otherwise says so after 80 s, with the command that loads it again.
 - Browser: agents' acts read `press Enter`, `click Save settings` and `type e5 hello` as meant, a control named with the
   wrong role is still found, and one the page drew again (same role and name, a new element) is acted on, where each
   failed ("press needs a key", "no ref", "ref is gone").

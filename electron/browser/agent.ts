@@ -796,10 +796,20 @@ const work = (): AgentWork => ({ calls: inFlight.size, lastStep, seen: { calls: 
 keepPage((id) => owners.has(id) || asks.has(id))
 busyWhen((_of, heldFor) => askHolds(asks.size, heldFor), true)
 busyWhen((of, heldFor) => agentBusy(of, work(), heldFor))
+const IN_PAGE = new Set(["agent:act", "agent:evaluate", "agent:read", "agent:snapshot", "agent:navigate", "agent:screenshot", "agent:pdf", "agent:run", "agent:download"])
+const STUCK_MS = 80_000
+async function inTime<T>(name: string, tab: unknown, call: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_r, fail) => { timer = setTimeout(() => fail(new Error(`tab ${String(tab)}'s page didn't answer ${name.slice(6)} in ${STUCK_MS / 1000} s: `
+    + `something in it is stuck (a script still running). Load it again (\`vau browser go ${String(tab)} reload\`), or close it`)), STUCK_MS) })
+  try { return await Promise.race([call, late]) } finally { clearTimeout(timer) }
+}
 export const serve = (name: `agent:${string}`, fn: Parameters<typeof handle>[1]) => handle(name, async (...a) => {
   const call = Symbol(name)
   inFlight.set(call, Number(a[1]))
-  try { return scrubDeep(await fn(...a)) } catch (e) { const why = scrub(messageOf(e) ?? String(e)); failed(name, a, why); throw new Error(why) } finally { inFlight.delete(call) }
+  try { return scrubDeep(await (IN_PAGE.has(name) ? inTime(name, a[1], Promise.resolve(fn(...a))) : fn(...a))) } catch (e) {
+    const why = scrub(messageOf(e) ?? String(e)); failed(name, a, why); throw new Error(why)
+  } finally { inFlight.delete(call) }
 })
 function failed(name: string, a: unknown[], why: string) {
   const p = allPages().find((x) => x.id === Number(a[1]))

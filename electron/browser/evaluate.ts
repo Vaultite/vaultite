@@ -45,7 +45,12 @@ const valueOf = (v: z.infer<typeof EVALUATED>["result"]) => (v.type === "undefin
 export async function evaluateIn(wc: WebContents, code: string, ms: number): Promise<string> {
   const contextId = await worldOf(wc, WORLD)
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<never>((_r, fail) => { timer = setTimeout(() => fail(new Error(`the expression took over ${ms / 1000} s (it may still be running in the page): make it time itself out, or wait in steps (browser wait)`)), ms) })
+  const late = new Promise<never>((_r, fail) => {
+    timer = setTimeout(() => {
+      void cdp(wc, "Runtime.terminateExecution").catch(() => {})
+      fail(new Error(`the expression took over ${ms / 1000} s: it was stopped, so the page answers again. Make it time itself out, or wait in steps (browser wait)`))
+    }, ms)
+  })
   // replMode (top-level await, a const declared again in a later call) awaits the statements, not a promise they end with.
   const ran = cdpAnswer(wc, EVALUATED, "Runtime.evaluate", { contextId, expression: code, replMode: true, awaitPromise: true, objectGroup: WORLD, silent: true })
     .then((r) => (r.result.subtype === "promise" && r.result.objectId ? cdpAnswer(wc, EVALUATED, "Runtime.awaitPromise", { promiseObjectId: r.result.objectId }) : r))
