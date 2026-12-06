@@ -38,7 +38,7 @@
             src = lib.cleanSource ./.;
 
             # Bump after package-lock.json changes: `nix build .#server` fails saying the new one ("got:").
-            npmDepsHash = "sha256-4ktq6YVf+PUw0xoZoTXR+qdNeZWjZTuV3ll6DU/EYyo=";
+            npmDepsHash = "sha256-MhLTwR7Y9h8WRabdhHxWgxie183fJJmg0+JXKxzjsIc=";
             npmDepsFetcherVersion = 2;
 
             # Nothing here runs Electron: the desktop app uses nixpkgs' (below).
