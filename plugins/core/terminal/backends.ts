@@ -5,6 +5,7 @@ import path from "node:path"
 import { agentSession, serversOwn, parseTerminal, userZdotdir } from "../../../core/agents.ts"
 import { agentLines, HTTPError, LOCAL as LOCAL_DIR, logger, onTailnet, vauDir, writeWslVau, serverUrl, type Access, accessOf } from "../../../core/plugins.ts"
 import { loadPty, localBackend, mirrored, plain, ptyLink, serverFiles, termdBackend, type Backend, type Listed as Shell } from "./backend.ts"
+import type { FromPage } from "./pagewire.ts"
 import { launch, runScript, SHELL_DIR, shellArgs, shellFiles } from "./launch.ts"
 import { kindOf, progName } from "./shells.ts"
 import { PROTOCOL } from "./termd/protocol.ts"
@@ -78,16 +79,16 @@ async function access(dir: string): Promise<Access> {
 }
 plugin.provide("terminal:access", access)
 
-export function upload(id: string, files: Map<string, string>, msg: { id?: string; name?: string; data?: string; last?: boolean }): string | null {
-  const key = String(msg.id ?? "")
+export function upload(id: string, files: Map<string, string>, msg: Extract<FromPage, { t: "upload" }>): string | null {
+  const key = msg.id
   let file = files.get(key)
   if (!file) {
-    const safe = String(msg.name ?? "").replace(/[^\w.-]+/g, "-").replace(/^[.-]+/, "").slice(-80) || "file"
+    const safe = msg.name.replace(/[^\w.-]+/g, "-").replace(/^[.-]+/, "").slice(-80) || "file"
     const dir = path.join(UPLOADS, id)
     fs.mkdirSync(dir, { recursive: true })
     files.set(key, file = path.join(dir, `${Date.now().toString(36)}-${safe}`))
   }
-  fs.appendFileSync(file, Buffer.from(String(msg.data ?? ""), "base64"))
+  fs.appendFileSync(file, Buffer.from(msg.data, "base64"))
   if (!msg.last) return null
   files.delete(key)
   if (!fs.statSync(file).size) { fs.rmSync(file, { force: true }); throw new Error("an empty file") }

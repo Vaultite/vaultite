@@ -8,6 +8,7 @@ import { runScript, wslPath } from "./launch.ts"
 import { kindOf, progName } from "./shells.ts"
 import { byUs, closes, SIGHUP } from "./state.ts"
 import { CLOSE } from "./closes.ts"
+import { readFromPage, toPage } from "./pagewire.ts"
 import { BLOCKED, SPARE, type Session, TERMINAL_ID, TMP, WIN, clamp, plugin, sameShell, scrollback, sessions, shell } from "./shared.ts"
 import { type From, type Home, LOCAL, PATH, agentOf, backendForNew, backendOf, context, dropped, fallback, hooksFile, keeper, oscMark, ours, ownedBy, stateFile, tell, termEnv, upload } from "./backends.ts"
 import { agentReady, agentRun, apply, held, metas, oldMetaFiles, oscSaid, sighted, terms, told, vaultDir } from "./terms.ts"
@@ -143,7 +144,7 @@ export async function start(id: string, cols: number, rows: number, from = LOCAL
     if (!backend.events || (!exit && !by)) exited(id, { code, signal, lost })
     for (const ws of s.clients) {
       if (ws.readyState !== ws.OPEN) continue
-      ws.send(JSON.stringify({ t: "exit", code, signal, ...(lost ? { lost: true } : {}), ...(by && !by.keep ? { ended: true } : {}) }))
+      ws.send(toPage({ t: "exit", code, signal, ...(lost ? { lost: true } : {}), ...(by && !by.keep ? { ended: true } : {}) }))
       ws.close(CLOSE.exited, "exited")
     }
   })
@@ -231,7 +232,7 @@ export function resize(s: Session, cols: number, rows: number, cell?: Cell) {
   if (cell) s.cell = cell
   s.link.resize(cols, rows, cell)
   if (same) return
-  const msg = JSON.stringify({ t: "size", cols, rows })
+  const msg = toPage({ t: "size", cols, rows })
   for (const ws of s.clients) if (ws.readyState === ws.OPEN) ws.send(msg)
 }
 
@@ -239,8 +240,8 @@ export function attach(s: Session, ws: ServedSocket, fresh: boolean) {
   flush(s); clearTimeout(s.unwatched)
   s.clients.add(ws)
   listChanged()
-  ws.send(JSON.stringify({ t: "attached", fresh, scrollback: scrollback(), ...(fresh ? { started: s.opened } : {}) }))
-  ws.send(JSON.stringify({ t: "size", cols: s.link.cols, rows: s.link.rows }))
+  ws.send(toPage({ t: "attached", fresh, scrollback: scrollback(), ...(fresh && s.opened ? { started: s.opened } : {}) }))
+  ws.send(toPage({ t: "size", cols: s.link.cols, rows: s.link.rows }))
   if (s.blocked) ws.send(BLOCKED)
   s.pending.add(ws)
   s.link.snapshot((picture) => {
@@ -262,24 +263,23 @@ export function attach(s: Session, ws: ServedSocket, fresh: boolean) {
       if (buf.includes(13)) setTimeout(listChanged, 400)
       return
     }
-    let msg: { t?: string; cols?: number; rows?: number; cw?: number; ch?: number; id?: string; name?: string; data?: string; last?: boolean; lines?: number; n?: number }
-    try { msg = JSON.parse(buf.toString("utf8")) } catch { return }
-    if (msg.t === "resize") resize(s, clamp(msg.cols, 2, 1000, s.link.cols), clamp(msg.rows, 1, 500, s.link.rows),
+    const msg = readFromPage(buf.toString("utf8"))
+    if (msg?.t === "resize") resize(s, clamp(msg.cols, 2, 1000, s.link.cols), clamp(msg.rows, 1, 500, s.link.rows),
       msg.cw && msg.ch ? { width: clamp(msg.cw, 1, 200, 8), height: clamp(msg.ch, 1, 200, 16) } : undefined)
-    else if (msg.t === "ack" && Number.isSafeInteger(msg.n)) {
-      s.owed.set(ws, Math.max(0, (s.owed.get(ws) ?? 0) - msg.n!))
+    else if (msg?.t === "ack") {
+      s.owed.set(ws, Math.max(0, (s.owed.get(ws) ?? 0) - msg.n))
       s.acks.add(ws)
       pace(s)
     }
-    else if (msg.t === "close") end(s)
-    else if (msg.t === "upload") {
+    else if (msg?.t === "close") end(s)
+    else if (msg?.t === "upload") {
       let file: string | null = null
       try { file = upload(s.id, uploads, msg) } catch (e) { log.error("upload", e); return }
       // (a HEIC photo, as phones paste screenshots, as a JPEG beside it, which agents can read; a WSL distro's shell is
       // given the path as it sees it)
       if (file) pasted = pasted.then(() => readableImage(file!)).then(async (f) => {
         const wsl = await inWsl(s)
-        if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ t: "uploaded", path: wsl ? wslPath(f) : f }))
+        if (ws.readyState === ws.OPEN) ws.send(toPage({ t: "uploaded", path: wsl ? wslPath(f) : f }))
       }).catch((e) => log.error("upload", e))
     }
   })

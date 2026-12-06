@@ -8,6 +8,7 @@ export default async ($: VaultTest) => {
   const { check } = $
   lifeProperties(check)
   await picturesAlwaysAnswer(check)
+  await pageMessagesRead(check)
   if (process.platform === "win32") return
   const { waitFor } = await import("../lib.ts")
   const term = await import("../../../plugins/core/terminal/plugin.ts")
@@ -154,4 +155,12 @@ async function picturesAlwaysAnswer(check: VaultTest["check"]) {
   pictures.push(await picture())
   check("terminal server: a picture it can't give (refused, unreadable, the server gone) is an empty one, never no answer: the page waiting for it would get no output again",
     pictures.join("|") === "||", pictures)
+}
+
+async function pageMessagesRead(check: VaultTest["check"]) {
+  const { readFromPage, readToPage, toPage } = await import("../../../plugins/core/terminal/pagewire.ts")
+  const unmeasured = readFromPage('{"t":"resize","cols":null,"rows":24,"cw":null,"ch":null}')
+  const read = [readFromPage('{"t":"ack","n":4096}')?.t, readFromPage('{"t":"close"}')?.t, readFromPage('{"t":"ack","n":-1}'), readFromPage('{"t":"nope"}'), readFromPage("{"), readToPage(toPage({ t: "gone", ended: true }))]
+  check("terminal: a page's messages are read by their shape (a size not measured yet still read, what isn't one dropped)",
+    unmeasured?.t === "resize" && unmeasured.rows === 24 && JSON.stringify(read) === '["ack","close",null,null,null,{"t":"gone","ended":true}]', [unmeasured, read])
 }
