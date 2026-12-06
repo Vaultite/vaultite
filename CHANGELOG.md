@@ -62,6 +62,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Terminals: a terminal whose screen couldn't be pictured (its screen's thread restarting, an older terminal server's
   failing) no longer goes silent or stops answering its program when a page attaches again: the page gets an empty
   picture and carries on from there.
+- A long Claude Code chat stays light while Claude writes: a streamed word redraws only its own turn and rows, so it costs
+  the same at 4,000 entries as at 300, and scrolling a long chat does less work.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs
