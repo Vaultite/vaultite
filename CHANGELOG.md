@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: an allowed vault plugin's commands wait for a new yes when what they load beside its code (its
+  `node_modules`, a `.venv`, `.npmrc`, `.env`) changed since they first ran here; `vau plugin allow` says yes again.
 - Security: a machine in the Machines list whose `.ts.net` name leads to the internet (another tailnet's Funnel), not
   to the tailnet, is never asked or sent anything. Your own machines are reached as before.
 - Agents: a note an agent writes while Provenance keeps who wrote its lines no longer has the server list the

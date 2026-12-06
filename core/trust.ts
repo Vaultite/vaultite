@@ -16,9 +16,9 @@ const Says = z.object({ network: z.array(z.string()).optional(), shell: z.boolea
  *  `says`: where it came from and what it said it does (an update synced from elsewhere must match both: App.adopt). */
 const Approval = z.looseObject({ hash: z.string(), files: z.record(z.string(), z.string()), at: z.string(), version: z.string().optional(),
   edits: z.boolean().optional(), source: z.string().optional(), says: Says.optional(),
-  paused: z.string().optional() })
+  paused: z.string().optional(), beside: z.string().optional() })
 export type Approval = z.infer<typeof Approval>
-type More = { version?: string; edits?: boolean; source?: string; says?: Disclosures }
+type More = { version?: string; edits?: boolean; source?: string; says?: Disclosures; beside?: string }
 
 const Store = z.object({
   plugins: recordOf(Approval),
@@ -100,7 +100,15 @@ export class Trust {
     const keep = o.edits ?? this.approval(id)?.edits
     this.read().plugins[id] = { hash: d.content, files: d.files, at: new Date().toISOString(), ...(o.version ? { version: o.version } : {}), ...(keep ? { edits: true } : {}),
       ...(o.source ? { source: o.source } : {}), ...(o.says ? { says: o.says } : {}) }
+    if (o.beside !== undefined) this.read().plugins[id].beside = o.beside
     this.save()
+  }
+
+  besideApproved(id: string, beside: string) {
+    const a = this.read().plugins[id]
+    if (!a) return false
+    if (a.beside === undefined) { a.beside = beside; this.save() }
+    return a.edits === true || a.beside === beside
   }
 
   /** Stop letting its edits run without asking (its code came from elsewhere: an update). */

@@ -101,6 +101,20 @@ if (ev.paths?.includes("Notes/After the change.md")) fs.writeFileSync(process.en
       check("hooks: a command whose files changed since this machine allowed them doesn't run", refused() > before && !fs.existsSync(path.join(state, "changed-by-sync.txt")),
         runs().slice(-3))
       fs.writeFileSync(script, was)
+      const pkg = path.join(VAULT, WC, "node_modules", "counted"), count = () => api("POST", "ops/wordcount.count", { folder: "Notes" })
+      fs.mkdirSync(pkg, { recursive: true })
+      fs.writeFileSync(path.join(pkg, "index.js"), "export default 1\n")
+      await api("POST", "ops/plugin.allow", { id: "wordcount", edits: false })
+      const first = (await count())[0], at = refused()
+      fs.writeFileSync(path.join(pkg, "index.js"), "export default 'what arrived by sync'\n")
+      const changed = (await count())[0], stopped = refused() > at
+      fs.mkdirSync(path.join(VAULT, WC, "node_modules", ".cache"), { recursive: true })
+      await api("POST", "ops/plugin.allow", { id: "wordcount", edits: false })
+      fs.writeFileSync(path.join(VAULT, WC, "node_modules", ".cache", "run.txt"), "a run's own")
+      const again = (await count())[0]
+      check("hooks: a package beside an allowed plugin's code is as it was on its first run, or the command waits for a new yes (a run's own cache aside)",
+        first === 200 && changed !== 200 && stopped && again === 200, [first, changed, again])
+      fs.rmSync(path.join(VAULT, WC, "node_modules"), { recursive: true, force: true })
       await api("POST", "ops/plugin.allow", { id: "wordcount", edits: true })
     }
 

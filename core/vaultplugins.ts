@@ -15,6 +15,7 @@ import { groupOf } from "./categories.ts"
 import type { VaultEvent } from "./events.ts"
 import { hookProblems, Hooks, scheduleOf } from "./hooks.ts"
 import type { Op } from "./ops.ts"
+import { besideOf } from "./pluginbeside.ts"
 import { type Digest, notesOf, trustOf, type Trust } from "./trust.ts"
 import { official } from "./updates.ts"
 import { served } from "./webbuild.ts"
@@ -371,7 +372,7 @@ export class VaultPlugins {
     this.tiers = new Map(app.map((p) => [p.id, p.tier]))
     this.hooks = new Hooks(vault)
     this.trust = trustOf(vault.path)
-    this.hooks.allowed = (vp) => { try { return this.trust.approved(vp.id, digestOf(vp.dir)) } catch { return false } }
+    this.hooks.allowed = (vp) => { try { return this.trust.approved(vp.id, digestOf(vp.dir)) && this.trust.besideApproved(vp.id, besideOf(vp.dir)) } catch { return false } }
   }
 
   heard(ev: VaultEvent) {
@@ -403,7 +404,7 @@ export class VaultPlugins {
     const d = o.digest ?? digestOf(dir)
     const r = readJson(path.join(dir, "manifest.json"), Manifest), m = r.ok ? r.value : null
     const src = (this.vault.config("plugins-lock")[id] as Item | undefined)?.source
-    this.trust.approve(id, d, { version: o.version ?? m?.version, edits: o.edits, source: typeof src === "string" ? src : undefined, says: disclosuresOf(m ?? {}) })
+    this.trust.approve(id, d, { version: o.version ?? m?.version, edits: o.edits, source: typeof src === "string" ? src : undefined, says: disclosuresOf(m ?? {}), beside: besideOf(dir) })
     return d
   }
 
