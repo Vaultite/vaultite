@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, Copy, TextSelect } from "lucide-react"
 import { cn, isMac, isWindows, KeyBar, keyboardBusy, keyboardUp, keyHint, keysText, linkItems, onResized, openMenu, openPermissions, resizing, textSize, usePageLock, usePane, useTextSize, useTextSizeWheel, useVisibleArea, type MenuItem } from "@vaultite"
 import { countText, FindField, FindTools, floatingBar, floatingSpot, MAX } from "@plugins/find/tools"
 import { copy, pasteClipboard } from "./clipboard"
 import { dictationInput } from "./dictation"
-import { acquire, release, touchScreen, type Live, type Status } from "./live"
+import { acquire, release, touchScreen, type Live } from "./live"
 import { register, touch } from "./sessions"
 import { useHeldGrid } from "./held"
 import { fontSize } from "./theme"
@@ -31,15 +31,26 @@ const joined = (first: MenuItem[], then: MenuItem[]) => [...first, ...then.map((
 const finders = new WeakMap<Element, () => void>()
 export const openFind = (view: Element) => finders.get(view)?.()
 
+function useRestWhileHidden(live: RefObject<Live | null>, hidden: boolean) {
+  const now = useRef(hidden)
+  useLayoutEffect(() => {
+    now.current = hidden
+    const t = live.current?.t
+    if (hidden) t?.rest(); else t?.wake()
+  }, [hidden, live])
+  return now
+}
+
 export default function TerminalView({ id, focused, close }: { id: string; focused: boolean; close: () => void }) {
   const host = useRef<HTMLDivElement>(null)
   const live = useRef<Live | null>(null)
-  const [status, setStatus] = useState<Status>({ kind: "connecting", tries: 0 })
+  const [status, setStatus] = useState<Live["status"]>({ kind: "connecting", tries: 0 })
   const [restarts, setRestarts] = useState(0)
   const closeTab = useRef(close)
   closeTab.current = close
   const [touchUi] = useState(touchScreen)
-  const inPane = usePane().pane !== ""
+  const pane = usePane(), inPane = pane.pane !== ""
+  const hidden = useRestWhileHidden(live, !!pane.hidden)
   const phone = touchUi && !inPane
   const [typing, setTyping] = useState(false)
   const [up, setUp] = useState(false)
@@ -65,6 +76,7 @@ export default function TerminalView({ id, focused, close }: { id: string; focus
     setStatus(l.status)
     t.setFont(t.o.fontFamily, fontSize(textSize("terminal")))
     l.open()
+    if (hidden.current) t.rest(); else t.wake()
     l.refit()
     Object.defineProperty(el, "terminalText", { configurable: true, value: (all = false) => t.text(all) })
     Object.defineProperty(el, "terminalCell", { configurable: true, value: () => {
@@ -162,7 +174,7 @@ export default function TerminalView({ id, focused, close }: { id: string; focus
       t.textarea?.addEventListener("focus", onTyping)
       t.textarea?.addEventListener("blur", onStopTyping)
     }
-    const unregister = register({ id, end: () => l.send(JSON.stringify({ t: "close" })) })
+    const unregister = register({ id, end: l.end })
     const scrolled = () => { const v = t.viewport; setUp(v.y < v.base) }
     const onScroll = t.onScroll(scrolled)
     scrolled()

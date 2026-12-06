@@ -46,7 +46,7 @@ id, its name or the end of its id, <id>@<machine> for another machine's (through
       if (!got.id) throw new CliError(`no terminal '${given}'`)
       if (got.ended) throw new CliError(`${got.id} ended${got.exit ? ` (exit code ${got.exit.code})` : ""}: vau terminal capture ${got.id} shows what it left`)
       const id = got.id
-      const { WebSocket } = await import("ws")
+      const { WebSocket } = await import("ws"), { fromPage, readToPage } = await import("./pagewire.ts")
       const out = process.stdout, input = process.stdin
       const size = () => ({ cols: out.columns || 80, rows: out.rows || 24 })
       const q = new URLSearchParams({ cols: String(size().cols), rows: String(size().rows), attach: "1" })
@@ -68,7 +68,7 @@ id, its name or the end of its id, <id>@<machine> for another machine's (through
           if (mine.cols !== shell.cols || mine.rows !== shell.rows) resized()
           if (ws.readyState === ws.OPEN) ws.send(d, { binary: true })
         }
-        const resized = () => { if (ws.readyState === ws.OPEN) { shell = size(); ws.send(JSON.stringify({ t: "resize", ...shell })) } }
+        const resized = () => { if (ws.readyState === ws.OPEN) { shell = size(); ws.send(fromPage({ t: "resize", ...shell })) } }
         let exit = 0
         ws.on("open", () => {
           input.setRawMode(true); raw = true
@@ -78,14 +78,14 @@ id, its name or the end of its id, <id>@<machine> for another machine's (through
         })
         ws.on("message", (data: Buffer, binary: boolean) => {
           if (binary) { out.write(data); return }
-          let m: { t?: string; code?: number; signal?: number; reason?: string; label?: string; ended?: boolean; lost?: boolean; cols?: number; rows?: number }
-          try { m = JSON.parse(String(data)) } catch { return }
-          if (m.t === "size") shell = { cols: Number(m.cols) || 0, rows: Number(m.rows) || 0 }
-          if (m.t === "attached") out.write("\x1b[H\x1b[2J\x1b[3J")
+          const m = readToPage(String(data))
+          if (!m) return
+          if (m.t === "size") shell = { cols: m.cols, rows: m.rows }
+          else if (m.t === "attached") out.write("\x1b[H\x1b[2J\x1b[3J")
           else if (m.t === "exit" && m.lost) { exit = 1; said = `${id} was lost: its terminal server went away.` }
           else if (m.t === "exit") { exit = m.signal ? 128 + m.signal : (m.code ?? 0) & 255; said = `${id} ended${m.ended ? "" : ` (${m.signal ? `signal ${m.signal}` : `exit code ${m.code ?? 0}`})`}.` }
           else if (m.t === "gone") said = `${id}'s session is gone.`
-          else if (m.t === "refused" || m.t === "unreachable") { said = `${m.label ? `${m.label} ` : ""}${m.reason ?? "refused"}`; exit = 1 }
+          else if (m.t === "refused" || m.t === "unreachable") { said = `${m.t === "unreachable" && m.label ? `${m.label} ` : ""}${m.reason ?? "refused"}`; exit = 1 }
         })
         let failed = false
         ws.on("close", () => {

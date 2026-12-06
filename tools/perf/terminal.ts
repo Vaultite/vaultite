@@ -53,6 +53,7 @@ const stats = (xs: number[]) => {
 }
 
 async function boot() {
+  if (!fs.existsSync("/bin/zsh")) throw new Error("the terminal benchmark's shells are zsh (its prompt, its line editor's echo): install zsh")
   makeVault(VAULT, 1)
   fs.mkdirSync(ZDOT, { recursive: true })
   fs.writeFileSync(path.join(ZDOT, ".zshrc"), "PROMPT='$ '\nRPROMPT=''\nunsetopt PROMPT_SP\n")
@@ -338,7 +339,7 @@ async function browserSide() {
       window.WebSocket = class extends W {
         constructor(url: string | URL, p?: string | string[]) {
           super(url, p)
-          if (/\/api\/terminal\//.test(String(url))) this.addEventListener("message", () => (w.__msgs as number[]).push(performance.now()))
+          if (/\/api\/(terminal\/|mux)/.test(String(url))) this.addEventListener("message", (e) => { if (e.data instanceof ArrayBuffer || e.data instanceof Blob) (w.__msgs as number[]).push(performance.now()) })
         }
       } as unknown as typeof window.WebSocket
     })
@@ -399,7 +400,7 @@ async function browserSide() {
         window.WebSocket = class extends W {
           constructor(url: string | URL, p?: string | string[]) {
             super(url, p)
-            if (/\/api\/terminal\//.test(String(url))) this.addEventListener("message", (e) => { if (typeof e.data !== "string") w.__first ??= performance.now() })
+            if (/\/api\/(terminal\/|mux)/.test(String(url))) this.addEventListener("message", (e) => { if (typeof e.data !== "string") w.__first ??= performance.now() })
           }
         } as unknown as typeof window.WebSocket
       })

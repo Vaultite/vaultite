@@ -2,12 +2,13 @@ import path from "node:path"
 import { Plugin, runtimeDir, type ServedSocket } from "../../../core/plugins.ts"
 import { backendName, limits, type Backend, type Cell, type Link } from "./backend.ts"
 import { defaultShell, kindOf } from "./shells.ts"
+import { toPage } from "./pagewire.ts"
 export const plugin = new Plugin(import.meta.url)
 
 export const scrollback = () => clamp(plugin.settings().scrollback, 100, 1_000_000, 10_000)
 limits.scrollback = scrollback
 export const WIN = process.platform === "win32"
-export const BLOCKED = JSON.stringify({ t: "blocked" })
+export const BLOCKED = toPage({ t: "blocked" })
 
 export type Session = {
   id: string; backend: Backend; link: Link; clients: Set<ServedSocket>; started: number

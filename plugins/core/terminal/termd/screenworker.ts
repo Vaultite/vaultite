@@ -1,3 +1,4 @@
+import { flushCompileCache } from "node:module"
 import { parentPort, workerData } from "node:worker_threads"
 import { Vt } from "../vt/vt.ts"
 import { htmlWithPictures } from "./capture.ts"
@@ -8,6 +9,11 @@ import { unfinishedAt } from "./unfinished.ts"
 export type ScreenRequest = { op: "write"; d: string } | { op: "resize"; cols: number; rows: number; cw: number; ch: number }
   | { op: "capture"; format: CaptureFormat; lines: number | null } | { op: "snapshot" } | { op: "text"; lines: number }
 type In = ScreenRequest & { n: number }
+
+function cacheThisCodeForTheNextScreen() {
+  try { flushCompileCache() } catch { return }
+}
+cacheThisCodeForTheNextScreen()
 
 type Modes = { app: boolean; paste: boolean }
 const { module, cols, rows, scrollback, modes: was } = workerData as { module: WebAssembly.Module; cols: number; rows: number; scrollback: number; modes?: Modes }
