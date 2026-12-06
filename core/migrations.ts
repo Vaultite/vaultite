@@ -7,6 +7,7 @@ import { FENCE, scan } from "./sections.ts"
 import { type Item, readSoon, stamp, type Vault, writeAtomic } from "./vault.ts"
 import { trustOf } from "./trust.ts"
 import { keptOf } from "./kept.ts"
+import { LOCAL, vaultHere } from "./plugins.ts"
 import { isObj, strings as strs } from "./values.ts"
 import { logger } from "./log.ts"
 
@@ -72,6 +73,22 @@ export function cachesToKept(vault: Vault) {
     fs.rmSync(file, { force: true })
   }
   try { fs.rmdirSync(dir) } catch { /* something else is in it */ }
+}
+
+const LOCAL_FILES: [plugin: string, file: string, name: string][] = [["activity", "recaps.json", "activity/recaps"]]
+
+export function localFilesToKept(vault: Vault) {
+  const kept = keptOf(vault.path), { key } = vaultHere(vault.path)
+  for (const [id, f, name] of LOCAL_FILES) {
+    const file = path.join(LOCAL, id, key, f)
+    let data: unknown, at: number
+    try { at = Math.round(fs.statSync(file).mtimeMs); data = JSON.parse(fs.readFileSync(file, "utf8")) } catch (e) {
+      if (e instanceof SyntaxError) fs.rmSync(file, { force: true })
+      continue
+    }
+    if (kept.at(name) < at) kept.set(name, data, { at })
+    fs.rmSync(file, { force: true })
+  }
 }
 
 export const NOW_OPT_IN = ["activity", "dispatch", "token-count", "workspaces", "codex", "cursor", "opencode", "openclaw", "hermes", "note-dates"]

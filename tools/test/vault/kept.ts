@@ -56,6 +56,19 @@ export default async ($: VaultTest) => {
     fs.rmSync(torn)
   }
 
+  {
+    const { localFilesToKept } = await import("../../../core/migrations.ts")
+    const act = app.plugins.find((p) => p.id === "activity")!, recaps = path.join(act.localDir(), "recaps.json"), was = act.kept("recaps", null)
+    act.keep("recaps", null)
+    fs.writeFileSync(recaps, JSON.stringify({ days: ["2026-01-02"] }))
+    localFilesToKept(vault)
+    check("kept: a plugin's hand-made local file is taken in and gone", act.kept<Any>("recaps")?.days?.[0] === "2026-01-02" && !fs.existsSync(recaps), act.kept("recaps"))
+    fs.writeFileSync(recaps, '{"days":["2026-01-0')
+    localFilesToKept(vault)
+    check("kept: a cut-off one is dropped, what's kept stays", !fs.existsSync(recaps) && act.kept<Any>("recaps")?.days?.length === 1)
+    act.keep("recaps", was)
+  }
+
   // The app's state: a change to what it showed makes a new one, and the windows hear of it; a change to something else
   // kept only tells the routes.
   const live = new Live(vault), w: Any = { OPEN: 1, readyState: 1, got: [] as Any[], close: () => {}, on: () => {} }
