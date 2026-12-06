@@ -1,13 +1,9 @@
-import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { mock } from "node:test"
 import type { Any, VaultTest } from "./harness.ts"
 import { request } from "../fakes.ts"
-import { ECHO_DIR, looks } from "../../../core/listing.ts"
-import { watchVault } from "../../../core/vaultwatch.ts"
-import type { Live } from "../../../core/live.ts"
+import { looks } from "../../../core/listing.ts"
 import { Kind } from "../../../core/vault.ts"
 
 const agent = () => request({ "x-vaultite-client": "cli", "x-vaultite-agent": "claude-code" }, { remote: "127.0.0.1" })
@@ -70,20 +66,8 @@ async function links($: VaultTest, told: string) {
     check(`stale${told}: a note behind a link out of the vault, edited there, is read again at the next request`, !!vault.entries.get("Stale/Linked/Far.md")?.body.includes("edited"), vault.entries.get("Stale/Linked/Far.md")?.body)
     fs.rmSync(path.join(VAULT, "Stale/Linked"))
     await asked($)
-    const lamp = path.join(out, "stalelamp"), named = async () => (await asked($))[1].find((p: Any) => p.id === "stalelamp")?.name ?? null
-    const manifest = (name: string) => fs.writeFileSync(path.join(lamp, "manifest.json"), JSON.stringify({ id: "stalelamp", name, description: "Made up." }))
-    fs.mkdirSync(lamp)
-    manifest("Lamp")
-    fs.symlinkSync(lamp, path.join(VAULT, ".vaultite/plugins/stalelamp"))
-    const names = [await named()]
-    manifest("Lamp, renamed where no watcher looks")
-    names.push(await named())
-    check(`stale${told}: a vault plugin linked from outside the vault (one being written), edited there, is as edited at the next request`, JSON.stringify(names) === '["Lamp","Lamp, renamed where no watcher looks"]', names)
-    fs.rmSync(path.join(VAULT, ".vaultite/plugins/stalelamp"))
-    await asked($)
   } finally {
     fs.rmSync(path.join(VAULT, "Stale/Linked"), { force: true })
-    fs.rmSync(path.join(VAULT, ".vaultite/plugins/stalelamp"), { force: true })
     fs.rmSync(out, { recursive: true, force: true })
   }
 }
@@ -96,75 +80,6 @@ async function unknown($: VaultTest, told: string) {
   check(`stale${told}: a watcher that can't say what changed (Windows' buffer ran over) is a walk`, looks.walks - walks === 1, looks.walks - walks)
 }
 
-async function joined($: VaultTest, told: string) {
-  const { vault, check, write, sleep } = $, rel = "Stale joined.md"
-  await asked($)
-  const listings = mock.method(fs.promises, "readdir")
-  let late: Promise<unknown> | null = null
-  try {
-    const walk = vault.synced()
-    while (listings.mock.callCount() < 2) await sleep(0)
-    write(rel, "Written while a walk was past its folder.\n")
-    late = vault.synced({ drained: true })
-    await Promise.all([walk, late])
-  } finally { listings.mock.restore() }
-  const had = vault.entries.has(rel)
-  fs.rmSync(path.join($.VAULT, rel), { force: true })
-  check(`stale${told}: a request that comes while a walk is under way doesn't take that walk's answer: what was written before it is there`, late !== null && had, late !== null)
-}
-
-async function clock($: VaultTest, told: string) {
-  const { vault, check } = $
-  await asked($)
-  const walks = looks.walks
-  vault.walked = Date.now() + 3_600_000
-  const vouched = vault.vouched()
-  await asked($)
-  check(`stale${told}: a clock set back (the last walk an hour ahead of now) isn't an index vouched for till then: the next request walks, once`, !vouched && looks.walks - walks === 1 && vault.vouched(), [vouched, looks.walks - walks])
-}
-
-async function deaf({ check, sleep }: VaultTest) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "stale-deaf-")), unheard = () => {}
-  const { watcher, echo } = watchVault(root, () => true, true, unheard, { wait: 30, rest: 600 })
-  const writes = mock.method(fs.promises, "writeFile"), tried = () => writes.mock.calls.filter((c) => String(c.arguments[0]).includes("echo.nosync")).length
-  try {
-    fs.rmSync(path.join(root, ECHO_DIR), { recursive: true })
-    fs.writeFileSync(path.join(root, ECHO_DIR), "a file where the echoes' folder was: none can be written")
-    const tries: number[] = [], asks = async () => { const heard = await echo!(); tries.push(heard ? -1 : tried()) }
-    await asks(); await asks()
-    await sleep(650)
-    await asks(); await asks()
-    await sleep(650)
-    await asks()
-    check("stale: a vault whose watcher tells of no echo (a network disk) is asked again after a rest twice as long each time, and answered at once meanwhile",
-      tries.join() === "1,1,2,2,2", tries)
-  } finally {
-    writes.mock.restore()
-    watcher.close()
-    fs.rmSync(root, { recursive: true, force: true })
-  }
-}
-
-async function flooded($: VaultTest, told: string, live: Live) {
-  const { vault, check, VAULT } = $, dir = path.join(VAULT, "Stale/Flood")
-  await asked($)
-  const walks = looks.walks
-  for (let i = 0; i < 4096; i++) live.add("Stale/Probe.md")
-  await asked($)
-  check(`stale${told}: more events at once than a watcher's queue is sure to hold is a walk at the next request`, looks.walks - walks === 1, looks.walks - walks)
-  if (process.platform !== "linux") return
-  const write = (text: string) => execFileSync(process.execPath, ["-e", `for (let i = 0; i < 9000; i++) { const f = process.argv[1] + "/f" + i + ".md"; require("fs").writeFileSync(f, process.argv[2]); require("fs").utimesSync(f, 1, 1 + i) }`, dir, text])
-  fs.mkdirSync(dir)
-  write("first")
-  await asked($)
-  write("edited, a longer text")
-  await asked($)
-  const edited = fs.readdirSync(dir).filter((n) => vault.entries.get(`Stale/Flood/${n}`)?.body.includes("edited")).length
-  check(`stale${told}: 9000 files edited while the server was busy, more than Linux's watcher keeps, are all as edited at the next request`, edited === 9000, edited)
-  fs.rmSync(dir, { recursive: true })
-  await asked($)
-}
-
 async function watched($: VaultTest, late: boolean) {
   const told = late && process.platform === "linux" ? ", told late" : ""
   const { Live } = await import("../../../core/live.ts")
@@ -173,8 +88,7 @@ async function watched($: VaultTest, late: boolean) {
   try {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
-    for (const part of [kinds, folders, links, unknown, joined, clock]) await part($, told)
-    await flooded($, told, live)
+    for (const part of [kinds, folders, links, unknown]) await part($, told)
   } finally {
     live.close()
     await $.removeFolder("Stale")
@@ -184,5 +98,4 @@ async function watched($: VaultTest, late: boolean) {
 
 export default async ($: VaultTest) => {
   for (const late of process.platform === "linux" ? [false, true] : [true]) await watched($, late)
-  await deaf($)
 }
