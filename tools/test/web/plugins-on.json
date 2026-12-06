@@ -22,7 +22,7 @@
     "ops onOff.on": "always ai-always",
     "ops onOff.own": "always ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-b needs-own",
     "VaultPlugins.enabled": "",
-    "bundles switchedOn": "ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-b needs-own",
+    "bundles switchedOn": "always ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-b needs-own",
     "App.onKey": "ai-always,always,own-ai",
     "web isEnabled": "always ai-always"
   },

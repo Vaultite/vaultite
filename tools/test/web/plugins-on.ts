@@ -86,7 +86,7 @@ for (const [name, pluginsJson] of Object.entries(PLUGINS_JSON)) {
     "ops onOff.on": answers((id) => ops.on(id)),
     "ops onOff.own": infos.flatMap((p) => (ops.own(p) ? [p.id] : [])).join(" "),
     "VaultPlugins.enabled": answers((id) => onVault.has(id)),
-    "bundles switchedOn": infos.flatMap((p) => (switchedOn({ id: p.id, optIn: p.optIn }, conf) ? [p.id] : [])).join(" "),
+    "bundles switchedOn": infos.flatMap((p) => (switchedOn({ id: p.id, optIn: p.optIn, alwaysOn: p.alwaysOn }, conf) ? [p.id] : [])).join(" "),
     "App.onKey": key,
     "web isEnabled": answers((id) => web(id, prefs.disabled)),
   }
