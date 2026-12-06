@@ -179,7 +179,7 @@ function ownOn({ plugin: p, optIn, alwaysOn }: Asked, listed: boolean) {
 export function isEnabled(id: string, disabled: string[]): boolean {
   if (share) return share.plugins.includes(id) && !!pluginById(id)
   const all = askedById()
-  return isOn(all.get(id), listsOf(disabled), all, { own: ownOn })
+  return isOn(all.get(id), listsOf(disabled), all, ownOn)
 }
 
 export const offWithAi = (p: Plugin, prefs = getPrefs()) => !!p.ai && !prefs.ai

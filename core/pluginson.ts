@@ -4,10 +4,6 @@ export type Switches = Pick<PluginsConfig, "disabled" | "enabled" | "ai">
 
 export type Switchable = { id: string; optIn: boolean; alwaysOn?: boolean; ai?: boolean; requires?: readonly string[] }
 
-type WhereAnswersStillDiffer<P extends Switchable = Switchable> = {
-  own?: (p: P, switched: boolean) => boolean
-}
-
 type Described = { id: string; tier?: string; manifest: { offByDefault?: boolean; alwaysOn?: boolean; ai?: boolean; requires?: string[] } }
 
 export const optsIn = (tier: string | undefined, offByDefault: boolean | undefined) => tier === "vault" || offByDefault === true
@@ -23,11 +19,10 @@ export function switchedOn(p: Switchable, conf: Switches): boolean {
   return conf.enabled.includes(p.id)
 }
 
-export function isOn<P extends Switchable>(p: P | undefined, conf: Switches, all: { get(id: string): P | undefined }, o: WhereAnswersStillDiffer<P> = {}, asking: readonly string[] = []): boolean {
+export function isOn<P extends Switchable>(p: P | undefined, conf: Switches, all: { get(id: string): P | undefined }, own: (p: P, switched: boolean) => boolean = (_, switched) => switched, asking: readonly string[] = []): boolean {
   if (!p) return false
   if (asking.includes(p.id)) return false
   if (p.ai && !conf.ai) return false
-  const switched = switchedOn(p, conf)
-  if (!(o.own ? o.own(p, switched) : switched)) return false
-  return (p.requires ?? []).every((r) => isOn(all.get(r), conf, all, o, [...asking, p.id]))
+  if (!own(p, switchedOn(p, conf))) return false
+  return (p.requires ?? []).every((r) => isOn(all.get(r), conf, all, own, [...asking, p.id]))
 }

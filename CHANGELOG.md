@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Vault plugins: one not yet allowed on this machine reads as off to agents everywhere, as in the app: `vau which`,
+  `vau panels`, new-tab sections and `vau context` no longer list it as on while it waits (`vau plugins` still says
+  it waits, and how to allow it).
 - Vault plugins: one whose required plugin is off no longer runs: its hooks, jobs, routes and ops stop (and it isn't
   updated on its own) until what it requires is on, as its switch already showed. Health with Logs off, or Dispatch
   with Terminal off, did their work unseen before.

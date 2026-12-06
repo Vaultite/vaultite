@@ -162,3 +162,12 @@ check("plugins on: every pinned answer is asked", same(Object.keys(pinned), Obje
   check("vault plugins: one whose required plugin is off is off, and so is one that requires it", onWith(all) === "fine", onWith(all))
   check("vault plugins: a required plugin switched off by its list turns them off", onWith(["logs", ...all], ["plain"]) === "logs health deep", onWith(["logs", ...all], ["plain"]))
 }
+
+{
+  const conf = PluginsConfig.parse({ disabled: ["plain"], enabled: ["own", "own-ai", "opt"] })
+  const infos: PluginInfo[] = PLUGINS.map((p) => ({ id: p.id, tier: p.tier, dir: "", name: p.id, description: "", requires: p.requires ?? [],
+    optIn: optsIn(p.tier, p.offByDefault), alwaysOn: p.alwaysOn, ai: p.ai, waiting: p.id === "own" }))
+  const ops = onOff(infos, conf)
+  check("plugins on: ops count one waiting to be allowed as off, and what requires it, as the app does", answers(ops.on) === "always opt ai ai-always needs-opt needs-needs-opt needs-ai own-ai", answers(ops.on))
+  check("plugins on: ...its switch still reads on", ops.own(infos.find((p) => p.id === "own")!))
+}
