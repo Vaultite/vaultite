@@ -21,6 +21,7 @@ import { pick, pickedIn, useEnter, type Kids, type Moves } from "@/pages/FolderP
 import { arrangeItems, groupOf, outsideMenus, sectionsOf, setView, shownView, VIEWS } from "@/pages/folderviews"
 import { inside, itemsOf, listerOf, rootOf, useListed, type Got } from "@/pages/outsidelist"
 import { copyItem, outsideTabMenu, showItem } from "@/pages/outsidemenu"
+import { fileTarget } from "../../../core/target.ts"
 
 outsideMenus.tab = outsideTabMenu
 
@@ -102,12 +103,12 @@ function Listing({ path, got, view, box }: { path: string; got: Got; view: Folde
   const moves = useRef<Moves | null>(null)
   const openIt = (n: FolderItem, newTab = false) => (n.folder ? enter(n.path, 1, newTab) : openFile(n.path, { newTab, pane }))
   const up = () => { if (path === root) return; const parent = folderOf(path) || "/"; pick(parent, path); arrive(parent); enter(parent, -1) }
-  useKeyed(box, list && { path, items: list.items, view, open: openIt, outside: true, up, show: (n) => (desk && !n.folder ? void openInSplit(`file:${n.path}`, "right", false) : openIt(n)),
+  useKeyed(box, list && { path, items: list.items, view, open: openIt, outside: true, up, show: (n) => (desk && !n.folder ? void openInSplit(fileTarget(n.path), "right", false) : openIt(n)),
     showAs: (v) => { arrive(path); setView(v) } }, moves)
   if ("why" in got) return <p data-folder-gone className="mt-2 text-[15px] text-muted-foreground">Vaultite can't read this folder: {got.why}</p>
   if (!list) return null
   const menuOf = (n: FolderItem) => rowMenu("folder", n.path, (): MenuItem[] => grouped([
-    [{ label: "Open", icon: FolderOpen, run: () => openIt(n) }, openItem(() => openIt(n, true), desk && !n.folder ? () => void openInSplit(`file:${n.path}`, "right") : undefined)],
+    [{ label: "Open", icon: FolderOpen, run: () => openIt(n) }, openItem(() => openIt(n, true), desk && !n.folder ? () => void openInSplit(fileTarget(n.path), "right") : undefined)],
     [copyItem(n.path), ...(n.folder ? showItem(n.path) : [])],
   ]))
   const open = (n: FolderItem, e: MouseEvent) => { if (!selectClick(e, "folder", n.path)) openIt(n, e.metaKey || e.ctrlKey || e.button === 1) }

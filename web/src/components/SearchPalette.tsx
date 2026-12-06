@@ -22,6 +22,7 @@ import { marked, NoMatches, Palette, useFinderQuery, type Pick } from "@/compone
 import { Loading } from "@/components/kit"
 import { FilePreview } from "@/components/FilePreview"
 import { excerpt, explain, highlighter, isPlain, marksOf, parse, type Node } from "../../../core/searchquery.ts"
+import { fileTarget } from "../../../core/target.ts"
 
 type Found = { path: string; title: string; context: string; mtime: number; archived?: boolean }
 type InFiles = { hits: Hit[]; files: number; for: string; failed: Error | null }
@@ -70,10 +71,10 @@ function openHit(h: Hit, newTab: boolean) {
 function openNewNote(path: string, how: Pick, at: TabsAt, newTab: boolean) {
   if (!toTheRight(how)) return newTabsAt(at, () => openNew(path, { newTab }))
   markNew(path)
-  openInSplit(`file:${path}`)
+  openInSplit(fileTarget(path))
 }
 function openRight(h: Hit) {
-  if (h.file) return void openInSplit(`file:${h.file}`)
+  if (h.file) return void openInSplit(fileTarget(h.file))
   if (h.to) return void openInSplit(h.to)
   const was = activeTab().id, had = new Set(here().tabs.map((t) => t.id))
   newTabsAt("end", () => h.run?.(true))

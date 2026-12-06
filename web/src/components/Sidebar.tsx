@@ -31,6 +31,7 @@ import { useStateFor } from "@/core/statefor"
 import { SwipeRow, type SwipeAction } from "@/components/SwipeRow"
 import { closestOf } from "@/core/dom"
 import { barOf, canGoInBar, placeInBar, takeOutOfBars, type SidebarBar } from "@/core/sidebarbars"
+import { fileTarget, viewTarget } from "../../../core/target.ts"
 export { PanelFold, SidebarHeading }
 
 const PANELS = "panels"
@@ -124,7 +125,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
               const handle = closestOf<HTMLElement>(e.target, "[data-panel-handle]")
               if (handle && (!control || control.hasAttribute("data-panel-handle"))) {
                 const file = filePanelPath(key)
-                startDrag(e, { from: "panel", panel: key, label: handle.dataset.heading || panel.heading || panel.title, to: panel.view ? `view:${panel.view}` : file !== null ? `file:${file}` : undefined, drawn: !ctx.phone }, { touch: true })
+                startDrag(e, { from: "panel", panel: key, label: handle.dataset.heading || panel.heading || panel.title, to: panel.view ? viewTarget(panel.view) : file !== null ? fileTarget(file) : undefined, drawn: !ctx.phone }, { touch: true })
               }
             }}
             className={cn("flex shrink-0 flex-col pb-1", prefs.panelHeadings === "quiet" && !folded && "has-[[data-panel-empty]]:hidden", item?.panel === key && (item.drawn ? "invisible" : "opacity-50"))}>
