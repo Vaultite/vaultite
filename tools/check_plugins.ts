@@ -312,6 +312,9 @@ if (agentsSize > AGENTS_MAX) problems.push(`core/AGENTS.md (the vault's rules) i
     const tool = toolOf(o.op)
     if (tool && RESERVED.has(tool)) problems.push(`${at(o)}: MCP tool name '${tool}' is one MCP keeps for itself (${[...RESERVED].join(", ")})`)
   }
+  const { gatedProblems } = await import("../plugins/core/mcp/public.ts")
+  const inOfficial = (plugin: string, id: string) => { const file = path.join(OFFICIAL, plugin, "plugin.ts"); return !officialDecls || (fs.existsSync(file) && fs.readFileSync(file, "utf8").includes(`"${id}"`)) }
+  problems.push(...gatedProblems(new Set(all.flatMap((o) => (o.vault ? [] : [o.op.id]))), MOVED, inOfficial))
   const { skillProblems } = await import("./skills.ts")
   problems.push(...await skillProblems({ commands: [...names.keys()], ops: all.filter((o) => !o.vault).map((o) => o.op),
     topic: (t) => app.runOp("docs.read", { topic: t }).then(() => true, () => false) }))

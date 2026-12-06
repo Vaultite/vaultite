@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- MCP from the internet: turning a plugin off, letting a plugin write on its own and the Use AI switch wait for your
+  yes on your phone, as turning a plugin on does.
 - Plugins: an opt-in plugin that `.vaultite/plugins.json` lists as both on and off (a hand edit) is on for the
   server too, as its switch shows; two plugins that require each other are off for it too, as the app shows them; a bundle saved
   while an always-on plugin sits in `disabled` keeps that plugin's settings.

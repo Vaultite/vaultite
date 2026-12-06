@@ -239,7 +239,16 @@ export default async ($: VaultTest) => {
           isDeepStrictEqual(saved, { ...kept, grants: { g1: { ...grant, name: "Harbor bot" } } }), saved)
       }
       // The desktop app's browser opening this machine or its network for an app on the internet (its own pages, a NAS).
-      const { gateOf } = await import("../../../plugins/core/mcp/public.ts")
+      const { gateOf, gatedProblems } = await import("../../../plugins/core/mcp/public.ts")
+      {
+        const { MOVED } = await import("../../../core/migrations.ts")
+        const ops = new Set(app.ops().map((o) => o.op.id))
+        check("public mcp: every op asked about first is an op that exists, or one of a plugin moved to Vaultite/plugins", gatedProblems(ops, MOVED).length === 0, gatedProblems(ops, MOVED))
+        check("public mcp: a name that's no op is said", gatedProblems(new Set([...ops].filter((id) => id !== "plugin.allow")), {}).join("\n").includes("'plugin.allow'") &&
+          gatedProblems(new Set([...ops, "dispatch.run"]), MOVED).join("\n").includes("'dispatch.run'"), gatedProblems(new Set(), {}))
+        check("public mcp: turning a plugin off, letting one write on its own and the Use AI switch ask first; Dispatch's run still does",
+          ["plugin.disable", "plugin.grant", "ai.set", "dispatch.run"].every((id) => gateOf(id, "write", { id: "lighthouse" }) !== ""))
+      }
       {
         const to = (landed: string | null | undefined) => gateOf("file.write", "write", { path: "Inbox/plugins.json", text: "{}" }, undefined, () => landed)
         check("public mcp: a write through a link is asked about by where it lands", to(".vaultite/plugins.json").includes("link") && to(".claude/settings.json").includes("link") &&
