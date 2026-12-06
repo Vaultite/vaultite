@@ -5,7 +5,7 @@ import { contentType, HTTPError, isOutside, type Machine, machineSocket, OpError
 import { type Item, type Vault, writeAtomic } from "../../../core/vault.ts"
 import { z } from "zod"
 import { ARTIFACT, artifactText, cdn, CSP, looks, moved, page, saveState, stat, WRAP_CSP, wrapper } from "./artifacts.ts"
-import { artifactIn, dataOf, movedData, publish, sampleGrant, sampleSocket, saveData, versionOf } from "./claude.ts"
+import { allowSample, artifactIn, dataOf, movedData, publish, sampleAllowed, sampleFollows, sampleSocket, saveData, versionOf } from "./claude.ts"
 import { MOST, pictures } from "./picture.ts"
 import { sharedPages } from "./shared.ts"
 import type { RawData } from "ws"
@@ -62,7 +62,7 @@ function ownerName() {
 
 function runtimeOf(rel: string) {
   return { data: dataOf(plugin.vault, rel), version: versionOf(plugin.vault, rel), name: ownerName(),
-    sample: typeof plugin.service("sample") === "function", sampleAllowed: plugin.allows(sampleGrant(rel)) }
+    sample: typeof plugin.service("sample") === "function", sampleAllowed: sampleAllowed(plugin, rel) }
 }
 
 /** A page as a shared folder's guest gets it (plugins/core/share), at their path for it, nothing of the user's (name,
@@ -73,10 +73,14 @@ plugin.provide("html:guest", (rel: string, shown: string, query: Record<string, 
 }))
 
 plugin.route("POST", "artifact/data", (req) => saveData(plugin.vault, obj(req.body)))
-plugin.route("POST", "artifact/publish", (req) => publish(plugin.vault, obj(req.body)))
+plugin.route("POST", "artifact/publish", async (req) => {
+  const rel = artifactIn(plugin.vault, obj(req.body).path), allowed = sampleAllowed(plugin, rel), out = await publish(plugin.vault, obj(req.body))
+  if (allowed) sampleFollows(plugin, rel, rel)
+  return out
+})
 plugin.route("POST", "artifact/allow", async (req) => {
   await plugin.ownerOnly(req, "Asking Claude")
-  plugin.allow(sampleGrant(artifactIn(plugin.vault, obj(req.body).path)))
+  allowSample(plugin, artifactIn(plugin.vault, obj(req.body).path))
   return { ok: true }
 })
 plugin.socket("artifact/sample", (ws) => sampleSocket(plugin, ws), {
@@ -214,5 +218,5 @@ plugin.onMove((from, to) => {
   movedData(plugin.vault, from, to)
   shared.moved(from, to)
   moved(plugin.vault, from, to)
-  if (to && plugin.allows(sampleGrant(from))) plugin.allow(sampleGrant(to))
+  sampleFollows(plugin, from, to)
 })

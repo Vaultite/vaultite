@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: an HTML page's yes to ask Claude is for the page as you allowed it (or as it saved itself since), not for
+  whatever later replaces the file by sync: a replaced page asks you again.
 - Security: Watches opens a web page only for a watch asked for through one of your servers (`vau watches add`, the
   app, an agent), never for a watch file that only arrived by sync or whose address was changed on disk; the ones you
   have are kept. Such a watch says so in `vau watches`.

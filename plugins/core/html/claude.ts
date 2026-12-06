@@ -1,3 +1,4 @@
+import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
@@ -73,6 +74,27 @@ export async function publish(vault: Vault, body: Item) {
 
 const Sampled = z.looseObject({ text: z.string(), truncated: z.boolean(), model: z.string().optional() })
 export const sampleGrant = (rel: string) => `sample ${rel}`
+const pageHash = (vault: Vault, rel: string) => { try { return crypto.createHash("sha256").update(fs.readFileSync(vault.abs(rel))).digest("hex").slice(0, 16) } catch { return "" } }
+const allowedAs = (plugin: Plugin) => plugin.kept<Record<string, string>>("sample-pages", {})
+const keepAllowedAs = (plugin: Plugin, rel: string, hash: string | null) => {
+  const { [rel]: _, ...rest } = allowedAs(plugin)
+  plugin.keep("sample-pages", hash === null ? rest : { ...rest, [rel]: hash })
+}
+export function sampleAllowed(plugin: Plugin, rel: string) {
+  if (!plugin.allows(sampleGrant(rel))) return false
+  const was = allowedAs(plugin)[rel], now = pageHash(plugin.vault, rel)
+  if (was === undefined && now) keepAllowedAs(plugin, rel, now)
+  return !!now && (was === undefined || was === now)
+}
+export function allowSample(plugin: Plugin, rel: string) {
+  plugin.allow(sampleGrant(rel))
+  keepAllowedAs(plugin, rel, pageHash(plugin.vault, rel))
+}
+export function sampleFollows(plugin: Plugin, from: string, to: string | null) {
+  const was = allowedAs(plugin)[from]
+  if (to !== from) keepAllowedAs(plugin, from, null)
+  if (to && plugin.allows(sampleGrant(from))) { plugin.allow(sampleGrant(to)); keepAllowedAs(plugin, to, to === from ? pageHash(plugin.vault, to) : was ?? pageHash(plugin.vault, to)) }
+}
 
 export function sampleSocket(plugin: Plugin, ws: ServedSocket) {
   const ctl = new AbortController()
@@ -83,7 +105,7 @@ export function sampleSocket(plugin: Plugin, ws: ServedSocket) {
     try { a = JSON.parse(String(raw)) } catch { return send({ t: "error", code: "invalid_request", message: "not JSON" }) }
     try {
       const rel = artifactIn(plugin.vault, a.path)
-      if (!plugin.allows(sampleGrant(rel))) return send({ t: "error", code: "not_granted", message: "this page may not ask Claude" })
+      if (!sampleAllowed(plugin, rel)) return send({ t: "error", code: "not_granted", message: "this page may not ask Claude" })
       const fn = plugin.service("sample")
       if (typeof fn !== "function") return send({ t: "error", code: "sampling_disabled", message: "no plugin that's on can ask Claude" })
       if (typeof a.prompt !== "string" || !a.prompt) return send({ t: "error", code: "invalid_request", message: "no prompt" })

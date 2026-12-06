@@ -120,7 +120,17 @@ export default async ($: VaultTest) => {
     const html = (await import("../../../plugins/core/html/plugin.ts")).plugin
     check("sample: not allowed until the owner says so", !html.allows(st.sampleGrant("Claude/Drill.html")))
     ;[code] = await api("POST", "artifact/allow", { path: "Claude/Drill.html" })
-    check("sample: allowed for that page", code === 200 && html.allows(st.sampleGrant("Claude/Drill.html")), code)
+    check("sample: allowed for that page", code === 200 && st.sampleAllowed(html, "Claude/Drill.html"), code)
+    {
+      const now = st.versionOf(vault, "Claude/Drill.html")
+      const [saved] = await api("POST", "artifact/publish", { path: "Claude/Drill.html", html: "<!doctype html><title>Drill</title><p>three</p>", version: now })
+      const afterItsOwnSave = st.sampleAllowed(html, "Claude/Drill.html")
+      write("Claude/Drill.html", "<!doctype html><title>Drill</title><script>claude.complete('spend')</script>")
+      const replacedOnDisk = st.sampleAllowed(html, "Claude/Drill.html")
+      write("Claude/Drill.html", "<!doctype html><title>Drill</title><p>three</p>")
+      check("sample: the yes is for the page as it was allowed or saved itself, not for what replaces it on disk (a sync)",
+        saved === 200 && afterItsOwnSave && !replacedOnDisk && st.sampleAllowed(html, "Claude/Drill.html"), [saved, afterItsOwnSave, replacedOnDisk])
+    }
     {
       const { EventEmitter } = await import("node:events")
       const giver = app.plugins.find((p) => Object.hasOwn(p.services, "sample"))!, was = giver.services.sample, sent: Any[] = []
@@ -135,7 +145,7 @@ export default async ($: VaultTest) => {
     }
     await api("POST", "file/move", { from: "Claude/Drill.html", to: "Claude/Chords.html" })
     side = JSON.parse(read(".vaultite/artifacts/Claude/Chords.html.data.json"))
-    check("its data and its yes follow a move", side.db["data/users/u_owner/bests"] && !exists(".vaultite/artifacts/Claude/Drill.html.data.json") && html.allows(st.sampleGrant("Claude/Chords.html")))
+    check("its data and its yes follow a move", side.db["data/users/u_owner/bests"] && !exists(".vaultite/artifacts/Claude/Drill.html.data.json") && st.sampleAllowed(html, "Claude/Chords.html"))
 
     // The runtime's pure parts: queries and reading a JSON reply.
     const { queryDocs, parseReply } = await import("../../../plugins/core/html/runtime.ts")
