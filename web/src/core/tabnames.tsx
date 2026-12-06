@@ -10,7 +10,8 @@ import { viewFor } from "@/core/plugins"
 import { addToGroup, allGroups, groupById, makeGroup, renameGroup } from "@/core/tabgroups"
 import { activeTab, askRename, nameTab, selectTab, tabById } from "@/core/workspace"
 import { COLOR_NAMES, colorVar } from "../../../core/colors.ts"
-import { isBlankTab, isSplit, vaultPath, type Tab } from "../../../core/layout.ts"
+import { isBlankTab, isSplit, type Tab } from "../../../core/layout.ts"
+import { vaultPath } from "../../../core/target.ts"
 
 const placeOf = (t: Tab) => (isSplit(t.root) ? null : t.root.to)
 

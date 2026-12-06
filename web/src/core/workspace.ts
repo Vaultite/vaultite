@@ -2,9 +2,10 @@ import { backDetail, hashChanged, historyEntry, route } from "@/core/nav"
 import { isDesktop, isMac } from "@/core/platform"
 import {
   HISTORY, allPanes, beside, blankList, clean, cleanLayout, fixGroups, focusedPane, foldedAway, inGroup, isBlank, isBlankTab, isSplit, mapPane, mapPanes, mapPlaces, mapTab, mapTabs, migrate, moveOn,
-  newPaneId, newTabId, panesOf, paneWith, placesIn, placesOf, putBack, settledTab, showingPlace, shownTab, spilled, spotOf, tabOf, tabOfPane, tabWith, tabWithout, vaultPath, withPlace, withoutTabs,
+  newPaneId, newTabId, panesOf, paneWith, placesIn, placesOf, putBack, settledTab, showingPlace, shownTab, spilled, spotOf, tabOf, tabOfPane, tabWith, tabWithout, withPlace, withoutTabs,
   type Group, type Pane, type Spot, type Tab, type TabList, type Window, type Workspace,
 } from "../../../core/layout.ts"
+import { vaultPath } from "../../../core/target.ts"
 import { signal } from "@/core/signal"
 import { tabsChanged } from "@/core/tabevents"
 import { trackSoon } from "@/core/unsaved"

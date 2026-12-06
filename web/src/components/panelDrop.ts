@@ -1,4 +1,4 @@
-import { vaultPath } from "../../../core/layout.ts"
+import { vaultPath } from "../../../core/target.ts"
 import { filePanelKey, filePanelPath } from "../../../core/sidebars.ts"
 import { laidOut, type DragItem } from "@/core/drag"
 import { closestOf } from "@/core/dom"
