@@ -13,7 +13,7 @@ export const NOT_SETTINGS = new Set([".vaultite/artifacts", ".vaultite/cache", "
 export const placeholderStat = (st: { blocks: number | bigint; size: number | bigint }) => Number(st.blocks) === 0 && Number(st.size) > 0
 export const ms = (ns: bigint) => Number(ns / 1000000n)
 
-export const looks = { walks: 0, stats: 0 }
+export const looks = { walks: 0, stats: 0, plugins: 0 }
 
 const STATS_AT_ONCE = 256
 export async function statsOf(paths: (string | null)[]): Promise<(fs.BigIntStats | null | undefined)[]> {

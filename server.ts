@@ -512,7 +512,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       throw e
     }
   }
-  if (!app.unsynced(method, parts)) await app.syncPlugins({ trusting: app.trusts(req) })
+  if (!app.unsynced(method, parts)) await app.syncPlugins({ trusting: app.trusts(req), http: req })
   const out = await app.run(method, parts, query, body, req)
   if (out.status >= 400) failures.set(req, String((isObj(out.body) ? out.body.error : undefined) ?? ""))
   if (out.body instanceof Text) return send(res, out.status, out.body.text, out.body.type, out.body.headers)
