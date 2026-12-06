@@ -11,7 +11,7 @@ const PeerFolders = z.object({ folders: z.unknown().optional().transform(strings
   links: z.unknown().optional().transform((v) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null)),
   relayed: z.array(z.unknown()).catch([]).transform((xs) => xs.flatMap((x) => { const r = Relayed.safeParse(x); return r.success ? [r.data] : [] })) })
 export const ShareListed = z.object({ id: z.string(), folder: z.string(), guest: z.string(), role: z.enum(ROLES), created: z.string(), expires: z.string(),
-  expired: z.boolean(), used: z.string().nullable(), here: z.boolean() })
+  expired: z.boolean(), used: z.string().nullable(), here: z.boolean(), plugins: z.array(z.string()).optional() })
 export const ShareWithLink = ShareListed.extend({ link: z.string() })
 const Answer = z.object({ result: z.unknown().optional(), error: z.string().optional().catch(undefined) }).catch({})
 

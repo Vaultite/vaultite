@@ -6,6 +6,7 @@ import type { Any, VaultTest } from "./harness.ts"
 import { busy, skip } from "../lib.ts"
 import { messageOf } from "../../../core/values.ts"
 import { request } from "../fakes.ts"
+import { guestPlugins } from "./share-plugins.ts"
 
 export default async ($: VaultTest) => {
   // Shared folders (plugins/core/share): a guest's link reaches its folder and the few routes it allows, nothing else.
@@ -119,6 +120,7 @@ export default async ($: VaultTest) => {
     await $.vault.sync()
     const sub = await (await get(`${d.at}/api/state`, as(d))).json()
     check("share: a subfolder's guest sees only it", JSON.stringify(sub.state.files.files.map((x: Any) => x.path)) === JSON.stringify(["B.md"]), sub.state.files)
+    await guestPlugins($, { op, get }, { ...a, id: edit.id }, c)
 
     const file = async (p: string, g = a): Promise<[number, Any]> => { const res = await get(`${g.at}/api/file?path=${encodeURIComponent(p)}`, as(g)); return [res.status, await res.json()] }
     const okA = await file("A.md")

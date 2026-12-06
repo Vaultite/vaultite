@@ -3,13 +3,13 @@ import fs from "node:fs"
 import path from "node:path"
 import { byUser, HTTPError, localDate, type OpCtx, OpError, Plugin, whoOf } from "../../../core/plugins.ts"
 import { z } from "zod"
-import { expired, folderSize, Gateway, ID, ROLES, ROOM, type Role, type Share, ShareSchema, sha } from "./gateway.ts"
+import { expired, folderSize, Gateway, guestPluginsOf, HostPlugins, ID, ROLES, ROOM, type Role, type Share, ShareSchema, sha } from "./gateway.ts"
 import { machines, ShareListed, ShareWithLink, type Where } from "./machines.ts"
 
 export const plugin = new Plugin(import.meta.url)
 
 const OWNER = "sharing folders"
-const Stored = z.looseObject({ shares: z.record(z.string(), z.unknown()).catch({}) }).catch({ shares: {} })
+const Stored = z.looseObject({ shares: z.record(z.string(), z.unknown()).catch({}), guestPlugins: z.array(z.string()).catch([]) }).catch({ shares: {}, guestPlugins: [] })
 const stored = () => Stored.parse(plugin.secrets().share ?? {})
 
 export const shares = (): Record<string, Share> => Object.fromEntries(Object.entries(stored().shares)
@@ -129,7 +129,7 @@ async function yes(ctx: OpCtx, op: string, params: Record<string, string | numbe
 }
 
 const listed = (id: string, s: Share): Shared => ({ id, folder: s.folder, guest: s.guest, role: s.role, created: s.created, expires: s.expires, expired: expired(s), used: s.used ?? null,
-  here: gateway.here(id) })
+  here: gateway.here(id), plugins: s.plugins ?? [] })
 type Shared = z.infer<typeof ShareListed>
 const line = (s: Shared) => `- ${s.id}: ${s.folder} with ${s.guest}, ${s.role}, ${s.expired ? "expired" : `until ${localDate(Date.parse(s.expires))}`}${s.here ? ", here now" : s.used ? `, last here ${localDate(Date.parse(s.used))}` : ""}`
 
@@ -208,32 +208,35 @@ plugin.op({
     id: { type: "string", required: true, description: "the share's id (vau share list)" },
     role: { type: "string", enum: ROLES, description: "read; comment: and add comments; edit: and change its notes" },
     days: { type: "number", description: "the link works this many days from now (1 to 365)" },
+    plugins: { type: "array", items: { type: "string" }, description: "the guest-safe plugins its guest loads beyond every share's (vau share guest-plugins); none: only those" },
   },
   args: ["id"],
   lock: false,
-  run: async ({ id, role, days }, ctx) => {
+  run: async ({ id, role, days, plugins }, ctx) => {
     if (role !== undefined && !ROLES.includes(role)) throw new OpError(`\`role\` is one of ${ROLES.join(", ")}`)
     const n = days === undefined ? null : Math.round(Number(days))
     if (n !== null && !(n >= 1 && n <= 365)) throw new OpError("`days`: 1 to 365")
-    if (role === undefined && n === null) throw new OpError("say what changes: `role` or `days`")
+    if ([role, n ?? undefined, plugins].every((x) => x === undefined)) throw new OpError("say what changes: `role`, `days` or `plugins`")
     let s = shares()[id]
     const host = s ? null : await hostOf(ctx), there = kept.find((x) => x.id === id)
     if (!s && !host) throw new OpError(`no share ${id} (vau share list)`, 404)
     const who = s ?? there
-    await yes(ctx, "share.update", { id, role, days: n }, `change ${who ? `${who.guest}'s access to ${who.folder}` : `a share's access (${id})`} (${[role, n && `${n} days`].filter(Boolean).join(", ")})`)
+    const ids = plugins === undefined ? undefined : [...new Set(plugins.map(String))]
+    await yes(ctx, "share.update", { id, role, days: n, plugins: ids?.join(",") }, `change ${who ? `${who.guest}'s access to ${who.folder}` : `a share's access (${id})`} (${changes(role, n, ids)})`)
     if (host) {
-      const r = await others.passOn(host, "share.update", { id, ...(role ? { role } : {}), ...(n ? { days: n } : {}) }, ShareListed)
+      const r = await others.passOn(host, "share.update", { id, role, days: n ?? undefined, plugins: ids }, ShareListed)
       changed()
       return r
     }
     s = shares()[id]
     if (!s) throw new OpError(`no share ${id} (vau share list)`, 404)
     const was = s.role
-    save((all) => { all[id] = { ...all[id], ...(role ? { role } : {}), ...(n ? { expires: new Date(Date.now() + n * 86_400_000).toISOString() } : {}) } })
-    if (role && role !== was) gateway.close(id)
+    if (ids) await guestSafe(ids)
+    save((all) => { all[id] = updated(all[id], role, n, ids) })
+    if ((role && role !== was) || ids) gateway.close(id)
     return listed(id, shares()[id])
   },
-  text: (r) => `${r.guest} can ${r.role === "read" ? "view" : r.role} ${r.folder} until ${localDate(Date.parse(r.expires))}.`,
+  text: (r) => `${r.guest} can ${r.role === "read" ? "view" : r.role} ${r.folder} until ${localDate(Date.parse(r.expires))}${r.plugins?.length ? `, with ${r.plugins.join(", ")}` : ""}.`,
   did: (p) => ({ action: "settings", text: `Changed a share (${p.id})` }),
 })
 
@@ -303,4 +306,72 @@ plugin.op({
   },
   text: (r) => `${r.guest} can't open ${r.folder} any more.`,
   did: (p) => ({ action: "settings", text: `Stopped sharing (${p.id})` }),
+})
+
+function updated(s: Share, role?: Role, n?: number | null, ids?: string[]): Share {
+  const next = { ...s }
+  if (role) next.role = role
+  if (n) next.expires = new Date(Date.now() + n * 86_400_000).toISOString()
+  if (ids) next.plugins = ids
+  return next
+}
+const changes = (role?: string, n?: number | null, ids?: string[]) =>
+  [role, n && `${n} days`, ids && `plugins: ${ids.join(", ") || "none of its own"}`].filter(Boolean).join(", ")
+const installed = async () => HostPlugins.parse(await plugin.host.api("GET", "plugins"))
+const vaultChoice = () => stored().guestPlugins
+gateway.everyShare = vaultChoice
+async function guestSafe(ids: string[]) {
+  const rows = await installed()
+  for (const x of ids) {
+    const p = rows.find((r) => r.id === x)
+    if (!p) throw new OpError(`\`plugins\`: no installed plugin '${x}' (vau share plugins lists the ones guests may load)`, 404)
+    if (p.guestSafe !== true) throw new OpError(`\`plugins\`: ${x} doesn't say it's guest-safe (its manifest's "guestSafe"), so it never loads for guests`)
+  }
+}
+
+plugin.op({
+  id: "share.plugins",
+  cli: "share plugins",
+  owner: OWNER,
+  summary: "The installed plugins guests may load (they say they're guest-safe), and whether each is on for every share's guests or a share's own.",
+  help: `A guest's page draws a third-party plugin's blocks only when both say yes: the plugin (\`"guestSafe": true\` in its
+manifest: it only draws, and needs nothing a guest can't do) and you, for every share (\`vau share guest-plugins columns\`)
+or one (\`vau share update <id> --plugins columns,tabs\`); the share sheet's menu for a person does both. Its code
+runs in the guest's browser with the guest's access only. Kanban, Excalidraw and Dataview are always theirs when on.
+
+  vau share plugins`,
+  kind: "read",
+  params: {},
+  run: async () => {
+    const rows = await installed(), all = vaultChoice(), loads = new Set(guestPluginsOf(rows, all).map((p) => p.id))
+    return rows.filter((p) => p.guestSafe === true).map((p) => ({ id: p.id, name: p.name ?? p.id, on: !!p.on, everyShare: all.includes(p.id),
+      loads: loads.has(p.id), shares: Object.entries(shares()).filter(([, s]) => s.plugins?.includes(p.id)).map(([id]) => id) }))
+  },
+  text: (r: { id: string; name: string; on: boolean; everyShare: boolean; shares: string[] }[]) => r.length
+    ? r.map((p) => `- ${p.id} (${p.name}): ${!p.on ? "off here" : p.everyShare ? "every share's guests" : p.shares.length ? `shares ${p.shares.join(", ")}` : "no guests yet"}`).join("\n")
+    : "No installed plugin says it's guest-safe.",
+})
+
+plugin.op({
+  id: "share.guest-plugins",
+  cli: "share guest-plugins",
+  owner: OWNER,
+  summary: "Choose the guest-safe plugins every share's guests load (a share can add its own: share update --plugins); none: only theirs.",
+  help: "Kept on the machine that keeps the shares, as they are. `vau share plugins` lists the ones that may.\n\n  vau share guest-plugins columns,tabs\n  vau share guest-plugins ''",
+  kind: "write",
+  params: { plugins: { type: "array", items: { type: "string" }, required: true, description: "installed plugins that say they're guest-safe (vau share plugins); none: none for every share" } },
+  args: ["plugins"],
+  lock: false,
+  run: async ({ plugins }, ctx) => {
+    const ids = [...new Set(plugins.map(String).filter(Boolean))]
+    await yes(ctx, "share.guest-plugins", { plugins: ids.join(",") }, `let every share's guests load ${ids.join(", ") || "no plugin of yours"}`)
+    const host = await hostOf(ctx)
+    if (host) return others.passOn(host, "share.guest-plugins", { plugins: ids }, z.object({ plugins: z.array(z.string()) }))
+    await guestSafe(ids)
+    plugin.saveSecrets({ ...stored(), guestPlugins: ids })
+    for (const id of Object.keys(shares())) gateway.close(id)
+    return { plugins: ids }
+  },
+  text: (r) => (r.plugins.length ? `Every share's guests load ${r.plugins.join(", ")}.` : "No plugin of yours loads for every share's guests."),
+  did: () => ({ action: "settings", text: "Chose the plugins every share's guests load" }),
 })
