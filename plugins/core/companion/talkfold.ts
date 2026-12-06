@@ -1,4 +1,4 @@
-import type { Entry, KeptDrawing, PressLine, SaidEntry, SessionEntry, SessionState } from "./talkentry.ts"
+import type { AnswerEntry, Entry, KeptDrawing, PressLine, SaidEntry, SessionEntry, SessionState } from "./talkentry.ts"
 
 export type Exchange = {
   id?: string
@@ -14,23 +14,29 @@ export type Exchange = {
 export type SessionCard = { id: string; title: string; state: SessionState; link: string | null; at: number; ended?: number; where: string; why?: string
   now?: string; result?: string; by: SessionEntry["by"]; agent?: string; lines: number }
 
-export type Answer = { said: string[]; did: string[]; results: string[]; drawings: KeptDrawing[]; word?: number; total?: number; parts: number }
-const noAnswer = (): Answer => ({ said: [], did: [], results: [], drawings: [], parts: 0 })
+export type Answer = { said: string[]; did: string[]; results: string[]; drawings: KeptDrawing[]; word?: number; total?: number; parts: number; at: number; last: string }
+const noAnswer = (): Answer => ({ said: [], did: [], results: [], drawings: [], parts: 0, at: 0, last: "" })
+export const partText = (e: Pick<AnswerEntry, "withdrawn" | "said" | "did" | "results" | "drawings" | "word" | "total">) =>
+  JSON.stringify([e.withdrawn ?? false, e.said ?? [], e.did ?? [], e.results ?? [], e.drawings ?? null, e.word ?? null, e.total ?? null])
+const partOf = (e: AnswerEntry) => Number(/\/a(\d+)$/.exec(e.id)?.[1] ?? Number.NaN)
+function inPartOrder(a: AnswerEntry, b: AnswerEntry) {
+  const byPart = partOf(a) - partOf(b)
+  return Number.isNaN(byPart) || byPart === 0 ? a.t - b.t : byPart
+}
+function addPart(was: Answer, e: AnswerEntry): Answer {
+  const a = e.withdrawn ? noAnswer() : was
+  a.said.push(...(e.said ?? []))
+  for (const d of e.did ?? []) if (!a.did.includes(d)) a.did.push(d)
+  a.results.push(...(e.results ?? []))
+  a.drawings = e.drawings ?? a.drawings
+  a.word = e.word ?? a.word
+  a.total = e.total ?? a.total
+  return { ...a, parts: was.parts + 1, at: Math.max(was.at, e.t), last: partText(e) }
+}
 export function answersOf(entries: Entry[]): Map<string, Answer> {
-  const by = new Map<string, Answer>()
-  for (const e of entries) {
-    if (e.kind !== "answer") continue
-    const was = by.get(e.re) ?? noAnswer(), a = e.withdrawn ? { ...noAnswer(), parts: was.parts } : was
-    a.said.push(...(e.said ?? []))
-    for (const d of e.did ?? []) if (!a.did.includes(d)) a.did.push(d)
-    a.results.push(...(e.results ?? []))
-    if (e.drawings) a.drawings = e.drawings
-    if (e.word !== undefined) a.word = e.word
-    if (e.total !== undefined) a.total = e.total
-    a.parts++
-    by.set(e.re, a)
-  }
-  return by
+  const parts = new Map<string, AnswerEntry[]>()
+  for (const e of entries) if (e.kind === "answer") parts.set(e.re, [...(parts.get(e.re) ?? []), e])
+  return new Map([...parts].map(([re, list]) => [re, list.sort(inPartOrder).reduce(addPart, noAnswer())]))
 }
 
 const kindOf = (e: SaidEntry) => (e.kind === "react" ? e.how ?? "edit" : e.kind === "ask" && e.how ? e.how : e.kind)

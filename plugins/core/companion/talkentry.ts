@@ -12,23 +12,24 @@ const Press = z.object({ id: z.string(), steps: z.array(PressLineIn), cost: z.nu
 const KeptDrawingIn = z.object({ id: z.string(), title: z.string(), marks: z.number() })
 export type KeptDrawing = z.infer<typeof KeptDrawingIn>
 
-export const Link = z.object({ kind: z.enum(["thread", "note", "session", "url"]), to: z.string().max(2000), line: z.number().optional() })
+const clip = (n: number) => z.string().transform((s) => s.slice(0, n))
+export const Link = z.object({ kind: z.enum(["thread", "note", "session", "url"]), to: clip(2000), line: z.number().optional() })
 export type Link = z.infer<typeof Link>
 
-const base = { id: z.string().min(1).max(300), t: z.number(), machine: z.string().max(100).optional(), vault: z.string().optional(), link: Link.optional() }
-const text = z.string().max(20_000)
+const base = { id: z.string().min(1).max(300), t: z.number(), machine: clip(100).optional(), vault: z.string().optional(), link: Link.optional() }
+const text = clip(20_000)
 
-export const SaidEntry = z.object({ ...base, kind: z.enum(["ask", "reply", "react"]), channel: z.string().min(1).max(60), text,
-  how: z.enum(["point", "shown", "edit", "accept", "reject", "dismiss"]).optional(), where: z.string().max(400).optional(),
+export const SaidEntry = z.object({ ...base, kind: z.enum(["ask", "reply", "react"]), channel: clip(60).pipe(z.string().min(1)), text,
+  how: z.enum(["point", "shown", "edit", "accept", "reject", "dismiss"]).optional(), where: clip(400).optional(),
   seq: z.number().optional(), summoned: z.boolean().optional(), shot: z.string().optional(),
   edit: z.object({ added: z.number(), removed: z.number() }).optional(),
   press: Press.optional() })
-export const AnswerEntry = z.object({ ...base, kind: z.literal("answer"), re: z.string(), channel: z.string().max(60).optional(),
-  said: z.array(text).optional(), did: z.array(z.string().max(2400)).optional(), results: z.array(text).optional(), drawings: z.array(KeptDrawingIn).optional(),
+export const AnswerEntry = z.object({ ...base, kind: z.literal("answer"), re: z.string(), channel: clip(60).optional(),
+  said: z.array(text).optional(), did: z.array(clip(2400)).optional(), results: z.array(text).optional(), drawings: z.array(KeptDrawingIn).optional(),
   word: z.number().optional(), total: z.number().optional(), withdrawn: z.boolean().optional() })
 export const SessionEntry = z.object({ ...base, kind: z.literal("session"), session: z.string().min(1).max(200), state: z.enum(SESSION_STATES),
-  title: z.string().max(300), where: z.string().max(200), by: z.enum(["companion", "user", "agent"]), agent: z.string().max(60).optional(),
-  started: z.number(), text: z.string().max(2000).optional(), why: z.string().max(400).optional() })
+  title: clip(300), where: clip(200), by: z.enum(["companion", "user", "agent"]), agent: clip(60).optional(),
+  started: z.number(), text: clip(2000).optional(), why: clip(400).optional() })
 export const SummaryEntry = z.object({ ...base, kind: z.literal("summary"), text, from: z.number(), to: z.number() })
 export const Entry = z.discriminatedUnion("kind", [SaidEntry, AnswerEntry, SessionEntry, SummaryEntry])
 export type SaidEntry = z.infer<typeof SaidEntry>
