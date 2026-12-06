@@ -112,10 +112,20 @@ async function twoServers({ app, api, check, tmp }: VaultTest) {
   }
 }
 
+async function aloneIsIdle({ check }: VaultTest) {
+  const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts"), Sh = await import("../../../plugins/core/companion/talkshare.ts")
+  const t = Date.now() + 5 * 3_600_000, id = `${W.talk.origin()}.${t.toString(36)}.7401`
+  S.log.append(t, [{ seq: 7401, t, kind: "ask", text: "anyone there?", summoned: true, voice: true, for: "Claude" }])
+  await Sh.syncNow()
+  const before = W.talk.has(id)
+  check("machines: with no other machine to share with, sharing's turn reads and keeps nothing (a kept write changes what every page load fetches)", all(!before, W.written().has(id)), before)
+}
+
 export default async ($: VaultTest) => {
   await onceById($.check, $.tmp)
   await tornAndCrashed($.check, $.tmp)
   await oneWay($.check, $.tmp)
   await import("../../../plugins/core/companion/plugin.ts")
+  await aloneIsIdle($)
   await twoServers($)
 }

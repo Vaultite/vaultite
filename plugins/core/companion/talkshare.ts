@@ -62,8 +62,10 @@ let pushing: ReturnType<typeof setTimeout> | null = null
 export async function syncNow() {
   if (pushing) clearTimeout(pushing)
   pushing = null
+  const far = await peers()
+  if (!far.length) return
   const log = written()
-  await Promise.all((await peers()).map((m) => {
+  await Promise.all(far.map((m) => {
     const next = (lanes.get(m.id) ?? Promise.resolve()).then(async () => { const theirs = await storeOf(m); return theirs ? syncOut(log, shared, theirs, reachTo(m)) : false }).catch(() => false)
     lanes.set(m.id, next)
     return next
