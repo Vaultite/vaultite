@@ -191,6 +191,11 @@ jobs:
           SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
           WIN_SIGN_PUBLISHER: ${{ vars.WIN_SIGN_PUBLISHER }}
         run: bash .github/windows/signing.sh
+      - if: env.WIN_SIGNER == 'esigner'
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 21
       - run: npm run ${{ env.STABLE == 'true' && 'release:win' || 'release:win:nightly' }}
         env:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
