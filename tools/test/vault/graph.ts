@@ -64,7 +64,6 @@ export default async ($: VaultTest) => {
   const lix = linkIndex([{ value: "alice", path: "People/Alice Park.md" }, { value: "plan", path: "Work/Plan.md" }])
   check("links: what a link to nothing may have meant", sameJson(lix.suggest("Alice"), ["alice"]) && sameJson(lix.suggest("Old/Plan"), ["plan"]) && sameJson(lix.suggest("Ali"), []), [lix.suggest("Alice"), lix.suggest("Old/Plan")])
   {
-    // an index changed entry by entry (one file added, renamed, removed) finds what one made whole from the same files finds
     let seed = 7
     const rand = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n
     const dirs = ["", "Notes/", "Work/", "Work/Deep/", "Old/.archive/"], stems = ["Idea", "Plan", "Kai", "Dune", "Idea 2", "Map"], labels = ["Big idea", "Twin", "Kai", "Plan"]

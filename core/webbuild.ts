@@ -12,8 +12,33 @@ const NONE: WebBuild = { entry: null, stamp: null }
 const ENTRY = /<script type="module"[^>]*\ssrc="[^"]*\/([^"/]+\.js)"/
 const IMPORT_MAP = /<script type="importmap"[^>]*>([\s\S]*?)<\/script>/
 
-/** Its folder is watched, and looked at every `ms` too: fs.watch can lose a rewrite, and ends with a folder made anew.
- *  `adopt` tells the other folder's build as new. */
+function watchedAndLookedAt(at: () => { dist: string; index: string }, changed: () => void, ms: number) {
+  let watcher: fs.FSWatcher | null = null, looker: ReturnType<typeof setInterval> | undefined, looked = ""
+  const statKey = () => { try { const st = fs.statSync(at().index); return `${st.ino}:${st.mtimeMs}:${st.size}` } catch { return "" } }
+  const unwatch = () => { watcher?.close(); watcher = null; clearInterval(looker) }
+  const hear = () => {
+    watcher?.close()
+    try {
+      watcher = fs.watch(at().dist, { persistent: false }, changed)
+      watcher.on("error", () => { watcher?.close(); watcher = null })
+    } catch { watcher = null }
+  }
+  function watch() {
+    unwatch()
+    looked = statKey()
+    hear()
+    looker = setInterval(() => {
+      const now = statKey()
+      if (now === looked) return
+      looked = now
+      hear()
+      changed()
+    }, ms)
+    looker.unref?.()
+  }
+  return { watch, unwatch }
+}
+
 export function webBuilds(first: string, ms = 10_000) {
   let dist = first, index = path.join(dist, "index.html")
   let seen = "", built = NONE
@@ -43,29 +68,7 @@ export function webBuilds(first: string, ms = 10_000) {
     }, 300)
     settle.unref?.()
   }
-  let watcher: fs.FSWatcher | null = null, looker: ReturnType<typeof setInterval> | undefined, looked = ""
-  const statKey = () => { try { const st = fs.statSync(index); return `${st.ino}:${st.mtimeMs}:${st.size}` } catch { return "" } }
-  const unwatch = () => { watcher?.close(); watcher = null; clearInterval(looker) }
-  const hear = () => {
-    watcher?.close()
-    try {
-      watcher = fs.watch(dist, { persistent: false }, changed)
-      watcher.on("error", () => { watcher?.close(); watcher = null })
-    } catch { watcher = null }
-  }
-  function watch() {
-    unwatch()
-    looked = statKey()
-    hear()
-    looker = setInterval(() => {
-      const now = statKey()
-      if (now === looked) return
-      looked = now
-      hear()
-      changed()
-    }, ms)
-    looker.unref?.()
-  }
+  const { watch, unwatch } = watchedAndLookedAt(() => ({ dist, index }), changed, ms)
   function on(fn: (b: WebBuild) => void) {
     if (!subs.size) { told = read().entry; watch() }
     subs.add(fn)

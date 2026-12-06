@@ -1,4 +1,3 @@
-// A Node process's inspector (--inspect=<port>), for the perf tools: evaluate, heap snapshots and what they hold, a CPU profile's stalls.
 import path from "node:path"
 import { z } from "zod"
 
@@ -23,20 +22,18 @@ export async function inspect(port: number) {
     const m = Message.parse(JSON.parse(String(e.data)))
     if (m.id !== undefined) { pending.get(m.id)?.(m); pending.delete(m.id) } else if (m.method === "HeapProfiler.addHeapSnapshotChunk") chunks.push(m.params?.chunk ?? "")
   }
-  const call = async (method: string, params: Record<string, unknown> = {}) => {
+  const call = async (method: string, params: Record<string, string | number | boolean> = {}) => {
     const m = await new Promise<z.infer<typeof Message>>((ok) => { const i = ++id; pending.set(i, ok); ws.send(JSON.stringify({ id: i, method, params })) })
     if (m.error) throw new Error(`${method}: ${m.error.message}`)
     return m.result ?? {}
   }
   return {
     call,
-    /** An expression's value in the process, as JSON gives it. */
-    async evaluate(expression: string): Promise<unknown> {
+    async evaluate<T>(expression: string, as: z.ZodType<T>): Promise<T> {
       const r = Evaluated.parse(await call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }))
       if (r.exceptionDetails) throw new Error(`${expression.slice(0, 80)}: ${JSON.stringify(r.exceptionDetails).slice(0, 400)}`)
-      return r.result.value
+      return as.parse(r.result.value)
     },
-    /** The heap after a collection, as a .heapsnapshot file's text. */
     async snapshot() {
       chunks.length = 0
       await call("HeapProfiler.collectGarbage")
@@ -50,7 +47,6 @@ export async function inspect(port: number) {
 const Snapshot = z.object({ snapshot: z.object({ meta: z.object({ node_fields: z.array(z.string()), node_types: z.tuple([z.array(z.string())]).rest(z.unknown()) }) }),
   nodes: z.array(z.number()), strings: z.array(z.string()) })
 
-/** What a heap snapshot holds, largest first: its objects by constructor, its strings and code by type. */
 export function heapGroups(text: string) {
   const s = Snapshot.parse(JSON.parse(text)), fields = s.snapshot.meta.node_fields, F = fields.length
   const iType = fields.indexOf("type"), iName = fields.indexOf("name"), iSize = fields.indexOf("self_size"), types = s.snapshot.meta.node_types[0]
@@ -65,15 +61,14 @@ export function heapGroups(text: string) {
   return [...groups].sort((a, b) => b[1].size - a[1].size).map(([what, g]) => ({ what, n: g.n, kb: Math.round(g.size / 1024) }))
 }
 
-const Profile = z.object({
+export const Profile = z.object({
   nodes: z.array(z.object({ id: z.number(), children: z.array(z.number()).optional(),
     callFrame: z.object({ functionName: z.string(), url: z.string(), lineNumber: z.number() }) })),
   startTime: z.number(), samples: z.array(z.number()), timeDeltas: z.array(z.number()),
 })
 
-/** Where each stall's time went (a stall's `hr` is process.hrtime's microseconds, the profile's clock): its samples' nearest frame in the checkout's own code (not node's, not a package's), stalls of one place together. */
-export function stallsIn(profile: unknown, stalls: { hr: number; ms: number }[], root: string) {
-  const p = Profile.parse(profile), byId = new Map(p.nodes.map((n) => [n.id, n])), parent = new Map<number, number>()
+export function stallsIn(p: z.infer<typeof Profile>, stalls: { hr: number; ms: number }[], root: string) {
+  const byId = new Map(p.nodes.map((n) => [n.id, n])), parent = new Map<number, number>()
   for (const n of p.nodes) for (const c of n.children ?? []) parent.set(c, n.id)
   const own = (id: number) => {
     for (let at: number | undefined = id; at !== undefined; at = parent.get(at)) {

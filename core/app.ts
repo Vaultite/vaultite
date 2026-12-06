@@ -56,7 +56,6 @@ const KEEP = 32
 
 type Snap = { v: string; state: Item; piece: SP.Piece; whole?: Buffer; patches: Map<string, string>; tree?: SC.ChunkNode }
 const CHUNK_KEEP = 4
-/** How long an answer's bytes are kept once made: for the windows that ask together, not for as long as its data lives. */
 const HELD = 30_000
 
 

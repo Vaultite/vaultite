@@ -49,7 +49,6 @@ export default async ($: VaultTest) => {
     deaf.close()
   }
   {
-    // (a vault switched away from mid-flush: what its watcher was hearing is told to nobody)
     const going = new Live(vault), got: Any[] = [], hear = vault.hear
     going.listen((c) => got.push(c))
     let heardNow = false

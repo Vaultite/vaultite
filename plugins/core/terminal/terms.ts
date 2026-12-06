@@ -293,7 +293,6 @@ async function lookAtBusy() {
     looked = true
   } finally { looking = false }
 }
-/** The look every LOOK runs while a terminal is busy (and until the first look is done), not in an idle server. */
 function lookWhileBusy() {
   if (looker) return
   looker = setInterval(() => void lookAtBusy(), LOOK)

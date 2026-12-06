@@ -1,6 +1,4 @@
-// The server's memory and stalls on a made-up vault, read through its inspector: RSS and heap at its start, once indexed and through a busy stretch, what the heap holds (a snapshot's groups), every main-thread stall and what ran in it.
-// node tools/perf/servermem.ts [--scale 10 (~3000 notes) | --vault <dir>] [--minutes 2] [--rate 10 (acts a second)] [--settle 40 (s idle at the end)] [--snapshot <dir>] [--profile <dir>] [--out r.json] [--root <checkout>]
-import "../test/isolate.ts" // (first: a run of its own, kept off the user's vaults)
+import "../test/isolate.ts"
 import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
@@ -8,7 +6,7 @@ import path from "node:path"
 import { performance } from "node:perf_hooks"
 import { z } from "zod"
 import { freePort, isolated, makeVault } from "./vault.ts"
-import { heapGroups, inspect, type Inspector, stallsIn } from "./inspector.ts"
+import { heapGroups, inspect, type Inspector, Profile, stallsIn } from "./inspector.ts"
 
 const arg = (name: string, dflt = "") => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt }
 const ROOT = path.resolve(arg("root", path.join(import.meta.dirname, "..", "..")))
@@ -34,12 +32,10 @@ child.stderr.on("data", (b: Buffer) => { said = (said + b.toString()).slice(-200
 const Memory = z.object({ rss: z.number(), heapUsed: z.number(), heapTotal: z.number(), external: z.number(), arrayBuffers: z.number() })
 const Lag = z.array(z.object({ at: z.number(), hr: z.number(), ms: z.number() }))
 const mb = (n: number) => Math.round(n / 1048576 * 10) / 10
-// (in the server: a 10 ms timer's lateness is a stall of the main thread, kept when past the limit with its time on the wall and on the profiler's clock)
 const WATCH = `(() => { const s = globalThis.__stalls = [], hr = () => Number(process.hrtime.bigint() / 1000n); let last = performance.now(), at = hr(); setInterval(() => { const now = performance.now(); if (now - last - 10 > ${STALL}) s.push({ at: performance.timeOrigin + last, hr: at, ms: Math.round(now - last - 10) }); last = now; at = hr() }, 10).unref() })()`
 
-/** When the run's own collections stopped the server: not its stalls. */
 const own: [number, number][] = []
-type Sample = { phase: string; rss: number; heap: number; heapTotal: number; external: number; children: number; parts?: NonNullable<ReturnType<typeof rssParts>> }
+type Sample = { phase: string; rss: number; heap: number; heapTotal: number; external: number; children: number; parts: ReturnType<typeof rssParts> }
 const samples: Sample[] = []
 function childrenRss() {
   if (process.platform !== "linux") return 0
@@ -48,12 +44,11 @@ function childrenRss() {
     try {
       if (fs.readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[1] !== String(child.pid)) continue
       kb += Number(/^VmRSS:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${pid}/status`, "utf8"))?.[1] ?? 0)
-    } catch { /* gone */ }
+    } catch { continue }
   }
   return mb(kb * 1024)
 }
 
-/** Where the resident memory is (Linux): the program's and libraries' files, V8's pages (256 KB each), malloc's (the heap and its 64 MB arenas), the rest. */
 function rssParts() {
   if (process.platform !== "linux") return null
   const parts = { files: 0, v8: 0, malloc: 0, other: 0 }
@@ -71,7 +66,7 @@ function rssParts() {
 async function get(url: string) { return (await fetch(BASE + url, { headers: APP })).arrayBuffer() }
 async function upAt(url: string) {
   for (;;) {
-    try { if ((await fetch(BASE + url, { headers: APP })).ok) return } catch { /* not up */ }
+    if (await fetch(BASE + url, { headers: APP }).then((r) => r.ok, () => false)) return
     if (child.exitCode !== null) throw new Error(`the server exited:\n${said}`)
     await wait(20)
   }
@@ -110,7 +105,7 @@ async function refresh(w: Win) {
       w.again = false
       w.v = State.parse(await (await fetch(`${BASE}api/state?since=${encodeURIComponent(w.v)}`, { headers: APP })).json()).v
     } while (w.again)
-  } catch { /* the server's gone: the run says so */ } finally { w.busy = false }
+  } catch { w.again = false } finally { w.busy = false }
 }
 function open() {
   const w: Win = { ws: new WebSocket(`ws://127.0.0.1:${PORT}/api/events`), v: "0", busy: false, again: false }
@@ -119,7 +114,7 @@ function open() {
   return w
 }
 
-let result: unknown = null, node: Inspector | null = null
+let result = "", node: Inspector | null = null
 try {
   const t0 = performance.now()
   await upAt("api/health")
@@ -128,13 +123,13 @@ try {
     const from = Date.now()
     await at.call("HeapProfiler.collectGarbage")
     own.push([from, Date.now()])
-    const m = Memory.parse(await at.evaluate("process.memoryUsage()"))
+    const m = await at.evaluate("process.memoryUsage()", Memory)
     const parts = rssParts()
-    const s = { phase, rss: mb(m.rss), heap: mb(m.heapUsed), heapTotal: mb(m.heapTotal), external: mb(m.external), children: childrenRss(), ...(parts ? { parts } : {}) }
+    const s = { phase, rss: mb(m.rss), heap: mb(m.heapUsed), heapTotal: mb(m.heapTotal), external: mb(m.external), children: childrenRss(), parts }
     samples.push(s)
     log(`${phase}: rss ${s.rss} MB${parts ? ` (V8's pages ${parts.v8}, malloc ${parts.malloc}, files ${parts.files}, other ${parts.other})` : ""}, heap ${s.heap} of ${s.heapTotal} MB, external ${s.external} MB, children ${s.children} MB`)
   }
-  await at.evaluate(WATCH)
+  await at.evaluate(WATCH, z.unknown())
   if (PROFILE) { await at.call("Profiler.enable"); await at.call("Profiler.setSamplingInterval", { interval: 1000 }); await at.call("Profiler.start") }
   await sample("start")
   await upAt("api/vault")
@@ -157,13 +152,13 @@ try {
   await wait(SETTLE * 1000)
   await sample(`settled, ${SETTLE} s idle`)
   for (const w of wins) w.ws.close()
-  const stalls = Lag.parse(await at.evaluate("globalThis.__stalls")).filter((s) => !own.some(([from, to]) => s.at + s.ms >= from - 20 && s.at <= to + 20))
+  const stalls = (await at.evaluate("globalThis.__stalls", Lag)).filter((s) => !own.some(([from, to]) => s.at + s.ms >= from - 20 && s.at <= to + 20))
   let where: ReturnType<typeof stallsIn> = []
   if (PROFILE) {
     const profile = await at.call("Profiler.stop")
     fs.mkdirSync(PROFILE, { recursive: true })
     fs.writeFileSync(path.join(PROFILE, "server.cpuprofile"), JSON.stringify(profile.profile))
-    where = stallsIn(profile.profile, stalls, ROOT)
+    where = stallsIn(Profile.parse(profile.profile), stalls, ROOT)
   }
   let groups: ReturnType<typeof heapGroups> = []
   if (SNAP) {
@@ -174,15 +169,14 @@ try {
   }
   const busy = samples.filter((s) => s.phase.startsWith("busy") || s.phase.startsWith("end"))
   const grown = busy.length > 2 ? { rss: Math.round((busy.at(-1)!.rss - busy[1].rss) * 10) / 10, heap: Math.round((busy.at(-1)!.heap - busy[1].heap) * 10) / 10, acts: acts } : null
-  result = { notes: notes.length, indexed, samples, grown, stalls: { over: STALL, n: stalls.length, worst: Math.max(0, ...stalls.map((s) => s.ms)), total: stalls.reduce((a, s) => a + s.ms, 0), where }, heap: groups }
+  result = JSON.stringify({ notes: notes.length, indexed, samples, grown, stalls: { over: STALL, n: stalls.length, worst: Math.max(0, ...stalls.map((s) => s.ms)), total: stalls.reduce((a, s) => a + s.ms, 0), where }, heap: groups }, null, 2)
   log(`${stalls.length} stalls over ${STALL} ms (worst ${Math.max(0, ...stalls.map((s) => s.ms))} ms)`)
   for (const w of where.slice(0, 15)) log(`  ${w.ms} ms x${w.n}: ${w.top}`)
   for (const g of groups.slice(0, 15)) log(`  ${g.kb} KB in ${g.n} ${g.what}`)
 } finally {
   node?.close()
-  // (a server with a debugger attached may not end on its own)
   await new Promise<void>((r) => { if (child.exitCode !== null) return r(); child.once("exit", () => r()); child.kill(); setTimeout(() => child.kill("SIGKILL"), 5000).unref() })
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 }
-if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 2) + "\n")
-console.log(JSON.stringify(result, null, 2))
+if (OUT) fs.writeFileSync(OUT, result + "\n")
+console.log(result)
