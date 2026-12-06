@@ -1,0 +1,122 @@
+{
+  "graph": {
+    "nothing changed": 0.35,
+    "a note's text edited": 3.59,
+    "a link added to a note": 4.58,
+    "a new note": 3.67,
+    "a note removed": 5.17,
+    "a note renamed": 9.13
+  },
+  "graph local": {
+    "nothing changed": 1.51,
+    "a note's text edited": 4.55,
+    "a link added to a note": 4.78,
+    "a new note": 4.8,
+    "a note removed": 5.62,
+    "a note renamed": 7.56
+  },
+  "graph match": {
+    "nothing changed": 0.11,
+    "a note's text edited": 10.77,
+    "a link added to a note": 11.08,
+    "a new note": 11.75,
+    "a note removed": 12.22,
+    "a note renamed": 13.32
+  },
+  "backlinks unlinked": {
+    "nothing changed": 1.24,
+    "a note's text edited": 1.2,
+    "a link added to a note": 1.2,
+    "a new note": 1.39,
+    "a note removed": 1.44,
+    "a note renamed": 1.93
+  },
+  "links panel": {
+    "nothing changed": 0.23,
+    "a note's text edited": 2.7,
+    "a link added to a note": 2.46,
+    "a new note": 2.63,
+    "a note removed": 1.23,
+    "a note renamed": 4.73
+  },
+  "search": {
+    "nothing changed": 0.56,
+    "a note's text edited": 13.1,
+    "a link added to a note": 13.72,
+    "a new note": 12.81,
+    "a note removed": 10.98,
+    "a note renamed": 10.58
+  },
+  "query": {
+    "nothing changed": 0.33,
+    "a note's text edited": 8.72,
+    "a link added to a note": 10.35,
+    "a new note": 10.29,
+    "a note removed": 8.05,
+    "a note renamed": 11.91
+  },
+  "notes": {
+    "nothing changed": 0.62,
+    "a note's text edited": 1.99,
+    "a link added to a note": 2.17,
+    "a new note": 0.51,
+    "a note removed": 0.47,
+    "a note renamed": 1.85
+  },
+  "people": {
+    "nothing changed": 0.35,
+    "a note's text edited": 0.35,
+    "a link added to a note": 0.3,
+    "a new note": 0.28,
+    "a note removed": 0.3,
+    "a note renamed": 0.3
+  },
+  "properties": {
+    "nothing changed": 0.09,
+    "a note's text edited": 2.28,
+    "a link added to a note": 1.75,
+    "a new note": 1.18,
+    "a note removed": 1.5,
+    "a note renamed": 1.51
+  },
+  "tags": {
+    "nothing changed": 3.69,
+    "a note's text edited": 3.07,
+    "a link added to a note": 3.15,
+    "a new note": 2.7,
+    "a note removed": 2.73,
+    "a note renamed": 2.73
+  },
+  "files": {
+    "nothing changed": 0.17,
+    "a note's text edited": 2.89,
+    "a link added to a note": 2.63,
+    "a new note": 2.4,
+    "a note removed": 2.35,
+    "a note renamed": 2.83
+  },
+  "calendar": {
+    "nothing changed": 0.15,
+    "a note's text edited": 0.11,
+    "a link added to a note": 0.1,
+    "a new note": 0.1,
+    "a note removed": 0.12,
+    "a note renamed": 0.11
+  },
+  "logs": {
+    "nothing changed": 1.37,
+    "a note's text edited": 1.25,
+    "a link added to a note": 1.52,
+    "a new note": 1.22,
+    "a note removed": 1.3,
+    "a note renamed": 1.38
+  },
+  "month of daily notes": {
+    "nothing changed": 0.28,
+    "a note's text edited": 0.32,
+    "a link added to a note": 0.24,
+    "a new note": 0.37,
+    "a note removed": 0.34,
+    "a note renamed": 0.37
+  }
+}
