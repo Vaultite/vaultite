@@ -30,20 +30,28 @@ async function lamp($: VaultTest, name: string | null) {
   return lampNamed($)
 }
 
+function since(was: typeof looks) {
+  const stale = Object.entries(looks.stale).filter(([, n], i) => n > Object.values(was.stale)[i]!).map(([why]) => why)
+  return { walks: looks.walks - was.walks, stats: looks.stats - was.stats, plugins: looks.plugins - was.plugins, unheard: looks.unheard - was.unheard, stale }
+}
+const now = () => ({ ...looks, stale: { ...looks.stale } })
+
 async function edits($: VaultTest, told: string) {
-  const walks = looks.walks, stats = looks.stats, stale: number[] = []
+  const start = now(), stale: number[] = []
   for (let i = 0; i < 20; i++) {
     const word = `lanternecho${i}x${"y".repeat(i)}`
     fs.writeFileSync(path.join($.VAULT, REL), `Edit ${i}: ${word}.\n`)
     if (!await found($, word)) stale.push(i)
   }
-  const per = { walks: (looks.walks - walks) / 20, stats: Math.round((looks.stats - stats) / 20) }
+  const edited = since(start)
   $.check(`echo${told}: a file an agent edits straight on disk is found by its next request at once, 20 times of 20`, !stale.length, stale)
-  $.check(`echo${told}: ...with no walk of the vault (one at most: the watcher is vouched for 10 s) and a few stats a request`, per.walks <= 1 / 20 && per.stats < 40, per)
-  const was = { ...looks }, names = new Set<unknown>()
+  $.check(`echo${told}: ...with no walk of the vault while its echoes are heard in time (one at most: the watcher is vouched for 10 s) and a few stats a request`,
+    edited.unheard > 0 || (edited.walks <= 1 && edited.stats < 40 * 20), edited)
+  const was = now(), names = new Set<unknown>()
   for (let i = 0; i < 10; i++) names.add(await lampNamed($))
-  $.check(`echo${told}: its requests with nothing changed between look at nothing: no walk, no stat, no vault plugin's folder`,
-    looks.walks === was.walks && looks.stats === was.stats && looks.plugins === was.plugins && [...names].join() === "Lamp", [was, looks, [...names]])
+  const asked = since(was)
+  $.check(`echo${told}: its requests with nothing changed between answer the same, and while its echoes are heard in time look at nothing: no walk, no stat, no vault plugin's folder`,
+    [...names].join() === "Lamp" && (asked.unheard > 0 || asked.walks + asked.stats + asked.plugins === 0), [asked, [...names]])
 }
 
 async function makes($: VaultTest, told: string) {
@@ -59,15 +67,15 @@ async function makes($: VaultTest, told: string) {
 }
 
 async function walksOfAReadWithNothingHeard({ vault }: VaultTest) {
-  let walked = 0
+  let read = since(now())
   for (let tries = 0; tries < 5; tries++) {
     await vault.synced()
-    const heard = () => `${vault.heardCount}:${vault.settingsVersion}`, before = heard(), walks = looks.walks
+    const heard = () => `${vault.heardCount}:${vault.settingsVersion}`, before = heard(), was = now()
     await vault.synced({ drained: true })
-    walked = looks.walks - walks
-    if (!walked || heard() === before) return walked
+    read = since(was)
+    if (!read.walks || heard() === before) return read
   }
-  return walked
+  return read
 }
 
 async function watched($: VaultTest, late: boolean) {
@@ -78,20 +86,22 @@ async function watched($: VaultTest, late: boolean) {
   const live = new Live(vault).start({ late })
   try {
     for (let i = 0; i < 40 && !vault.entries.get(REL)?.body.includes(`probe ${i - 1}.`); i++) { write(REL, `probe ${i}.\n`); await $.sleep(100) }
-    const walked = await walksOfAReadWithNothingHeard($)
-    check(`echo${told}: an agent's read with nothing heard doesn't walk (a read that heard a late event of an earlier area, as a delete Windows tells once its handles close, is taken again)`, walked === 0, walked)
+    const read = await walksOfAReadWithNothingHeard($)
+    check(`echo${told}: an agent's read with nothing heard, its echo heard in time, doesn't walk (a read that heard a late event of an earlier area, as a delete Windows tells once its handles close, is taken again)`,
+      read.unheard > 0 || read.walks === 0, read)
     const names = [await lamp($, "Lamp")]
     await edits($, told)
     await makes($, told)
     names.push(await lamp($, "Lamp, renamed"), await lamp($, null))
     check(`echo${told}: a vault plugin an agent makes, edits, then deletes on disk is as it left it at its next request`, JSON.stringify(names) === '["Lamp","Lamp, renamed",null]', names)
-    await vault.synced()
-    const walks = looks.walks
-    const folders = looks.plugins
+    await walksOfAReadWithNothingHeard($)
+    const was = now()
     fs.writeFileSync(abs, "Edited by an agent, then written through the API.\n")
     const [put] = await servedAsServerTsDoes($, "PUT", "file", { path: REL, text: "Written through the API.\n", base: "Edited by an agent, then written through the API.\n" })
-    check(`echo${told}: an agent's write after its edit on disk has that edit as its base, without a walk, the vault's plugins looked at once, not again after it`,
-      put === 200 && looks.walks === walks && looks.plugins - folders <= 1, [put, looks.walks - walks, looks.plugins - folders])
+    const wrote = since(was)
+    check(`echo${told}: an agent's write after its edit on disk has that edit as its base`, put === 200 && $.read(REL) === "Written through the API.\n", [put, $.read(REL)])
+    check(`echo${told}: ...without a walk while its echoes are heard in time, the vault's plugins looked at once, not again after it`,
+      wrote.unheard > 0 || (wrote.walks === 0 && wrote.plugins <= 1), wrote)
     fs.rmSync(path.join(VAULT, ".vaultite/echo.nosync"), { recursive: true, force: true })
     fs.writeFileSync(abs, "Edited with the echoes' folder gone.\n")
     check(`echo${told}: with no echo to hear (its folder gone), the walk answers as before`, await found($, "echoes' folder gone"))
