@@ -6,6 +6,7 @@ import { linkAction } from "./linkAction"
 import { closedJustNow, parkTerminal, touch, unparkTerminal } from "./sessions"
 import { codeFont, cursor, fontSize, glassy, settings, theme } from "./theme"
 import { Term } from "./vt/term"
+import type { FromPage, ToPage } from "./pagewire"
 import { answers, connName, stepConn, unopened, type Conn, type ConnEffect, type ConnEvent, type Status } from "./connection"
 
 const ACK = 128 << 10
@@ -30,7 +31,7 @@ export type Live = {
   status: Status; mounted: boolean; ended: boolean
   connectionMoves: string[]
   view: { status: (s: Status) => void; close: () => void } | null
-  open: () => void; refit: () => void; send: (data: string | Uint8Array<ArrayBuffer>) => void
+  open: () => void; refit: () => void; send: (data: string | Uint8Array<ArrayBuffer>) => void; end: () => void
   claim: () => void
   sendFiles: (files: File[]) => void; restart: () => void; dispose: () => void
 }
@@ -161,7 +162,7 @@ function create(id: string): Live {
       if (replay) move({ type: "replayed", sock })
       firstOutput()
       if (sock !== conn.socketsAsked || (drawn += n) < ACK) return
-      send(JSON.stringify({ t: "ack", n: drawn }))
+      say({ t: "ack", n: drawn })
       drawn = 0
     })
   }
@@ -176,18 +177,17 @@ function create(id: string): Live {
     sock.onmessage = (e) => {
       if (ws !== sock) return
       if (e.data instanceof ArrayBuffer) return move({ type: "bytes", sock: n }, new Uint8Array(e.data))
-      let msg: { t?: string; fresh?: boolean; started?: string; code?: number; signal?: number; reason?: string; path?: string; machine?: string; label?: string; backend?: string; cols?: number; rows?: number; ended?: boolean; lost?: boolean
-        scrollback?: number }
+      let msg: ToPage
       try { msg = JSON.parse(e.data) } catch { return }
       if (msg.t === "size") {
-        shell = { cols: msg.cols ?? 0, rows: msg.rows ?? 0 }
-      } else if (msg.t === "uploaded" && msg.path) {
+        shell = { cols: msg.cols, rows: msg.rows }
+      } else if (msg.t === "uploaded") {
         t.paste(`${msg.path} `)
       } else if (msg.t === "attached") {
         opening.mark("attached")
         if (msg.started) opening.tags.server = msg.started
         if (msg.scrollback && msg.scrollback !== t.o.scrollback) t.setScrollback(msg.scrollback)
-        move({ type: "attached", sock: n, fresh: !!msg.fresh, drawn: shown })
+        move({ type: "attached", sock: n, fresh: msg.fresh, drawn: shown })
       } else if (msg.t === "blocked") {
         move({ type: "blocked", sock: n })
       } else if (msg.t === "unreachable") {
@@ -208,12 +208,13 @@ function create(id: string): Live {
   }
 
   const send = (data: string | Uint8Array<ArrayBuffer>) => { if (ws?.readyState === WebSocket.OPEN) ws.send(data) }
+  const say = (m: FromPage) => send(JSON.stringify(m))
   const onBytes = t.onBytes((d, reply) => { if (!reply || answers(conn)) send(typeof d === "string" ? enc.encode(d) : d) })
   // A program redraws its whole screen for every size it's given: a run of sizes (a window dragged) is told once it settles.
   let resizing = 0, lastResize = -Infinity
   const onResize = t.onResize(() => {
     clearTimeout(resizing)
-    const tell = () => { resizing = 0; send(JSON.stringify({ t: "resize", cols: t.cols, rows: t.rows, ...t.cellPixels })) }
+    const tell = () => { resizing = 0; say({ t: "resize", cols: t.cols, rows: t.rows, ...t.cellPixels }) }
     const now = performance.now(), lone = now - lastResize > RESIZE_SETTLE
     lastResize = now
     if (lone) tell(); else resizing = window.setTimeout(tell, RESIZE_SETTLE)
@@ -227,7 +228,7 @@ function create(id: string): Live {
       for (let at = 0; at < f.size || at === 0; at += PIECE) {
         while (ws?.readyState === WebSocket.OPEN && ws.bufferedAmount > PIECE * 4) await new Promise((r) => setTimeout(r, 50))
         if (ws?.readyState !== WebSocket.OPEN) { t.write(`\r\n${name}: not sent (the connection dropped)\r\n`); return }
-        send(JSON.stringify({ t: "upload", id, name, data: await base64(f.slice(at, at + PIECE)), last: at + PIECE >= f.size }))
+        say({ t: "upload", id, name, data: await base64(f.slice(at, at + PIECE)), last: at + PIECE >= f.size })
       }
     }, () => {})
   }
@@ -248,7 +249,7 @@ function create(id: string): Live {
   const claim = () => {
     if (!l.mounted || !box.clientWidth || ws?.readyState !== WebSocket.OPEN) return
     l.refit()
-    if (shell.cols && (shell.cols !== t.cols || shell.rows !== t.rows)) send(JSON.stringify({ t: "resize", cols: t.cols, rows: t.rows, ...t.cellPixels }))
+    if (shell.cols && (shell.cols !== t.cols || shell.rows !== t.rows)) say({ t: "resize", cols: t.cols, rows: t.rows, ...t.cellPixels })
   }
   // Measuring the box on every key forced a layout of the page per keystroke.
   const claimIfTaken = () => { if (shell.cols && (shell.cols !== t.cols || shell.rows !== t.rows)) claim() }
@@ -274,7 +275,7 @@ function create(id: string): Live {
   document.addEventListener("visibilitychange", onShown)
 
   const l: Live = {
-    id, t, box, find: { text: "", caseSensitive: false, wholeWord: false, regexp: false }, status: { kind: "connecting", tries: 0 }, mounted: false, ended: false, connectionMoves: [], view: null, send, sendFiles, claim,
+    id, t, box, find: { text: "", caseSensitive: false, wholeWord: false, regexp: false }, status: { kind: "connecting", tries: 0 }, mounted: false, ended: false, connectionMoves: [], view: null, send, sendFiles, claim, end: () => say({ t: "close" }),
     open: () => {
       if (opened) return
       opened = true

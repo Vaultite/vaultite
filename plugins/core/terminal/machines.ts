@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http"
 import type { RawData } from "ws"
 import { HTTPError, logger, machineSocket, pipeSockets, splitMachine, type Machine, type ServedSocket } from "../../../core/plugins.ts"
 import { CLOSE } from "./closes.ts"
+import { toPage } from "./pagewire.ts"
 import { type Session, TERMINAL_ID, clamp, plugin, sessions, shell } from "./shared.ts"
 import { LOCAL, PATH, agentOf, backendOf, context, env, fromReq, ownerOf, pluginBackend, runsHere } from "./backends.ts"
 import { cachedLoginPath } from "./loginpath.ts"
@@ -15,12 +16,12 @@ export const terminalMachines = async () => (await plugin.ask<Machine[]>("machin
 
 function joinRemote(ws: ServedSocket, m: Machine | null, id: string, path: string, query: Record<string, string>) {
   if (!m || !m.online || !m.plugins?.includes("terminal")) {
-    if (!m) { ws.send(JSON.stringify({ t: "refused", reason: `this terminal runs on '${id}', which isn't one of this vault's machines` })); return ws.close(CLOSE.refused, "refused") }
-    ws.send(JSON.stringify({ t: "unreachable", machine: m.id, label: m.label, reason: !m.online ? "isn't answering" : "has its terminal turned off" }))
+    if (!m) { ws.send(toPage({ t: "refused", reason: `this terminal runs on '${id}', which isn't one of this vault's machines` })); return ws.close(CLOSE.refused, "refused") }
+    ws.send(toPage({ t: "unreachable", machine: m.id, label: m.label, reason: !m.online ? "isn't answering" : "has its terminal turned off" }))
     return ws.close(1013, "unavailable")
   }
   pipeSockets(ws, machineSocket(m, path, query), () => {
-    ws.send(JSON.stringify({ t: "unreachable", machine: m.id, label: m.label, reason: "isn't answering" }))
+    ws.send(toPage({ t: "unreachable", machine: m.id, label: m.label, reason: "isn't answering" }))
     ws.close(1011, "unreachable")
   })
 }
@@ -68,7 +69,7 @@ export const starting = new Map<string, Promise<{ s: Session; fresh: boolean }>>
 export async function allowed(ws: ServedSocket, req: IncomingMessage) {
   const why = await plugin.refusal(req, "the terminal")
   if (why) {
-    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ t: "refused", reason: why }))
+    if (ws.readyState === ws.OPEN) ws.send(toPage({ t: "refused", reason: why }))
     ws.close(CLOSE.refused, "refused")
     return false
   }
@@ -98,17 +99,17 @@ plugin.socket("terminal/*", async (ws, req, { wild, query }) => {
   }
   const agent = agentOf(id), ended = closesTabs(id)
   if (query.attach && (ended || (agent && !agent.resume)) && !starting.has(id) && !(await runsHere(id))) {
-    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ t: "gone", ...(ended ? { ended: true } : {}) }))
+    if (ws.readyState === ws.OPEN) ws.send(toPage({ t: "gone", ...(ended ? { ended: true } : {}) }))
     return ws.close(CLOSE.gone, "gone")
   }
   const owned = ownerOf(id)
   if (owned && !starting.has(id) && !(await runsHere(id))) {
     const b = pluginBackend()
     if (b?.name === owned.backend && (await b.ready().catch(() => false))) {
-      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ t: "gone" }))
+      if (ws.readyState === ws.OPEN) ws.send(toPage({ t: "gone" }))
       return ws.close(CLOSE.gone, "gone")
     }
-    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ t: "unreachable", backend: owned.backend, label: owned.label, reason: "isn't running here (or its plugin is off)" }))
+    if (ws.readyState === ws.OPEN) ws.send(toPage({ t: "unreachable", backend: owned.backend, label: owned.label, reason: "isn't running here (or its plugin is off)" }))
     return ws.close(1013, "unavailable")
   }
   const first = !starting.has(id)
