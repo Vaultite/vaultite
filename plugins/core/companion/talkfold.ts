@@ -1,4 +1,4 @@
-import type { AnswerEntry, Entry, KeptDrawing, PressLine, SaidEntry, SessionEntry, SessionState } from "./talkentry.ts"
+import type { AnswerEntry, Entry, KeptDrawing, Link, PressLine, SaidEntry, SessionEntry, SessionState } from "./talkentry.ts"
 
 export type Exchange = {
   id?: string
@@ -10,6 +10,7 @@ export type Exchange = {
   shot?: string
   edit?: { added: number; removed: number }
   drawings?: KeptDrawing[]
+  link?: Link
 }
 export type SessionCard = { id: string; title: string; state: SessionState; link: string | null; at: number; ended?: number; where: string; why?: string
   now?: string; result?: string; by: SessionEntry["by"]; agent?: string; lines: number }
@@ -35,19 +36,22 @@ function addPart(was: Answer, e: AnswerEntry): Answer {
 }
 export function answersOf(entries: Entry[]): Map<string, Answer> {
   const parts = new Map<string, AnswerEntry[]>()
-  for (const e of entries) if (e.kind === "answer") parts.set(e.re, [...(parts.get(e.re) ?? []), e])
+  for (const e of entries) if (e.kind === "answer" && e.re) parts.set(e.re, [...(parts.get(e.re) ?? []), e])
   return new Map([...parts].map(([re, list]) => [re, list.sort(inPartOrder).reduce(addPart, noAnswer())]))
 }
 
+export const SPOKE = "spoke"
+const spoke = (e: AnswerEntry): Exchange => ({ id: e.id, t: e.t, seq: -1, kind: SPOKE, text: "", where: "", voice: false, summoned: false, channel: e.channel, said: e.said ?? [], did: e.did ?? [], vault: e.vault, link: e.link })
 const kindOf = (e: SaidEntry) => (e.kind === "react" ? e.how ?? "edit" : e.kind === "ask" && e.how ? e.how : e.kind)
 export function exchangesOf(entries: Entry[]): Exchange[] {
   const answers = answersOf(entries)
   return entries.flatMap((e): Exchange[] => {
+    if (e.kind === "answer") return e.re ? [] : [spoke(e)]
     if (e.kind !== "ask" && e.kind !== "reply" && e.kind !== "react") return []
     const a = answers.get(e.id) ?? noAnswer()
     return [{ id: e.id, t: e.t, seq: e.seq ?? -1, kind: kindOf(e), text: e.text, where: e.where ?? "", voice: e.channel === "voice", summoned: !!e.summoned, channel: e.channel,
       said: a.said, did: a.did, results: a.results.length ? a.results : undefined, vault: e.vault, word: a.word, total: a.total, press: e.press, shot: e.shot, edit: e.edit,
-      drawings: a.drawings.length ? a.drawings : undefined }]
+      drawings: a.drawings.length ? a.drawings : undefined, link: e.link }]
   }).sort((a, b) => a.t - b.t)
 }
 
@@ -62,4 +66,12 @@ export function sessionsOf(entries: Entry[]): SessionCard[] {
       agent: e.agent, why: e.why, ended: atRest(e.state) ? e.t : undefined, result: rests ? e.text : undefined, now: rests ? undefined : e.text })
   }
   return [...by.values()].sort((a, b) => a.at - b.at)
+}
+
+const two = (n: number) => String(n).padStart(2, "0")
+export const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` }
+const follows = (e: Entry, have: Entry[]) => (e.kind === "answer" ? have.some((x) => x.id === e.re) : e.kind === "session" && have.some((x) => x.kind === "session" && x.session === e.session))
+export function newsFor(have: Entry[], added: Entry[], day: string): Entry[] {
+  const ids = new Set(have.map((e) => e.id))
+  return added.filter((e) => !ids.has(e.id) && (localDay(e.t) === day || follows(e, have)))
 }
