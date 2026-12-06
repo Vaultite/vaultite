@@ -8,7 +8,6 @@ const MAC = process.platform === "darwin"
 // (Electron's Cmd is the Super key on Linux)
 const MOD = MAC ? "Cmd" : "Ctrl"
 
-/** What a vault window tells the menu (web/src/core/desktop.ts). */
 export type MenuSnapshot = {
   /** Its commands now, named as they are now ("Hide left sidebar"): keys in effect (`custom`: set in hotkeys.json, so
    *  none means none), `on`: available now, `checked`: a setting's state (web/src/core/switches.ts). */
@@ -33,8 +32,10 @@ export type MenuContext = {
   showLogs: () => void
   maximize: () => void
   onTop: MenuItemConstructorOptions["click"]
+  dev: (what: DevRole) => MenuItemConstructorOptions["click"]
   sandbox?: () => void
 }
+export type DevRole = "reload" | "forceReload" | "toggleDevTools"
 
 const icons = new Map<string, NativeImage | null>()
 export function icon(name: string | undefined) {
@@ -80,10 +81,16 @@ const SYSTEM_KEYS = new Set(MAC
   : ["Ctrl+Q", "Ctrl+Z", "Ctrl+Shift+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Ctrl+Shift+V", "Ctrl+A",
     "Ctrl+Plus", "F11", "Ctrl+R", "Ctrl+Shift+R", "Ctrl+Shift+I", "Ctrl+Shift+W"])
 
+const DEV_KEYS: Record<DevRole, string> = { reload: `${MOD}+R`, forceReload: `${MOD}+Shift+R`, toggleDevTools: MAC ? "Cmd+Alt+I" : "Ctrl+Shift+I" }
+
 export function menuTemplate(ctx: MenuContext): MenuItemConstructorOptions[] {
   const { snap } = ctx
   const byId = new Map((snap?.commands ?? []).map((c) => [c.id, c]))
-  const used = new Set(SYSTEM_KEYS)
+  const userKeys = new Set((snap?.commands ?? []).filter((c) => c.custom).flatMap((c) => c.keys.map(accelerator)))
+  const taken = new Set(Object.values(DEV_KEYS).filter((k) => userKeys.has(k)))
+  const used = new Set([...SYSTEM_KEYS].filter((k) => !taken.has(k)))
+  const dev = (role: DevRole, label: string): MenuItemConstructorOptions =>
+    taken.has(DEV_KEYS[role]) ? { label, click: ctx.dev(role) } : { role, label }
 
   const cmd = (id: string, label: string, ico?: string, o: { key?: string; always?: boolean; named?: boolean } = {}): MenuItemConstructorOptions | null => {
     const c = byId.get(id)
@@ -241,7 +248,7 @@ export function menuTemplate(ctx: MenuContext): MenuItemConstructorOptions[] {
       sep,
       { role: "togglefullscreen" },
       { label: "Developer", icon: icon("code"), submenu: items(
-        { role: "reload" }, { role: "forceReload" }, { role: "toggleDevTools" },
+        dev("reload", "Reload"), dev("forceReload", "Force reload"), dev("toggleDevTools", "Toggle developer tools"),
         sep,
         cmd("vault:reload", "Reload the vault", "refresh-cw", { always: true }),
       ) },

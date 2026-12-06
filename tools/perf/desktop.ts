@@ -23,7 +23,7 @@ type Launch = {
   idleRenderer: number; idleApp: number; idleServer: number; idleRequests: number; idleIpc: number; idleCommits: number
   memRenderer: number; memApp: number; memServer: number; memTotal: number
 }
-type Extra = { idleByType: Record<string, number>; parts: Record<string, Record<string, number>>; memory: Record<string, number>; private: number; server: string; channels: Record<string, number>; idleChannels: Record<string, number>; idleRoutes: Record<string, number> }
+type Extra = { footprint: Record<string, number>; idleByType: Record<string, number>; parts: Record<string, Record<string, number>>; memory: Record<string, number>; private: number; server: string; channels: Record<string, number>; idleChannels: Record<string, number>; idleRoutes: Record<string, number> }
 
 type Proc = { pid: number; ppid: number; cpu: number; mem: number; name: string }
 /** Every process: CPU ms, memory MB. Linux's /proc (ps there counts whole seconds), Windows' CIM, else ps. */
@@ -95,6 +95,27 @@ const tally = (xs: string[]) => xs.reduce<Record<string, number>>((o, x) => ((o[
 const minus = (a: Record<string, number>, b: Record<string, number>) =>
   Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v - (b[k] ?? 0)]).filter(([, v]) => (v as number) > 0))
 
+function macFootprintMB(ps: { pid: number; name: string }[]) {
+  const out = new Map<string, number>()
+  if (process.platform !== "darwin") return Object.fromEntries(out)
+  for (const p of ps) {
+    let text = ""
+    try { text = execFileSync("footprint", ["-p", String(p.pid)], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }) } catch { continue }
+    const m = /Footprint: ([\d.]+) (KB|MB|GB)/.exec(text)
+    if (m) out.set(p.name, Math.round((out.get(p.name) ?? 0) + Number(m[1]) * ({ KB: 1 / 1024, MB: 1, GB: 1024 }[m[2]] ?? 1)))
+  }
+  return Object.fromEntries(out)
+}
+
+async function pageNotLastScreen(app: ElectronApplication) {
+  for (const end = Date.now() + 60_000; Date.now() < end;) {
+    const w = app.windows().find((x) => x.url().startsWith("http"))
+    if (w) return w
+    await app.waitForEvent("window", { timeout: 1000 }).catch(() => {})
+  }
+  throw new Error("the app showed no page of its own in 60 s")
+}
+
 async function launch(root: string, dir: string): Promise<[Launch, Extra]> {
   const t0 = performance.now(), epoch = Date.now()
   const app = await _electron.launch({
@@ -103,8 +124,9 @@ async function launch(root: string, dir: string): Promise<[Launch, Extra]> {
     env: { ...process.env, VAULTITE_QUIET: process.env.SHOW ? "" : "1", VAULTITE_USER_DATA: path.join(dir, "userData"), VAULTITE_LOCAL: path.join(dir, "local"), TMPDIR: path.join(dir, "t"), TEMP: path.join(dir, "t") },
   })
   try {
-    const win = await app.firstWindow()
+    await app.firstWindow()
     const window = performance.now() - t0
+    const win = await pageNotLastScreen(app)
     await win.waitForSelector("[role=tree]", { timeout: 120000 })
     const ready = performance.now() - t0
     const [origin, fcp, base] = await win.evaluate(() => [performance.timeOrigin, performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0, location.origin] as const)
@@ -130,6 +152,7 @@ async function launch(root: string, dir: string): Promise<[Launch, Extra]> {
       idleRequests: idled.requests.length - settled.requests.length, idleIpc: total(idled.channels) - total(settled.channels), idleCommits: idled.commits - settled.commits,
       memRenderer: mem(m1, true), memApp: mem(m1, false), memServer: s1.mem, memTotal: mem(m1, true) + mem(m1, false) + s1.mem,
     }, {
+      footprint: macFootprintMB([...m1.map((x) => ({ pid: x.pid, name: x.type })), { pid: perf.pid, name: "server" }]),
       // (Windows' working set counts the pages processes share; private bytes, Windows' only, are each one's own)
       idleByType: m1.reduce<Record<string, number>>((o, x) => { const was = m0.find((y) => y.pid === x.pid); const k = x.serviceName || x.type; o[k] = +((o[k] ?? 0) + pct(1000 * (x.cpu.cumulativeCPUUsage! - (was?.cpu.cumulativeCPUUsage ?? 0)))).toFixed(2); return o }, {}),
       parts: { "main (ms since its start)": main, ...parts }, memory: m1.reduce<Record<string, number>>((o, x) => ((o[x.type] = Math.round((o[x.type] ?? 0) + x.memory.workingSetSize / 1024)), o), {}),
@@ -184,7 +207,7 @@ for (const r of results) {
       `${part("server", "idleServer", "%")}; ${part("requests", "idleRequests", "")}, ${part("ipc", "idleIpc", "")}, ${part("commits", "idleCommits", "")}; ` +
       `memory ${part("renderer", "memRenderer", "MB")}, ${part("electron", "memApp", "MB")}, ${part("server", "memServer", "MB")}, ${part("total", "memTotal", "MB")}`)
   }
-  console.log(`  last launch's parts: ${JSON.stringify(r.last.parts)}; memory (MB): ${JSON.stringify(r.last.memory)}, Electron's private ${Math.round(r.last.private)}; the server's processes: ${r.last.server}`)
+  console.log(`  last launch's parts: ${JSON.stringify(r.last.parts)}; memory (MB): ${JSON.stringify(r.last.memory)}, Electron's private ${Math.round(r.last.private)}${Object.keys(r.last.footprint).length ? `, footprint (MB) ${JSON.stringify(r.last.footprint)}` : ""}; the server's processes: ${r.last.server}`)
   console.log(`  idle cpu by process (last launch, %): ${JSON.stringify(r.last.idleByType)}`)
   console.log(`  ipc until ready: ${JSON.stringify(r.last.channels)}; idle: ${JSON.stringify(r.last.idleChannels)}; idle requests: ${JSON.stringify(r.last.idleRoutes)}`)
 }

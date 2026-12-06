@@ -53,6 +53,7 @@ check("the window serves the vault from its own server", /^http:\/\/127\.0\.0\.1
   await win.evaluate(() => { history.back() })
   await win.waitForSelector("[role=tree]")
 }
+check("a copy with a data folder of its own logs there, not in the user's logs", fs.existsSync(path.join(TMP, "userData/logs/main.log")))
 check("the page knows it's in the app", await win.evaluate(() => document.documentElement.hasAttribute("data-electron") && window.vaultite?.desktop === true))
 check("the page knows its platform", await win.evaluate((p) => document.documentElement.dataset.platform === p && window.vaultite?.platform === p, process.platform))
 const toggle = await win.locator("[data-sidebar-toggle='']").boundingBox()
@@ -197,7 +198,7 @@ await ui.idle()
 const menuInfo = () => app.evaluate(({ Menu }) => {
   const out = {}
   const walk = (items, at) => { for (const i of items) {
-    if (i.label) out[`${at}${i.label}`] = { key: i.accelerator ?? null, icon: !!i.icon && !i.icon.isEmpty(), enabled: i.enabled, visible: i.visible }
+    if (i.label) out[`${at}${i.label}`] = { key: i.accelerator ?? null, role: i.role ?? null, icon: !!i.icon && !i.icon.isEmpty(), enabled: i.enabled, visible: i.visible }
     if (i.submenu) walk(i.submenu.items, `${at}${i.label} > `)
   } }
   walk(Menu.getApplicationMenu().items, ""); return out
@@ -216,6 +217,16 @@ const hot = (keys) => fetch(`${origin}/api/config/hotkeys`, { method: "PATCH", h
 if (menu["View > Graph view"]) {
   await hot(["Mod+Shift+G"])
   check("a hotkey set in hotkeys.json shows in the menu", await until(async () => (await menuInfo())["View > Graph view"]?.key === `${CMD}+Shift+G`, 10000), (await menuInfo())["View > Graph view"])
+  check("Developer > Reload keeps ⌘R while no hotkey of the user's has it", menu["View > Developer > Reload"]?.role === "reload", menu["View > Developer > Reload"])
+  await win.evaluate(() => { window.__qaNotReloaded = true })
+  await hot(["Mod+R"])
+  const took = await until(async () => { const m = await menuInfo(); return m["View > Graph view"]?.key === `${CMD}+R` ? m : null }, 10000)
+  check("⌘R set in hotkeys.json is the user's command's in the menu, and Developer > Reload gives it up (#36)",
+    took && took["View > Developer > Reload"]?.role === null && took["View > Developer > Reload"]?.key === null, took?.["View > Developer > Reload"])
+  const graphTabs = () => win.locator("[role=tablist] [role=tab]", { hasText: /graph/i }).count()
+  await win.keyboard.press("ControlOrMeta+R")
+  check("…and pressing ⌘R runs it, the window not reloaded", await until(async () => (await graphTabs()) > 0, 8000) &&
+    await win.evaluate(() => window.__qaNotReloaded === true), await graphTabs())
   await hot([])
   check("a command with no keys in hotkeys.json has none in the menu", await until(async () => (await menuInfo())["View > Graph view"]?.key === null, 10000), (await menuInfo())["View > Graph view"])
   await hot(null)

@@ -579,14 +579,14 @@ function watchWindows() {
     changed.notify()
   }, 1000)
 }
+let openAtLastStop: string[] = []
+if (!POPOUT) try { openAtLastStop = JSON.parse(localStorage.getItem("vaultite.popouts") ?? "[]") } catch { openAtLastStop = [] }
 export function reopenWindows() {
   if (POPOUT) return
-  let mine: string[] = []
-  try { mine = JSON.parse(localStorage.getItem("vaultite.popouts") ?? "[]") } catch { /* none */ }
   for (const w of state.windows ?? []) {
-    if (!mine.includes(w.id) || opened.has(w.id)) continue
+    if (opened.has(w.id)) continue
     const first = focusedPane(shownTab(w) ?? w.tabs[0])
-    const win = window.open(`${location.pathname}?popout=${w.id}#${hashOf(first.to)}`, `vaultite-${w.id}`, "popup,width=960,height=760")
+    const win = openAtLastStop.includes(w.id) && first ? window.open(`${location.pathname}?popout=${w.id}#${hashOf(first.to)}`, `vaultite-${w.id}`, "popup,width=960,height=760") : null
     if (win) { opened.set(w.id, win); continue }
     const l = here()
     state = { ...state, windows: state.windows!.filter((x) => x.id !== w.id) }
