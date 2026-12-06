@@ -34,6 +34,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "prompts", deps: ["pages"] },
   { name: "phone-media", deps: [] },
   { name: "kept", deps: [] },
+  { name: "claude-limits", deps: [] },
   { name: "query", deps: ["pages"] },
   { name: "services", deps: ["pages"] },
   { name: "cli", deps: ["pages","live"] },

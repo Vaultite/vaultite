@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -9,7 +10,9 @@ import { type Item, sortBy } from "../../../core/vault.ts"
 import { SAMPLE_DIR } from "./sample.ts"
 
 export type Account = { id: string; dir: string; label: string; private: boolean }
-type Needs = { defaultDir: string; accountJson: (a: Account) => string; scanOf: (a: Account) => { resp: Map<string, { ts: number }> } }
+type Needs = { defaultDir: string; accountJson: (a: Account) => string; scanOf: (a: Account) => { resp: Map<string, { ts: number }> }
+  ask?: (dir: string) => Promise<Item | null> }
+type Asked = { at: number; got: Item | null }
 
 const APP_HISTORY = path.join(HOME, "Library", "Application Support", "Claude", "plan-usage-history.json")
 const PLANS: [string, string, number | null][] = [["max_20x", "Max 20x", 200], ["max_5x", "Max 5x", 100], ["max", "Max", null],
@@ -142,23 +145,43 @@ async function servers(accts: Account[], defaultDir: string) {
   return sortBy(rows, (r) => [r.started ?? "", r.pid])
 }
 
-export function limitsOf(plugin: Plugin, { defaultDir, accountJson, scanOf }: Needs) {
-  const asked = (dir: string) => plugin.memoStale(120, async function claudeUsage(d: string) {
-    await started
-    return { at: Date.now() / 1000, got: await askClaude(d) }
-  }, dir)
+function accountWindows(got: Item | null, now: number) {
+  const rl = got?.rate_limits_available ? got.rate_limits : null
+  if (!rl || typeof rl !== "object") return []
+  const wins = windows(rl, "utilization", at, now)
+  for (const l of Array.isArray(rl.limits) ? rl.limits : []) {
+    const name = l?.kind === "weekly_scoped" && typeof l.percent === "number" ? l.scope?.model?.display_name : null
+    if (typeof name === "string" && name && !wins.some((w) => w.label === `This week, ${name}`))
+      wins.push(window(`week-${name.toLowerCase()}`, 10080, l.percent, at(l.resets_at), now, `This week, ${name}`))
+  }
+  return wins
+}
 
-  async function accountLimits(now: number, dir: string) {
-    const { at: observed, got } = await asked(dir)
-    const rl = got?.rate_limits_available ? got.rate_limits : null
-    if (!rl || typeof rl !== "object") return null
-    const wins = windows(rl, "utilization", at, now)
-    for (const l of Array.isArray(rl.limits) ? rl.limits : []) {
-      const name = l?.kind === "weekly_scoped" && typeof l.percent === "number" ? l.scope?.model?.display_name : null
-      if (typeof name === "string" && name && !wins.some((w) => w.label === `This week, ${name}`))
-        wins.push(window(`week-${name.toLowerCase()}`, 10080, l.percent, at(l.resets_at), now, `This week, ${name}`))
-    }
-    return wins.length ? { source: "Claude account", observed, windows: wins } : null
+function claudeAnswers(plugin: Plugin, ask: (dir: string) => Promise<Item | null>) {
+  const answered = new Map<string, Asked>()
+  const keptAs = (dir: string) => `usage/${createHash("sha256").update(dir).digest("hex").slice(0, 12)}`
+  const onceAnswered = (dir: string) => plugin.memoStale(120, async function claudeUsage(d: string) {
+    await started
+    const said = { at: Date.now() / 1000, got: await ask(d) }
+    answered.set(d, said)
+    if (said.got) plugin.keep(keptAs(d), said)
+    return { ...said, fromEarlierRun: false }
+  }, dir)
+  function lastWithoutWaiting(dir: string) {
+    void onceAnswered(dir)
+    const said = answered.get(dir)
+    return said ? { ...said, fromEarlierRun: false } : { ...plugin.kept<Asked>(keptAs(dir), { at: 0, got: null }), fromEarlierRun: true }
+  }
+  return { onceAnswered, lastWithoutWaiting }
+}
+
+export function limitsOf(plugin: Plugin, { defaultDir, accountJson, scanOf, ask = askClaude }: Needs) {
+  const claude = claudeAnswers(plugin, ask)
+
+  async function accountLimits(now: number, dir: string, wait: boolean) {
+    const { at: observed, got, fromEarlierRun } = wait ? await claude.onceAnswered(dir) : claude.lastWithoutWaiting(dir)
+    const wins = accountWindows(got, now)
+    return wins.length ? { source: "Claude account", observed, windows: wins, fromEarlierRun } : null
   }
 
   async function plan(a: Account) {
@@ -168,15 +191,15 @@ export function limitsOf(plugin: Plugin, { defaultDir, accountJson, scanOf }: Ne
     return hit ? { name: hit[1], monthly: hit[2] } : null
   }
 
-  async function limits(a: Account) {
+  async function limits(a: Account, { waitForClaude = false } = {}) {
     const now = Date.now() / 1000
-    const live = await accountLimits(now, a.dir)
-    if (live) return { ...live, observed: isoOf(live.observed * 1000) }
-    const found = [statusLineLimits(now, a), appLimits(now, (await plugin.memo(300, login, accountJson(a))).organizationUuid ?? null, scanOf(a))]
+    const live = await accountLimits(now, a.dir, waitForClaude)
+    if (live && !live.fromEarlierRun) return { source: live.source, observed: isoOf(live.observed * 1000), windows: live.windows }
+    const found = [live, statusLineLimits(now, a), appLimits(now, (await plugin.memo(300, login, accountJson(a))).organizationUuid ?? null, scanOf(a))]
       .filter((x) => x !== null)
     if (!found.length) return null
     const best = found.reduce((x, y) => (y.observed > x.observed ? y : x))
-    return { ...best, observed: isoOf(best.observed * 1000) }
+    return { source: best.source, observed: isoOf(best.observed * 1000), windows: best.windows }
   }
 
   async function plans(accts: Account[]) {
