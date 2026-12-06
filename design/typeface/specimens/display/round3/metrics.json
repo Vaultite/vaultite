@@ -1,0 +1,162 @@
+{
+  "display": {
+    "metrics": {
+      "xHeight": 0.53,
+      "capHeight": 0.7,
+      "ascender": 0.79,
+      "descender": 0.235,
+      "widthOwn": 6.96400146484375,
+      "widthAgate": 6.562001342773438,
+      "widthN": 0.5470001220703125,
+      "widthO": 0.5380001068115234
+    },
+    "ink": {
+      "76": {
+        "colour": 0.1747,
+        "inkWidth": 1043,
+        "inkHeight": 146
+      },
+      "44": {
+        "colour": 0.1806,
+        "inkWidth": 1431,
+        "inkHeight": 92
+      },
+      "22": {
+        "colour": 0.1292,
+        "inkWidth": 1079,
+        "inkHeight": 111
+      },
+      "16": {
+        "colour": 0.128,
+        "inkWidth": 785,
+        "inkHeight": 82
+      }
+    }
+  },
+  "text-light": {
+    "metrics": {
+      "xHeight": 0.5,
+      "capHeight": 0.705,
+      "ascender": 0.78,
+      "descender": 0.255,
+      "widthOwn": 7.078001708984375,
+      "widthAgate": 6.690001831054688,
+      "widthN": 0.5710001373291016,
+      "widthO": 0.5370001220703124
+    },
+    "ink": {
+      "76": {
+        "colour": 0.1186,
+        "inkWidth": 1055,
+        "inkHeight": 149
+      },
+      "44": {
+        "colour": 0.1274,
+        "inkWidth": 1446,
+        "inkHeight": 92
+      },
+      "22": {
+        "colour": 0.0898,
+        "inkWidth": 1111,
+        "inkHeight": 111
+      },
+      "16": {
+        "colour": 0.0883,
+        "inkWidth": 808,
+        "inkHeight": 83
+      }
+    }
+  },
+  "text-regular": {
+    "metrics": {
+      "xHeight": 0.51,
+      "capHeight": 0.7,
+      "ascender": 0.77,
+      "descender": 0.245,
+      "widthOwn": 7.298001708984375,
+      "widthAgate": 6.956002197265625,
+      "widthN": 0.5880001068115235,
+      "widthO": 0.5550001525878906
+    },
+    "ink": {
+      "22": {
+        "colour": 0.123,
+        "inkWidth": 1151,
+        "inkHeight": 111
+      },
+      "16": {
+        "colour": 0.1234,
+        "inkWidth": 837,
+        "inkHeight": 81
+      }
+    }
+  },
+  "anthropic": {
+    "metrics": {
+      "xHeight": 0.51,
+      "capHeight": 0.75,
+      "ascender": 0.765,
+      "descender": 0.24,
+      "widthOwn": 7.511492919921875,
+      "widthAgate": 7.11249267578125,
+      "widthN": 0.6414994049072266,
+      "widthO": 0.5779994201660156
+    },
+    "ink": {
+      "76": {
+        "colour": 0.1681,
+        "inkWidth": 1132,
+        "inkHeight": 154
+      },
+      "44": {
+        "colour": 0.1958,
+        "inkWidth": 1560,
+        "inkHeight": 89
+      },
+      "22": {
+        "colour": 0.1366,
+        "inkWidth": 1177,
+        "inkHeight": 108
+      },
+      "16": {
+        "colour": 0.1364,
+        "inkWidth": 861,
+        "inkHeight": 81
+      }
+    }
+  },
+  "tiempos": {
+    "metrics": {
+      "xHeight": 0.52,
+      "capHeight": 0.7,
+      "ascender": 0.785,
+      "descender": 0.21,
+      "widthOwn": 6.922001953125,
+      "widthAgate": 6.5210009765625,
+      "widthN": 0.5780001068115235,
+      "widthO": 0.5180001068115234
+    },
+    "ink": {
+      "76": {
+        "colour": 0.1656,
+        "inkWidth": 1043,
+        "inkHeight": 141
+      },
+      "44": {
+        "colour": 0.1749,
+        "inkWidth": 1442,
+        "inkHeight": 89
+      },
+      "22": {
+        "colour": 0.1251,
+        "inkWidth": 1083,
+        "inkHeight": 109
+      },
+      "16": {
+        "colour": 0.1194,
+        "inkWidth": 788,
+        "inkHeight": 80
+      }
+    }
+  }
+}
