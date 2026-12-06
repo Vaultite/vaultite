@@ -1,5 +1,5 @@
 import path from "node:path"
-import { addTalk, machineName, talk } from "./talkwriter.ts"
+import { addTalk, talk } from "./talkwriter.ts"
 import { sessions } from "./alwayson.ts"
 import { cardOf, type Job } from "./jobs.ts"
 import { COMPANION, THEM } from "./jobtold.ts"
@@ -32,7 +32,7 @@ export function linesUp(was: SessionState | undefined, to: SessionState, loud: b
 const nextKnown = (was: Known | undefined, s: SessionSeen, at: number): Known => ({ state: s.state, started: was?.started ?? s.started ?? at,
   title: (s.title || was?.title || s.agent || "A session").slice(0, 300), at, lines: (was?.lines ?? 0) + 1, by: s.by })
 const lineOf = (s: SessionSeen, k: Known, t: number): Entry => ({ id: `${talk.origin()}.s.${s.session}.${k.started.toString(36)}.${k.lines}`, t, kind: "session", session: s.session, state: s.state,
-  title: k.title, where: (s.where || machineName()).slice(0, 200), by: s.by, started: k.started, agent: s.agent?.slice(0, 60), text: s.text?.slice(0, 2000) || undefined,
+  title: k.title, where: (s.where ?? "").slice(0, 200), by: s.by, started: k.started, agent: s.agent?.slice(0, 60), text: s.text?.slice(0, 2000) || undefined,
   why: s.why?.slice(0, 400) || undefined, link: s.link ? { kind: "session", to: s.link } : undefined })
 
 function inVault(cwd: string) {

@@ -17,7 +17,7 @@ const NOT_SHOWN = new Set(["next", "handed", "sent", "done", "again", "word", "s
 const ASKS = new Set(["ask", "point", "reply"])
 const REACTS = new Set(["edit", "accept", "reject", "dismiss"])
 const ANSWERING_MS = 120_000
-const WHERE = new Set(["look", "draw", "stopped"]), WHY = new Set(["pass"])
+const WHERE = new Set(["look", "draw", "stopped", "edit"]), WHY = new Set(["pass"])
 const Shown = z.object({ title: z.unknown().optional(), job: z.unknown().optional() })
 const Talked = z.object({ heard: z.unknown().optional(), said: z.unknown().optional() })
 type Heard = { t: number; seq: number; kind: string; text: string; summoned: boolean; voice: true; talked?: string; app?: undefined; title?: undefined; shot?: undefined; via?: undefined }

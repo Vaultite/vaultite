@@ -111,8 +111,8 @@ export default definePlugin({
   blocks: { "companion-usage": () => <UsageBlock /> },
   ambient: share ? undefined : { status: { title: "Companion", sort: 25, left: true, render: () => <Status /> } },
   fileBar: { presence: { title: "Who's here", sort: 45, render: (file) => (file.path.endsWith(".md") ? <Presence file={file} /> : null) } },
-  sidebar: { log: { title: "Companion's log", heading: false, tall: true, sort: 20, side: "right", view: "companion-log", names: ["conversations", "talk", "log", "chat history"],
-    flyout: { icon: MessagesSquare, width: 320 }, menu: logMenuItems, render: (ctx) => <LogPanel {...ctx} /> } },
+  sidebar: { log: { get title() { return getState().name }, heading: false, tall: true, sort: 20, side: "right", view: "companion-log", names: ["companion", "log", "talk", "conversations"],
+    flyout: { icon: MessagesSquare, width: 320 }, menu: logMenu, tab: () => false, render: (ctx) => <LogPanel {...ctx} /> } },
   views: { "companion-log": { icon: MessagesSquare, full: true, title: () => getState().name, render: () => <LogPage /> } },
   commands: share ? [] : [
     { id: "companion:ask", name: "Ask the companion", label: "Ask", keys: ["Mod+Shift+K"], run: () => ask(), icon: MessageCirclePlus },

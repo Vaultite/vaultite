@@ -130,7 +130,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
             }}
             className={cn("flex shrink-0 flex-col pb-1 has-[[data-panel-fill]]:pb-0", prefs.panelHeadings === "quiet" && !folded && "has-[[data-panel-empty]]:hidden", item?.panel === key && (item.drawn ? "invisible" : "opacity-50"))}>
             <div data-panel-scroll className={cn("flex min-h-0 flex-col", own && !folded && "edge-fade-b overflow-y-auto")}>
-              <div data-panel-content className="flex shrink-0 flex-col">
+              <div data-panel-content className="flex shrink-0 flex-col has-[[data-panel-fill]]:min-h-full">
                 <PanelFold.Provider value={{ collapsed: folded, toggle: () => foldPanel(box.current, key, () => togglePanelCollapsed(key)), controls: panelId(key) }}>
                   <PanelHeading.Provider value={heading}>
                     {panel.heading !== false && <SidebarHeading title={panel.heading ?? panel.title} open>{panel.actions?.({ ...shown, panel: key })}</SidebarHeading>}
@@ -169,7 +169,7 @@ function SidebarMode({ of: { key, panel }, ctx }: { of: PanelOf; ctx: SidebarCtx
   const menu = (): MenuItem[] => {
     const own: MenuItem[] = panel.menu?.() ?? []
     const view = panel.view
-    const tab = panel.tab?.() ?? (view ? { name: panel.title, open: () => openView(view, { newTab: true }) } : null)
+    const asked = panel.tab?.(), tab = asked === false ? null : asked ?? (view ? { name: panel.title, open: () => openView(view, { newTab: true }) } : null)
     return [...own, ...(tab ? [{ label: `Open ${tab.name} in a tab`, icon: SquareArrowOutUpRight, sep: !!own.length, run: tab.open }] : []),
       { label: "Show panels", icon: Layers, sep: true, run: leaveMode }]
   }
@@ -318,7 +318,7 @@ export function panelMenu(key?: string, side?: Side): MenuItem[] {
   if (!key || !all.some((p) => p.key === key)) return list
   const me = all.find((p) => p.key === key)!.panel, view = me.view
   const own: MenuItem[] = me.menu?.() ?? []
-  const tab = me.tab?.() ?? (view ? { name: me.title, open: () => openView(view, { newTab: true }) } : null)
+  const asked = me.tab?.(), tab = asked === false ? null : asked ?? (view ? { name: me.title, open: () => openView(view, { newTab: true }) } : null)
   const open: MenuItem[] = tab ? [{ label: `Open ${tab.name} in a tab`, icon: SquareArrowOutUpRight, sep: !!own.length, run: tab.open }] : []
   const docked = !!s.dock?.includes(key)
   // (a quiet heading can't be clicked to fold on touch, where nothing points at it)

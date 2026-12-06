@@ -422,7 +422,7 @@ export type SidebarPanel = {
   actions?: (ctx: SidebarCtx) => ReactNode
   /** Its own items at the top of its right-click menu, above Open in a tab and Panels ▸ (the File explorer's: show
    *  hidden files). Asked each time the menu opens, so a toggle names what it does now. */
-  menu?: () => FileMenuItem[]
+  menu?: () => MenuItem[]
   /** Draws an icons-only form with `dock` (Buttons): a phone can draw it in its drawer's dock, at the thumb, instead. */
   dockable?: true
   /** For AI (the Inbox's, where agents ask and report): not drawn, nor in the Panels menu, while Use AI is off; its place
@@ -441,8 +441,8 @@ export type SidebarPanel = {
    *  every panel one: without it, it reads as a panel that can't be dragged (`npm run check` says so). */
   view?: string
   /** What its menu's "Open … in a tab" opens when that isn't its view (Daily note: the day's note itself), asked as the
-   *  menu opens: the name the row says and how it opens. */
-  tab?: () => { name: string; open: () => void }
+   *  menu opens: the name the row says and how it opens; false: no such row (its heading has its own way). */
+  tab?: () => { name: string; open: () => void } | false
 }
 export type SidebarCtx = { store: Store
   /** The sidebar is open; false: it's the icon rail (44px), where a panel shows icons in line with the others, or nothing. */

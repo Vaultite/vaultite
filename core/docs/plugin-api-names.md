@@ -413,7 +413,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `markdownHtml(text, { inline, from }?)`: Markdown as the app draws it, as HTML, for a plugin drawing its own elements: wikilinks resolved against the vault (`data-wiki`, `missing`), images, tags, callouts, math and mermaid waiting for…
 - `markNew(path)`
 - `menuAbove(e, items)`: For a button at the bottom (the status bar): the menu above it.
-- `menuBelow(e, items)`: For a … button: the menu under it.
+- `menuBelow(e, items, o?)`: For a … button: the menu under it.
 - `menuFor(items)`: For onContextMenu: the menu at the pointer (nothing if there are no items; never the browser's).
 - `MenuItem`
 - `menuShowing()`: A menu is showing.
@@ -934,6 +934,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `viewShown(target, disabled?)`: Whether a view's plugin is there and on (a pinned view of a plugin turned off doesn't show).
 - `viewSurfaces(disabled?)`: The main view of each plugin that's on, as a pin (its first view pinned as itself, without an arg: Inbox, Graph view), in the plugins' order: what Pinned's menu offers.
 - `viewTarget(name, arg?)`
+- `Virtual`
 - `WebContainer`: Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's.
 - `webContainers()`: The containers web pages open in, from the plugins that are on (the Browser's).
 - `WebDownload`: A download in the browser (electron/downloads.ts): bytes so far of `total` (0: unknown).

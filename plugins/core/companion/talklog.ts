@@ -4,7 +4,7 @@ import path from "node:path"
 import { z } from "zod"
 import { Entry } from "./talkentry.ts"
 
-export type Filter = { channels?: string[]; kinds?: string[]; from?: number; to?: number }
+export type Filter = { channels?: string[]; kinds?: string[]; from?: number; to?: number; text?: string }
 export type Elsewhere = { dir: string; vault: string }
 type Day = { size: number; entries: Entry[]; ids: Map<string, Entry> }
 type Arrival = { t: number; id: string; from: string; at: number }
@@ -27,7 +27,15 @@ function cursorIn(s: string | undefined) {
   try { const c = Cursor.safeParse(JSON.parse(Buffer.from(s, "base64url").toString("utf8"))).data; return c ? { t: c[0], id: c[1] } : null } catch { return null }
 }
 
+function wordsOf(e: Entry): string[] {
+  if (e.kind === "answer") return [...(e.said ?? []), ...(e.did ?? []), ...(e.results ?? [])]
+  if (e.kind === "session") return [e.title, e.text ?? ""]
+  if (e.kind === "summary") return [e.text]
+  return [e.text, e.where ?? ""]
+}
+const says = (e: Entry, text: string) => wordsOf(e).some((w) => w.toLowerCase().includes(text))
 function passes(e: Entry, f: Filter) {
+  if (f.text && !says(e, f.text)) return false
   if (f.from !== undefined && e.t < f.from) return false
   if (f.to !== undefined && e.t > f.to) return false
   if (f.kinds?.length && !f.kinds.includes(e.kind)) return false

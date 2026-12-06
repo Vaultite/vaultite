@@ -90,10 +90,12 @@ check("its needs-you card comes in live, showing what Approve answers (its termi
   await until(async () => (await card.count()) === 1 && (await card.locator("[data-question]").innerText()) === "Do you want to proceed?" &&
   (await card.locator('[data-choice="Approve"]').count()) === 1 && (await card.locator("[data-reply]").count()) === 1, 8000), await card.innerText().catch(() => ""))
 await page.screenshot({ path: `${OUT}needs.png` })
-await card.locator('[data-choice="Approve"]').click()
+await card.locator('[data-choice="Approve"]').focus()
+await page.keyboard.press("Enter")
 check("Approve answers through the notch's path, saying what it asked", await until(() => answered?.id === "qa-term" && answered.answer === "approve" && answered.what === "Do you want to proceed?"), answered)
-check("answered, the card folds back to two rows saying so", await until(async () => /You approved/.test(await panel.locator('[data-session="terminal:qa-term"]').last().innerText().catch(() => ""))))
-await card2.locator("[data-reply]").click()
+check("answered, its card at the live end folds to a line saying so", await until(async () => /you approved/.test(await panel.locator('[data-answered="terminal:qa-term"]').innerText().catch(() => ""))))
+await card2.locator("[data-reply]").focus()
+await page.keyboard.press("Enter")
 await card2.locator('input[aria-label="Reply"]').fill("no, use 2 commits")
 await card2.locator('input[aria-label="Reply"]').press("Enter")
 check("Reply declines what it asks first, then types the words once it's back at its prompt", await until(() => calls.includes("send qa-term2 no, use 2 commits")) &&
@@ -105,22 +107,56 @@ const tab = watch(await tctx.newPage(), { label: "page" })
 await tab.goto(`${B}/#view/companion-log`)
 const log = tab.locator("[data-log][data-own]")
 await log.locator("[data-log-turn]").first().waitFor({ timeout: 10000 })
-const days = () => log.locator("[data-day]").count()
-const firstDays = await days()
+const days = () => log.locator("[data-day-row]").count()
+const earliest = async () => (await log.locator("[data-day-row]").evaluateAll((els) => els.map((e) => e.dataset.entry))).sort()[0] ?? ""
 await log.hover()
-for (let i = 0; i < 60 && (await days()) <= firstDays + 2; i++) { await tab.mouse.wheel(0, -1200); await wait(120) }
-check("scrolled back, earlier days come in above, a day label each", (await days()) > firstDays + 2, { firstDays, now: await days() })
+await until(async () => !!(await earliest()))
+const firstDay = await earliest()
+for (let i = 0; i < 80 && (await earliest()) >= firstDay; i++) { await tab.mouse.wheel(0, -1200); await wait(120) }
+check("scrolled back, earlier days come in above, a day label each", !!firstDay && (await earliest()) < firstDay, { firstDay, now: await earliest() })
 check("scrolled up, the way back to the latest is a pill", await tab.locator("[data-latest]").isVisible())
 await tab.screenshot({ path: `${OUT}page-back.png` })
 await tab.locator("[data-log-search] input").fill("Day 4 question 7.")
-check("search keeps what matches, its day kept", await until(async () => (await log.locator("[data-log-turn]").count()) === 1 && (await days()) === 1, 6000),
-  { turns: await log.locator("[data-log-turn]").allInnerTexts(), days: await days() })
+check("search finds what matches across the log, its day kept, the words marked", await until(async () => (await log.locator("[data-log-turn]").count()) === 1 && (await days()) === 1 &&
+  await tab.evaluate(() => (CSS.highlights.get("log-search")?.size ?? 0) > 0), 6000), { turns: await log.locator("[data-log-turn]").allInnerTexts(), days: await days() })
 await tab.locator("[data-log-search] input").press("Escape")
 await tab.locator("[data-log-show]").click()
 await tab.getByRole("menuitemradio", { name: "Sessions" }).click()
 check("Sessions shows only them", await until(async () => (await log.locator("[data-log-turn]").count()) === 0 && (await log.locator('[data-session="terminal:qa-term"]').count()) > 0))
 await tab.screenshot({ path: `${OUT}page-sessions.png` })
+await tab.locator("[data-log-show]").click()
+await tab.getByRole("menuitemradio", { name: "Everything" }).click()
+await log.locator("[data-log-turn]").first().waitFor({ timeout: 8000 })
+await log.evaluate((el) => { el.scrollTop = 0 })
+await tab.locator("[data-latest]").waitFor({ timeout: 5000 })
+await log.locator("[data-ask-line] textarea").fill("Sent while scrolled up")
+await log.locator("[data-ask-line] textarea").press("Enter")
+check("sending while scrolled up brings the stream to its end, the ask in sight", await until(async () => {
+  const b = await log.locator(".lg-bubble", { hasText: "Sent while scrolled up" }).boundingBox().catch(() => null), box = await log.boundingBox()
+  return !!b && !!box && b.y + b.height <= box.y + box.height && b.y >= box.y
+}, 6000))
 await tctx.close()
+
+const dctx = await browser.newContext({ viewport: { width: 1280, height: 820 } })
+const dp = watch(await dctx.newPage(), { label: "did" })
+await dp.route("**/api/ops/companion.log", async (r) => {
+  const res = await r.fetch(), j = await res.json()
+  const a = (j.entries ?? []).findLast((e) => e.kind === "answer" && e.said?.some((t) => t.startsWith(`Answer ${ASKS.length}:`)))
+  if (a) a.did = ["wrote 3 lines in QA log/Plain.md"]
+  return r.fulfill({ response: res, json: j })
+})
+await dp.route("**/api/ops/claude-code.chat-read", (r) => r.fulfill({ json: { entries: [] } }))
+await dp.goto(`${B}/#view/companion-log`)
+const did = dp.locator("[data-log][data-own] [data-did]").last()
+await did.waitFor({ timeout: 10000 })
+const didText = await did.innerText()
+await did.focus()
+await dp.keyboard.press("Enter")
+const unfolded = dp.locator("[data-log][data-own] [data-acts-of]").last()
+await until(async () => (await unfolded.locator("[data-kept]").count()) > 0, 4000)
+check("a did-line unfolded with no acts kept says so, never its own line again", /3 lines/.test(didText) && !(await unfolded.innerText()).includes(didText.trim()),
+  { didText, unfolded: await unfolded.innerText() })
+await dctx.close()
 
 const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 const pq = watch(await ph.newPage(), { label: "phone" })

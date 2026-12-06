@@ -1,5 +1,5 @@
 import { BarChart3, Brain, Download, Search, Settings } from "lucide-react"
-import { dateText, isViewOpen, op, openFile, openPluginSettings, openView, type MenuItem } from "@vaultite"
+import { commandKeys, dateText, isViewOpen, op, openFile, openPluginSettings, openView, type MenuItem } from "@vaultite"
 import { follow } from "../spots"
 import { showContext } from "../session"
 
@@ -20,7 +20,7 @@ export function logMenu(): MenuItem[] {
   return [
     { label: "Usage and limits", icon: BarChart3, run: () => op("companion.page") },
     { label: "What it has in context", icon: Brain, run: () => showContext() },
-    { label: "Search the log", icon: Search, keysOf: "companion:search-log", run: searchLog, sep: true },
+    { label: "Search the log", icon: Search, hint: commandKeys("companion:search-log") || undefined, keysOf: "companion:search-log", run: searchLog, sep: true },
     { label: "Export the log…", icon: Download, run: () => import("./export").then((m) => m.exportLog()), sep: true },
     { label: "Companion settings", icon: Settings, run: () => openPluginSettings("companion") },
   ]

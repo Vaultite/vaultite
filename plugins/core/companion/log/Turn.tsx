@@ -9,7 +9,7 @@ import { actsBetween } from "./acts"
 import { Details } from "./Details"
 import type { Item } from "./stream.ts"
 import { Cards } from "./Sessions"
-import { type ActKind, didLine, placeName, whereOf } from "./words"
+import { type ActKind, actLine, answeredHere, didLine, placeName, whereOf } from "./words"
 
 const ICON: Record<ActKind, LucideIcon> = { edit: Pencil, point: Crosshair, comment: MessageSquareText, draw: PenTool, highlight: Highlighter, open: ExternalLink,
   hand: SquareTerminal, pass: Eye, follow: Eye, suggest: FilePen, act: MousePointerClick, clear: Eraser, stop: CircleStop, read: FileText, add: Check, other: Sparkles }
@@ -21,7 +21,14 @@ const ActList = lazy(() => import("../Timeline").then((m) => ({ default: m.ActLi
 const Chips = lazy(() => import("../Drawn"))
 
 const asked = (x: Exchange) => x.text || (x.kind === "point" ? "Look at this" : "")
+const heldFor = (x: Exchange) => {
+  const up = x.voice ? x.press?.steps.find((st) => st.ev === "up") : undefined
+  if (!up?.ms) return ""
+  const s = Math.max(1, Math.round(up.ms / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+}
 
+const notePlace = (x: Exchange) => (x.link?.kind === "note" || x.link?.kind === "thread" ? placeName(x.where).split(", ")[0] : "")
 type TurnItem = Extract<Item, { k: "turn" }>
 export function Turn({ it, next, live, thinking, ringed, now }: { it: TurnItem; next: number; live: boolean; thinking: boolean; ringed?: string; now: number }) {
   const x = it.x, [details, setDetails] = useState(false), [held, setHeld] = useState(false)
@@ -34,10 +41,10 @@ export function Turn({ it, next, live, thinking, ringed, now }: { it: TurnItem; 
   ]
   const menu = menuFor(() => { setHeld(true); return items() })
   return (
-    <div className="lg-turn" data-log-turn={x.id ?? x.t} data-kind={x.kind} data-held={(held && menuOpen) || undefined} onContextMenu={menu} data-keyrow tabIndex={-1}>
+    <div className="lg-turn" data-log-turn={x.id ?? x.t} data-kind={x.kind} data-held={(held && menuOpen) || undefined} onContextMenu={menu}>
       {x.kind !== SPOKE && (REACTED.has(x.kind) ? <Reaction x={x} r={REACTED.get(x.kind)!} /> : <Ask x={x} live={live} />)}
       <Did x={x} next={next} thinking={thinking} />
-      <Reply x={x} quiet={!thinking && x.kind !== SPOKE && now - x.t > ANSWERING_MS} />
+      <Reply x={x} quiet={!thinking && x.kind !== SPOKE && answeredHere(x.channel) && now - x.t > ANSWERING_MS} />
       {x.drawings && <Suspense fallback={<Arriving />}><Chips e={x} compact /></Suspense>}
       {it.started.length > 0 && <Cards list={it.started} asking={it.asking} ringed={ringed} now={now} />}
       {details && <Details x={x} />}
@@ -47,7 +54,8 @@ export function Turn({ it, next, live, thinking, ringed, now }: { it: TurnItem; 
 
 function Ask({ x, live }: { x: Exchange; live: boolean }) {
   const w = whereOf(x), text = asked(x)
-  const meta = <>{x.voice && <Mic strokeWidth={2.25} aria-label="Said" />}{x.channel === "phone" && <span>iPhone ·</span>}<span>{time(x.t)}</span></>
+  const held = heldFor(x)
+  const meta = <>{x.voice && <Mic strokeWidth={2.25} aria-label="Said" />}{held && <span>{held} ·</span>}{x.channel === "phone" && <span>iPhone ·</span>}<span>{time(x.t)}</span></>
   return (
     <div className="lg-ask">
       {w && (
@@ -57,7 +65,7 @@ function Ask({ x, live }: { x: Exchange; live: boolean }) {
           <span className="lg-time shrink-0">· {time(x.t)}</span>
         </div>
       )}
-      <div className="lg-bubble select-text" data-live={live || undefined} data-empty={!text || undefined} data-own>{text || "No words"}</div>
+      <div className="lg-bubble select-text" data-live={live || undefined} data-empty={!text || undefined} data-own data-keyrow tabIndex={-1}>{text || "No words"}</div>
       {!w && <div className="lg-meta text-tertiary" data-turn-meta data-tip={fmtStamp(x.t)}>{meta}</div>}
     </div>
   )
@@ -78,6 +86,11 @@ function Reaction({ x, r }: { x: Exchange; r: Reacted }) {
   )
 }
 
+const keptLines = (x: Exchange) => {
+  const lines = [...new Set(x.did.map((a) => actLine(a, notePlace(x))))]
+  return lines.length > 1 ? lines : ["Nothing more was kept about this turn."]
+}
+
 function Did({ x, next, thinking }: { x: Exchange; next: number; thinking: boolean }) {
   const [open, setOpen] = useState(false), [acts, setActs] = useState<Act[] | null>(null)
   const d = didLine(x)
@@ -96,7 +109,7 @@ function Did({ x, next, thinking }: { x: Exchange; next: number; thinking: boole
       {open && (
         <div className="lg-acts" data-acts-of={x.id}>
           {!acts ? <Arriving className="h-5" /> : acts.length ? <Suspense fallback={<Arriving className="h-5" />}><ActList acts={acts} /></Suspense>
-            : x.did.map((a, i) => <div key={i} className="flex min-h-7 items-center text-[13px] text-muted-foreground">{a.charAt(0).toUpperCase() + a.slice(1)}</div>)}
+            : keptLines(x).map((line) => <div key={line} className="flex min-h-7 items-center text-[13px] text-muted-foreground" data-kept>{line}</div>)}
         </div>
       )}
     </>

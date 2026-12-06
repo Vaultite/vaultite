@@ -61,7 +61,7 @@ export function commandItems(...ids: string[]): MenuItem[] {
   })
 }
 
-type MenuAt = { x: number; y: number; flip?: number }
+type MenuAt = { x: number; y: number; flip?: number; end?: boolean }
 type Open = { at: MenuAt; items: MenuItem[]; up?: boolean
   again?: () => MenuItem[]; closed?: () => void } | null
 
@@ -232,9 +232,9 @@ function watchHolds() {
   }
 }
 /** For a … button: the menu under it. */
-export const menuBelow = (e: MouseEvent, items: MenuItem[]) => {
+export const menuBelow = (e: MouseEvent, items: MenuItem[], o: { end?: boolean; closed?: () => void } = {}) => {
   const r = e.currentTarget.getBoundingClientRect()
-  openMenu({ x: r.left, y: r.bottom + 4, flip: r.top - 4 }, items)
+  openMenu({ x: o.end ? r.right : r.left, y: r.bottom + 4, flip: r.top - 4, end: o.end }, items, false, undefined, o.closed)
 }
 /** For a … button: right-clicks it, so the menu under it is whatever right-clicking its row or heading shows. */
 export const rightClickBelow = (e: MouseEvent) => {
@@ -367,7 +367,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
       x = beside.right + r.width + 8 <= innerWidth ? beside.right - 2 : beside.left - r.width + 2
       y = beside.top - 5
     } else {
-      x = at!.x
+      x = at!.end ? at!.x - r.width : at!.x
       y = up ? at!.y - r.height : at!.y
       const f = at!.flip
       if (f !== undefined && (up ? y < 8 && f + r.height <= innerHeight - 8 : y + r.height > innerHeight - 8 && f - r.height >= 8)) y = up ? f : f - r.height

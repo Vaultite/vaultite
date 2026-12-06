@@ -62,7 +62,7 @@ export function sessionsOf(entries: Entry[]): SessionCard[] {
   for (const e of entries) {
     if (e.kind !== "session") continue
     const was = by.get(e.session), rests = atRest(e.state) || e.state === "ready for review"
-    by.set(e.session, { id: e.session, title: e.title, state: e.state, link: e.link?.to ?? was?.link ?? null, at: e.started, where: e.where, by: e.by, lines: (was?.lines ?? 0) + 1,
+    by.set(e.session, { id: e.session, title: e.title, state: e.state, link: e.link?.to ?? was?.link ?? null, at: e.started, where: e.where || was?.where || e.machine || "", by: e.by, lines: (was?.lines ?? 0) + 1,
       agent: e.agent, why: e.why, ended: atRest(e.state) ? e.t : undefined, result: rests ? e.text : undefined, now: rests ? undefined : e.text })
   }
   return [...by.values()].sort((a, b) => a.at - b.at)

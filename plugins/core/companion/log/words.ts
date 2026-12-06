@@ -22,14 +22,22 @@ function placesIn(s: string, note: string) {
   return name === note && rest ? `${at[1] ?? ""}${rest}` : `${at[1] ?? ""}${name}${at[3]}`
 }
 
+function editText(rest: string, note: string) {
+  const m = /^(\d+) lines? in (.+)$/.exec(rest), name = m ? placeName(m[2]) : note
+  const count = m ? ` · ${m[1]} ${m[1] === "1" ? "line" : "lines"}` : ""
+  return `edited ${name || "a note"}${count}`
+}
+
 function actText(d: string, note: string): DidLine {
   const v = VERBS.find(([re]) => re.test(d))
   if (!v) return { kind: "other", text: placesIn(d, note) }
-  const [re, kind, word] = v, rest = placesIn(d.replace(re, "").trim().replace(/^:\s*/, ": "), note)
-  if (kind === "edit") return { kind, text: note ? `edited ${note}` : "edited a note" }
+  const [re, kind, word] = v, raw = d.replace(re, "").trim()
+  if (kind === "edit") return { kind, text: editText(raw, note) }
+  const rest = placesIn(raw.replace(/^:\s*/, ": "), note)
   return { kind, text: [word || d.split(" ")[0], rest].filter(Boolean).join(rest.startsWith(":") ? "" : " ") }
 }
 
+export const actLine = (d: string, note = "") => { const t = actText(d, note).text; return t.charAt(0).toUpperCase() + t.slice(1) }
 const inNote = (x: Pick<Exchange, "link">) => x.link?.kind === "note" || x.link?.kind === "thread"
 export function didLine(x: Pick<Exchange, "did" | "where" | "link">): DidLine | null {
   const note = inNote(x) ? placeName(x.where).split(", ")[0] : ""
@@ -40,6 +48,7 @@ export function didLine(x: Pick<Exchange, "did" | "where" | "link">): DidLine | 
 }
 
 const OWN_CHANNELS = new Set(["voice", "app", "phone", "note"])
+export const answeredHere = (channel?: string) => OWN_CHANNELS.has(channel ?? "app")
 function noteOf(x: Pick<Exchange, "where" | "link">): Where["note"] {
   if (x.link?.kind === "note") return { path: x.link.to, line: x.link.line }
   return x.link?.kind === "thread" && x.where ? { path: `${x.where.split(", line ")[0]}.md` } : undefined
@@ -68,9 +77,11 @@ export function elapsed(ms: number): string {
 
 export const sessionTime = (s: Session, now: number) => elapsed((s.ended ?? now) - s.started)
 
-export function cardLine(s: Session): string {
-  const rest = s.question ? "" : s.result || s.now || (s.by === "user" ? "started by you" : "")
-  return [s.where, rest].filter(Boolean).join(" · ")
+export type Here = { machine: string; word: string }
+export const placeOf = (s: Pick<Session, "where" | "machine">, here: Here) => s.where || (s.machine && here.machine && s.machine !== here.machine ? s.machine : here.word)
+export function cardLine(s: Session, here: Here): string {
+  const rest = s.result || s.now || (s.by === "user" ? "started by you" : "")
+  return [placeOf(s, here), rest].filter(Boolean).join(" · ")
 }
 
 const LATER_WORD: Partial<Record<SessionState, string>> = { "needs you": "needed you", "ready for review": "is ready for review", done: "finished", failed: "failed", stopped: "stopped" }
@@ -83,21 +94,21 @@ export function laterText(l: Later): string {
 export const FOLD_AT = 4
 export const foldedText = (list: Later[]) => `${list.length} sessions ${list.every((l) => l.state === "done") ? "finished" : "ended"}`
 
-const sessionMd = (s: Session) => `- ${s.title}: ${s.state}${cardLine(s) ? ` (${cardLine(s)})` : ""}`
-function turnMd(it: Extract<Item, { k: "turn" }>, name: string, time: (t: number) => string): string[] {
+type Md = { name: string; label: (day: string) => string; time: (t: number) => string; here: Here }
+const sessionMd = (s: Session, o: Md) => `- ${s.title}: ${s.state} (${cardLine(s, o.here)})`
+function turnMd(it: Extract<Item, { k: "turn" }>, o: Md): string[] {
   const x = it.x, w = whereOf(x), d = didLine(x)
-  return [...(x.text ? [`**You** (${time(x.t)}${w ? `, ${w.text}` : ""}): ${x.text}`, ""] : []), ...(d ? [`*${d.text}*`, ""] : []),
-    ...(x.said.length ? [`**${name}**: ${x.said.join("\n\n")}`, ""] : []), ...it.started.map(sessionMd), ...(it.started.length ? [""] : [])]
+  return [...(x.text ? [`**You** (${o.time(x.t)}${w ? `, ${w.text}` : ""}): ${x.text}`, ""] : []), ...(d ? [`*${d.text}*`, ""] : []),
+    ...(x.said.length ? [`**${o.name}**: ${x.said.join("\n\n")}`, ""] : []), ...it.started.map((s) => sessionMd(s, o)), ...(it.started.length ? [""] : [])]
 }
-function itemMd(it: Item, name: string, label: (day: string) => string, time: (t: number) => string): string[] {
+function itemMd(it: Item, o: Md): string[] {
   switch (it.k) {
-    case "day": return [`## ${label(it.day)}`, ""]
+    case "day": return [`## ${o.label(it.day)}`, ""]
     case "gap": return []
-    case "turn": return turnMd(it, name, time)
-    case "cards": return [...it.list.map(sessionMd), ""]
+    case "turn": return turnMd(it, o)
+    case "cards": return [...it.list.map((s) => sessionMd(s, o)), ""]
     case "laters": return [...it.list.map((l) => `- ${l.s.title} ${laterText(l)}`), ""]
     case "needs": return [`- ${it.s.title} needs you${it.s.question ? `: ${it.s.question}` : ""}`, ""]
   }
 }
-export const asMarkdown = (items: Item[], name: string, label: (day: string) => string, time: (t: number) => string) =>
-  `${items.flatMap((it) => itemMd(it, name, label, time)).join("\n").trim()}\n`
+export const asMarkdown = (items: Item[], o: Md) => `${items.flatMap((it) => itemMd(it, o)).join("\n").trim()}\n`

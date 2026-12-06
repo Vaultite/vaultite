@@ -1,4 +1,5 @@
 import { isColor, type Color } from "./colors.ts"
+import { renamed } from "./renamed.ts"
 
 /** One view with its own history: what a tab shows, or one part of a split tab. */
 export type Pane = { id: string; to: string
@@ -126,7 +127,7 @@ function okPane(x: Obj, top = true): Pane | null {
   const float = top ? okFloat(x.float) : null
   const stack = top && Array.isArray(x.stack) ? x.stack.flatMap((s) => { const p = isObj(s) ? okPane(s, false) : null; return p && p.id !== x.id ? [p] : [] }) : []
   const at = typeof x.stackAt === "number" && Number.isInteger(x.stackAt) ? Math.min(Math.max(0, x.stackAt), stack.length) : 0
-  return { id: x.id, to: x.to, ...(strings(x.back) ? { back: x.back } : {}), ...(strings(x.fwd) ? { fwd: x.fwd } : {}),
+  return { id: x.id, to: renamed(x.to), ...(strings(x.back) ? { back: x.back.map(renamed) } : {}), ...(strings(x.fwd) ? { fwd: x.fwd.map(renamed) } : {}),
     ...(str(x.from) ? { from: x.from } : {}), ...(str(x.home) ? { home: x.home } : {}),
     ...(typeof x.seen === "number" ? { seen: x.seen } : {}), ...(float ? { float } : {}), ...(stack.length ? { stack, ...(at ? { stackAt: at } : {}) } : {}) }
 }

@@ -2,7 +2,7 @@ import type { Entry, SessionEntry, SessionState } from "../talkentry.ts"
 import { atRest, type Exchange, exchangesOf, localDay } from "../talkfold.ts"
 
 export type Show = "all" | "said" | "sessions"
-export type Session = { id: string; title: string; state: SessionState; by: SessionEntry["by"]; where: string; agent?: string; started: number; at: number
+export type Session = { id: string; title: string; state: SessionState; by: SessionEntry["by"]; where: string; machine?: string; agent?: string; started: number; at: number
   ended?: number; now?: string; result?: string; question?: string; why?: string; link: string | null; needed: boolean }
 export type Later = { key: string; s: Session; state: SessionState; t: number; text?: string }
 export type Item =
@@ -13,7 +13,7 @@ export type Item =
   | { k: "laters"; key: string; t: number; list: Later[] }
   | { k: "needs"; key: string; t: number; s: Session }
 export type Now = Record<string, { state: SessionState; at: number }>
-type Options = { show?: Show; query?: string; now?: number }
+type Options = { show?: Show; query?: string }
 
 const LATER = new Set<SessionState>(["needs you", "ready for review", "done", "failed", "stopped"])
 const GAP_MS = 2 * 3_600_000, TINY_MS = 60_000, TURN_MS = 30 * 60_000, GROUP_MS = 10 * 60_000
@@ -27,10 +27,10 @@ function textsOf(was: Built | undefined, e: SessionEntry): Pick<Session, "now" |
   if (e.state === "needs you") return { question: e.text }
   return { now: e.text ?? was?.now }
 }
-type Kept = Pick<Built, "title" | "started" | "at" | "link" | "needed" | "events" | "agent" | "why">
+type Kept = Pick<Built, "title" | "started" | "at" | "link" | "needed" | "events" | "agent" | "why" | "where" | "machine">
 function next(was: Built | undefined, e: SessionEntry): Built {
-  const k: Kept = was ?? { title: "", started: e.started, at: e.t, link: null, needed: false, events: [] }
-  return { id: e.session, state: e.state, by: e.by, where: e.where, title: e.title || k.title || "A session", agent: e.agent ?? k.agent, why: e.why ?? k.why,
+  const k: Kept = was ?? { title: "", where: "", started: e.started, at: e.t, link: null, needed: false, events: [], machine: e.machine }
+  return { id: e.session, state: e.state, by: e.by, where: e.where || k.where, machine: k.machine ?? e.machine, title: e.title || k.title || "A session", agent: e.agent ?? k.agent, why: e.why ?? k.why,
     started: k.started, at: k.at, link: e.link?.to ?? k.link, needed: k.needed || e.state === "needs you", ended: atRest(e.state) ? e.t : undefined,
     ...textsOf(was, e), events: [...k.events, { t: e.t, state: e.state, text: e.text }] }
 }

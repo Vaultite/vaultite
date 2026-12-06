@@ -10,6 +10,7 @@ import { keptOf } from "./kept.ts"
 import { LOCAL, vaultHere } from "./plugins.ts"
 import { isObj, strings as strs } from "./values.ts"
 import { logger } from "./log.ts"
+import { withRenamedIds } from "./renamed.ts"
 
 const log = logger("migrations")
 
@@ -247,9 +248,7 @@ function commentsOut(v: Vault) {
   })
 }
 
-const LOG_IDS = [['"companion:conversations"', '"companion:log"'], ['"view:conversations"', '"view:companion-log"']]
 const WORKSPACE_FILES = Array.from({ length: 9 }, (_, i) => `plugins/workspaces/${i + 1}`)
-const withLogIds = (json: string) => LOG_IDS.reduce((s, [from, to]) => s.replaceAll(from, to), json)
 
 function blockOut(text: string, name: string): string {
   if (!text.includes(name)) return text
@@ -266,13 +265,13 @@ function companionLog(v: Vault, only?: string[]) {
   if (!only) {
     eachSettings(v, (get, set) => {
       for (const name of ["sidebars", "pages", "newtab", ...WORKSPACE_FILES]) {
-        const was = JSON.stringify(get(name)), now = withLogIds(was)
+        const was = JSON.stringify(get(name)), now = withRenamedIds(was)
         if (now !== was) set(name, JSON.parse(now))
       }
     })
     const kept = keptOf(v.path)
     for (const name of kept.names("workspaces/")) {
-      const was = JSON.stringify(kept.get(name)), now = withLogIds(was)
+      const was = JSON.stringify(kept.get(name)), now = withRenamedIds(was)
       if (now !== was) kept.set(name, JSON.parse(now), { shared: kept.isShared(name) })
     }
   }

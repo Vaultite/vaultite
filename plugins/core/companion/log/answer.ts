@@ -8,10 +8,6 @@ export const askOf = (s: Session) => asking.askOf(s, op)
 export const answer = (s: Session, a: asking.Ask, choice: string) => asking.answer(s, a, choice, op)
 export const reply = (s: Session, a: asking.Ask | null, text: string) => asking.reply(s, a, text, op)
 
-const said = new Map<string, string>()
-export const answeredAs = (s: Session) => said.get(s.id)
-export const answered = (s: Session, word: string) => { said.set(s.id, word) }
-
 export function openSession(s: Session, split?: "right" | "down") {
   const fallback = () => { if (s.link) void (split ? openInSplit(s.link, split === "down" ? "bottom" : "right") : openTab(s.link)) }
   if (asking.kindOf(s) === "job") return void op("companion.job-open", split ? { id: asking.refOf(s), split } : { id: asking.refOf(s) }).catch(fallback)

@@ -7,7 +7,7 @@ import { ownName, str } from "./settings.ts"
 import { CHANNELS, ENTRY_KINDS, type Entry, Presses, SESSION_STATES, SessionSeen, type SaidEntry, type SummaryEntry } from "./talkentry.ts"
 import type { Filter } from "./talklog.ts"
 import { sessionSeen, sessionsNow } from "./talksessions.ts"
-import { addTalk, talk, written } from "./talkwriter.ts"
+import { addTalk, machineName, talk, written } from "./talkwriter.ts"
 import { elsewhere, learnNicknames, recapAt } from "./vaults.ts"
 
 export function timeOf(said: string, end: boolean, param: string): number | undefined {
@@ -22,6 +22,7 @@ export function timeOf(said: string, end: boolean, param: string): number | unde
   return t
 }
 const FAR = 32_503_680_000_000
+const hereWord = () => (process.platform === "darwin" ? "This Mac" : process.platform === "win32" ? "This PC" : "This computer")
 const listOf = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean)
 
 const pressed = (e: Entry): e is SaidEntry => e.kind !== "answer" && e.kind !== "session" && e.kind !== "summary" && !!e.summoned && !e.vault && e.id.startsWith(`${talk.origin()}.`)
@@ -32,6 +33,18 @@ async function withPresses(entries: Entry[]): Promise<Entry[]> {
   const lines = (await Promise.all(days.map((day) => plugin.desktop("talk:presses", { day }).catch(() => [])))).flatMap((x) => Presses.parse(x))
   const take = pressTaker(lines)
   return entries.map((e) => { const p = pressed(e) ? take(e.t, e.seq === -1 ? TALKED_WIN : 3000) : undefined; return p ? { ...e, press: p } : e })
+}
+
+const TURN_MS = 86_400_000
+function withTheirTurns(found: Entry[]): Entry[] {
+  const log = written(), byId = new Map(found.map((e) => [e.id, e]))
+  for (const e of found) {
+    const near = log.between(e.t - TURN_MS, e.t + TURN_MS, {}, elsewhere())
+    const kin = e.kind === "answer" ? near.filter((x) => x.id === e.re || (x.kind === "answer" && x.re === e.re))
+      : e.kind === "session" ? near.filter((x) => x.kind === "session" && x.session === e.session) : near.filter((x) => x.kind === "answer" && x.re === e.id)
+    for (const x of kin) byId.set(x.id, x)
+  }
+  return [...byId.values()].sort((a, b) => a.t - b.t)
 }
 
 plugin.op({
@@ -53,6 +66,7 @@ saying which.
     from: { type: "string", description: "from a day, a month (YYYY-MM) or a time" }, to: { type: "string", description: "to the end of a day or a month, or a time" },
     channel: { type: "string", description: "only these channels, comma-separated (voice, app, note, phone, cli, or an outside channel's name)" },
     kind: { type: "string", description: `only these kinds of entry, comma-separated (${ENTRY_KINDS.join(", ")})` },
+    q: { type: "string", description: "only what says these words (any case), each with the rest of its turn or its session's lines" },
     before: { type: "string", description: "a page's cursor: the page before it" },
     limit: { type: "integer", minimum: 1, maximum: 20_000, description: "at most this many entries, the newest (default: 200, or a range whole up to 5000)" },
     details: { type: "boolean", description: "each Talk key ask with its press's steps (this machine's)" } },
@@ -60,11 +74,14 @@ saying which.
     const day = str(p.day), from = day || str(p.from), to = day || str(p.to), kinds = listOf(p.kind), channels = listOf(p.channel)
     const odd = kinds.find((k) => !ENTRY_KINDS.some((x) => x === k))
     if (odd) throw new OpError(`\`kind\` is one of ${ENTRY_KINDS.join(", ")}, not '${odd}'`)
+    const q = str(p.q).trim().toLowerCase()
     const filter: Filter = { from: timeOf(from, false, day ? "day" : "from"), to: timeOf(to, true, day ? "day" : "to"), kinds, channels }
+    if (q) filter.text = q
     await learnNicknames()
-    const page = written().page({ before: str(p.before) || undefined, limit: p.limit ?? (from || to ? 5000 : 200), filter, elsewhere: elsewhere() })
+    const found = written().page({ before: str(p.before) || undefined, limit: p.limit ?? (from || to ? 5000 : 200), filter, elsewhere: elsewhere() })
+    const page = q ? { ...found, entries: withTheirTurns(found.entries) } : found
     const sessions = sessionsNow([...new Set(page.entries.flatMap((e) => (e.kind === "session" ? [e.session] : [])))])
-    return { entries: p.details ? await withPresses(page.entries) : page.entries, before: page.before, sessions, name: ownName() }
+    return { entries: p.details ? await withPresses(page.entries) : page.entries, before: page.before, sessions, name: ownName(), machine: machineName(), here: hereWord() }
   },
   text: (r) => [talkText(r.entries, r.name) || "Nothing said.", ...(r.before ? [`Earlier entries: --before ${r.before}`] : [])].join("\n"),
 })

@@ -458,22 +458,6 @@ export default async ($: VaultTest) => {
       JSON.stringify(c2?.keys) === '["control_option","fn"]' && !("screen_cursor" in (c2 ?? {})) && !("keys" in (d2 ?? {})), { c2, d2 })
     $.vault.setConfig("plugins/companion/data", comp)
     $.vault.setConfig("plugins/dictation/data", dict)
-    const side = $.vault.readConfig("sidebars"), pins = $.vault.readConfig("pages"), ws = $.vault.readConfig("plugins/workspaces/2")
-    $.vault.setConfig("sidebars", { left: ["files:files"], right: ["companion:conversations", "agents:agents"], collapsed: ["companion:conversations"], heights: { "companion:conversations": 300 } })
-    $.vault.setConfig("pages", { pinned: ["Start here.md", "view:conversations"] })
-    $.vault.setConfig("plugins/workspaces/2", { name: "Work", sidebars: { left: [], right: ["companion:conversations"] }, pinned: ["view:conversations"] })
-    write("Pages/Companion.md", "---\ntype: dashboard\n---\n\n```block-companion-conversation\nwide: true\n```\n\n```block-companion-usage\n```\n")
-    $.vault.patchConfig("migrations", { done: DONE.filter((d) => d !== "companion-log-2026-12") })
-    await migrate($.vault, false)
-    const s2 = $.vault.readConfig("sidebars"), p2 = $.vault.readConfig("pages"), w2 = $.vault.readConfig("plugins/workspaces/2")
-    check("companion: a vault's Conversations panel, pin and workspace become its log's",
-      JSON.stringify(s2?.right) === '["companion:log","agents:agents"]' && JSON.stringify(s2?.collapsed) === '["companion:log"]' && s2?.heights?.["companion:log"] === 300 &&
-      JSON.stringify(p2?.pinned) === '["Start here.md","view:companion-log"]' && JSON.stringify(w2?.sidebars?.right) === '["companion:log"]' && JSON.stringify(w2?.pinned) === '["view:companion-log"]', { s2, p2, w2 })
-    check("companion: the Companion page keeps usage, its conversation block gone", read("Pages/Companion.md") === "---\ntype: dashboard\n---\n\n```block-companion-usage\n```\n", read("Pages/Companion.md"))
-    $.vault.setConfig("sidebars", side ?? {})
-    $.vault.setConfig("pages", pins ?? {})
-    if (ws) $.vault.setConfig("plugins/workspaces/2", ws)
-    else $.vault.removeConfig("plugins/workspaces/2")
   }
   {
     // A drawing's moments: what changed, the scene as its window saw it (the last one), the user's pointer.

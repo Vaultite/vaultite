@@ -43,7 +43,7 @@ typed in as you write them, its place first; your cursor stays at their end.
       const n = proposeText(ctx, name, t.path!, editText(cur, { find: t.find, line: t.line, text: str(p.text) }), cur)
       return { path: t.path, how: "proposed", id: n.id }
     }
-    did(name, "edit")
+    did(name, "edit", undefined, `${linesIn(str(p.text))} lines in ${t.path ?? "the note"}`)
     const use = toolUse.getStore(), s = use ? streams.get(use) : undefined
     if (s?.edit) {
       const x = s.edit

@@ -38,6 +38,7 @@
   a boolean in its manifest's `settings`), named as Settings names it, and every surface follows it (Settings, its
   search, the palette, menus, the menu bar). What isn't a setting says what it does now (`on` + `nameWhenOn`: Show /
   Hide left sidebar). "Turn on" is only for plugins.
+- A view with a search of its own marks its root `data-own-find`: ⌘F is its command there, not find-in-page.
 - A shortcut is a command (`core/commands.ts`), never a bare keydown listener; users rebind in `.vaultite/hotkeys.json`.
   Key names come from `keyHint` / `commandKeys(id)` and the platform from `isMac` (`core/platform.ts`), never typed in.
   A default key off a Mac avoids what Linux desktops take (Ctrl+Alt+arrows, Ctrl+.).

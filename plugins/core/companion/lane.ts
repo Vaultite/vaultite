@@ -24,7 +24,7 @@ import { learnNicknames, recapAt, talkElsewhere } from "./vaults.ts"
 export const SUMMONED_TOOLS = ["pass", "open", "edit", "page", "draw", "layer", "see", "act", "check", "follow", "clear", "handoff", "where", "jobs", "job", "job-open", "job-stop", "job-answer", "job-show", "talk", "live-undo", "log", "tour", "tour-save"]
 const SUMMONED_ACTS = ["say", "look", "draw"]
 const SUMMONED_BUILTINS = ["Bash"]
-const SUMMONED_ALLOWED = [...ALLOWED, "Bash(vau --help)", "Bash(vau open:*)", "Bash(vau commands:*)", "Bash(vau command companion:session:*)", "Bash(vau screen:*)",
+const SUMMONED_ALLOWED = [...ALLOWED, "Bash(vau --help)", "Bash(vau open:*)", "Bash(vau commands:*)", "Bash(vau command companion:session:*)", "Bash(vau command companion:context:*)", "Bash(vau screen:*)",
   "Bash(tailscale serve status:*)", "Bash(tailscale status:*)", "Bash(lsof:*)", "Bash(git -C * log *)", "Bash(git -C * show *)"]
 // Claude Code tells read-only commands from writes (redirects too), but git's -c and --config-env can run a program.
 export const READ_ONLY = { dirs: readableDirs().dirs,

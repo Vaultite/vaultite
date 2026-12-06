@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import { ArrowUp, ArrowUpRight, CircleAlert, CircleCheck, CircleDashed, CirclePause, CircleStop, Clock, type LucideIcon } from "lucide-react"
+import { ArrowUp, ArrowUpRight, Check, CircleAlert, CircleCheck, CircleDashed, CirclePause, CircleStop, Clock, type LucideIcon } from "lucide-react"
 import { Button, Markdown, notify, notifyError, SwipeRow, useBusy, useTick } from "@vaultite"
 import type { SessionState } from "../talkentry.ts"
-import { type Answered, type Ask, answer, answered, answeredAs, askOf, canOpen, openSession, reply, sessionMenu } from "./answer"
+import { type Answered, type Ask, answer, askOf, canOpen, openSession, reply, sessionMenu } from "./answer"
+import { hereNow } from "./data"
 import type { Later, Session } from "./stream.ts"
-import { cardLine, FOLD_AT, foldedText, laterText, sessionTime } from "./words"
+import { cardLine, FOLD_AT, foldedText, laterText, placeOf, sessionTime } from "./words"
 
 const STATES: Record<SessionState, { icon: LucideIcon; tint: string; word: string }> = {
   waiting: { icon: Clock, tint: "var(--muted-foreground)", word: "Waiting for its machine" },
@@ -42,21 +43,26 @@ export function Card({ s, asking, ringed, now }: { s: Session; asking?: boolean;
     <Opens s={s} className="lg-card" ringed={ringed}>
       <span className="lg-r1"><StateIcon state={s.state} /><span className="lg-title">{s.title}</span>
         <span className="lg-el text-tertiary">{sessionTime(s, now)}<ArrowUpRight strokeWidth={2.25} /></span></span>
-      {cardLine(s) && <span className="lg-r2">{[cardLine(s), answeredAs(s)].filter(Boolean).join(" · ")}</span>}
+      <span className="lg-r2">{cardLine(s, hereNow())}</span>
     </Opens>
   )
 }
 
 export function Cards({ list, asking, ringed, now }: { list: Session[]; asking?: string; ringed?: string; now: number }) {
   useTick(30_000)
-  if (list.length === 1) return <div className="lg-sessions" data-sessions><Card s={list[0]} asking={asking === list[0].id} ringed={ringed === list[0].id} now={now} /></div>
   const rows = list.filter((s) => s.id !== asking), asks = list.find((s) => s.id === asking)
+  if (rows.length <= 1) return (
+    <div className="lg-sessions" data-sessions>
+      {rows[0] && <Card s={rows[0]} ringed={ringed === rows[0].id} now={now} />}
+      {asks && <NeedsCard s={asks} now={now} />}
+    </div>
+  )
   return (
     <div className="lg-sessions" data-sessions>
       <div className="lg-card lg-group" data-ringed={rows.some((s) => s.id === ringed) || undefined}>
         {rows.map((s) => (
           <Opens key={s.id} s={s} className="lg-row">
-            <StateIcon state={s.state} /><span className="lg-title">{s.title}</span><span className="lg-in text-tertiary">{s.where}</span>
+            <StateIcon state={s.state} /><span className="lg-title">{s.title}</span><span className="lg-in text-tertiary">{placeOf(s, hereNow())}</span>
             <span className="lg-sp" /><span className="lg-el text-tertiary">{sessionTime(s, now)}<ArrowUpRight strokeWidth={2.25} /></span>
           </Opens>
         ))}
@@ -84,7 +90,7 @@ export function NeedsCard({ s, now }: { s: Session; now: number }) {
   const [ask, setAsk] = useAsk(s)
   const [replying, setReplying] = useState(false), [done, setDone] = useState("")
   const [busy, run] = useBusy()
-  const finish = (word: string) => { answered(s, word); setDone(word) }
+  const finish = (word: string) => setDone(word)
   const went = (r: Answered, word: string) => {
     if ("done" in r) return finish(word)
     setAsk(r.moved)
@@ -95,11 +101,11 @@ export function NeedsCard({ s, now }: { s: Session; now: number }) {
   const said = (text: string) => run(() => reply(s, ask ?? null, text).then((r) => { setReplying(false); went(r, "You replied") },
     (e) => notifyError(e, `Couldn't reply to ${s.title}`)))
   const question = ask?.question || (ask?.choices.length ? "" : s.question)
-  if (done) return <Card s={{ ...s, state: "working", question: undefined }} now={now} />
+  if (done) return <AnsweredLine s={s} word={done} />
   return (
-    <div className="lg-card" data-needs data-session={s.id} data-state={s.state} onContextMenu={canOpen(s) ? sessionMenu(s) : undefined}>
+    <div className="lg-card" data-needs data-session={s.id} data-state={s.state} data-keyrow tabIndex={-1} onContextMenu={canOpen(s) ? sessionMenu(s) : undefined}>
       <span className="lg-r1"><StateIcon state="needs you" /><span className="lg-title">{s.title}</span><span className="lg-el text-tertiary">{sessionTime(s, now)}</span></span>
-      <span className="lg-r2">{[s.where, s.by === "user" ? "started by you" : ""].filter(Boolean).join(" · ")}</span>
+      <span className="lg-r2">{[placeOf(s, hereNow()), s.by === "user" ? "started by you" : ""].filter(Boolean).join(" · ")}</span>
       {question && <div className="lg-q select-text" data-question><Markdown text={question} inline /></div>}
       <div className="lg-answer" data-answer>
         {replying ? <ReplyField onSend={said} onCancel={() => setReplying(false)} busy={busy} />
@@ -108,6 +114,18 @@ export function NeedsCard({ s, now }: { s: Session; now: number }) {
             {ask === null && canOpen(s) && <Button size="small" look="primary" onClick={() => openSession(s)}>Open</Button>}
             {ask?.canReply && <Button size="small" look="quiet" onClick={() => setReplying(true)} data-reply>Reply</Button>}
           </>}
+      </div>
+    </div>
+  )
+}
+
+function AnsweredLine({ s, word }: { s: Session; word: string }) {
+  const opens = canOpen(s)
+  return (
+    <div className="lg-laters">
+      <div className="lg-later" role={opens ? "button" : undefined} tabIndex={opens ? 0 : undefined} data-keyrow={opens || undefined} data-answered={s.id}
+        onClick={opens ? () => openSession(s) : undefined} onContextMenu={opens ? sessionMenu(s) : undefined}>
+        <Check className="lg-st text-muted-foreground" strokeWidth={2.25} /><span className="lg-title">{s.title}</span><span className="lg-w">{word.charAt(0).toLowerCase() + word.slice(1)}</span>
       </div>
     </div>
   )

@@ -279,7 +279,9 @@ export function focusArea(id = activePane().id) {
 
 const onRow = () => inKeyList()
 const moves = () => onRow() && !document.activeElement?.closest(OWN)
-const editableRow = () => { const r = moves() && currentRow(); return !!r && !/^(BUTTON|A)$/.test(r.tagName) && r.getAttribute("role") !== "button" }
+const CONTROL = "button, a[href], [role=button], input, textarea, select"
+const controlInRow = (r: HTMLElement) => { const a = document.activeElement; return a !== r && a instanceof HTMLElement && a.matches(CONTROL) }
+const editableRow = () => { const r = moves() && currentRow(); return !!r && !/^(BUTTON|A)$/.test(r.tagName) && r.getAttribute("role") !== "button" && !controlInRow(r) }
 registerCommands([
   { id: "list:down", name: "Move down the list", keys: ["ArrowDown"], when: moves, run: () => moveInList(1), icon: ArrowDown },
   { id: "list:up", name: "Move up the list", keys: ["ArrowUp"], when: moves, run: () => moveInList(-1), icon: ArrowUp },

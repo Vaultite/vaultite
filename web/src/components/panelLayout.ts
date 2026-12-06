@@ -94,9 +94,10 @@ function measure(body: HTMLElement, s: Sidebars, greedy: Set<string>): Laid {
     const row = inner.querySelector<HTMLElement>("[data-panel-handle]:not([data-sidebar-search])")?.offsetHeight || 28
     const key = w.dataset.panel
     const drawn = chrome + inner.getBoundingClientRect().height, content = Math.ceil(drawn), moving = settling(box)
-    l.keys.push(key); l.chrome.push(chrome); l.boxes.push(box); l.moving.push(moving); l.fills.push(!!inner.querySelector("[data-panel-fill]"))
-    l.rest.push(moving.length ? Math.ceil(drawn + moving.reduce((n, m) => n + m.by, 0) - 0.01) : content)
-    l.ps.push({ content, min: Math.ceil(chrome + row * LEAST_ROWS),
+    const fills = !!inner.querySelector("[data-panel-fill]"), wants = fills ? Math.max(content, room) : content
+    l.keys.push(key); l.chrome.push(chrome); l.boxes.push(box); l.moving.push(moving); l.fills.push(fills)
+    l.rest.push(moving.length && !fills ? Math.ceil(drawn + moving.reduce((n, m) => n + m.by, 0) - 0.01) : wants)
+    l.ps.push({ content: wants, min: Math.ceil(chrome + row * LEAST_ROWS),
       height: heightIn(s, key, at), greedy: greedy.has(key), fixed: "collapsed" in w.dataset })
   }
   return l
