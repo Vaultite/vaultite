@@ -192,7 +192,7 @@ export class App {
   private pluginsSynced = ""
   private pluginsLooked = 0
   private came = new WeakMap<IncomingMessage, number>()
-  private pluginsKey() { return `${this.vault.heardCount}:${this.vault.settingsVersion}:${this.vaultPlugins.trust.version}:${this.index.version}` }
+  private pluginsKey() { return `${this.vault.strangers}:${this.vault.settingsVersion}:${this.vaultPlugins.trust.version}:${this.index.version}` }
   private since(http?: IncomingMessage) {
     const at = http && this.came.get(http)
     if (at) this.came.delete(http)
