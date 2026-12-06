@@ -35,8 +35,8 @@ function addPart(was: Answer, e: AnswerEntry): Answer {
   return { ...a, parts: was.parts + 1, at: Math.max(was.at, e.t), last: partText(e) }
 }
 export function answersOf(entries: Entry[]): Map<string, Answer> {
-  const parts = new Map<string, AnswerEntry[]>()
-  for (const e of entries) if (e.kind === "answer" && e.re) parts.set(e.re, [...(parts.get(e.re) ?? []), e])
+  const parts = new Map<string, AnswerEntry[]>(), answers = new Set(entries.flatMap((e) => (e.kind === "answer" ? [e.id] : [])))
+  for (const e of entries) if (e.kind === "answer" && e.re && !answers.has(e.re)) parts.set(e.re, [...(parts.get(e.re) ?? []), e])
   return new Map([...parts].map(([re, list]) => [re, list.sort(inPartOrder).reduce(addPart, noAnswer())]))
 }
 
