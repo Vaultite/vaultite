@@ -19,11 +19,12 @@ import { macPermissions, popouts, wins } from "./servers.ts"
 import { shellReady } from "./shellready.ts"
 import { focusedVault, manager, openVault, sandbox, showManager, waiting } from "./vaultwindow.ts"
 import { openRemote, probe, remoteWins } from "./remotewin.ts"
-import { folderName, handle, serve, serveSync, str, who } from "./handle.ts"
+import { folderName, handle, serve, serveSync, who } from "./handle.ts"
 import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
 import { WINDOWS } from "../core/desktop/ipcwindows.ts"
 import { UPDATES } from "../core/desktop/ipcupdates.ts"
 import { APP } from "../core/desktop/ipcapp.ts"
+import { VAULTS } from "../core/desktop/ipcvaults.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -33,65 +34,67 @@ import { logger } from "../core/log.ts"
 
 const log = logger("desktop")
 
-handle("vaults:list", async (w) => {
-  await learnNames()
-  const local = [...known].sort((a, b) => (b.last ?? 0) - (a.last ?? 0)), names = listedNames(local.map((v) => v.path))
-  return {
-    current: w?.vault.path ?? null, home: app.getPath("home"),
-    vaults: [...local.map((v, i) => ({ path: v.path, name: names[i], nickname: v.nickname, open: wins.has(v.path), sandbox: v.path === sandboxPath() || undefined })),
-      ...remotes.map((r) => ({ path: r.url, name: r.name, open: remoteWins.has(r.url), remote: true }))],
-  }
-})
-handle("vaults:open", async (_w, p: string) => {
-  if (remotes.some((r) => r.url === p)) return openRemote(p)
-  await openVault(str(p))
-  for (const f of waiting.splice(0)) await openFiles([f], null)
-})
-handle("vaults:create", async (_w, parent: string, name: string) => {
-  const clean = folderName(name)
-  if (!clean || clean.startsWith(".")) throw new Error("the vault needs a name")
-  const p = path.join(str(parent), clean)
-  if (fs.existsSync(p) && fs.readdirSync(p).length) throw new Error(`${p} already exists and isn't empty`)
-  fs.mkdirSync(p, { recursive: true })
-  await openVault(p)
-})
-handle("vaults:sandbox", async () => { await sandbox() })
-handle("vaults:connect", async (_w, typed: string) => {
-  const url = serverUrl(str(typed))
-  if (!url) throw new Error("That isn't a web address")
-  const r = await probe(url)
-  if (!r.ok) throw new Error(`${r.error}. Is it on, and is Tailscale on here?`)
-  openRemote(url)
-})
-handle("vaults:remove", (_w, p: string) => {
-  setKnown(known.filter((v) => v.path !== str(p)))
-  setRemotes(remotes.filter((r) => r.url !== p))
-  save()
-  buildMenu()
-})
-handle("vaults:nickname", (_w, p: string, nickname: string) => import("./nicknames.ts").then((n) => n.setNickname(str(p), str(nickname))))
-handle("vaults:pick", async (w) => {
-  const opts = { properties: ["openDirectory", "createDirectory"] } satisfies OpenDialogOptions
-  const parent = w?.win ?? manager
-  const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts)
-  return r.canceled ? null : r.filePaths[0] ?? null
-})
-handle("vaults:reveal", (_w, p: string) => { if (find(str(p))) shell.showItemInFolder(p) })
-handle("vaults:manage", () => showManager())
-handle("app:setup", () => showSetup())
-handle("app:welcome", (w) => {
-  if (!w?.welcome) return false
-  w.welcome = false
-  return true
-})
-handle("app:computer-use", async (w) => {
-  if (!w || !MAC) return {}
-  const at = where(), vault = w.vault.path, failed: Record<string, string> = {}
-  for (const h of Setup.harnesses(at, pathDirs(), vault)) {
-    if (!h.path || h.extra?.kind !== "computer-use" || h.extra.state !== "off") continue
-    try { await (h.id === "codex" ? Setup.setCodexComputerUse(at, h.path) : Setup.setClaudeComputerUse(at, vault)) } catch (e) { failed[h.id] = plainText(e, "Couldn't turn on computer use") }
-  }
-  return failed
+serve(VAULTS, {
+  "vaults:list": async ({ w }) => {
+    await learnNames()
+    const local = [...known].sort((a, b) => (b.last ?? 0) - (a.last ?? 0)), names = listedNames(local.map((v) => v.path))
+    return {
+      current: w?.vault.path ?? null, home: app.getPath("home"),
+      vaults: [...local.map((v, i) => ({ path: v.path, name: names[i], nickname: v.nickname, open: wins.has(v.path), sandbox: v.path === sandboxPath() || undefined })),
+        ...remotes.map((r) => ({ path: r.url, name: r.name, open: remoteWins.has(r.url), remote: true }))],
+    }
+  },
+  "vaults:open": async (_, p) => {
+    if (remotes.some((r) => r.url === p)) return openRemote(p)
+    await openVault(p)
+    for (const f of waiting.splice(0)) await openFiles([f], null)
+  },
+  "vaults:create": async (_, parent, name) => {
+    const clean = folderName(name)
+    if (!clean || clean.startsWith(".")) throw new Error("the vault needs a name")
+    const p = path.join(parent, clean)
+    if (fs.existsSync(p) && fs.readdirSync(p).length) throw new Error(`${p} already exists and isn't empty`)
+    fs.mkdirSync(p, { recursive: true })
+    await openVault(p)
+  },
+  "vaults:sandbox": async () => { await sandbox() },
+  "vaults:connect": async (_, typed) => {
+    const url = serverUrl(typed)
+    if (!url) throw new Error("That isn't a web address")
+    const r = await probe(url)
+    if (!r.ok) throw new Error(`${r.error}. Is it on, and is Tailscale on here?`)
+    openRemote(url)
+  },
+  "vaults:remove": (_, p) => {
+    setKnown(known.filter((v) => v.path !== p))
+    setRemotes(remotes.filter((r) => r.url !== p))
+    save()
+    buildMenu()
+  },
+  "vaults:nickname": (_, p, nickname) => import("./nicknames.ts").then((n) => n.setNickname(p, nickname)),
+  "vaults:pick": async ({ w }) => {
+    const opts = { properties: ["openDirectory", "createDirectory"] } satisfies OpenDialogOptions
+    const parent = w?.win ?? manager
+    const r = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts)
+    return r.canceled ? null : r.filePaths[0] ?? null
+  },
+  "vaults:reveal": (_, p) => { if (find(p)) shell.showItemInFolder(p) },
+  "vaults:manage": () => showManager(),
+  "app:setup": () => showSetup(),
+  "app:welcome": ({ w }) => {
+    if (!w?.welcome) return false
+    w.welcome = false
+    return true
+  },
+  "app:computer-use": async ({ w }) => {
+    if (!w || !MAC) return {}
+    const at = where(), vault = w.vault.path, failed: Record<string, string> = {}
+    for (const h of Setup.harnesses(at, pathDirs(), vault)) {
+      if (!h.path || h.extra?.kind !== "computer-use" || h.extra.state !== "off") continue
+      try { await (h.id === "codex" ? Setup.setCodexComputerUse(at, h.path) : Setup.setClaudeComputerUse(at, vault)) } catch (e) { failed[h.id] = plainText(e, "Couldn't turn on computer use") }
+    }
+    return failed
+  },
 })
 serve(FILES, {
   "files:copy-in": ({ w }, paths, folder, move) => {

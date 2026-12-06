@@ -11,19 +11,6 @@ export type { MenuSnapshot } from "../../../core/desktop/ipcapp.ts"
 export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
   platform?: string
-  vaults: () => Promise<{ current?: string | null; home?: string; vaults: { path: string; name: string; open?: boolean; sandbox?: boolean; remote?: boolean }[] }>
-  openVault: (path: string) => Promise<unknown>
-  createVault: (parent: string, name: string) => Promise<unknown>
-  removeVault: (path: string) => Promise<unknown>
-  setNickname?: (path: string, nickname: string) => Promise<void>
-  pickFolder: () => Promise<string | null>
-  revealVault: (path: string) => Promise<unknown>
-  manageVaults: () => Promise<unknown>
-  openSandbox?: () => Promise<unknown>
-  connectServer?: (address: string) => Promise<unknown>
-  setup?: () => Promise<unknown>
-  welcome?: () => Promise<boolean>
-  computerUse?: () => Promise<Record<string, string>>
   pathOf: (file: File) => string
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
   web?: WebPages

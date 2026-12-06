@@ -2,10 +2,11 @@ import type { z } from "zod"
 import { APP } from "./ipcapp.ts"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
+import { VAULTS } from "./ipcvaults.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP }
+export const IPC = { ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -14,6 +15,19 @@ const maybeMissing = <T extends Leaf | Bridge>(of: T) => ({ maybe: of })
 const sync = <C extends Channel>(channel: C) => ({ sync: channel })
 
 export const BRIDGE = {
+  vaults: "vaults:list",
+  openVault: "vaults:open",
+  createVault: "vaults:create",
+  removeVault: "vaults:remove",
+  setNickname: maybeMissing("vaults:nickname"),
+  pickFolder: "vaults:pick",
+  revealVault: "vaults:reveal",
+  manageVaults: "vaults:manage",
+  openSandbox: maybeMissing("vaults:sandbox"),
+  connectServer: maybeMissing("vaults:connect"),
+  setup: maybeMissing("app:setup"),
+  welcome: maybeMissing("app:welcome"),
+  computerUse: maybeMissing("app:computer-use"),
   copyIn: "files:copy-in",
   openOutside: "files:open",
   pickOutside: "files:pick",
