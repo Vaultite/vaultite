@@ -32,6 +32,7 @@ import { parseTerminal } from "../../../core/terminalids.ts"
 import { drawnBy, type SettingDecls } from "../../../core/blocks.ts"
 import { placeKey } from "../../../core/slots.ts"
 import { forgetUnfinishedStart, lastStartUnfinished } from "@/core/firstscreen"
+import { asView, parseTarget, viewName, viewTarget } from "../../../core/target.ts"
 
 export type { Place, Side, Sidebars } from "../../../core/sidebars.ts"
 export { readSidebars, sameSidebars } from "../../../core/sidebars.ts"
@@ -496,9 +497,8 @@ export function drawerPanels(side: Side, s: Sidebars, disabled: string[]): Panel
 export const sideOf = (key: string, s = sidebars()) => sideIn(s, key)
 
 export function panelOfView(to: string | undefined) {
-  if (!to?.startsWith("view:")) return null
-  const name = to.slice(5).split("/")[0]
-  const { disabled } = getPrefs()
+  const name = to ? viewName(to) : null, { disabled } = getPrefs()
+  if (name === null) return null
   return sidebarPanels(disabled).find((x) => x.panel.view === name)?.key ?? null
 }
 
@@ -800,10 +800,10 @@ function safeView(name: string, def: ViewDef): ViewDef {
 }
 
 export function viewFor(to: string, disabled: string[]) {
-  const [name, ...rest] = to.replace(/^view:/, "").split("/")
+  const t = parseTarget(asView(to)), name = t.kind === "view" ? t.name : "", arg = (t.kind === "view" && t.arg) || ""
   for (const p of PLUGINS) {
     const def = p.views?.[name]
-    if (def) return { plugin: p, def: safeView(name, def), arg: rest.join("/"), on: isEnabled(p.id, disabled) }
+    if (def) return { plugin: p, def: safeView(name, def), arg, on: isEnabled(p.id, disabled) }
   }
   return null
 }
@@ -822,8 +822,7 @@ export function pinOfView(target: string, disabled = getPrefs().disabled): { key
   if (!v?.on) return null
   const arg = v.def.pinAs ? v.def.pinAs(v.arg) || null : v.arg
   if (arg === null) return null
-  const name = target.replace(/^view:/, "").split("/")[0]
-  return { key: arg ? `view:${name}/${arg}` : `view:${name}`, label: v.def.pinLabel?.(arg) || v.def.title(v.arg) }
+  return { key: viewTarget(viewName(asView(target)) ?? "", arg || null), label: v.def.pinLabel?.(arg) || v.def.title(v.arg) }
 }
 
 /** A pinned view's name now, when its view knows it (its `pinLabel`: a web page's title, once loaded), else null. */
@@ -837,8 +836,8 @@ export function viewPinLabel(target: string, disabled = getPrefs().disabled): st
 export function viewSurfaces(disabled = getPrefs().disabled): { key: string; label: string }[] {
   return active(disabled).flatMap((p) => {
     for (const name of Object.keys(p.views ?? {})) {
-      const pin = pinOfView(`view:${name}`, disabled)
-      if (pin?.key === `view:${name}`) return [pin]
+      const pin = pinOfView(viewTarget(name), disabled)
+      if (pin?.key === viewTarget(name)) return [pin]
     }
     return []
   })
@@ -854,7 +853,7 @@ export const viewShown = (target: string, disabled = getPrefs().disabled) => !!v
 export function resolveView(target: string, disabled = getPrefs().disabled): string {
   const v = viewFor(target, disabled)
   const arg = v?.on ? v.def.resolve?.(v.arg) : null
-  return arg ? `view:${target.replace(/^view:/, "").split("/")[0]}/${arg}` : target
+  return arg ? viewTarget(viewName(asView(target)) ?? "", arg) : target
 }
 
 export function filesMoved(from: string, to: string | null) {

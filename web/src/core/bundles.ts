@@ -13,6 +13,7 @@ import { signal } from "@/core/signal"
 import { overConnect } from "@/core/here"
 import { registerCommands } from "@/core/commands"
 import { isObj } from "../../../core/values.ts"
+import { fileTarget } from "../../../core/target.ts"
 
 export type { BundleInfo, Plan, PlanChange, ShareItem }
 
@@ -92,7 +93,7 @@ export async function applyBundle(b: BundleInfo, plan: Plan, { allowCode = false
     await reload()
     void refreshBundles()
     if (open === "front" && r.open) openFile(r.open)
-    else if (open === "behind" && r.open && r.open === b.guide) { openTab(`file:${r.open}`, { background: true }); guide = true }
+    else if (open === "behind" && r.open && r.open === b.guide) { openTab(fileTarget(r.open), { background: true }); guide = true }
   } catch (e) {
     dismissNotice(id)
     throw e

@@ -5,6 +5,7 @@ import { getPrefs, setPrefs, type Prefs } from "@/core/prefs"
 import { share } from "@/core/share"
 import { headerItems, hidePanel, sidebarPanels, sidebars, sideOf, type PanelOf, type Sidebars } from "@/core/plugins"
 import { placeKey } from "../../../core/slots.ts"
+import { viewTarget } from "../../../core/target.ts"
 
 export type SidebarBar = "header" | "foot"
 export const BAR_NAMES: Record<SidebarBar, string> = { header: "header", foot: "bottom bar" }
@@ -17,10 +18,10 @@ export type BarThing = { key: string; title: string; icon: Icon; to?: string }
 export function barThings(disabled: string[]): Map<string, BarThing> {
   const out = new Map<string, BarThing>()
   for (const { key, item, plugin } of headerItems(disabled))
-    out.set(key, { key, kind: "item", item, plugin, title: item.title ?? plugin.name, icon: plugin.icon, to: item.view && `view:${item.view}` })
+    out.set(key, { key, kind: "item", item, plugin, title: item.title ?? plugin.name, icon: plugin.icon, to: item.view && viewTarget(item.view) })
   for (const of of sidebarPanels(disabled)) {
     const icon = of.panel.flyout?.icon
-    if (icon && !out.has(of.key)) out.set(of.key, { key: of.key, kind: "panel", of, title: of.panel.title, icon, to: of.panel.view && `view:${of.panel.view}` })
+    if (icon && !out.has(of.key)) out.set(of.key, { key: of.key, kind: "panel", of, title: of.panel.title, icon, to: of.panel.view && viewTarget(of.panel.view) })
   }
   if (!share) out.set(PLUGINS_BUTTON, { key: PLUGINS_BUTTON, kind: "app", title: "Plugins", icon: Puzzle, to: "plugins" })
   return out

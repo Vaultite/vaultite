@@ -11,11 +11,11 @@ import { homeFolder, inArchive, isHiddenPath } from "../../../core/fileprops.ts"
 import { dump } from "../../../core/yaml.ts"
 import { notify as notice } from "@/core/notify"
 import { allPanes, type Pane } from "../../../core/layout.ts"
-import { tabPath } from "../../../core/target.ts"
+import { asView, fileTarget, isViewTarget, tabPath, targetOf, viewTarget, webPlace, webTarget } from "../../../core/target.ts"
 import { splitSide, type SplitTo } from "../../../core/splitto.ts"
 import { isDesktop } from "@/core/platform"
 import { guestEdits, share } from "@/core/share"
-import { activeTab, clickOpening, closePane, setClickOpens, dropTabs, findOpen, go, goHere, guarded, here, keepsTab, openInPane, openTab, panes, activePane, retarget, selectPane, setFocusedPane, targetOf } from "@/core/workspace"
+import { activeTab, clickOpening, closePane, setClickOpens, dropTabs, findOpen, go, goHere, guarded, here, keepsTab, openInPane, openTab, panes, activePane, retarget, selectPane, setFocusedPane } from "@/core/workspace"
 import { openInSplit } from "@/core/splits"
 import { fileAt } from "@/core/pages"
 import { resolver } from "@/core/links"
@@ -126,15 +126,15 @@ const enc = encodeURIComponent
 /** Open a file in a tab (go), on phones too; Back returns. From a sheet on a phone the sheets close first, so the file
  *  isn't under them. `pane`: in that pane, not the focused one. */
 export function openFile(path: string, opts: { newTab?: boolean; pane?: string } = {}) {
-  if (!isDesktop() && route().detail) return afterSheets(() => go(`file:${path}`, opts.newTab))
+  if (!isDesktop() && route().detail) return afterSheets(() => go(fileTarget(path), opts.newTab))
   if (opts.pane && isDesktop()) setFocusedPane(opts.pane)
-  go(`file:${path}`, opts.newTab)
+  go(fileTarget(path), opts.newTab)
 }
 setFileOpener((path) => openFile(path))
 
 /** A folder's page as a tab's target (the Files plugin's view; "" the vault's top). */
-export const folderTarget = (path: string) => (path ? `view:folder/${path}` : "view:folder")
-export const pathTarget = (path: string) => { const t = getStore()?.files; return t && isFolder(t, path) ? folderTarget(path) : `file:${path}` }
+export const folderTarget = (path: string) => viewTarget("folder", path || null)
+export const pathTarget = (path: string) => { const t = getStore()?.files; return t && isFolder(t, path) ? folderTarget(path) : fileTarget(path) }
 /** Open a folder's page, as openFile opens a file: in the current tab when it shows a folder, else beside it. */
 export function openFolder(path: string, opts: { newTab?: boolean; pane?: string } = {}) {
   const to = folderTarget(path)
@@ -144,33 +144,31 @@ export function openFolder(path: string, opts: { newTab?: boolean; pane?: string
 }
 
 function openAsked(path: string, split?: SplitTo | null, newTab = false, background = false, container?: string | null, into?: string | null) {
-  if (/^https?:\/\//i.test(path)) path = `view:web/${path}`
+  if (/^https?:\/\//i.test(path)) path = webTarget(path)
   if (container) path = inContainer(path, container)
-  const t = getStore()?.files
-  if (t && !path.startsWith("view:") && isFolder(t, path.replace(/^file:/, ""))) path = folderTarget(path.replace(/^file:/, ""))
-  const view = path.startsWith("view:")
-  const to = view ? path : `file:${path.replace(/^file:/, "")}`
+  const t = getStore()?.files, file = isViewTarget(path) ? null : tabPath(path) ?? path
+  const to = file === null ? path : t && isFolder(t, file) ? folderTarget(file) : fileTarget(file)
   return { pane: openTo(to, split, newTab, background, into), to }
 }
 function openTo(to: string, split?: SplitTo | null, newTab = false, background = false, into?: string | null): string | null {
-  const view = to.startsWith("view:")
+  const file = tabPath(to)
   if (background) return findOpen(to)?.p.id ?? openTab(to, { background: true })
-  if (!isDesktop()) { if (view) afterSheets(() => go(to)); else openFile(to.slice(5)); return null }
+  if (!isDesktop()) { if (file === null) afterSheets(() => go(to)); else openFile(file); return null }
   const at = into ? paneNamed(into) : null
   if (split) { if (at) selectPane(at.id); return openInSplit(to, splitSide(split)) }
   if (at) return openInPane(at.id, to)
-  if (!view) besideKept()
+  if (file !== null) besideKept()
   go(to, newTab)
   const cur = activePane()
   return cur.to === to ? cur.id : findOpen(to)?.p.id ?? null
 }
 function inContainer(to: string, said: string) {
-  if (!to.startsWith("view:web/")) throw new Error("a container is for a web address (https://...)")
-  const url = to.slice(9).replace(/^@[a-z0-9]{1,24}\//, ""), k = said.trim().toLowerCase(), list = webContainers()
-  if (k === "none") return `view:web/${url}`
+  const web = webPlace(to), k = said.trim().toLowerCase(), list = webContainers()
+  if (!web) throw new Error("a container is for a web address (https://...)")
+  if (k === "none") return webTarget(web.url)
   const c = list.find((x) => x.id === k) ?? list.find((x) => x.name.toLowerCase() === k) ?? list.find((x) => x.name.toLowerCase().includes(k) || k.includes(x.name.toLowerCase()))
   if (!c) throw new Error(list.length ? `no container is called ${said}: they're ${list.map((x) => x.name).join(", ")} (or none)` : "this window's browser has no containers")
-  return `view:web/@${c.id}/${url}`
+  return webTarget(web.url, c.id)
 }
 function besideKept() {
   const kept = (p: Pane) => keepsTab(p.to), cur = activePane()
@@ -189,7 +187,7 @@ onUiAction((m) => {
 /** Open a plugin's view, shown once: a pane that has it shows it, else a new tab or the pane to the right. `another`: a
  *  tab of its own anyway (a blank web page); `stage`: in the focused pane while no tab list shows (stagesViews). */
 export function openView(to: string, opts: { newTab?: boolean; split?: boolean; focus?: boolean; another?: boolean; stage?: boolean } = {}) {
-  const target = resolveView(to.startsWith("view:") ? to : `view:${to}`)
+  const target = resolveView(asView(to))
   if (opts.another) return void openTab(target)
   if (opts.stage && !opts.split && stagesViews()) return findOpen(target) || activeTab().pinned ? go(target) : goHere(target)
   if (findOpen(target)) {
@@ -203,11 +201,11 @@ export function openView(to: string, opts: { newTab?: boolean; split?: boolean; 
 }
 
 /** Whether a view (`terminal/abc`) is open in a pane somewhere. */
-export const isViewOpen = (to: string) => !!findOpen(to.startsWith("view:") ? to : `view:${to}`)
+export const isViewOpen = (to: string) => !!findOpen(asView(to))
 
 /** Close every pane showing a view (`terminal/abc`), as if the user did (its plugin hears it). */
 export function closeView(to: string) {
-  const target = to.startsWith("view:") ? to : `view:${to}`
+  const target = asView(to)
   const open = findOpen(target)
   if (open) guarded([open.p], () => { for (let o = findOpen(target); o; o = findOpen(target)) closePane(o.p.id, true) })
 }
@@ -410,7 +408,7 @@ export const deletedHere = (path: string) => [...deleting].some((d) => path === 
 /** Move a file or folder to the trash (in the trash: delete it for good; .trash itself: empty it), with Undo unless
  *  `quiet`. Returns where it went in .trash (null when deleted for good). */
 export async function deleteFile(path: string, opts: { quiet?: boolean } = {}): Promise<string | null> {
-  const wasOpen = allPanes(here()).some((p) => p.to === `file:${path}`)
+  const wasOpen = allPanes(here()).some((p) => p.to === fileTarget(path))
   deleting.add(path)
   setTimeout(() => deleting.delete(path), 10_000)
   const { trashed } = await del<{ trashed?: string }>(`file?path=${enc(path)}`)

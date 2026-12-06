@@ -304,7 +304,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `guestEdits()`: Whether the guest may change notes (else the app is read-only for them).
 - `haptic(weight?)`
 - `Haptic`: iOS's kinds: impacts (light: a menu, a swipe past its mark, a tick; medium: picked up, put down, a row's action done), `selection` (an item passing another, a choice ticked), notifications…
-- `hashOf(to)`: The hash for a target: "file/Notes%2FIdea.md", "view/terminal%2Fabc", "new".
+- `hashOf(to)`
 - `hasSettings(p, files?)`: Whether a plugin has anything to set (whether it's on or not).
 - `hasTag(tags, want)`: Whether a file's tags have this one, or one nested under it (`project` matches `project/lighthouse`).
 - `HeaderItem`: A button in the left sidebar's header or bottom bar (`open: false` in the rail, `phone: true` atop the tab list).

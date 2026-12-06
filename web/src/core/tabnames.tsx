@@ -11,12 +11,12 @@ import { addToGroup, allGroups, groupById, makeGroup, renameGroup } from "@/core
 import { activeTab, askRename, nameTab, selectTab, tabById } from "@/core/workspace"
 import { COLOR_NAMES, colorVar } from "../../../core/colors.ts"
 import { isBlankTab, isSplit, type Tab } from "../../../core/layout.ts"
-import { vaultPath } from "../../../core/target.ts"
+import { isViewTarget, vaultPath } from "../../../core/target.ts"
 
 const placeOf = (t: Tab) => (isSplit(t.root) ? null : t.root.to)
 
 function ownName(t: Tab) {
-  const to = placeOf(t), v = to?.startsWith("view:") ? viewFor(to, getPrefs().disabled) : null
+  const to = placeOf(t), v = to && isViewTarget(to) ? viewFor(to, getPrefs().disabled) : null
   return v?.on && v.def.rename ? v.def.rename(v.arg) : null
 }
 
