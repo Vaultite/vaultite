@@ -3,7 +3,7 @@ import { notify } from "@/core/notify"
 
 export type Dropped = { files: File[]; images: string[]; links: string[] }
 
-export type DropSink = {
+type DropSink = {
   el: HTMLElement
   owns: (el: Element) => boolean
   over: (x: number, y: number) => void
@@ -19,7 +19,7 @@ export function addDropSink(s: DropSink) {
 }
 
 const shown = (el: HTMLElement) => el.isConnected && el.getClientRects().length > 0 && !el.closest("[data-kept], [data-beside], [inert]")
-export function sinkAt(target: EventTarget | null): DropSink | null {
+function sinkAt(target: EventTarget | null): DropSink | null {
   if (!(target instanceof Element)) return null
   const own = target.closest("[data-file-drop]")
   let found: DropSink | null = null

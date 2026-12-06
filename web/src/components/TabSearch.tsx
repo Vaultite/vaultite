@@ -112,7 +112,7 @@ export function TabSearch({ store, onClose }: { store: Store; onClose: () => voi
   )
 }
 
-export const closedGroup = (e: ClosedEntry): Group | undefined =>
+const closedGroup = (e: ClosedEntry): Group | undefined =>
   e.groups.length === 1 && e.tabs.every((t) => t.group === e.groups[0].id) ? e.groups[0] : undefined
 export function closedName(e: ClosedEntry, label: (t: Tab) => string) {
   const g = closedGroup(e)

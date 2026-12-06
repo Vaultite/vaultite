@@ -149,7 +149,7 @@ export function world(moves: Move[]) {
 
 /** What must hold whatever the world did: each ask is answered, passed, told it failed, or taken back (withdrawn, the
  *  lane stopped, Esc); none is answered in two handings, nor told twice; a lost one goes again once, never twice. */
-export function invariants(r: ReturnType<typeof world>) {
+function invariants(r: ReturnType<typeof world>) {
   const bad = [...r.bad]
   for (const a of r.asks) {
     const f = r.fate.get(a), n = r.tries.get(a) ?? 0
@@ -178,7 +178,7 @@ const MOVE: fc.Arbitrary<Move> = fc.oneof(
   fc.record({ t: fc.constant("escape" as const), press: fc.boolean() }), fc.constant({ t: "withdraw" as const }), fc.record({ t: fc.constant("drop" as const), i: fc.nat(9) }),
   fc.constant({ t: "stop" as const }), fc.constant({ t: "toggle" as const }), fc.constant({ t: "due" as const }),
 )
-export function counterexample(runs: number) {
+function counterexample(runs: number) {
   const r = fc.check(fc.property(fc.array(MOVE, { maxLength: 60 }), (ms) => invariants(world(ms)).length === 0), { numRuns: runs })
   return r.failed ? { moves: r.counterexample![0], why: invariants(world(r.counterexample![0])), seed: r.seed } : null
 }

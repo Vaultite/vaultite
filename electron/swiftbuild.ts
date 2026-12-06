@@ -9,7 +9,7 @@ import path from "node:path"
 export const run = (bin: string, args: string[], timeout = 300_000) => new Promise<{ ok: boolean; err: string }>((done) =>
   execFile(bin, args, { timeout }, (e, _out, err) => done({ ok: !e, err: String(err).trim() })))
 
-export type SwiftHelper = { name: () => string; build: (dir: string, archs?: string[]) => Promise<string>
+type SwiftHelper = { name: () => string; build: (dir: string, archs?: string[]) => Promise<string>
   /** The app's own (electron/bin), else built into `dir` (userData's bin). */
   binary: (dir: string) => Promise<string> }
 /** `sources` in electron/, the first the one with top-level code (more than one: it's compiled as main.swift); `salt`

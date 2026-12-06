@@ -60,7 +60,7 @@ export type LiveSession = OfAccount & {
 export type Day = { date: string; cost: number; tokens: number; active_min: number; sessions: number }
 export type Share = { name: string; cost: number; tokens: number; root?: string; sessions?: number; active_min?: number; last?: string }
 type AccountPlan = { id: string; label: string; private?: boolean; uses?: string[]; plan: AgentUsage["plan"]; limits: AgentUsage["limits"] }
-export type AgentPlan = Pick<AgentUsage, "plan" | "limits" | "accounts">
+type AgentPlan = Pick<AgentUsage, "plan" | "limits" | "accounts">
 export type AgentUsage = {
   plan: { name: string; monthly: number | null } | null
   limits: { source: string; observed: string; windows: Window[] } | null

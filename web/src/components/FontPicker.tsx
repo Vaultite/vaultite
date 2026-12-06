@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 type FontChoice = Choice & { family?: string; all?: boolean }
 
-export type FontPickerProps = {
+type FontPickerProps = {
   value: string
   onChange: (value: string) => void
   label: string

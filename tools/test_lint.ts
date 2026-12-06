@@ -3,6 +3,7 @@
 import { check, exit, section, summary } from "./test/lib.ts"
 import { compare } from "./ratchet/compare.ts"
 import { type Finding, lint } from "./ratchet/lint.ts"
+import { exportsNoOtherFileNames } from "./ratchet/exports.ts"
 import { bentBar, styleRules } from "./bentbar.ts"
 import fs from "node:fs"
 import path from "node:path"
@@ -80,5 +81,19 @@ check("a file over the limit may grow", !compare([f(lines, "", 100)], [f(lines, 
 check("a split may leave pieces over the limit, less past it in all", !compare([f(lines, "", 900, "a.ts")], [f(lines, "", 50, "a.ts"), f(lines, "", 60, "b.ts")]).length)
 check("a new file over the limit grows it", compare([], [f(lines, "", 20, "b.ts")]).length === 1)
 check("only what's new is listed", compare([f("r", "x")], [f("r", "x"), f("r", "y")])[0]?.added.map((a) => a.text).join() === "y")
+
+section("exports no other file names")
+const named = (files: Record<string, string>) => exportsNoOtherFileNames(new Map(Object.entries(files))).map((x) => x.text).join(", ")
+check("one only its own file uses, and one nothing uses", named({ "core/a.ts": "export const lonely = 1\nexport function unused() { return lonely }\nexport const shared = 2\n", "core/b.ts": "import { shared } from './a.ts'\n" }) === "core/a.ts: lonely, core/a.ts: unused")
+check("types, classes and a listed export count; a re-export and a default don't", named({ "core/a.ts": "export type T = 1\nexport class C {}\nconst x = 1, y = 2\nexport { x, y as z }\nexport { q } from './b.ts'\nexport default x\n", "core/b.ts": "export const q = 1\n" }) === "core/a.ts: T, core/a.ts: C, core/a.ts: x, core/a.ts: z")
+check("the plugin API's files are left alone", named({ "core/plugins.ts": "export const forPlugins = 1\n", "core/agents.ts": "export const forAgents = 1\n", "web/src/api.ts": "export const forTheWeb = 1\n" }) === "")
+check("a plugin's entry and the modules its manifest exports are left alone", named({ "plugins/core/logs/plugin.ts": "export const load = 1\n", "plugins/core/logs/manifest.json": '{"exports": ["types"]}', "plugins/core/logs/types.ts": "export type Row = 1\n", "plugins/core/logs/rows.ts": "export const inner = 1\n" }) === "plugins/core/logs/rows.ts: inner")
+check("a .d.ts and released code name things; neither they nor made-up plugins are held to it", named({ "web/src/a.ts": "export type Bridge = 1\nexport const hook = 1\n", "web/src/globals.d.ts": "import type { Bridge } from './a'\nexport type Ambient = Bridge\n",
+  "tools/test/kdbx/upstream/x.js": "hook()", "tools/fixtures/lighthouse/tally.ts": "export const Made = 1\n" }) === "")
+check("a new one grows the count, and its message names the two fixes", (() => {
+  const was = exportsNoOtherFileNames(new Map([["core/a.ts", "export const a = 1\n"]])), now = exportsNoOtherFileNames(new Map([["core/a.ts", "export const a = 1\nexport const b = 2\n"]]))
+  const [g] = compare(was, now)
+  return g?.added.map((x) => x.text).join() === "core/a.ts: b" && /drop `export`/.test(g.message) && /delete it/.test(g.message) && !compare(now, was).length
+})())
 
 await exit(summary("lint", t0))

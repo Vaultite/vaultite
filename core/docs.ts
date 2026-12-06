@@ -4,7 +4,7 @@ import { closest } from "./spelling.ts"
 import { HTTPError, type Plugin, ROOT } from "./plugins.ts"
 import { readText } from "./vault.ts"
 
-export type Topic = { id: string; title: string; plugin: string | null; text: string }
+type Topic = { id: string; title: string; plugin: string | null; text: string }
 
 const titleOf = (text: string, fallback: string) => /^##\s+(.+)$/m.exec(text)?.[1].trim() ?? fallback
 

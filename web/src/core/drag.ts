@@ -80,7 +80,7 @@ export function useDrag<T>(pick?: (d: Drag | null) => T) { return subs.use(() =>
 export const useDragItem = () => subs.use(() => drag?.item ?? null)
 export const useDragging = () => subs.use(() => !!drag)
 export const onDrag = (fn: () => void) => subs.subscribe(fn)
-export type DragEnd = { item: DragItem; x: number; y: number; origin?: Origin; dropped: boolean; away: boolean }
+type DragEnd = { item: DragItem; x: number; y: number; origin?: Origin; dropped: boolean; away: boolean }
 const ends = new Set<(e: DragEnd) => void>()
 export const onDragEnd = (fn: (e: DragEnd) => void) => { ends.add(fn); return () => { ends.delete(fn) } }
 
@@ -97,7 +97,7 @@ if (typeof window !== "undefined") {
   addEventListener("lostpointercapture", (e) => { if (captured.delete(e.pointerId) && !captured.size) root.removeAttribute("data-captured") }, true)
 }
 
-export type DropTarget<H> = {
+type DropTarget<H> = {
   at: (item: DragItem, x: number, y: number, el: Element | null) => { data: H; hint?: string; weak?: boolean; stay?: boolean; into?: boolean } | null
   drop: (item: DragItem, data: H) => void
   end?: () => void

@@ -20,7 +20,7 @@ function snapshot(ids: string[]) {
   return () => { for (const [id, keys] of was) void setHotkeys(id, keys) }
 }
 
-export function bindKeys(c: KnownCommand, k: string, was: string | undefined, from: KnownCommand[] = []) {
+function bindKeys(c: KnownCommand, k: string, was: string | undefined, from: KnownCommand[] = []) {
   const undo = snapshot([c.id, ...from.map((o) => o.id)])
   for (const o of from) void save(o.id, keysOf(o).filter((x) => !sameKeys(x, k)))
   const keys = keysOf(c), at = was ? keys.findIndex((x) => sameKeys(x, was)) : -1

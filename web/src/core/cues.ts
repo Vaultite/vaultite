@@ -2,7 +2,7 @@ export type Cue = "listen" | "sent" | "answer" | "missed" | "knock"
 type Param = { setValueAtTime: (v: number, t: number) => unknown; linearRampToValueAtTime: (v: number, t: number) => unknown; exponentialRampToValueAtTime: (v: number, t: number) => unknown }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a real AudioNode's connect overloads fit no narrower type
 type Node = { connect: (n: any) => unknown }
-export type CueContext = {
+type CueContext = {
   currentTime: number; destination: unknown
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a real OscillatorNode and the test's stand-in both fit
   createOscillator: () => Node & { type: any; frequency: Param; start: (t: number) => void; stop: (t: number) => void }

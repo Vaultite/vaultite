@@ -127,7 +127,7 @@ export async function findMachines(root: string, oses: Os[], log: (s: string) =>
 }
 
 export const partFile = (dir: string, sha: string, os: Os) => path.join(dir, `${sha}.${os}.json`)
-export function readPart(file: string): Part | null { try { return JSON.parse(fs.readFileSync(file, "utf8")) as Part } catch { return null } }
+function readPart(file: string): Part | null { try { return JSON.parse(fs.readFileSync(file, "utf8")) as Part } catch { return null } }
 function savePart(file: string, p: Part) { fs.writeFileSync(`${file}.${process.pid}`, JSON.stringify(p)); fs.renameSync(`${file}.${process.pid}`, file) }
 const alive = (pid?: number) => { if (!pid) return false; try { process.kill(pid, 0); return true } catch (e) { return (e as NodeJS.ErrnoException).code === "EPERM" } }
 

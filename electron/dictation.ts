@@ -176,13 +176,13 @@ async function cloudFor(sink: DictationSink, language: string): Promise<{ cloud?
   } catch (e) { return { why: `Vaultite's server didn't answer (${e instanceof Error && e.name === "TimeoutError" ? "timed out" : messageOf(e)})`, ...lastWords } }
 }
 
-export const termsOf = (terms: string[]) => [...new Set(terms.filter((w) => !!w.trim()).map((w) => w.trim().slice(0, 100)))].slice(0, 100)
+const termsOf = (terms: string[]) => [...new Set(terms.filter((w) => !!w.trim()).map((w) => w.trim().slice(0, 100)))].slice(0, 100)
 
 const starts = new Set<() => void>()
 export const onDictating = (fn: () => void) => { starts.add(fn); return () => starts.delete(fn) }
 
 const DICTATE = z.object({ engine: WORDS, language: WORDS, silence: opt(z.coerce.number()), keep: FLAG, tap: FLAG, microphone: WORDS, hold: FLAG, where: z.unknown().optional() })
-export type DictateOptions = z.infer<typeof DICTATE>
+type DictateOptions = z.infer<typeof DICTATE>
 const ROAM = z.object({ pending: WORDS, held: FLAG, free: FLAG, start: FLAG })
 async function listedDevices(ms = 400) {
   if (devices || !helper) return devices

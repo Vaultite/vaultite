@@ -20,7 +20,7 @@ const MAX = 400
 const short = (text: string) => text.length > MAX ? `${text.slice(0, MAX - 1).trimEnd()}…` : text
 
 // sonner's own key to the newest toast's button.
-export const TOAST_KEYS = "Alt+T"
+const TOAST_KEYS = "Alt+T"
 
 /** The toasts shown lately, newest last: what an agent asks after its command (`vau command`), and the companion when
  *  the user points at one that's gone. */

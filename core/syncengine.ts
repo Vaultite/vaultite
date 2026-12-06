@@ -78,7 +78,7 @@ export function unsynced(rel: string) {
 
 const HASH = /^[0-9a-f]{64}$/
 const hashOrNone = (h: string | null | undefined) => h === null || h === undefined || HASH.test(h)
-export function inFolderByHash(n: Node) {
+function inFolderByHash(n: Node) {
   if (norm(String(n.path)) !== n.path || unsynced(n.path) || unsynced(n.path.toLowerCase())) return false
   if (n.path.split("/").some((p) => p === "" || p === "." || p === ".." || p.includes("\0"))) return false
   return hashOrNone(n.blob) && hashOrNone(n.conflict?.base) && hashOrNone(n.conflict?.other)

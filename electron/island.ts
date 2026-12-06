@@ -16,7 +16,7 @@ export type IslandData = { presences: Presence[]; knock: (Knock & { tint: string
   answering: Record<string, "approve" | "deny">
   spot: Spot; left: number; width: number }
 export type Companion = { name: string; tint: string; doing: string }
-export type IslandActs = { open: (id: string) => void; approve: (id: string) => void; deny: (id: string) => void; settle: (id: string) => void; later: (knock: string) => void; dismiss: (knock: string) => void
+type IslandActs = { open: (id: string) => void; approve: (id: string) => void; deny: (id: string) => void; settle: (id: string) => void; later: (knock: string) => void; dismiss: (knock: string) => void
   ignore: (knock: string, mute: boolean) => void; walk: (what: string) => void; companion: () => void; agents: (to: string) => void; hover?: (on: boolean) => void }
 
 const PRELOAD = path.join(import.meta.dirname, "screen-preload.cjs")

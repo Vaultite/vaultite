@@ -23,7 +23,7 @@ const ROOT = path.dirname(import.meta.dirname)
 const MAC = process.platform === "darwin"
 const WIN = process.platform === "win32"
 
-export type UpdateWindow = { vault: { path: string }; win: { webContents: WebContents }; server: { exitCode: number | null } | null; link: unknown; port: number; ready: boolean }
+type UpdateWindow = { vault: { path: string }; win: { webContents: WebContents }; server: { exitCode: number | null } | null; link: unknown; port: number; ready: boolean }
 export type UpdatesHost = {
   windows(): UpdateWindow[]
   popouts(): ReadonlyMap<WebContents, UpdateWindow>

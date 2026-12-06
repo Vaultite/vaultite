@@ -5,7 +5,7 @@ import { costOf, instructions, LOOK_TOOL, msOf, type Usage } from "./realtimelog
 import { resampler } from "../core/desktop/pcm.ts"
 import { logger } from "../core/log.ts"
 
-export type FrontConfig = { url: string; key: string; model: string; voice: string }
+type FrontConfig = { url: string; key: string; model: string; voice: string }
 /** Where its audio plays (voice.ts' companionVoice): a stream per response, in order; `yield`, an answer said after it
  *  cuts it short (at a pause, past `grace` s of it); stop silences all. */
 export type Player = { stream: () => { pcm: (b: Buffer) => void; end: () => void; yield?: (grace?: number) => void }; stop: () => void }
@@ -309,4 +309,3 @@ export function realtimeFront<O>(o: {
     close() { hush(); s?.close(); s = null; turn = null; if (idle) clearTimeout(idle); if (retry) clearTimeout(retry) },
   }
 }
-export type RealtimeFront<O = unknown> = ReturnType<typeof realtimeFront<O>>
