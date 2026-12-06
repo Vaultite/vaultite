@@ -1,5 +1,5 @@
 import type { Store } from "@/core/data"
-import { tabPath } from "../../../core/layout.ts"
+import { tabPath } from "../../../core/target.ts"
 import { offText, viewFor } from "@/core/plugins"
 import { usePrefs } from "@/core/prefs"
 import { Drawn } from "@/components/Guard"

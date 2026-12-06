@@ -70,8 +70,6 @@ export function stacked(places: Pane[], shown: string, at?: Pane): Pane {
   const rest = places.filter((_, j) => j !== i).map(loose)
   return { ...loose(places[i]), ...(at?.float ? { float: at.float } : {}), ...(rest.length ? { stack: rest, ...(i ? { stackAt: i } : {}) } : {}) }
 }
-export const tabPath = (to: string) => (to.startsWith("file:") ? to.slice(5) : null)
-export const vaultPath = (to: string) => (to.startsWith("file:") && !to.startsWith("file:/") ? to.slice(5) : null)
 export const tabOf = (to: string, opts: { id?: string; pane?: string } & Partial<Omit<Pane, "id" | "to">> = {}): Tab => {
   const { id = newTabId(), pane = newPaneId(), ...rest } = opts
   return { id, root: { id: pane, to, ...rest }, focus: pane }
