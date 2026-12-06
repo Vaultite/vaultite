@@ -62,7 +62,7 @@ function cut(from: string, to: string) {
   return webSource.slice(a, b)
 }
 const NODE_CANT_LOAD_THE_WEBS_MODULE_SO_ITS_FUNCTIONS_RUN_FROM_SOURCE = stripTypeScriptTypes(
-  `${cut("const optIn = ", "export const safeMode")}\n${cut("export function isEnabled(", "export const offWithAi")}`.replace(/^export /gm, ""))
+  `${cut("const optIn = ", "export const safeMode")}\n${cut("const PREVIEWED = ", "export const offWithAi")}`.replace(/^export /gm, ""))
 type Prefs = { disabled: string[]; enabled: string[]; ai: boolean }
 type WebWorld = { prefs: Prefs; plugins: Made[]; safeMode?: boolean; share?: { plugins: string[] }; hostedOn?: Map<string, boolean> }
 function webIsEnabled(w: WebWorld): (id: string, disabled: string[]) => boolean {
