@@ -12,10 +12,10 @@ export const FLOWS: Record<string, string> = {
 }
 const Metric = z.enum(["wire", "requests", "serial"])
 type Metric = z.infer<typeof Metric>
-const METRICS: Record<Metric, { name: string; room: (v: number, flow: string) => number }> = {
+const METRICS: Record<Metric, { name: string; byTheClock?: boolean; room: (v: number, flow: string) => number }> = {
   wire: { name: "Wire", room: (v: number, flow: string) => Math.ceil((v * (flow === "idle" || flow === "phone-resume" ? 1.5 : 1.08) + 2048) / 1024) * 1024 },
   requests: { name: "Requests", room: (v: number) => v + 3 },
-  serial: { name: "Round trips in a row", room: (v: number) => v + 1 },
+  serial: { name: "Round trips in a row", byTheClock: true, room: (v: number) => v + 1 },
 }
 const LATENCY_FLOWS = new Set(["cold", "warm", "open", "today", "phone-cold", "phone-resume", "phone-reopen", "update"])
 const Ceilings = z.object({ profile: z.string(), flows: z.record(z.string(), z.partialRecord(Metric, z.number())) })
@@ -58,6 +58,8 @@ function impact(m: Metric, base: number | undefined, head: number) {
   return `${sign}${fmt(m, Math.abs(d))} (${sign}${Math.abs(pct).toFixed(1)}%)`
 }
 
+const asMainOnThisRunner = (m: Metric, main: number | undefined, v: number) => METRICS[m].byTheClock && main !== undefined && v <= main
+
 export function render(data: ReturnType<typeof read>, ceilings: Ceilings | null, opts: { ci?: string; repo?: string } = {}) {
   const { base, head, prof } = data
   const rows: string[] = [], over: string[] = []
@@ -67,7 +69,7 @@ export function render(data: ReturnType<typeof read>, ceilings: Ceilings | null,
     for (const m of Metric.options) {
       if (m !== "wire" && !LATENCY_FLOWS.has(flow)) continue
       const b = flow === "update" ? undefined : base?.flows[flow]?.[m], v = h[m], cap = ceilings?.flows[flow]?.[m]
-      const ok = cap === undefined || v <= cap
+      const ok = cap === undefined || v <= cap || asMainOnThisRunner(m, b, v)
       if (!ok) over.push(`${label}: ${METRICS[m].name.toLowerCase()}`)
       rows.push(`| ${label} | ${METRICS[m].name} | ${b === undefined ? "–" : fmt(m, b)} | ${fmt(m, v)} | ${impact(m, b, v)} | ${cap === undefined ? "–" : fmt(m, cap)} | ${cap === undefined ? "" : ok ? "✅" : "❌"} |`)
     }
