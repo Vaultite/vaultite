@@ -16,7 +16,7 @@ import { bodyLine, FM, frontmatter, loadFm, parseText, prose, stripNl, textOf } 
 import { ARCHIVE_DIR, archiveTwin, effectiveType, excluder, homeFolder, inArchive, isArchived, isHiddenPath } from "./fileprops.ts"
 import { kindOf } from "./filetypes.ts"
 import { formatLink, linkStyleOf, type NewLink, shortestName } from "./linkformat.ts"
-import { type LinkFile, linkResolver, mapLinks, relativePath, type Resolve, resolvePath } from "./links.ts"
+import { type LinkEntry, type LinkFile, type LinkIndex, linkIndex, linkResolver, mapLinks, relativePath, resolvePath } from "./links.ts"
 import { errorContext } from "./serverlog.ts"
 import { noteRead, noteSource } from "./sources.ts"
 import { codeOf, errnoOf, messageOf, strings } from "./values.ts"
@@ -1033,33 +1033,33 @@ export class Vault {
     for (const rel of this.others.keys()) if (!names || named(rel)) out.push({ path: rel })
     return out
   }
-  private links: { version: number; resolve: Resolve<string>; names: Map<string, string> } | null = null
+  private links: { version: number; index: LinkIndex<string>; had: Map<string, { key: string; entry: LinkEntry<string> }> } | null = null
   resolveLink(target: string, from?: string): string | null {
-    const was = this.links
-    if (was?.version !== this.version) {
-      if (was && this.sameLinkNames(was.names)) was.version = this.version
-      else this.links = { version: this.version, resolve: linkResolver(this.linkFiles()), names: this.linkNames() }
+    if (this.links?.version !== this.version) this.links = this.linksNow(this.links)
+    return this.links.index.resolve(target, from)
+  }
+  private linksNow(was: Vault["links"]): NonNullable<Vault["links"]> {
+    const index = was?.index ?? linkIndex<string>([]), had = was?.had ?? new Map<string, { key: string; entry: LinkEntry<string> }>()
+    const put = (rel: string, key: string, e?: Entry) => {
+      const old = had.get(rel)
+      if (old?.key === key) return
+      if (old) index.remove(old.entry)
+      const a = e?.fm.aliases, entry: LinkEntry<string> = e ? { value: rel, path: rel, archived: e.archived, labels: (Array.isArray(a) ? a : a ? [a] : []).map(String) } : { value: rel, path: rel, labels: [] }
+      index.add(entry)
+      had.set(rel, { key, entry })
     }
-    return this.links!.resolve(target, from)
+    for (const [rel, e] of this.entries) put(rel, `md${linkKey(e)}`, e)
+    for (const rel of this.others.keys()) put(rel, "")
+    if (had.size !== this.entries.size + this.others.size) {
+      for (const [rel, old] of had) if (!this.entries.has(rel) && !this.others.has(rel)) { index.remove(old.entry); had.delete(rel) }
+    }
+    return { version: this.version, index, had }
   }
   newLink(to: NewLink, from: string): string {
     const finds = (p: string, c: string) => { const r = this.resolveLink(c, from); return r === p || (r === null && !this.entries.has(p) && !this.others.has(p)) }
     const shortest = (p: string) => shortestName(p, (c) => finds(p, c), /\.md$/i.test(p) ? stemOf(p) : base(p))
     return formatLink(to, from, linkStyleOf(this.configWithDefaults("files")), shortest)
   }
-  linkNames(): Map<string, string> {
-    const out = new Map<string, string>()
-    for (const [rel, e] of this.entries) out.set(rel, linkKey(e))
-    for (const rel of this.others.keys()) out.set(rel, "")
-    return out
-  }
-  private sameLinkNames(names: Map<string, string>) {
-    if (names.size !== this.entries.size + this.others.size) return false
-    for (const [rel, e] of this.entries) if (names.get(rel) !== linkKey(e)) return false
-    for (const rel of this.others.keys()) if (names.get(rel) !== "") return false
-    return true
-  }
-
   async relink(moves: [string, string][]): Promise<string[]> {
     if (!moves.length) return []
     const fwd = new Map(moves), back = new Map(moves.map(([f, t]) => [t, f]))

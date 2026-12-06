@@ -90,7 +90,11 @@ function distance(dir: string, p: string) {
   return a.length - i + (b.length - i)
 }
 
-export function linkIndex<T>(entries: LinkEntry<T>[], { twins = true } = {}): { resolve: Resolve<T>; suggest: (target: string, from?: string, max?: number) => T[] } {
+export type LinkIndex<T> = { resolve: Resolve<T>; suggest: (target: string, from?: string, max?: number) => T[]
+  /** One more entry found, and one found no more: a change of a few files costs those, not the whole index again. */
+  add: (e: LinkEntry<T>) => void; remove: (e: LinkEntry<T>) => void }
+
+export function linkIndex<T>(entries: LinkEntry<T>[], { twins = true } = {}): LinkIndex<T> {
   const paths = new Map<string, LinkEntry<T>[]>(), names = new Map<string, LinkEntry<T>[]>(), labels = new Map<string, LinkEntry<T>[]>()
   const put = (m: Map<string, LinkEntry<T>[]>, k: string, e: LinkEntry<T>) => {
     if (!k) return
@@ -98,13 +102,20 @@ export function linkIndex<T>(entries: LinkEntry<T>[], { twins = true } = {}): { 
     if (!l) m.set(k, [e])
     else if (!l.includes(e)) l.push(e)
   }
-  for (const e of entries) {
-    for (const n of e.labels ?? []) put(labels, n.trim().toLowerCase(), e)
-    if (!e.path) continue
-    const p = e.path.toLowerCase(), bare = e.bare ?? /\.md$/.test(p)
-    put(paths, p, e); put(names, baseOf(p), e)
-    if (bare) { put(paths, noExt(p), e); put(names, noExt(baseOf(p)), e) }
+  const take = (m: Map<string, LinkEntry<T>[]>, k: string, e: LinkEntry<T>) => {
+    const l = m.get(k)
+    if (!l?.includes(e)) return
+    if (l.length === 1) m.delete(k)
+    else m.set(k, l.filter((x) => x !== e))
   }
+  const each = (e: LinkEntry<T>, at: typeof put) => {
+    for (const n of e.labels ?? []) at(labels, n.trim().toLowerCase(), e)
+    if (!e.path) return
+    const p = e.path.toLowerCase(), bare = e.bare ?? /\.md$/.test(p)
+    at(paths, p, e); at(names, baseOf(p), e)
+    if (bare) { at(paths, noExt(p), e); at(names, noExt(baseOf(p)), e) }
+  }
+  for (const e of entries) each(e, put)
   const rank = (l: LinkEntry<T>[], from?: string) => {
     if (l.length < 2) return l
     const dir = from === undefined ? null : dirOf(from)
@@ -148,7 +159,7 @@ export function linkIndex<T>(entries: LinkEntry<T>[], { twins = true } = {}): { 
     }
     return out.slice(0, max).map((e) => e.value)
   }
-  return { resolve, suggest }
+  return { resolve, suggest, add: (e) => each(e, put), remove: (e) => each(e, take) }
 }
 
 /** A resolver over these files: a link target (written in `from`) to a file's path, or null. */
