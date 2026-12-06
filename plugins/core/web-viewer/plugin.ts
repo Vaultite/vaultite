@@ -71,6 +71,7 @@ The browser is the desktop app's attached to this server; a server without one a
   vau browser tabs
   vau browser tabs --task "flight search"`,
   kind: "read",
+  sync: false,
   params: { task, terminal },
   run: async (p, ctx) => ask<Tab[]>("agent:tabs", await by(ctx, p)),
   text: (tabs: Tab[]) => tabs.length
@@ -95,6 +96,7 @@ and read it, changing nothing there unless the user asked for that change.
   vau browser sites
   vau browser sites --site cloudflare.com`,
   kind: "read",
+  sync: false,
   params: { site: { type: "string", description: "only this site (cloudflare.com): which containers are signed in to it" } },
   run: async (p) => {
     const all = await ask<Sites>("agent:sites"), want = p.site?.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]
@@ -122,6 +124,7 @@ searching past runs. Close it when you're done with it, unless the user would wa
   vau browser open https://github.com --container work`,
   kind: "write",
   lock: false,
+  sync: false,
   params: {
     url: { type: "string", required: true, description: "an http(s) address" },
     container: { type: "string", description: "the container's id (left out: the one for agents)" },
@@ -144,6 +147,7 @@ plugin.op({
   help: `  vau browser close 3`,
   kind: "write",
   lock: false,
+  sync: false,
   params: { tab },
   args: ["tab"],
   run: (p) => ask<{ tab: number }>("agent:close", p.tab),
@@ -164,6 +168,7 @@ each with the lines it's inside: a control looked for without the whole tree.
   vau browser snapshot 3
   vau browser snapshot 3 --find "save"`,
   kind: "read",
+  sync: false,
   params: { tab, find: { type: "string", description: "only the lines with this (words, or /a regex/), with what they're inside" } },
   args: ["tab"],
   run: async (p) => {
@@ -240,6 +245,7 @@ plugin.op({
   vau browser go 3 back`,
   kind: "write",
   lock: false,
+  sync: false,
   params: { tab, to: { type: "string", description: "an http(s) address, or back, forward, reload" }, url: { type: "string", description: "an http(s) address (as to)" }, diff: pageDiff, terminal },
   args: ["tab", "to"],
   run: async (p, ctx) => {
@@ -264,6 +270,7 @@ Any tab: it moves the page, nothing in it is read or done.
   vau browser player 3 --off`,
   kind: "write",
   lock: false,
+  sync: false,
   params: {
     tab,
     off: { type: "boolean", description: "bring it back to its tab" },
@@ -290,6 +297,7 @@ logins): what their canvas never shows whole.
   vau browser read 3 --main
   vau browser read 3 --find "order number"`,
   kind: "read",
+  sync: false,
   params: { tab, main: { type: "boolean", description: "only the page's main part" }, find: { type: "string", description: "only the lines with this (words, or /a regex/)" } },
   args: ["tab"],
   run: async (p) => {
@@ -308,6 +316,7 @@ plugin.op({
 
   vau browser screenshot 3`,
   kind: "read",
+  sync: false,
   params: { tab },
   args: ["tab"],
   run: async (p) => {
@@ -335,6 +344,7 @@ the Downloads folder of the Mac whose browser it is). helped: the user said Done
   vau browser wait 3 --download
   vau browser wait 3 --helped --timeout 600`,
   kind: "read",
+  sync: false,
   params: {
     tab,
     text: { type: "string", description: "text the page shows" },
@@ -365,6 +375,7 @@ the page; act's real input is still the way to click and type.
   vau browser evaluate 3 "[...document.querySelectorAll('h2')].map((h) => h.textContent)"`,
   kind: "write",
   lock: false,
+  sync: false,
   params: { tab, expression: { type: "string", required: true, description: "a JavaScript expression (an async IIFE for statements)" }, terminal },
   args: ["tab", "expression"],
   run: async (p, ctx) => ask<Page & { value: string }>("agent:evaluate", p.tab, p.expression, await by(ctx, p)),
@@ -391,6 +402,7 @@ like any other. Answers what it logged and what it returned, as JSON.
   vau browser run 3 --args '{"q":"invoice"}' - < search.js`,
   kind: "write",
   lock: false,
+  sync: false,
   params: { tab, script: { type: "string", required: true, stdin: true, description: "the script: an async function's body (await, return)" },
     args: { type: "object", description: "what the script gets as args (JSON): one script for several inputs" }, terminal },
   args: ["tab", "script"],
@@ -528,6 +540,7 @@ the site's pages, load the page again (browser go <tab> reload) before logging i
   vau browser login 3 --entry alice@example.com --submit`,
   kind: "write",
   lock: false,
+  sync: false,
   params: {
     tab,
     entry: { type: "string", description: "which entry, by its title or username, when the site has several" },
