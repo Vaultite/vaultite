@@ -60,6 +60,16 @@ function shower(node: Node, opts: SearchOpts) {
 const docOf = (rel: string, e: Entry): SearchDoc =>
   ({ name: stemOf(rel), file: rel.slice(rel.lastIndexOf("/") + 1), path: rel, text: e.body, tags: e.tags, props: e.fm, get type() { return e.type } })
 
+const cands = new WeakMap<Entry, { body: string; fm: Item; cand: Cand }>()
+function candOf(rel: string, e: Entry): Cand {
+  const had = cands.get(e)
+  if (had && had.body === e.body && had.fm === e.fm) return had.cand
+  const name = stemOf(rel)
+  const cand: Cand = { rel, name, low: name.toLowerCase(), mtime: ms(e.stat.ns), created: e.stat.born, archived: !!e.archived, doc: docOf(rel, e), from: e.bodyLine }
+  cands.set(e, { body: e.body, fm: e.fm, cand })
+  return cand
+}
+
 function namesOf(order: Cand[]) {
   if (order.some((c) => c.name.includes("\n"))) return { names: null, lows: "", starts: [] }
   const starts: number[] = []
@@ -88,7 +98,7 @@ function orderOf(vault: Vault, opts: SearchOpts, version: string): Order {
   if (had?.key === key) return had
   const skip = skipper(vault, opts), out: Cand[] = []
   for (const [rel, e] of vault.entries) {
-    if (!skip(rel)) out.push({ rel, name: stemOf(rel), low: stemOf(rel).toLowerCase(), mtime: ms(e.stat.ns), created: e.stat.born, archived: !!e.archived, doc: docOf(rel, e), from: e.bodyLine })
+    if (!skip(rel)) out.push(candOf(rel, e))
   }
   for (const [rel, f] of indexes.get(vault)!.files) {
     const st = vault.others.get(rel)
