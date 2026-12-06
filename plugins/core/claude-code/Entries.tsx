@@ -126,6 +126,12 @@ function useFlow(text: string, live: boolean) {
   return sp > 0 ? cut.slice(0, sp) : cut
 }
 
+function lastWords(el: Element) {
+  return document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n instanceof Element
+    ? n.matches(".md-code-head, [data-caret]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP
+    : n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) }).lastChild()
+}
+
 function Words({ text, live }: { text: string; live: boolean }) {
   const shown = useFlow(text, live)
   const writing = live || shown.length < text.length
@@ -134,10 +140,7 @@ function Words({ text, live }: { text: string; live: boolean }) {
     const el = ref.current
     if (!el || !writing) return
     const place = () => {
-      const was = el.querySelector("[data-caret]")
-      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent?.trim() && !n.parentElement?.closest(".md-code-head, [data-caret]") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) })
-      let end: Node | null = null
-      while (walk.nextNode()) end = walk.currentNode
+      const was = el.querySelector("[data-caret]"), end = lastWords(el)
       if (!end?.parentNode || (was && was.previousSibling === end)) return
       was?.remove()
       const dot = document.createElement("span")
