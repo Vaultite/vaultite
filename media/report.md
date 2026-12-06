@@ -36,7 +36,7 @@ A new hook `firstAgent` replaces the welcome's `setCompanion`: the welcome tells
 0fd84a64e added prompts with palette commands only. Settings > AI now has one row, Prompts, with a page behind AI: each prompt's name, what it decides, Default or Edited, Edit, and Reset once edited. The list is the store's (`store.prompts`), so the core names no plugin. Search finds "Organize tabs prompt" and the three inbox ones.
 
 ### Checks
-- `web/qa/settingshow.mjs`: 26 checks, was 17. New ones: no Companion entry in the list, the part comes after Coding agents, the form leaves out the 8 drawn keys, `settings.show companion.celebrate` lands on the page with AI lit, Back is AI, the phone opens the page's sheet, a prompt is found.
+- `web/qa/settingshow.mjs`: 23 check statements, was 13. New ones: no Companion entry in the list, the part comes after Coding agents, the form leaves out the 8 drawn keys, `settings.show companion.celebrate` lands on the page with AI lit, Back is AI, the phone opens the page's sheet, a prompt is found.
 - `web/qa/visual/linux-d1625279/settings.png` is deleted so that machine redraws it: the Settings list changed on purpose.
 
 ## Pictures (this folder)
@@ -93,7 +93,7 @@ Picture for 1 to 5: `proposal-settings-structure.png`, third column.
 
 ## Notes for other streams
 - R (launch budget): after your fix, this branch is 5 KB under the JS limit and 0 KB under the CSS limit. The companion's AI rows load lazily (`plugins/core/companion/AiRows.tsx` through `vaulty/look.ts`). I resolved a rebase conflict with your lazy `LookPage` in `index.tsx`: your line is kept.
-- I (tests and CI): `web/qa/pluginsettings.mjs` was red on main since d015784 (fixed here, commit 2). `onboarding` QA failed once in five verify runs with "Target page, context or browser has been closed", then passed twice with no change: a flake to look at. `git add -A` after `npm run verify` picks up `web/qa/visual/<this machine>/`, which a cloud session draws on first run: worth a `.gitignore` rule or a note.
+- I (tests and CI): `web/qa/pluginsettings.mjs` was red on main since d015784 (fixed here, commit 2). `onboarding` QA failed once in five QA runs with "Target page, context or browser has been closed" and passed in the other four, the next one with no change: a flake to look at. `git add -A` after `npm run verify` picks up `web/qa/visual/<this machine>/`, which a cloud session draws on first run: worth a `.gitignore` rule or a note.
 - M (structure): the list under "What the core hard-codes by plugin id". `Welcome.tsx` no longer names the companion.
 - N (first hour): the welcome's Use AI step now calls `startWithAgent(first)` (web/src/core/ai.ts). Behaviour is the same: the companion gets the first agent found. `welcome` and `onboarding` QA pass.
 - X: nothing seen.
