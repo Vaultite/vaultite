@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Tabs: with many tabs open, a change to the vault (an agent writing) redraws only the tabs it changes, where every
+  tab in the bar drew again: with 60 tabs on an 8,000-file vault, 200 components instead of 680, a third less work.
 - Editor: opening notes all day no longer slows the app down. Each note opened left 5 style rules in the page for good
   (9,456 after 1,500 notes, from 1,576, each open a third slower); now none.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit

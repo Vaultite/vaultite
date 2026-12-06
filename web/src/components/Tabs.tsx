@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { fileAt } from "@/core/pages"
 import { createPortal } from "react-dom"
 import {
   AppWindow, Blocks, Columns2, Columns3, Files, Globe, Group as GroupIcon, LayoutList, Maximize2, Minimize2, MousePointerClick, GripVertical, KeyRound, PictureInPicture2, Folder,
@@ -35,7 +36,7 @@ import { copyText, copyToVaultItem, fileMenu, revealItem } from "@/components/Fi
 import { Badged, IconAction, type Dot } from "@/components/kit"
 import { TabCard } from "@/components/TabCard"
 import { useHoverCard } from "@/core/hovercard"
-import type { TabMark } from "@/core/define"
+import type { TabButton, TabMark } from "@/core/define"
 import { cn } from "@/lib/utils"
 import { groupName, GroupLabel } from "@/components/GroupLabel"
 import { GhostRow } from "@/components/GhostRow"
@@ -571,12 +572,27 @@ export function dragPane(e: React.PointerEvent<HTMLElement>, id: string, label?:
   if (p) startDrag(e, { from: "pane", pane: id, to: p.to, label })
 }
 
-function TabChip({ tab, info, active, icons, menu, width, settling, close, line, hole, only }: { tab: Tab; info: (t: Tab | Pane) => TabInfo; active: boolean; icons: boolean
-  menu: () => MenuItem[]
+type ChipProps = { tab: Tab; active: boolean; icons: boolean
+  own: TabInfo; shows: TabInfo[]
+  hoverButtons: TabButton[]
+  infoOnEvents: (t: Tab | Pane) => TabInfo
   line?: string
-  width?: number; settling: boolean; close: (e: React.MouseEvent<HTMLElement>) => void
+  width?: number; settling: boolean; close: (tab: Tab, e: React.MouseEvent<HTMLElement>) => void
   hole: boolean
-  only: boolean }) {
+  only: boolean }
+
+const sameInfo = (a: TabInfo, b: TabInfo) => a.label === b.label && a.icon === b.icon && a.tint === b.tint && a.iconClassName === b.iconClassName
+  && a.badge === b.badge && a.status === b.status && a.color === b.color && !a.mark && !b.mark
+
+function sameChip(a: ChipProps, b: ChipProps) {
+  const same: Record<keyof ChipProps, boolean> = { tab: a.tab === b.tab, active: a.active === b.active, icons: a.icons === b.icons, infoOnEvents: a.infoOnEvents === b.infoOnEvents,
+    line: a.line === b.line, width: a.width === b.width, settling: a.settling === b.settling, close: a.close === b.close, hole: a.hole === b.hole, only: a.only === b.only,
+    own: sameInfo(a.own, b.own), shows: a.shows.length === b.shows.length && a.shows.every((x, i) => sameInfo(x, b.shows[i])),
+    hoverButtons: !a.hoverButtons.length && !b.hoverButtons.length }
+  return Object.values(same).every(Boolean)
+}
+
+const TabChip = memo(function TabChip({ tab, own, shows, hoverButtons, infoOnEvents, active, icons, width, settling, close, line, hole, only }: ChipProps) {
   const item = useDragItem()
   const picked = useSelected(TABS, tab.id)
   const { paneTabBars } = usePrefs()
@@ -584,11 +600,13 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
   const el = useRef<HTMLDivElement>(null)
   useGrowIn(el, tab)
   useShrinkOut(el, { tab: tab.id })
-  const ps = panesOf(tab), split = ps.length > 1, own = info(tab)
+  const ps = panesOf(tab), split = ps.length > 1
+  const menu = () => tabMenu(tab)
+  const drawn = (x: Tab | Pane) => (isTab(x) ? own : shows[ps.findIndex((p) => p.id === x.id)] ?? own)
   const dragging = item?.tab === tab.id || (picked && !!item?.tabs) || (!!tab.group && item?.group === tab.group)
   const away = dragging && !hole && (item?.tab === tab.id || picked)
-  const tip = split ? ps.map((p) => info(p).label).join(" | ") : own.status ? `${own.label}\n${own.status}` : own.label
-  const buttons = split || dragging ? [] : tabButtons(ps[0].to)
+  const tip = split ? shows.map((i) => i.label).join(" | ") : own.status ? `${own.label}\n${own.status}` : own.label
+  const buttons = split || dragging ? [] : hoverButtons
   const hover = useHoverCard(el, { off: active || !!item, part: (t) => (split ? closestOf<HTMLElement>(t, "[data-pane-half]")?.dataset.paneHalf ?? null : null) })
   const click = (e: React.MouseEvent<HTMLElement>) => {
     if (e.altKey && !active && canTabIntoPane(tab.id, activePane().id, "center")) { e.preventDefault(); return replaceWithTab(tab.id) }
@@ -608,16 +626,16 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
         dragging && (hole ? "bg-foreground/[0.06] shadow-none ring-[0.5px] ring-border [&>button]:invisible" : away ? "[&>[data-tab-close]]:invisible [&>[data-tab-pin]]:invisible [&>[role=tab]]:opacity-40" : "opacity-40"))}
       style={{ ...(width ? { flex: `0 0 ${width}px` } : settling ? { transition: "flex var(--motion) var(--ease-out)" } : {}), ...(buttons.length ? { "--tab-buttons": `${buttons.length * 22}px` } : {}) }}>
       <button type="button" role="tab" aria-selected={active} aria-label={split ? tip : undefined}
-        onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!tab.pinned) close(e) } }}
+        onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!tab.pinned) close(tab, e) } }}
         data-tip={item ? undefined : tip} data-tip-trunc={own.status && !split ? undefined : ""} className={cn("flex h-full min-w-0 flex-1 cursor-pointer items-center rounded-[inherit] pr-6 pl-2 text-left text-[13px]", own.color && !split && "[&_[data-container-line]]:hidden")}>
         {split && !(tab.name && own.label === tab.name) ? ps.map((p, k) => (
           <span key={p.id} data-pane-half={p.id} data-ui={`pane:${p.id}`} className={cn("flex h-full min-w-0 flex-1 basis-0 items-center gap-1.5", k && "ml-1.5 border-l-[0.5px] border-border pl-1.5")}>
-            <ChipLabel i={info(p)} icons={icons} strong={active && p.id === tab.focus} muted={!active || p.id !== tab.focus} />
-            {(!paneTabBars || !active) && <CellMore tab={tab} pane={p} info={info} />}
+            <ChipLabel i={shows[k]} icons={icons} strong={active && p.id === tab.focus} muted={!active || p.id !== tab.focus} />
+            {(!paneTabBars || !active) && <CellMore tab={tab} pane={p} info={infoOnEvents} />}
           </span>
         )) : (
           <span className="flex h-full min-w-0 flex-1 items-center gap-1.5">
-            {split && icons && ps.map((p) => <PaneIcon key={p.id} i={info(p)} />)}
+            {split && icons && ps.map((p, k) => <PaneIcon key={p.id} i={shows[k]} />)}
             <ChipLabel i={own} icons={icons && !split} strong={active} muted={!active} mark reserve={buttons.length > 0} />
           </span>
         )}
@@ -629,7 +647,7 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
           <Pin className="size-3.5" strokeWidth={2} />
         </button>
       ) : !only && (
-        <button type="button" data-tab-close data-no-drag tabIndex={-1} aria-hidden aria-label={`Close ${own.label}`} onClick={(e) => { e.stopPropagation(); close(e) }}
+        <button type="button" data-tab-close data-no-drag tabIndex={-1} aria-hidden aria-label={`Close ${own.label}`} onClick={(e) => { e.stopPropagation(); close(tab, e) }}
           className={cn("absolute right-1 grid size-5 cursor-pointer place-items-center rounded-[4px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
             active || lit ? "opacity-100" : "opacity-0 group-hover/tab:opacity-100")}>
           <X className="size-3.5" strokeWidth={2} />
@@ -647,10 +665,10 @@ function TabChip({ tab, info, active, icons, menu, width, settling, close, line,
       )}
       {away && <Undo2 aria-hidden data-tab-return className="pointer-events-none absolute right-1.5 size-3.5 text-muted-foreground" strokeWidth={2} />}
       {own.color && !split && !(dragging && hole) && <span aria-hidden data-tab-color className="pointer-events-none absolute inset-x-2 top-0 h-[2px] rounded-b-full transition-colors duration-(--motion)" style={{ background: own.color }} />}
-      {hover.shown && <TabCard shown={hover.shown} chip={el} tab={tab} info={info} />}
+      {hover.shown && <TabCard shown={hover.shown} chip={el} tab={tab} info={drawn} />}
     </div>
   )
-}
+}, sameChip)
 
 const cellMenu = (pane: string, menu: () => MenuItem[]): MenuItem[] => {
   const [first, ...rest] = menu()
@@ -696,6 +714,7 @@ function ChipLabel({ i, icons, strong, muted, mark = true, reserve }: { i: TabIn
 }
 
 const isTab = (x: Tab | Pane): x is Tab => "root" in x
+const NO_BUTTONS: TabButton[] = []
 
 export function useTabInfo(store: Store | null, pageInfo: (id: string) => TabInfo | null) {
   const { disabled } = usePrefs()
@@ -715,7 +734,7 @@ function placeInfo(p: Pane, store: Store | null, disabled: string[], pageInfo: (
   if (to === "new") return { label: "New tab", icon: SquareDashed }
   if (to.startsWith("file:")) {
     const path = to.slice(5)
-    const f = store?.files.files.find((x) => x.path === path)
+    const f = (store ? fileAt(store.files.files, path) : undefined)
     return { label: stem(path), ...fileIcon(path, f?.type ?? null, disabled, f) }
   }
   if (to.startsWith("view:")) return viewInfo(to, disabled, p.id)
@@ -812,6 +831,9 @@ export function TabStrip({ info }: { info: (t: Tab | Pane) => TabInfo }) {
     closeTab(tab.id)
     if (mouse) setHeld({ width, count: tabs.length - 1 })
   }
+  const latest = useRef({ info, closeHeld })
+  useLayoutEffect(() => { latest.current = { info, closeHeld } })
+  const [events] = useState(() => ({ info: (x: Tab | Pane) => latest.current.info(x), close: (tab: Tab, e: React.MouseEvent<HTMLElement>) => latest.current.closeHeld(tab, e) }))
   return (
     <div data-tab-bar data-title-row data-tab-strip onContextMenu={menuFor(barMenu)}
       onPointerDownCapture={(e) => { pointer.current = e.pointerType }} onPointerLeave={() => { if (held) release() }}
@@ -824,8 +846,9 @@ export function TabStrip({ info }: { info: (t: Tab | Pane) => TabInfo }) {
           const own = t.group ? l.groups?.find((x) => x.id === t.group) : undefined
           const chip = g && <GroupChip key={`group:${g.id}`} g={g} {...chipCount(l, item, preview, g.id)} />
           if (own?.collapsed) return chip ? [chip] : []
-          const it = <TabChip key={t.id} tab={t} hole={!!preview} info={info} active={t.id === active} icons={fileIcons}
-            only={tabs.length === 1 && isBlankTab(t)} menu={() => tabMenu(t)} width={held?.width} settling={settling} close={(e) => closeHeld(t, e)}
+          const ps = panesOf(t)
+          const it = <TabChip key={t.id} tab={t} hole={!!preview} own={info(t)} shows={ps.map(info)} hoverButtons={ps.length > 1 ? NO_BUTTONS : tabButtons(ps[0].to)} infoOnEvents={events.info}
+            active={t.id === active} icons={fileIcons} only={tabs.length === 1 && isBlankTab(t)} width={held?.width} settling={settling} close={events.close}
             line={lineOf(t.id)} />
           return chip ? [chip, it] : [it]
         })}
