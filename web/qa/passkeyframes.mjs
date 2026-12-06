@@ -7,7 +7,8 @@ import os from "node:os"
 import path from "node:path"
 import { ROOT, qa, until, keepAwake, uiAt } from "./lib/qa.mjs"
 
-const { args: [VAULT], check, errs, watch, done } = await qa(import.meta.url, { chrome: false })
+const { args: [VAULT], check, errs, watch, done, skip } = await qa(import.meta.url, { chrome: false })
+if (process.platform !== "darwin") await skip("passkeys are a Mac's: passkeys.ts gives frames the bridge only there")
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "vau-passkeyframes-"))
 keepAwake(300)
 

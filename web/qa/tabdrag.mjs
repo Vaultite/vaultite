@@ -50,7 +50,7 @@ const record = (page, sel, axis) => page.evaluate(([sel, axis]) => {
     }
     const g = document.querySelector("[data-drag-ghost]"), c = g?.querySelector("[data-drag-card]")?.getBoundingClientRect()
     out.push({ t: performance.now(), px, py, rows, active: document.querySelector("[data-open-tab].font-medium, [data-tab-bar] [role=tab][aria-selected=true]")?.closest("[data-slide]")?.dataset.slide,
-      lit: [...document.querySelectorAll("[data-spring-tab]")].filter((e) => !e.querySelector(".font-medium[data-open-tab], [aria-selected=true]") && /bg-foreground\/\[0\.08\]/.test(e.className + (e.firstElementChild?.className ?? ""))).map((e) => e.dataset.springTab),
+      lit: [...document.querySelectorAll("[data-spring-tab]")].filter((e) => !e.querySelector(".font-medium[data-open-tab], [aria-selected=true]") && /bg-foreground\/\[0\.08\]/.test(e.className + (e.querySelector("[data-open-tab]")?.className ?? ""))).map((e) => e.dataset.springTab),
       ghost: g ? { look: g.dataset.dragLook, shape: g.dataset.dragShape ?? "", w: Math.round(c?.width ?? 0), h: Math.round(c?.height ?? 0), at: Math.round(axis === "y" ? c?.top ?? 0 : c?.left ?? 0) } : null })
     requestAnimationFrame(tick)
   })

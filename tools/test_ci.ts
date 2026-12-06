@@ -7,6 +7,7 @@ import path from "node:path"
 import { gitEnv } from "../core/gitenv.ts"
 import { alsoTry, describe, osRisk, parseDiff } from "./osrisk.ts"
 import { filesState, passes, workTree } from "./verify_passed.ts"
+import { gateBudget, type Budget } from "./maingate_budget.ts"
 import { failuresOf, mainRed, nightlyRed, notice, redStreaks, type Api, type Run } from "./mainci.ts"
 import { ATTEMPT_MIN, checkPush, judge, loadTry, riskKey, startTry, sweep, tried, waitTry } from "./try.ts"
 import { AWAY_MS, MACHINE_REF, STEPS, machinesOff, parseJob, patient, unfit, type Machine, type Os, type Part } from "./try_machines.ts"
@@ -313,6 +314,37 @@ section("verify passes")
   check("a week on, it's forgotten", passes(r, { now: () => now }).passedAt(state, cmd) === null)
   check("outside a checkout, nothing is told", workTree(tempDir("nogit-")) === null)
 }
+
+section("the launch budget in main's gate")
+function budget(o: { reaches?: boolean; passed?: boolean; builds?: boolean; over?: "web" | "main" } = {}) {
+  const did: string[] = []
+  const b: Budget = {
+    reaches: () => o.reaches ?? false, passed: () => o.passed ?? false,
+    build: () => { did.push("build"); return o.builds ?? true },
+    check: (web) => { did.push(web ? "check all" : "check main"); const over = o.over === "main" || (web && o.over === "web"); return { ok: !over, fails: over ? ["FAIL webEagerJsKB: 3061 (limit 3053)"] : [] } },
+    keep: () => did.push("keep"), say: (line) => did.push(`say ${line}`),
+  }
+  return { ok: (files: string[] | null) => gateBudget(files, b), did }
+}
+const off = budget()
+check("a push that doesn't reach the web app checks the main process alone, no build", off.ok(["tools/qa.ts"]) && off.did.join() === "check main", off.did)
+const over = budget({ reaches: true, over: "web" })
+check("one that reaches it is built and checked whole: over a web limit, refused, the limit named, nothing kept",
+  !over.ok(["web/src/App.tsx"]) && over.did.filter((d) => !d.startsWith("say main's gate: building")).join() === "build,check all,say FAIL webEagerJsKB: 3061 (limit 3053)", over.did)
+const within = budget({ reaches: true })
+check("within its limits: let through, the pass kept for verify", within.ok(["web/src/App.tsx"]) && within.did.slice(-3).join() === "build,check all,keep", within.did)
+const verified = budget({ reaches: true, passed: true })
+check("verify's pass on the same files: no build", verified.ok(["web/src/App.tsx"]) && verified.did.join() === "check main", verified.did)
+for (const f of ["package-lock.json", "tools/perf/startup.json"]) {
+  const b = budget()
+  check(`${f} changing (a package's size, a limit) is checked whole too`, b.ok([f]) && b.did.includes("check all"), b.did)
+}
+const unknown = budget()
+check("a push whose files can't be told is checked whole", unknown.ok(null) && unknown.did.includes("check all"), unknown.did)
+const broken = budget({ reaches: true, builds: false })
+check("a web app that doesn't build is refused", !broken.ok(["web/src/App.tsx"]) && !broken.did.includes("check all"), broken.did)
+const mainOver = budget({ over: "main" })
+check("the main process over its limit is refused, as before", !mainOver.ok(["electron/main.ts"]), mainOver.did)
 
 section("verify room")
 {
