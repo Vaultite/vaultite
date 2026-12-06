@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { HTTPError, movedFilePanels, type OpCtx, OpError, type Param, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars } from "../../../core/plugins.ts"
+import { HTTPError, movedFilePanels, type OpCtx, OpError, type Param, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars, isViewTarget } from "../../../core/plugins.ts"
 import { ConfigError, type Vault } from "../../../core/vault.ts"
 import { WORKSPACES } from "../../../core/layout.ts"
 
@@ -48,7 +48,7 @@ export function setLabel(vault: Vault, p: string, label: string) {
 
 plugin.route("POST", "pins/label", (req) => {
   const { path: p, label } = req.body ?? {}
-  if (typeof p !== "string" || !p.startsWith("view:") || typeof label !== "string") throw new HTTPError(400, "path (a view: view:<name>/<arg>) and label are required")
+  if (typeof p !== "string" || !isViewTarget(p) || typeof label !== "string") throw new HTTPError(400, "path (a view: view:<name>/<arg>) and label are required")
   setLabel(plugin.vault, p, label)
   return { ok: true }
 })
@@ -100,7 +100,7 @@ export function importBookmarks(vault: Vault) {
   const marks = got.success ? got.data.filter((b) => pinProblem(vault, relocatedPin(vault, b.path)) === null) : []
   if (!marks.length) return []
   const add = addPins(vault, marks.map((b) => relocatedPin(vault, b.path)), { always: true })
-  for (const b of marks) if (b.label && b.path.startsWith("view:")) setLabel(vault, b.path, b.label)
+  for (const b of marks) if (b.label && isViewTarget(b.path)) setLabel(vault, b.path, b.label)
   plugin.keep("bookmarks", { at: new Date().toISOString(), pinned: add }, { shared: true })
   return add
 }
@@ -131,7 +131,7 @@ const numbered = (pins: string[], indent = "") => (pins.length ? pins.map((p, i)
 
 async function change(ctx: OpCtx, given: { path: string; before?: string; label?: string; workspace?: number; vault?: boolean }, on: boolean) {
   const { t, label } = await target(ctx, given)
-  if (on && given.label?.trim() && !given.path.startsWith("view:")) throw new OpError("Only a view is named (`label`): a file or folder shows its own name")
+  if (on && given.label?.trim() && !isViewTarget(given.path)) throw new OpError("Only a view is named (`label`): a file or folder shows its own name")
   const r = t ? t.pin(given.path, on, given.before) : pinOne(plugin.vault, { path: given.path, pinned: on, ...(given.before ? { before: given.before } : {}) })
   if (on && given.label?.trim()) setLabel(plugin.vault, given.path, given.label)
   return { path: given.path, pinned: r.pinned, label }

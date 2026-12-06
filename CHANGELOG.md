@@ -43,6 +43,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   command that opens its address again.
 - Browser: agents' calls made while the desktop app restarts (an update) wait for it to come back, where they failed
   with "none is attached to this server".
+- Windows: a tab showing a file from outside the vault (`C:\Users\...`, a network share) is known as one: it gets the
+  outside file's menu (Copy to vault, Show in folder) and is no longer taken for a vault note (its rename, its file menu).
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { FileClock, FilePen, History } from "lucide-react"
-import { changedFiles, cn, definePlugin, menuFor, openFile, openingSoon, openView, pluginSettings, RecentList, rowFileMenu, SidebarHeading, SidebarRow, startDrag, stem, useDrag, useFileIcon, useOpenedFiles, useScopedState, type RecentKind, type SidebarCtx, type Store } from "@vaultite"
+import { changedFiles, cn, definePlugin, menuFor, openFile, openingSoon, openView, pluginSettings, RecentList, rowFileMenu, SidebarHeading, SidebarRow, startDrag, stem, useDrag, useFileIcon, useOpenedFiles, useScopedState, type RecentKind, type SidebarCtx, type Store, fileTarget } from "@vaultite"
 
 const KINDS: { kind: RecentKind; title: string; icon: typeof FileClock }[] = [
   { kind: "opened", title: "Recently opened", icon: FileClock },
@@ -64,7 +64,7 @@ function RecentPanel({ store, open, file }: SidebarCtx) {
           {files.map((p) => {
             const { icon, tint } = iconOf(p)
             return (
-              <div key={p} onPointerDown={(e) => { openingSoon(p, true); startDrag(e, { from: "row", to: `file:${p}`, path: p, label: stem(p) }) }}
+              <div key={p} onPointerDown={(e) => { openingSoon(p, true); startDrag(e, { from: "row", to: fileTarget(p), path: p, label: stem(p) }) }}
                 onPointerEnter={() => openingSoon(p)} onPointerLeave={() => openingSoon(null)}
                 onContextMenu={menuFor(() => rowFileMenu(p))}
                 className={cn(item?.from === "row" && item.path === p && "opacity-50")}>

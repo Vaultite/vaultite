@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useEffect } from "react"
 import { Bookmark, Bot, Box, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Code, Copy, CopyPlus, Download, Eraser, FileCode2, ExternalLink, Globe, Hand, History, KeyRound, Lock, MonitorPlay, MousePointer2, MousePointerSquareDashed, Paintbrush, PanelTopClose, PencilLine, Play, Printer, Puzzle, RectangleEllipsis, RotateCw, Scissors, Search, Timer, User, Volume2, VolumeX } from "lucide-react"
-import { Arriving, choose, closePane, closeView, definePlugin, detailPath, setFocusedPane, getStore, getTabLayout, isMac, isViewOpen, isWindows, modifiedSteps, newTabId, notify, notifyError, openDetail, openInSplit, openTab, openView, openWebLink, allPanes, focusedPane, shownTab, post, runCommandById, runShortcut, typingIn, saveAttachments, selectPane, systemNotify, selectedText, trace, useCommandList, useEnabled, webPageActions, webPages, type Choice, type WebEvent } from "@vaultite"
+import { Arriving, choose, closePane, closeView, definePlugin, detailPath, setFocusedPane, getStore, getTabLayout, isMac, isViewOpen, isWindows, modifiedSteps, newTabId, notify, notifyError, openDetail, openInSplit, openTab, openView, openWebLink, allPanes, focusedPane, shownTab, post, runCommandById, runShortcut, typingIn, saveAttachments, selectPane, systemNotify, selectedText, trace, useCommandList, useEnabled, webPageActions, webPages, type Choice, type WebEvent, viewTarget, isViewOf, fileTarget } from "@vaultite"
 import { hostOf, searchUrl, siteName } from "./address"
 import { addContainer, argOf, chosenFor, colorOf, destination, keepOutside, openBehind, useContainers, containerById, containerOfProfile, containers, profileIn, sitesColor, sitesTitle, splitArg, viewSource } from "./containers"
 import { iconCame, siteIcon, spinnerIcon } from "./icons"
@@ -61,7 +61,7 @@ function opened(m: Extract<WebEvent, { type: "open" }>) {
   const c = m.container !== undefined ? m.container : m.page ? containerOfProfile(m.profile)
     : destination(m.url, { from: containerOfProfile(m.profile), fresh: false, opened: true }).container
   if (c === null) keepOutside(m.url)
-  const to = `view:web/${argOf(m.url, c)}`
+  const to = viewTarget("web", argOf(m.url, c))
   if (m.how === "glance") return openDetail(detailPath("glance", to))
   if (m.how === "background" && !m.page) return openBehind(m.url, c, m.tab || undefined)
   const id = newTabId()
@@ -80,7 +80,7 @@ function askAddress(container: string | null = null) {
 async function duplicate(arg: string, tab: string) {
   const id = (await webPages?.list?.().catch(() => null))?.find((p) => p.tab === tab)?.id, made = newTabId()
   if (id) await webPages?.go(id, "duplicate", made).catch(() => {})
-  openTab(`view:web/${arg}`, { from: tab, id: made })
+  openTab(viewTarget("web", arg), { from: tab, id: made })
 }
 
 function bookmarkPage() {
@@ -91,7 +91,7 @@ function bookmarkPage() {
 
 function onWebTab() {
   const w = getTabLayout(), s = shownTab(w), t = s && focusedPane(s)
-  return !!t && (t.to === "view:web" || t.to.startsWith("view:web/"))
+  return !!t && (isViewOf(t.to, "web"))
 }
 const onPage = (action: Parameters<NonNullable<typeof webPages>["go"]>[1]) => { const id = focusedPageId(); if (id) void webPages?.go(id, action) }
 const pageInFront = () => !!focusedPage() && !document.querySelector("dialog[open]")
@@ -115,7 +115,7 @@ async function saveImage(m: Extract<WebEvent, { type: "image" }>) {
     let name = m.name && !/^download(\.\w+)?$/.test(m.name) ? m.name : `Web image ${when}`
     if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += `.${ext}`
     const [path] = await saveAttachments(s, "", [new File([m.data as BlobPart], name, { type: m.mime })])
-    notify(`Saved ${path.split("/").pop()}`, { action: { label: "Open", run: () => openInSplit(`file:${path}`) } })
+    notify(`Saved ${path.split("/").pop()}`, { action: { label: "Open", run: () => openInSplit(fileTarget(path)) } })
   } catch (e) { notifyError(e, "Couldn't save the image") }
 }
 
@@ -129,7 +129,7 @@ function pageNotified(m: Extract<WebEvent, { type: "notify" | "session" }>) {
   const here = m.profile === profileIn(null) || !!containerById(container)
   const title = m.title || m.site
   const body = m.title ? m.body : ""
-  const link = here ? `view:web/${argOf(m.url, container)}` : undefined
+  const link = here ? viewTarget("web", argOf(m.url, container)) : undefined
   const open = () => { if (link) openView(link, { newTab: !isViewOpen(link) }) }
   const event = m.type === "session"
     ? { source: m.site, kind: m.kind, title, body, link, session: m.url, account: m.account }
@@ -302,12 +302,12 @@ export default definePlugin({
   },
   webLink: (url, { newTab, front, out, container, fromApp }) => {
     const chosen = chosenFor(container)
-    if (!webPages && framedSite(url) && !out) { if (newTab) openTab(`view:web/${url}`, { background: !front }); else openPage(url); return true }
+    if (!webPages && framedSite(url) && !out) { if (newTab) openTab(viewTarget("web", url), { background: !front }); else openPage(url); return true }
     if (!webPages || out || (!linksInViewer() && chosen === undefined)) return false
     if (fromApp && chosen === undefined) { void settingsRead().then(() => openFromApp(url, (u, c) => { opensFromApp(u); openPage(u, c) })); return true }
     const c = destination(url, { from: null, fresh: true, chosen }).container
     if (c === null && chosen === null) keepOutside(url)
-    if (newTab && front) openTab(`view:web/${argOf(url, c)}`)
+    if (newTab && front) openTab(viewTarget("web", argOf(url, c)))
     else if (newTab) openBehind(url, c)
     else openPage(url, chosen === undefined ? null : c)
     return true

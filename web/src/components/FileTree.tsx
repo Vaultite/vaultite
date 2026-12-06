@@ -39,6 +39,7 @@ import { SidebarHeading } from "@/components/SidebarHeading"
 import { signal } from "@/core/signal"
 import { glide } from "@/core/animation"
 import { closestOf, nodeOf } from "@/core/dom"
+import { fileTarget, tabPath } from "../../../core/target.ts"
 
 function openSet(key: string, fallback: string[]) {
   const state = scopedState<string[]>(key, fallback, "workspace")
@@ -399,8 +400,8 @@ function sameTree(a: FileTreeFiles, b: FileTreeFiles, sort: FileSort) {
 }
 type FileTreeFiles = Store["files"]
 
-const openHiddenIn = (ws: Workspace, hidden: boolean) => hidden ? "" : [...new Set(allPanes(ws).map((p) => p.to)
-  .filter((to) => to.startsWith("file:") && isHidden(to.slice(5)) && !archives(to.slice(5))).map((to) => to.slice(5)))].sort().join("\n")
+const openHiddenIn = (ws: Workspace, hidden: boolean) => hidden ? "" : [...new Set(allPanes(ws).flatMap((p) => tabPath(p.to) ?? [])
+  .filter((f) => isHidden(f) && !archives(f)))].sort().join("\n")
 
 export const FileTree = memo(function FileTree({ store, active, compact = true, header = true, title = "Files", pane, scroll = false, revealScroll = true, className, folder }: {
   store: Store
@@ -506,7 +507,7 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
     const plug = n.path ? pluginFileGroups(n.path, undefined, n.folder) : noGroups
     return grouped([
       file ? [
-        openItem(() => openFile(n.path, { newTab: true, pane }), compact ? () => openInSplit(`file:${n.path}`, "right") : undefined),
+        openItem(() => openFile(n.path, { newTab: true, pane }), compact ? () => openInSplit(fileTarget(n.path), "right") : undefined),
       ] : n.path ? [openFolderItem(n.path, { pane })] : [],
       [
         { label: "New note", icon: FilePlus, run: () => newNote(here),
@@ -786,7 +787,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
             className="h-6 min-w-0 flex-1 rounded-[4px] bg-card px-1 outline-none ring-1 ring-primary/60" />
         </div>
       ) : (
-        <HoverPreview to={n.folder ? null : `file:${n.path}`} info={{ label: stem(n.path), icon: Icon, tint }} off={selected || !!dragging}>
+        <HoverPreview to={n.folder ? null : fileTarget(n.path)} info={{ label: stem(n.path), icon: Icon, tint }} off={selected || !!dragging}>
         <SwipeRow actions={() => on.current.swipe(n)}>
         <div onPointerDown={(e) => { if (!n.folder) openingSoon(n.path, true); on.current.press(e, n) }} onContextMenu={(e) => on.current.menu(e, n)}
           onPointerEnter={n.folder ? undefined : () => openingSoon(n.path)} onPointerLeave={n.folder ? undefined : () => openingSoon(null)}

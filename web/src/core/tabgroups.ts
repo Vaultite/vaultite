@@ -1,8 +1,9 @@
 import { COLORS, isColor, type Color } from "../../../core/colors.ts"
 import {
-  focusedPane, inGroup, isBlankTab, isSplit, nextShown, newGroupId, outsideGroups, panesAt, panesOf, placesIn, placesOf, runOf, spotWords, tabOf, vaultPath,
+  focusedPane, inGroup, isBlankTab, isSplit, nextShown, newGroupId, outsideGroups, panesAt, panesOf, placesIn, placesOf, runOf, spotWords, tabOf,
   type Group, type Pane, type Tab, type TabList,
 } from "../../../core/layout.ts"
+import { vaultPath } from "../../../core/target.ts"
 import { activePane, activeTab, closeTabIds, closePane, getWorkspace, here, paneById, paneTab, popoutId, selectPane, selectTab, set, show, showActive, tabById } from "@/core/workspace"
 import { canPaneIntoPane, canTabIntoPane, openInSplit, paneIntoPane, paneToTab, placeTab, splitPane, tabIntoPane, isZone, type Zone } from "@/core/splits"
 import { answerUi } from "@/core/askers"

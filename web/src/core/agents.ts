@@ -11,6 +11,7 @@ import { getPrefs } from "@/core/prefs"
 import { useStateFor } from "@/core/statefor"
 import { currentWorkspace, scopedState, useScopedState } from "@/core/scope"
 import { agentIn, newTerminalId, parseTerminal, resumeTerminalId } from "../../../core/terminalids.ts"
+import { viewTarget } from "../../../core/target.ts"
 
 const minted = new Map<string, number>()
 /** A new terminal session id: 8 letters and digits. `asked`: when the user asked for it (performance.now()). */
@@ -83,7 +84,7 @@ export async function openAgentSession({ terminal = "", session = "", agent = ""
   const [bare, at] = splitMachine(terminal)
   const there = at || (machine && ms.some((m) => m.id === machine && !m.self) ? machine : "")
   const view = agentsOn().find((a) => a.name === agent)?.session
-  if (host && session && view) { openView(`view:${view}/${onMachine(session, there)}`, { newTab: true }); return }
+  if (host && session && view) { openView(viewTarget(view, onMachine(session, there)), { newTab: true }); return }
   const { sessions } = await get<{ sessions: { id: string }[] }>(there ? `machines/${encodeURIComponent(there)}/terminals/sessions` : "terminals/sessions")
   if (bare && sessions.some((s) => s.id === bare)) openView(`terminal/${onMachine(bare, there)}`, { newTab: true })
   else if (session && agent) openAgent(agent, { resume: session, machine: there })

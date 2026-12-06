@@ -3,6 +3,7 @@ import { isEnabled, PLUGINS, viewFor } from "@/core/plugins"
 import { closest } from "../../../core/appmatch.ts"
 import type { SplitTo } from "../../../core/splitto.ts"
 import type { UiAction } from "@/core/liveMessage"
+import { isViewTarget, viewSaid, viewTarget } from "../../../core/target.ts"
 
 type Openable = { title: string; names: string[]; target: string; panel?: string; off: boolean }
 
@@ -11,8 +12,8 @@ function openables(): Openable[] {
   for (const p of PLUGINS) {
     const off = !isEnabled(p.id, disabled)
     for (const name of Object.keys(p.views ?? {})) {
-      const title = viewFor(`view:${name}`, disabled)?.def.title("") || name
-      out.set(name, { title, names: [name], target: `view:${name}`, off })
+      const title = viewFor(viewTarget(name), disabled)?.def.title("") || name
+      out.set(name, { title, names: [name], target: viewTarget(name), off })
     }
     for (const [name, s] of Object.entries(p.sidebar ?? {})) {
       const v = s.view && out.get(s.view)
@@ -25,12 +26,12 @@ function openables(): Openable[] {
 const said = (o: Openable) => `${o.title}: ${o.target}${o.panel ? ` (the sidebar panel ${o.panel})` : ""}${o.off ? ", its plugin is off" : ""}`
 
 export function openableTarget(path: string): string {
-  const bare = path.replace(/^view:/, "")
+  const bare = isViewTarget(path) ? viewSaid(path) : path
   if (/^[\w-]+:[\w-]+$/.test(bare)) {
     const [plugin, name] = bare.split(":"), view = PLUGINS.find((p) => p.id === plugin)?.sidebar?.[name]?.view
-    if (view) return `view:${view}`
+    if (view) return viewTarget(view)
   }
-  if (!path.startsWith("view:") || viewFor(path, getPrefs().disabled)) return path
+  if (!isViewTarget(path) || viewFor(path, getPrefs().disabled)) return path
   const name = bare.split("/")[0], near = closest(name.replace(/-/g, " "), openables(), 3)
   throw new Error(`no view is called "${name}", so nothing opened${near.length ? `; the closest: ${near.map(said).join("; ")}` : ""} (vau which <words> finds a page by what it shows)`)
 }

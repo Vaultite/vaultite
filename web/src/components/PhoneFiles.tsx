@@ -7,6 +7,7 @@ import { besideOf, swipeSideways, useSwipe } from "@/core/phoneTabs"
 import { useTabShot } from "@/core/tabShots"
 import { allPanes, type Pane } from "../../../core/layout.ts"
 import type { Store } from "@/core/data"
+import { fileTarget, isFileTarget, tabPath } from "../../../core/target.ts"
 
 const KEEP = 4
 
@@ -32,7 +33,7 @@ export function PhoneFiles({ store, pane, path }: { store: Store; pane: string; 
   const [state, setState] = useState<{ slots: Slot[]; recent: string[]; near: string }>({ slots: [], recent: [], near: "" })
   const key = path === null ? null : `${pane}\n${path}`
   const beside = besideOf(useSwipe()).map((b) => [b.pane, b.side] as const)
-  const near = new Map(beside.filter(([p]) => p.to.startsWith("file:")).map(([p, k]) => [`${p.id}\n${p.to.slice(5)}`, k]))
+  const near = new Map(beside.flatMap(([p, k]) => { const f = tabPath(p.to), at: string = `${p.id}\n${f}`; return f === null ? [] : [[at, k] as const] }))
   let next = state
   const recent = [...(key ? [key] : []), ...state.recent.filter((k) => k !== key && open.has(k.split("\n")[0]))].slice(0, KEEP)
   const nearKey = [...near.keys()].join("\0")
@@ -56,14 +57,14 @@ export function PhoneFiles({ store, pane, path }: { store: Store; pane: string; 
       const shown = s.key === key, side = shown ? undefined : near.get(s.key)
       return (
         <PaneContext.Provider key={s.key} value={contextOf(s.pane, paneTab(s.pane)?.id ?? "", shown)}>
-          <div data-ui={`pane:${s.pane}`} data-kept={shown ? undefined : ""} data-beside={side} data-to={side ? `file:${s.path}` : undefined}
+          <div data-ui={`pane:${s.pane}`} data-kept={shown ? undefined : ""} data-beside={side} data-to={side ? fileTarget(s.path) : undefined}
             aria-hidden={side ? true : undefined} style={shown || side ? undefined : { display: "none" }}>
             <div><FileView store={store} path={s.path} pane /></div>
           </div>
         </PaneContext.Provider>
       )
     })}
-    {beside.filter(([p]) => !p.to.startsWith("file:")).map(([p, side]) => <StandIn key={p.id} store={store} pane={p} side={side} />)}
+    {beside.filter(([p]) => !isFileTarget(p.to)).map(([p, side]) => <StandIn key={p.id} store={store} pane={p} side={side} />)}
   </>
 }
 

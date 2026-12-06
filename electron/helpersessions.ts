@@ -1,6 +1,7 @@
 import { screen } from "electron"
 import { z } from "zod"
 import type { Presence } from "../core/desktop/knocks.ts"
+import { viewTarget } from "../core/target.ts"
 import { DONE, host, op, OpFailed } from "./helperbase.ts"
 import { WORKSPACES } from "./homewire.ts"
 
@@ -34,7 +35,7 @@ export async function openPresence(p: Presence): Promise<string | null> {
 }
 
 async function openSession(p: Presence, otherwise: string | null) {
-  const path = p.chat ? `view:claude-session/${p.chat}` : p.link
+  const path = p.chat ? viewTarget("claude-session", p.chat) : p.link
   if (!p.job && !p.terminal && !path) return otherwise
   await toCode()
   if (p.job) {
@@ -49,7 +50,7 @@ async function openTerminal(id: string, who: string) {
   const t = await answerOf(() => op("terminal.get", { id }, TERMINAL))
   if ("why" in t) return /no terminal/.test(t.why) ? `${who} has ended` : t.why
   if (t.ok.ended || t.ok.id !== id.replace(/@.*$/, "")) return `${who} has ended`
-  return whyNot(() => op("ui.open", { path: `view:terminal/${id}` }, DONE))
+  return whyNot(() => op("ui.open", { path: viewTarget("terminal", id) }, DONE))
 }
 
 export const tell = (p: Presence, text: string) => (p.chat ? op("claude-code.chat-send", { id: p.chat, text }, DONE) : op("terminal.send", { id: p.terminal, text }, DONE))

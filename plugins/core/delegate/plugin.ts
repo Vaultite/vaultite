@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { agentModel, type AgentModels, type Asking, type Choice, agentName, HOME, KNOWN_AGENTS, newTerminalId, parseTerminal, PERMISSION_MODES, type PermissionMode,
   startAgent } from "../../../core/agents.ts"
-import { byUser, logger, type OpCtx, OpError, Plugin, quoted, userSurface } from "../../../core/plugins.ts"
+import { byUser, logger, type OpCtx, OpError, Plugin, quoted, userSurface, viewTarget } from "../../../core/plugins.ts"
 import { type Item, writeAtomic } from "../../../core/vault.ts"
 import { z } from "zod"
 import { cascade, childrenOf, clampMode, ended, known, type Party, same, type Task, TasksFile, taskOf, titleOf } from "./graph.ts"
@@ -214,7 +214,7 @@ const MODE = { type: "string", enum: ["wait", "async"], default: "wait", descrip
 
 type View = ReturnType<typeof view>
 function view(t: Task, extra: { timedOut?: boolean; clamped?: boolean } = {}) {
-  const link = t.child.terminal ? `view:terminal/${t.child.terminal}` : t.child.session ? `view:${t.child.agent}-session/${t.child.session}` : null
+  const link = t.child.terminal ? viewTarget("terminal", t.child.terminal) : t.child.session ? viewTarget(`${t.child.agent}-session`, t.child.session) : null
   return { id: t.id, agent: t.child.agent, title: t.title, state: t.state, ...(t.ask ? { ask: t.ask } : {}), ...(t.questions?.length ? { questions: t.questions } : {}),
     ...(t.result !== undefined ? { result: t.result } : {}), ...(t.files?.length ? { files: t.files } : {}), ...(t.error ? { error: t.error } : {}),
     mode: t.mode, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}), cwd: t.cwd,
@@ -442,7 +442,7 @@ plugin.op({
     const who: Party | null = !caller && of ? { agent: "", terminal: of, session: of } : caller
     const mine = known(who) ? taskOf(all(), who) : null
     const children = (known(who) ? childrenOf(all(), who) : who ? [] : all()).slice(0, 50)
-    const link = (x: Party) => x.terminal ? `view:terminal/${x.terminal}` : x.session ? `view:${x.agent}-session/${x.session}` : null
+    const link = (x: Party) => x.terminal ? viewTarget("terminal", x.terminal) : x.session ? viewTarget(`${x.agent}-session`, x.session) : null
     const from = mine && known(mine.parent) ? mine.parent : null
     const named = from ? str((await plugin.ask<{ title?: string } | null>(`agent-turn:${from.agent}`, null, from.terminal ?? "", from.session ?? ""))?.title) ||
       (from.terminal ? str((await plugin.ask<{ title?: string } | null>("terminal:info", null, from.terminal))?.title) : "") : ""

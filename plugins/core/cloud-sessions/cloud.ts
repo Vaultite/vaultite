@@ -1,5 +1,5 @@
 import { askText, get, isViewOpen, notify, notifyError, op, openView, pluginSettings, removals, scopedState, webPages,
-  type CloudAccount, type CloudSession, type CloudState } from "@vaultite"
+  type CloudAccount, type CloudSession, type CloudState, viewTarget } from "@vaultite"
 import { argOf, containerById, containerOfProfile, containers, profileIn } from "@plugins/web-viewer/containers"
 import { settings as browser, settingsRead } from "@plugins/web-viewer/state"
 
@@ -89,7 +89,7 @@ export const diffUrl = (c: CloudSession) => {
 export function openIn(url: string, among: string[], opts: { newTab?: boolean } = {}) {
   const container = !among.length || among.includes(profileIn(null)) ? null : among.map(containerOfProfile).find((c) => !!containerById(c))
   if (container === undefined) { notify("Couldn't find the logins that session is in"); return }
-  const to = `view:web/${argOf(url, container)}`
+  const to = viewTarget("web", argOf(url, container))
   openView(to, { newTab: opts.newTab || !isViewOpen(to) })
 }
 

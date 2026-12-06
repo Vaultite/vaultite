@@ -1,3 +1,5 @@
+import { isViewTarget } from "./target.ts"
+
 /** A search pinned: "search:<query>". */
 export const SEARCH = "search:"
 /** A view pinned, as a tab's target: "view:<name>" or "view:<name>/<arg>" (view:web/<address>: a web page). */
@@ -6,7 +8,7 @@ export const VIEW = "view:"
  *  tab's target: a web page, Inbox, a coding agent's conversation). */
 export function pinKind(entry: string): { file: string; heading?: string } | { search: string } | { view: string } {
   if (entry.startsWith(SEARCH)) return { search: entry.slice(SEARCH.length) }
-  if (entry.startsWith(VIEW)) return { view: entry }
+  if (isViewTarget(entry)) return { view: entry }
   const m = /^(.*?\.md)#(.+)$/i.exec(entry)
   return m ? { file: m[1], heading: m[2] } : { file: entry }
 }

@@ -19,6 +19,7 @@ import { noteFor } from "@/components/NoteEmbed"
 import type { EmbedEdit } from "@/editor/livePreview"
 import { splitAnchor } from "../../../core/sections.ts"
 import { elementOf } from "@/core/dom"
+import { fileTarget } from "../../../core/target.ts"
 
 export function assetPath(store: Store, name: string, from?: string): string | null {
   let t = name.trim()
@@ -50,7 +51,7 @@ function embedItems(store: Store, target: string, edit?: EmbedEdit | null, from 
   if (!path) return own
   const desk = isDesktop()
   return fileMenu(path, { inside: true, phone: !desk, top: [own, [
-    openItem(() => (anchor ? openAt(path, anchor, { newTab: true }) : openFile(path, { newTab: true })), desk ? () => openInSplit(`file:${path}`, "right") : undefined),
+    openItem(() => (anchor ? openAt(path, anchor, { newTab: true }) : openFile(path, { newTab: true })), desk ? () => openInSplit(fileTarget(path), "right") : undefined),
     ...(isMd(path) ? [] : [...openHereItem(path), { label: "Download", icon: Download, run: () => download(path) }]),
   ]] })
 }
