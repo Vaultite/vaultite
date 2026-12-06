@@ -2,7 +2,7 @@
 import { session } from "electron"
 import fs from "node:fs"
 import type { WebSocket } from "ws"
-import { DESKTOP_PROTOCOL } from "../core/desktopapp.ts"
+import { DESKTOP_PROTOCOL } from "../core/desktopwire.ts"
 import { serviceVault } from "../core/service.ts"
 import { servingOf, type Serving } from "../core/serving.ts"
 import { logger } from "../core/log.ts"

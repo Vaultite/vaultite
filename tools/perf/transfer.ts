@@ -11,7 +11,7 @@ import { slot } from "../qa_slots.ts"
 import { backendName, serverFiles } from "../../plugins/core/terminal/backend.ts"
 import { PROTOCOL } from "../../plugins/core/terminal/termd/protocol.ts"
 import { netem, PROFILES, type Netem, type Profile } from "./netem.ts"
-import { LISTENING } from "../../core/desktopapp.ts"
+import { LISTENING } from "../../core/desktopwire.ts"
 import { freePort, isolated, makeVault } from "./vault.ts"
 
 const args = process.argv.slice(2)

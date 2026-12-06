@@ -10,7 +10,7 @@ import os from "node:os"
 import path from "node:path"
 import { ROOT, freePort, qa, until, wait, keepAwake, uiAt } from "./lib/qa.mjs"
 import { testServer } from "../../tools/test/lib.ts"
-import { LISTENING } from "../../core/desktopapp.ts"
+import { LISTENING } from "../../core/desktopwire.ts"
 
 const { args: [VAULT], check, errs, watch, done } = await qa(import.meta.url, { chrome: false })
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "vau-agents-"))
