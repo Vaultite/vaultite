@@ -91,6 +91,9 @@ export function gateOf(id: string, kind: OpEntry["kind"], params: Record<string,
 const UPLOAD_TTL = 15 * 60_000
 const BODY_MAX = 4 << 20
 class TooBig extends Error {}
+const WAITING_MAX = 50, WAITING_MAX_EACH = 5
+export const tooManyWaiting = (signIns: { from: string; done?: unknown }[], from: string) =>
+  signIns.length > WAITING_MAX || signIns.filter((s) => !s.done && s.from === from).length >= WAITING_MAX_EACH
 const RESULT = z.record(z.string(), z.unknown()).catch({})
 const REDIRECT_HOSTS = ["claude.ai", "claude.com", "chatgpt.com", "openai.com", "cursor.com", "agent.meta.ai"]
 const ACCESS_TTL = 3600, REFRESH_TTL = 30 * 86400, SIGN_IN_TTL = 10 * 60, CODE_TTL = 120
@@ -357,7 +360,7 @@ export class PublicMcp {
   /** The address asking: the tunnel's header (Cloudflare's; the relay's), else the socket's. */
   from(req: IncomingMessage) {
     const relayed = this.relayed(req) && String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim()
-    return String(req.headers["cf-connecting-ip"] ?? (relayed || req.socket.remoteAddress) ?? "")
+    return String((relayed || req.headers["cf-connecting-ip"]) ?? req.socket.remoteAddress ?? "")
   }
 
   relayed(req: IncomingMessage) {
@@ -532,7 +535,7 @@ export class PublicMcp {
     if (q.get("code_challenge_method") !== "S256" || !q.get("code_challenge")) return back("invalid_request", "PKCE with S256 is required")
     if (this.limited(req, "authorize", 10)) return this.page(res, 429, "Too many sign-ins", "Wait a minute and try again.")
     this.prune()
-    if (this.signIns.size > 50) return this.page(res, 429, "Too many sign-ins", "Wait a few minutes and try again.")
+    if (tooManyWaiting([...this.signIns.values()], this.from(req))) return this.page(res, 429, "Too many sign-ins", "Wait a few minutes and try again.")
     const code = Array.from(crypto.randomBytes(6), (b) => CODE_CHARS[b % CODE_CHARS.length]).join("")
     const s: SignIn = { id: crypto.randomBytes(24).toString("base64url"), code, app, clientId: q.get("client_id")!, redirect,
       state: q.get("state"), challenge: q.get("code_challenge")!, started: now(), from: this.from(req), base }

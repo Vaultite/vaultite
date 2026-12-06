@@ -255,6 +255,18 @@ export default async ($: VaultTest) => {
           to(null).includes("outside the vault") && to(undefined) === "" && to("Notes/plugins.json") === "" &&
           gateOf("file.read", "read", { path: "Inbox/plugins.json" }, undefined, () => null) === "", [to(".vaultite/plugins.json"), to(null)])
       }
+      {
+        const { tooManyWaiting } = await import("../../../plugins/core/mcp/public.ts")
+        const { request } = await import("../fakes.ts")
+        const waiting = (n: number, from: string) => Array.from({ length: n }, () => ({ from }))
+        const relayed = request({ "cf-connecting-ip": "198.51.100.1", "x-forwarded-for": "203.0.113.9, 10.0.0.1" }, { remote: "127.0.0.1" })
+        pubMcp.viaRelay.add(relayed)
+        check("public mcp: the relay's word on who asks comes before a header the caller sent; one address holds 5 sign-ins, not all 50",
+          pubMcp.from(relayed) === "203.0.113.9" &&
+          pubMcp.from(request({ "cf-connecting-ip": "198.51.100.1" }, { remote: "127.0.0.1" })) === "198.51.100.1" &&
+          tooManyWaiting(waiting(5, "203.0.113.9"), "203.0.113.9") && !tooManyWaiting([...waiting(5, "203.0.113.9"), { from: "198.51.100.1", done: "x" }], "198.51.100.1") && tooManyWaiting(waiting(51, "a"), "b"),
+          pubMcp.from(relayed))
+      }
       check("public mcp: opening this machine or its network in the browser waits for the owner's yes, a public site doesn't",
         ["http://127.0.0.1:8793", "http://localhost:3000/x", "http://[::1]:8793", "http://192.168.1.20", "https://m1.tail1234.ts.net", "http://100.101.102.103"]
           .every((url) => gateOf("web-viewer.open", "write", { url }) !== "" && gateOf("web-viewer.navigate", "write", { tab: 3, to: url }) !== "")
