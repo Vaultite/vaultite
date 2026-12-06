@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process"
 import fs from "node:fs"
 import { stripTypeScriptTypes } from "node:module"
 import path from "node:path"
@@ -142,4 +143,13 @@ check("plugins on: every pinned answer is asked", same(Object.keys(pinned), Obje
   put("vault/.vaultite/plugins.json", JSON.stringify({ enabled: ["health"] }))
   const fromFiles = dryRun(rowsOfVault(path.join(dir, "vault"), path.join(dir, "app")))
   check("plugins dry run: read from a vault's files", fromFiles.notInEnabled.join() === "garden" && fromFiles.requiredOff.map((r) => r.id).join() === "health", fromFiles)
+  const tool = spawn(process.execPath, [path.join(ROOT, "tools", "plugins_dryrun.ts")], { stdio: ["pipe", "pipe", "pipe"] })
+  let out = "", err = ""
+  tool.stdout.on("data", (b) => { out += String(b) })
+  tool.stderr.on("data", (b) => { err += String(b) })
+  const ended = new Promise<number | null>((done) => { tool.on("close", done) })
+  const late = JSON.stringify(rows), half = Math.floor(late.length / 2)
+  setTimeout(() => { tool.stdin.write(late.slice(0, half)); setTimeout(() => tool.stdin.end(late.slice(half)), 200) }, 400)
+  const code = await ended
+  check("plugins dry run: piped rows that come late and in pieces are waited for", code === 0 && out.trimEnd() === dryRunText(d, true), [code, out, err])
 }
