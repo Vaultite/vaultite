@@ -1193,7 +1193,7 @@ export class Vault {
     const conf = this.pluginsConfig()
     const memo = this.off
     if (memo && memo.conf === conf && memo.list === this.pluginList) return memo.off
-    const all = new Map(this.pluginList.map((p) => [p.id, switchableOf(p, { aVaultPluginOptsIn: false })]))
+    const all = new Map(this.pluginList.map((p) => [p.id, switchableOf(p)]))
     const off = new Set(conf.disabled.filter((id) => !all.has(id)))
     for (const p of all.values()) if (!isOn(p, conf, all)) off.add(p.id)
     this.off = { conf, list: this.pluginList, off }

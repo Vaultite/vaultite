@@ -13,9 +13,9 @@ type Described = { id: string; tier?: string; manifest: { offByDefault?: boolean
 
 export const optsIn = (tier: string | undefined, offByDefault: boolean | undefined) => tier === "vault" || offByDefault === true
 
-export function switchableOf(p: Described, o: { aVaultPluginOptsIn: boolean } = { aVaultPluginOptsIn: true }): Switchable {
+export function switchableOf(p: Described): Switchable {
   const m = p.manifest
-  return { id: p.id, optIn: optsIn(o.aVaultPluginOptsIn ? p.tier : undefined, m.offByDefault), alwaysOn: m.alwaysOn === true, ai: m.ai === true, requires: m.requires ?? [] }
+  return { id: p.id, optIn: optsIn(p.tier, m.offByDefault), alwaysOn: m.alwaysOn === true, ai: m.ai === true, requires: m.requires ?? [] }
 }
 
 export function switchedOn(p: Switchable, conf: Switches): boolean {
