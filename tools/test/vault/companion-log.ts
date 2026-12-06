@@ -1,5 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
+import { portOf } from "../../../core/listening.ts"
 import type { VaultTest } from "./harness.ts"
 import type { Entry, SaidEntry } from "../../../plugins/core/companion/talkentry.ts"
 import type { Moment } from "../../../plugins/core/companion/types.ts"
@@ -119,6 +120,56 @@ async function recap({ api, check }: VaultTest) {
   check("recap: the summary replaced nothing in the log", kept.entries.length === 2)
 }
 
+async function farMachine(tmp: string) {
+  const http = await import("node:http"), Sh = await import("../../../plugins/core/companion/talkshare.ts")
+  const log = await talkLogIn(path.join(tmp, "talk-far"))
+  const server = http.createServer((req, res) => {
+    const chunks: Buffer[] = []
+    req.on("data", (d) => chunks.push(d))
+    req.on("end", () => res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(Sh.syncIn(log, Sh.SyncAsk.parse(JSON.parse(String(Buffer.concat(chunks))))))))
+  }).listen(0, "127.0.0.1")
+  await new Promise((r) => server.once("listening", r))
+  return { log, server, sync: Sh.syncNow, machine: { id: "studio", label: "Studio", url: `http://127.0.0.1:${portOf(server)}`, online: true, self: false, vault: "v1" } }
+}
+
+async function acrossMachines({ app, api, check, tmp }: VaultTest) {
+  const W = await import("../../../plugins/core/companion/talkwriter.ts")
+  const far = await farMachine(tmp), ms = app.plugins.find((p) => p.id === "machines")!.services, was = { ...ms }
+  let online = true
+  ms["machines"] = async () => [{ ...far.machine, online }]
+  ms["machines:vault"] = () => "v1"
+  const farSaid = (n: number, t: number): SaidEntry => ({ id: `far.${n}`, t, kind: "ask", channel: "voice", text: `from the studio ${n}`, machine: "Studio" })
+  const here = () => ids(W.written().page({ limit: 5000, filter: { kinds: ["ask"] } }).entries).split(","), there = () => ids(far.log.page({ limit: 5000 }).entries).split(",")
+  try {
+    far.log.append([farSaid(1, Date.now() - 2.5 * DAY)])
+    await api("POST", "ops/companion.heard", { channel: "chat-bot", id: "9001", said: "book the ferry" })
+    await far.sync()
+    check("machines: an entry made on either machine reaches the other's log", all(there().includes("x.chat-bot.9001"), here().includes("far.1")), [here(), there()])
+    check("machines: one that arrives later reads where its time puts it", all(here().indexOf("far.1") > here().indexOf("x.chat-bot.8812"), here().indexOf("far.1") < here().indexOf("x.chat-bot.9001")), here())
+    const sizes = [here().length, there().length]
+    await far.sync()
+    await far.sync()
+    check("machines: shared again, an id either has is kept once", [here().length, there().length].join() === sizes.join(), [sizes, here().length, there().length])
+    online = false
+    await api("POST", "ops/companion.heard", { channel: "chat-bot", id: "9002", said: "and a window seat" })
+    far.log.append([farSaid(2, Date.now() - 1000)])
+    await far.sync()
+    const apart = all(!there().includes("x.chat-bot.9002"), !here().includes("far.2"))
+    online = true
+    await far.sync()
+    check("machines: what each made while the other was away arrives once it's back", all(apart, here().includes("far.2")), [here(), there()])
+    const [st, got] = await api("POST", "ops/companion.log-sync", { me: far.log.origin(), store: "", after: 0, entries: far.log.append([farSaid(3, Date.now())]) })
+    far.log.append(got.entries, got.store)
+    const [, again] = await api("POST", "ops/companion.log-sync", { me: far.log.origin(), store: got.store, after: got.seq })
+    check("machines: a machine asks for what it lacks after its cursor, and is never sent back its own", all(st === 200, got.added === 1, there().includes("x.chat-bot.9002"), !ids(got.entries).includes("far."), again.entries.length === 0), [got, again])
+    check("machines: both read the same log", here().join() === ids(far.log.page({ limit: 5000, filter: { kinds: ["ask"] } }).entries), [here(), there()])
+  } finally {
+    ms["machines"] = was["machines"]
+    ms["machines:vault"] = was["machines:vault"]
+    far.server.close()
+  }
+}
+
 export default async ($: VaultTest) => {
   await folds($.check, await store($.check, $.tmp))
   await import("../../../plugins/core/companion/plugin.ts")
@@ -129,4 +180,5 @@ export default async ($: VaultTest) => {
   await outside($, at)
   await pagesAndText($, at)
   await recap($)
+  await acrossMachines($)
 }
