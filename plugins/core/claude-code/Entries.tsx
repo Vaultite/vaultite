@@ -80,10 +80,10 @@ export const TurnView = memo(function TurnView({ t, live, id, asking, Message, s
   const one = (r: Row) => r.kind === "tools"
     ? <Run key={r.key} run={r} kids={t.kids} live={live} />
     : live && r.e.k === "thinking" && r.e.live ? null
-    : <Enter key={r.e.id} id={r.e.id}><EntryView e={r.e} id={id} pending={asking.has(r.e.id)} Message={Message} /></Enter>
+    : <One key={r.e.id} e={r.e} id={id} pending={asking.has(r.e.id)} Message={Message} />
   return (
     <div className="flex flex-col gap-3" data-turn={live ? "live" : "done"}>
-      {t.user && <Enter id={t.user.id}><EntryView e={t.user} id={id} pending={false} Message={Message} /></Enter>}
+      {t.user && <One e={t.user} id={id} pending={false} Message={Message} />}
       {t.work.length > 0 && (
         <div data-work={open ? "open" : "closed"}>
           <Reveal open={!live} slow>
@@ -175,7 +175,12 @@ export function UserMessage({ e, Message }: { e: User; Message?: Driven["Message
   )
 }
 
-const EntryView = memo(function EntryView({ e, id, pending, Message }: { e: Entry; id: string; pending: boolean; Message?: Driven["Message"] }) {
+type OneProps = { e: Entry; id: string; pending: boolean; Message?: Driven["Message"] }
+const One = memo(function One(p: OneProps) {
+  return <Enter id={p.e.id}><EntryView {...p} /></Enter>
+})
+
+function EntryView({ e, id, pending, Message }: OneProps) {
   switch (e.k) {
     case "user": return <UserMessage e={e} Message={Message} />
     case "text": return <Words text={e.text} live={!!e.live} />
@@ -185,7 +190,7 @@ const EntryView = memo(function EntryView({ e, id, pending, Message }: { e: Entr
     case "note": return <Note tone={e.tone} text={e.text} />
     default: return null
   }
-})
+}
 
 function Thinking({ e }: { e: Extract<Entry, { k: "text" | "thinking" }> }) {
   const x = useContext(TranscriptOf)
@@ -276,7 +281,12 @@ function target(t: Tool, cwd: string, h?: string, brief = false): string {
 const isCommand = (t: Tool) => (t.name === "Bash" || t.name === "PowerShell") && !str(rec(t.input).description)
 const isPathy = (t: Tool) => !!["Read", "Edit", "MultiEdit", "Write", "NotebookEdit", "Grep", "Glob", "LS"].includes(t.name)
 
+const counted = new WeakMap<Tool, [number, number] | null>()
 function changed(t: Tool): [number, number] | null {
+  if (!counted.has(t)) counted.set(t, changedNow(t))
+  return counted.get(t) ?? null
+}
+function changedNow(t: Tool): [number, number] | null {
   const i = rec(t.input)
   if (t.name === "Write" && typeof i.content === "string") return [lineCount(i.content), 0]
   if (t.name !== "Edit" && t.name !== "MultiEdit") return null
@@ -325,7 +335,8 @@ function outcome(t: Tool, kids: Entry[]): { text: string; tone?: "red" } | { plu
   return null
 }
 
-function Run({ run, kids, live }: { run: Extract<Row, { kind: "tools" }>; kids: Kids; live: boolean }) {
+type RunProps = { run: Extract<Row, { kind: "tools" }>; kids: Kids; live: boolean }
+const Run = memo(function Run({ run, kids, live }: RunProps) {
   const list = useRef<HTMLDivElement>(null)
   const capped = live && run.tools.length >= 6
   useLayoutEffect(() => { const el = list.current; if (el && capped) el.scrollTop = el.scrollHeight }, [run.tools.length, capped])
@@ -334,7 +345,7 @@ function Run({ run, kids, live }: { run: Extract<Row, { kind: "tools" }>; kids: 
       {run.tools.map((t) => <Enter key={t.id} id={t.id}><ToolRow t={t} kids={kids.get(t.id) ?? NONE} live={live} /></Enter>)}
     </div>
   )
-}
+}, (a: RunProps, b: RunProps) => a.run === b.run && a.live === b.live && a.run.tools.every((t) => a.kids.get(t.id) === b.kids.get(t.id)))
 
 const Spinner = () => <LoaderCircle className={cn(ICON, "chat-spin animate-spin")} strokeWidth={2.25} aria-label="Running" />
 
