@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: Watches opens a web page only for a watch asked for through one of your servers (`vau watches add`, the
+  app, an agent), never for a watch file that only arrived by sync or whose address was changed on disk; the ones you
+  have are kept. Such a watch says so in `vau watches`.
 - Security: an allowed vault plugin's commands wait for a new yes when what they load beside its code (its
   `node_modules`, a `.venv`, `.npmrc`, `.env`) changed since they first ran here; `vau plugin allow` says yes again.
 - Security: a machine in the Machines list whose `.ts.net` name leads to the internet (another tailnet's Funnel), not

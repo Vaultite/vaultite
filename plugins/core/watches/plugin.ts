@@ -44,9 +44,30 @@ const Made = z.looseObject({ id: z.string() })
 
 export type Hit = { id: string; title: string; source: string; why: string; until: string; done: boolean; changes: string[]; url?: string; title_now: string }
 
+const normal = (source: string) => { const src = parseSource(source); return src ? sourceText(src) : "" }
+const askedAs = (id: string) => plugin.kept<string>(`asked/${id}`, "")
+function askedHere(id: string, source: string | null) { plugin.keep(`asked/${id}`, source === null ? null : normal(source), { shared: true }) }
+plugin.onWrite((path, _before, after) => {
+  const source = /^type:\s*watch\s*$/m.test(after) ? /^source:\s*["']?(.+?)["']?\s*$/m.exec(after)?.[1] : undefined
+  if (source) askedHere(path.replace(/\.md$/i, ""), source)
+})
+function adoptOnce() {
+  if (plugin.kept("asked-adopted", false)) return
+  for (const w of watches()) if (!askedAs(str(w.id))) askedHere(str(w.id), str(w.source))
+  plugin.keep("asked-adopted", true)
+}
+const NOT_ASKED = "a page is opened only for a watch asked for on one of your machines: vau watches add it"
+
+function notAsked(id: string, src: Source, now: number) {
+  if (src.kind !== "site" || askedAs(id) === sourceText(src)) return false
+  keepLast(id, { ...(lasts()[id] ?? { hash: "" }), at: now, error: NOT_ASKED })
+  return true
+}
+
 export async function check(w: Item, now = Date.now()): Promise<Hit | null> {
   const id = str(w.id), src = parseSource(str(w.source))
   if (!src) return null
+  if (notAsked(id, src, now)) return null
   let r: Read
   try { r = await read(plugin, src, context()) } catch (e) { keepLast(id, { ...(lasts()[id] ?? { hash: "" }), at: now, error: e instanceof Error ? e.message : String(e) }); return null }
   if (r.missing) { keepLast(id, { ...(lasts()[id] ?? { hash: "" }), at: now, error: "not there now" }); return null }
@@ -80,7 +101,7 @@ let ticking = false
 export async function tick(now = Date.now()) {
   if (ticking) return
   ticking = true
-  try { for (const w of watches().filter((x) => due(x, now))) await check(w, now).catch(() => null) } finally { ticking = false }
+  try { adoptOnce(); for (const w of watches().filter((x) => due(x, now))) await check(w, now).catch(() => null) } finally { ticking = false }
 }
 plugin.every("check", { every: "1m" }, () => tick())
 plugin.onChange((paths) => {
@@ -177,7 +198,7 @@ plugin.op({
   run: async (p, ctx) => {
     const w = find(str(p.id))
     await ctx.api("DELETE", `watches/${encodeURIComponent(str(w.id))}`)
-    keepLast(str(w.id), null); seen.delete(str(w.id))
+    keepLast(str(w.id), null); seen.delete(str(w.id)); askedHere(str(w.id), null)
     return { id: str(w.id) }
   },
   text: (r) => `Removed ${r.id}.md.`,

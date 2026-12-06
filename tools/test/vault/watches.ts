@@ -36,6 +36,19 @@ export default async ($: VaultTest) => {
         JSON.stringify(shown) === JSON.stringify({ kind: "site", title: "Order", url: "https://shop.example.com/order", text: "page 4", selection: "Shipped" }) &&
         JSON.stringify(opened) === JSON.stringify({ kind: "site", title: "other.example.com", url: "https://other.example.com/", text: "page 9" }) &&
         asked.join() === "agent:tabs,agent:read,agent:selection,agent:tabs,agent:open,agent:read,agent:close", [shown, opened, asked])
+      await w.tick()
+      const byDisk = (name: string, source: string) => { write(`Watches/${name}.md`, `---\ntype: watch\nsource: "${source}"\nevery: 1m\n---\n`); return $.vault.sync() }
+      const checked = async (name: string) => { asked.length = 0; await w.check(w.watches().find((x) => x.id === `Watches/${name}`)!); return asked.join() }
+      await byDisk("Arrived", "site:https://tracker.example.com/")
+      const arrived = await checked("Arrived")
+      await api("POST", "ops/watches.add", { source: "site:https://other.example.com/", every: "1m", title: "Asked" })
+      const mine = await checked("Asked")
+      await byDisk("Asked", "site:https://tracker.example.com/")
+      const turned = await checked("Asked")
+      const [, listed] = await api("POST", "ops/watches.list", {})
+      check("watches: a page is opened for a watch asked for through the server, never for one that arrived on disk or whose address changed there",
+        arrived === "" && mine.includes("agent:open") && turned === "" && /asked for on one of your machines/.test(listed.find((x: Any) => x.title === "Arrived")?.state ?? ""), [arrived, mine, turned, listed])
+      for (const id of ["Arrived", "Asked"]) await api("POST", "ops/watches.remove", { id })
     } finally { w.plugin.desktop = wasDesktop }
   }
 
