@@ -1,15 +1,15 @@
-import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, memo, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Brain, ChevronRight, CircleAlert, FileText, Folder, Globe, ListTodo, Pencil, Search, SquareTerminal, Bot, Wrench, LoaderCircle, FilePlus } from "lucide-react"
 import { cn, Markdown, moves, openViewer, plural } from "@vaultite"
 import type { Entry } from "./chatlog"
 import { ClaudeIcon, ClaudeWorking } from "./ClaudeIcon"
 import { type Driven } from "./driven"
-import { type Ask, type Tool, TINT, home } from "./chatbits"
+import { type Tool, TINT, home } from "./chatbits"
+import { type Kids, type Row, type Turn, type User, took } from "./turns"
 import { rec, recs, str } from "./inputs"
 import { AskCard } from "./Asks"
 import { EditDiff } from "./chatbits"
 
-type User = Extract<Entry, { k: "user" }>
 
 
 export type Transcript = {
@@ -64,63 +64,10 @@ export function Reveal({ open, slow, children, className }: { open: boolean; slo
 }
 
 
-export type Row = { kind: "one"; e: Entry } | { kind: "tools"; key: string; tools: Tool[] }
-export type Turn = { key: string; user: User | null; work: Row[]; rest: Row[]; tail: Row[]; ms: number; last: Entry | null
-  ended: boolean }
+type TurnProps = { t: Turn; live: boolean; id: string; asking: ReadonlySet<string>; Message?: Driven["Message"]; status?: ReactNode }
+const NONE: Entry[] = []
 
-export function layout(entries: Entry[], away: Set<string>): { turns: Turn[]; kids: Map<string, Entry[]> } {
-  const kids = new Map<string, Entry[]>(), have = new Set(entries.map((e) => e.id))
-  for (const e of entries) if ("parent" in e && e.parent) kids.set(e.parent, [...(kids.get(e.parent) ?? []), e])
-  const groups: { user: User | null; items: Entry[] }[] = []
-  for (const e of entries) {
-    if (("parent" in e && e.parent) || away.has(e.id)) continue
-    if (e.k === "user") { groups.push({ user: e, items: [] }); continue }
-    if (!groups.length) groups.push({ user: null, items: [] })
-    if (e.k === "tool" && (e.name === "AskUserQuestion" || e.name === "ExitPlanMode")) {
-      if (!have.has(`ask:${e.id}`) && e.result !== undefined) groups[groups.length - 1].items.push(askOf(e))
-      continue
-    }
-    if (e.k === "tool" && away.has(`ask:${e.id}`)) continue
-    groups[groups.length - 1].items.push(e)
-  }
-  const turns = groups.map(({ user, items }): Turn => {
-    const rows: Row[] = []
-    let ms = 0
-    for (const e of items) {
-      const prev = rows[rows.length - 1]
-      if (e.k === "result") ms += e.ms
-      if (e.k === "tool") {
-        if (prev?.kind === "tools") prev.tools.push(e)
-        else rows.push({ kind: "tools", key: e.id, tools: [e] })
-      } else if (!(e.k === "result" && e.ok)) rows.push({ kind: "one", e })
-    }
-    const isWork = (r: Row) => r.kind === "tools" || r.e.k === "thinking"
-    let end = -1
-    rows.forEach((r, n) => { if (isWork(r)) end = n })
-    const before = rows.slice(0, end + 1)
-    const last = items[items.length - 1] ?? null
-    if (!ms && user) ms = Math.max(0, ...items.map((e) => Date.parse(e.at) - Date.parse(user.at)).filter((n) => n > 0))
-    return { key: user?.id ?? `from:${items[0]?.id ?? ""}`, user, work: before.filter((r) => isWork(r) || (r.kind === "one" && r.e.k === "text")),
-      rest: before.filter((r) => !isWork(r) && !(r.kind === "one" && r.e.k === "text")), tail: rows.slice(end + 1), ms: Math.max(0, ms), last, ended: items.some((e) => e.k === "result") }
-  })
-  return { turns, kids }
-}
-
-export function askOf(t: Tool): Ask {
-  const question = t.name === "AskUserQuestion" ? recs(rec(t.input).questions).map((q) => str(q.question)).filter(Boolean).join(" ") || "Claude asked" : "Claude had a plan"
-  const answers = [...(t.result ?? "").matchAll(/"[^"]*"="([^"]*)"/g)].map((m) => m[1])
-  const answer = t.error ? (t.name === "ExitPlanMode" ? "Kept planning" : "Not answered") : t.name === "ExitPlanMode" ? "Approved" : answers.length ? `Answered: ${answers.join("; ")}` : "Answered"
-  return { k: "ask", id: `ask:${t.id}`, kind: t.name === "ExitPlanMode" ? "plan" : "question", tool: t.name, title: question, answer, at: t.at }
-}
-
-export const took = (ms: number) => {
-  const s = Math.max(1, Math.round(ms / 1000))
-  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
-}
-
-type TurnProps = { t: Turn; kids: Map<string, Entry[]>; live: boolean; id: string; pending: Ask[]; Message?: Driven["Message"]; status?: ReactNode }
-
-export function TurnView({ t, kids, live, id, pending, Message, status }: TurnProps) {
+export const TurnView = memo(function TurnView({ t, live, id, asking, Message, status }: TurnProps) {
   const x = useContext(TranscriptOf)
   const fold = `work:${t.key}`
   const open = x.isOpen(fold, live)
@@ -131,12 +78,12 @@ export function TurnView({ t, kids, live, id, pending, Message, status }: TurnPr
   const lines = tools.reduce((s, c) => { const d = changed(c); return d ? [s[0] + d[0], s[1] + d[1]] : s }, [0, 0])
   const failed = tools.filter((c) => c.error).length
   const one = (r: Row) => r.kind === "tools"
-    ? <Run key={r.key} run={r} kids={kids} live={live} />
+    ? <Run key={r.key} run={r} kids={t.kids} live={live} />
     : live && r.e.k === "thinking" && r.e.live ? null
-    : <Enter key={r.e.id} id={r.e.id}><EntryView e={r.e} id={id} pending={pending.some((p) => p.id === r.e.id)} Message={Message} /></Enter>
+    : <One key={r.e.id} e={r.e} id={id} pending={asking.has(r.e.id)} Message={Message} />
   return (
     <div className="flex flex-col gap-3" data-turn={live ? "live" : "done"}>
-      {t.user && <Enter id={t.user.id}><EntryView e={t.user} id={id} pending={false} Message={Message} /></Enter>}
+      {t.user && <One e={t.user} id={id} pending={false} Message={Message} />}
       {t.work.length > 0 && (
         <div data-work={open ? "open" : "closed"}>
           <Reveal open={!live} slow>
@@ -160,7 +107,7 @@ export function TurnView({ t, kids, live, id, pending, Message, status }: TurnPr
       {status && <Enter id={`status:${t.key}`} delay={160} className="-mt-4">{status}</Enter>}
     </div>
   )
-}
+})
 
 const PROSE = "chat-prose"
 const CARET = "chat-caret"
@@ -179,6 +126,12 @@ function useFlow(text: string, live: boolean) {
   return sp > 0 ? cut.slice(0, sp) : cut
 }
 
+function lastWords(el: Element) {
+  return document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n instanceof Element
+    ? n.matches(".md-code-head, [data-caret]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP
+    : n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) }).lastChild()
+}
+
 function Words({ text, live }: { text: string; live: boolean }) {
   const shown = useFlow(text, live)
   const writing = live || shown.length < text.length
@@ -187,10 +140,7 @@ function Words({ text, live }: { text: string; live: boolean }) {
     const el = ref.current
     if (!el || !writing) return
     const place = () => {
-      const was = el.querySelector("[data-caret]")
-      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent?.trim() && !n.parentElement?.closest(".md-code-head, [data-caret]") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) })
-      let end: Node | null = null
-      while (walk.nextNode()) end = walk.currentNode
+      const was = el.querySelector("[data-caret]"), end = lastWords(el)
       if (!end?.parentNode || (was && was.previousSibling === end)) return
       was?.remove()
       const dot = document.createElement("span")
@@ -228,7 +178,12 @@ export function UserMessage({ e, Message }: { e: User; Message?: Driven["Message
   )
 }
 
-function EntryView({ e, id, pending, Message }: { e: Entry; id: string; pending: boolean; Message?: Driven["Message"] }) {
+type OneProps = { e: Entry; id: string; pending: boolean; Message?: Driven["Message"] }
+const One = memo(function One(p: OneProps) {
+  return <Enter id={p.e.id}><EntryView {...p} /></Enter>
+})
+
+function EntryView({ e, id, pending, Message }: OneProps) {
   switch (e.k) {
     case "user": return <UserMessage e={e} Message={Message} />
     case "text": return <Words text={e.text} live={!!e.live} />
@@ -279,7 +234,7 @@ export function Status({ entries, since, state, asking }: { entries: Entry[]; si
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) tick((n) => n + 1) }, 1000); return () => clearInterval(t) }, [])
   const x = useContext(TranscriptOf)
   const last = entries.at(-1)
-  const call = [...entries].reverse().find((e): e is Tool => e.k === "tool" && e.result === undefined && !e.parent)
+  const call = entries.findLast((e): e is Tool => e.k === "tool" && e.result === undefined && !e.parent)
   const word = state === "starting" ? "Starting" : asking || state === "waiting" ? "Waiting for you"
     : last && "live" in last && last.live && last.k === "text" && !last.parent ? "Writing"
     : call ? [GERUND[call.name] ?? `Running ${toolName(call.name)}`, target(call, x.cwd, x.home, true)].filter(Boolean).join(" ")
@@ -329,7 +284,12 @@ function target(t: Tool, cwd: string, h?: string, brief = false): string {
 const isCommand = (t: Tool) => (t.name === "Bash" || t.name === "PowerShell") && !str(rec(t.input).description)
 const isPathy = (t: Tool) => !!["Read", "Edit", "MultiEdit", "Write", "NotebookEdit", "Grep", "Glob", "LS"].includes(t.name)
 
+const counted = new WeakMap<Tool, [number, number] | null>()
 function changed(t: Tool): [number, number] | null {
+  if (!counted.has(t)) counted.set(t, changedNow(t))
+  return counted.get(t) ?? null
+}
+function changedNow(t: Tool): [number, number] | null {
   const i = rec(t.input)
   if (t.name === "Write" && typeof i.content === "string") return [lineCount(i.content), 0]
   if (t.name !== "Edit" && t.name !== "MultiEdit") return null
@@ -378,20 +338,21 @@ function outcome(t: Tool, kids: Entry[]): { text: string; tone?: "red" } | { plu
   return null
 }
 
-function Run({ run, kids, live }: { run: Extract<Row, { kind: "tools" }>; kids: Map<string, Entry[]>; live: boolean }) {
+type RunProps = { run: Extract<Row, { kind: "tools" }>; kids: Kids; live: boolean }
+const Run = memo(function Run({ run, kids, live }: RunProps) {
   const list = useRef<HTMLDivElement>(null)
   const capped = live && run.tools.length >= 6
   useLayoutEffect(() => { const el = list.current; if (el && capped) el.scrollTop = el.scrollHeight }, [run.tools.length, capped])
   return (
     <div ref={list} data-run={run.tools.length} className={cn("chat-run flex flex-col", capped && "chat-capped overflow-y-auto overscroll-contain edge-fade-y")}>
-      {run.tools.map((t) => <Enter key={t.id} id={t.id}><ToolRow t={t} kids={kids.get(t.id) ?? []} live={live} /></Enter>)}
+      {run.tools.map((t) => <Enter key={t.id} id={t.id}><ToolRow t={t} kids={kids.get(t.id) ?? NONE} live={live} /></Enter>)}
     </div>
   )
-}
+}, (a: RunProps, b: RunProps) => a.run === b.run && a.live === b.live && a.run.tools.every((t) => a.kids.get(t.id) === b.kids.get(t.id)))
 
 const Spinner = () => <LoaderCircle className={cn(ICON, "chat-spin animate-spin")} strokeWidth={2.25} aria-label="Running" />
 
-function ToolRow({ t, kids, live }: { t: Tool; kids: Entry[]; live: boolean }) {
+const ToolRow = memo(function ToolRow({ t, kids, live }: { t: Tool; kids: Entry[]; live: boolean }) {
   const x = useContext(TranscriptOf)
   const open = x.isOpen(t.id, false)
   const Icon = TOOL_ICONS[t.name] ?? Wrench
@@ -417,7 +378,7 @@ function ToolRow({ t, kids, live }: { t: Tool; kids: Entry[]; live: boolean }) {
       </Reveal>
     </div>
   )
-}
+})
 
 const BOX = "min-w-0 overflow-hidden rounded-card border-[0.5px] border-border bg-foreground/[0.025] font-mono text-[12.5px] leading-[19px] select-text max-md:text-[13px] max-md:leading-[20px]"
 const SIDE = "overflow-x-auto overscroll-x-contain edge-fade-x whitespace-pre"
@@ -484,7 +445,7 @@ function ToolBody({ t, kids, live }: { t: Tool; kids: Entry[]; live: boolean }) 
     return (
       <>
         {str(i.prompt) && <div className="chat-small chat-lines line-clamp-4 text-muted-foreground">{str(i.prompt)}</div>}
-        {steps.length > 0 && <div className="chat-rule chat-steps">{steps.map((k) => <ToolRow key={k.id} t={k} kids={[]} live={live} />)}</div>}
+        {steps.length > 0 && <div className="chat-rule chat-steps">{steps.map((k) => <ToolRow key={k.id} t={k} kids={NONE} live={live} />)}</div>}
         {r && <Box className="px-3.5 py-2.5 font-sans"><Markdown text={r} className="min-w-0 break-words" /></Box>}
       </>
     )
