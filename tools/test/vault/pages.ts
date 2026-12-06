@@ -67,7 +67,7 @@ export default async ($: VaultTest) => {
     await api("GET", "vault")
     check("...turned on outside the app (by hand, another machine), it writes nothing", oc === 200 && !vault.switchedOff().has("people-map") && !exists("Dashboards/People map.md"))
     await api("POST", "ops/dashboard.restore", { plugin: "people-map" })
-    const peopleOff = { ...conf, disabled: [...(conf.disabled ?? []), "people"] }
+    const peopleOff = { ...conf, enabled: (conf.enabled ?? []).filter((id: string) => id !== "people") }
     await api("PUT", "config/plugins", peopleOff)
     check("a plugin whose requirement is off is off too: no hooks, ops or services", vault.switchedOff().has("people-map") && $.app.plugins.find((p) => p.id === "people-map")!.isOff())
     await api("PUT", "config/plugins", conf)

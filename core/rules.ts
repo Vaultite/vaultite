@@ -403,3 +403,21 @@ export function blockProblems(dir: string, m: Record<string, unknown>, label: st
     out.push(`${label}/index.tsx: sidebar panel '${p.key}' has no view: give it one (a tab showing it), so it drags onto a pane and opens in a tab`)
   return out
 }
+
+export function requiringInACircle(requires: ReadonlyMap<string, readonly string[]>): string[][] {
+  const seen = new Set<string>(), out: string[][] = []
+  const walk = (id: string, trail: string[]) => {
+    const at = trail.indexOf(id)
+    if (at >= 0) {
+      const circle = trail.slice(at), first = circle.indexOf([...circle].sort()[0])
+      const named = [...circle.slice(first), ...circle.slice(0, first)]
+      if (!out.some((c) => c.join() === [...named, named[0]].join())) out.push([...named, named[0]])
+      return
+    }
+    if (seen.has(id)) return
+    seen.add(id)
+    for (const r of requires.get(id) ?? []) walk(r, [...trail, id])
+  }
+  for (const id of [...requires.keys()].sort()) walk(id, [])
+  return out
+}

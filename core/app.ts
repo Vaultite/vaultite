@@ -41,7 +41,7 @@ import * as G from "./grants.ts"
 import { byUser, logFailure, notHereYet, onItsOwn, overConnect, runHook, WriteRefused } from "./writegate.ts"
 import { asLocked, type Fetched, fetchSource, parseSource, readLock, releaseRef } from "./installs.ts"
 import { autoUpdates } from "./updates.ts"
-import { optsIn, switchedOn } from "./pluginson.ts"
+import { optsIn, switchableOf, switchedOn } from "./pluginson.ts"
 import { disclosuresOf, saysMore } from "./pluginmeta.ts"
 import { browse, PluginIndex } from "./pluginindex.ts"
 import { API_VERSION, APP_VERSION } from "./version.ts"
@@ -284,7 +284,7 @@ export class App {
 
   private onKey() {
     const conf = this.vault.pluginsConfig()
-    const own = (p: Plugin) => switchedOn({ id: p.id, optIn: optsIn(p.tier, p.manifest.offByDefault) }, conf, { optInListedBothWays: "off" })
+    const own = (p: Plugin) => switchedOn(switchableOf(p), conf)
     const set = enabled(this.vault, this.plugins)
     if (!conf.ai) for (const p of this.plugins) if (p.manifest.ai === true && own(p)) set.add(p.id)
     const on = [...set].sort().join(",")
