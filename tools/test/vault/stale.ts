@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -5,6 +6,7 @@ import { mock } from "node:test"
 import type { Any, VaultTest } from "./harness.ts"
 import { request } from "../fakes.ts"
 import { looks } from "../../../core/listing.ts"
+import type { Live } from "../../../core/live.ts"
 import { Kind } from "../../../core/vault.ts"
 
 const agent = () => request({ "x-vaultite-client": "cli", "x-vaultite-agent": "claude-code" }, { remote: "127.0.0.1" })
@@ -110,6 +112,26 @@ async function joined($: VaultTest, told: string) {
   check(`stale${told}: a request that comes while a walk is under way doesn't take that walk's answer: what was written before it is there`, late !== null && had, late !== null)
 }
 
+async function flooded($: VaultTest, told: string, live: Live) {
+  const { vault, check, VAULT } = $, dir = path.join(VAULT, "Stale/Flood")
+  await asked($)
+  const walks = looks.walks
+  for (let i = 0; i < 4096; i++) live.add("Stale/Probe.md")
+  await asked($)
+  check(`stale${told}: more events at once than a watcher's queue is sure to hold is a walk at the next request`, looks.walks - walks === 1, looks.walks - walks)
+  if (process.platform !== "linux") return
+  const write = (text: string) => execFileSync(process.execPath, ["-e", `for (let i = 0; i < 9000; i++) { const f = process.argv[1] + "/f" + i + ".md"; require("fs").writeFileSync(f, process.argv[2]); require("fs").utimesSync(f, 1, 1 + i) }`, dir, text])
+  fs.mkdirSync(dir)
+  write("first")
+  await asked($)
+  write("edited, a longer text")
+  await asked($)
+  const edited = fs.readdirSync(dir).filter((n) => vault.entries.get(`Stale/Flood/${n}`)?.body.includes("edited")).length
+  check(`stale${told}: 9000 files edited while the server was busy, more than Linux's watcher keeps, are all as edited at the next request`, edited === 9000, edited)
+  fs.rmSync(dir, { recursive: true })
+  await asked($)
+}
+
 async function watched($: VaultTest, late: boolean) {
   const told = late && process.platform === "linux" ? ", told late" : ""
   const { Live } = await import("../../../core/live.ts")
@@ -119,6 +141,7 @@ async function watched($: VaultTest, late: boolean) {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
     for (const part of [kinds, folders, links, unknown, joined]) await part($, told)
+    await flooded($, told, live)
   } finally {
     live.close()
     await $.removeFolder("Stale")
