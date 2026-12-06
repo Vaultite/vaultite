@@ -1,6 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
-import type { VaultTest } from "./harness.ts"
+import type { Any, VaultTest } from "./harness.ts"
 import { request } from "../fakes.ts"
 import { looks } from "../../../core/listing.ts"
 
@@ -64,6 +64,17 @@ async function watched($: VaultTest, late: boolean) {
 
 export default async ($: VaultTest) => {
   for (const late of process.platform === "linux" ? [false, true] : [true]) await watched($, late)
-  fs.rmSync(path.join($.VAULT, REL), { force: true })
-  await $.vault.synced()
+  const host = $.app.plugins.find((p) => p.id === "terminal")!
+  const stand = { id: "terminal.lantern", summary: "Nothing of the vault (a stand-in).", kind: "read" as const, sync: false as const, run: () => ({ lit: true }) }
+  host.ops.push(stand)
+  try {
+    const was = { ...looks }
+    const [st, b]: [number, Any] = await $.api("POST", "ops/terminal.lantern", {}, agent)
+    $.check("echo: an op that reads no vault file (sync: false) is answered with no walk and no stat, even to an agent with no watcher",
+      st === 200 && b.lit === true && looks.walks === was.walks && looks.stats === was.stats && $.app.unsynced("POST", ["ops", "terminal.lantern"]), [st, b, looks, was])
+  } finally {
+    host.ops.splice(host.ops.indexOf(stand), 1)
+    fs.rmSync(path.join($.VAULT, REL), { force: true })
+    await $.vault.synced()
+  }
 }
