@@ -36,7 +36,8 @@ export function desktopBack(within = COMEBACK_MS, now = Date.now()): Promise<boo
 }
 
 const NO_DESKTOP = "the browser is in Vaultite's desktop app, and none is attached to this server: open Vaultite on this Mac, or on an always-on one listed in Machines"
-export const noDesktop = () => refused || NO_DESKTOP
+const leftAgo = (now = Date.now()) => { const m = Math.round((now - detachedAt) / 60_000); return m < 1 ? "under a minute ago" : m < 120 ? `${m} min ago` : `${Math.round(m / 60)} h ago` }
+export const noDesktop = () => refused || (detachedAt ? NO_DESKTOP.replace("to this server:", `to this server (its app here left ${leftAgo()}, and hasn't come back):`) : NO_DESKTOP)
 
 export function onHostMessage(type: string, fn: (m: Msg) => void) {
   handlers.set(type, fn)
