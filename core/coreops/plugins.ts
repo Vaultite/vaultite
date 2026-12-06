@@ -45,7 +45,7 @@ export function pluginList(app: App): PluginInfo[] {
 
 export function onOff(list: PluginInfo[], conf: Switches) {
   const by = new Map(list.map((p) => [p.id, p]))
-  return { own: (p: PluginInfo) => switchedOn(p, conf), on: (id: string) => isOn(by.get(id), conf, by), aiOff: !conf.ai }
+  return { own: (p: PluginInfo) => switchedOn(p, conf), on: (id: string) => isOn(by.get(id), conf, by, (p, switched) => switched && !p.waiting), aiOff: !conf.ai }
 }
 
 function findPlugin(list: PluginInfo[], q: string) {
@@ -105,7 +105,7 @@ export function pluginOps(app: App): Op[] {
     const { sections } = readNewTab(app.vault.config("newtab"))
     const join = want && sections ? sectionsOf(p).filter((d) => !d.hidden && !sections.includes(d.key)).map((d) => d.key) : []
     if (join.length) app.vault.patchConfig("newtab", { sections: [...sections!, ...join] })
-    const { on, aiOff } = onOff(ps, conf)
+    const { on, aiOff } = onOff(pluginList(app), conf)
     const waiting = want && p.tier === "vault" && !allowed && !app.vaultPlugins.trust.approved(p.id, app.vaultPlugins.found.get(p.id)?.digest ?? { content: "", files: {} })
     return { id: p.id, name: p.name, on: on(p.id), switched: want, blockedBy: want && !on(p.id) ? p.requires.filter((r) => !on(r)) : [], waiting,
       ...(want && aiOff && p.ai ? { needsAi: true } : {}) }
@@ -127,7 +127,7 @@ off until turned on (they run code). Those marked "app" are part of the app: alw
     run: () => {
       const ps = pluginList(app)
       const { own, on, aiOff } = onOff(ps, app.vault.pluginsConfig())
-      return ps.map((p) => ({ id: p.id, name: p.name, tier: p.tier, on: on(p.id) && !p.waiting, switchedOn: own(p), requires: p.requires, description: p.description,
+      return ps.map((p) => ({ id: p.id, name: p.name, tier: p.tier, on: on(p.id), switchedOn: own(p), requires: p.requires, description: p.description,
         ...(p.alwaysOn ? { alwaysOn: true } : {}), ...(p.ai ? { ai: true } : {}), ...(p.ai && aiOff ? { aiOff: true } : {}), ...(p.waiting ? { waiting: true } : {}), ...(p.edits ? { edits: true } : {}) }))
     },
     text: (rows) => rows.map((p) => `${p.on ? "on " : "off"}  ${p.id.padEnd(14)} ${(p.alwaysOn ? "app" : p.tier === "core" ? "built-in" : p.tier).padEnd(9)} ${p.name}` +

@@ -16,7 +16,7 @@ export function dryRun(rows: DryRow[]): DryRun {
   const asked = (r: DryRow): Switchable & { row: DryRow } => ({ id: r.id, optIn: false, alwaysOn: r.alwaysOn === true, requires: r.requires, row: r })
   const all = new Map(rows.map((r) => [r.id, asked(r)])), lists = { disabled: [], enabled: [], ai: true }
   const own = (p: { row: DryRow }) => p.row.alwaysOn === true || (p.row.switchedOn && !p.row.aiOff)
-  const on = (id: string) => isOn(all.get(id), lists, all, { own })
+  const on = (id: string) => isOn(all.get(id), lists, all, own)
   const vault = rows.filter((r) => r.tier === "vault")
   const notInEnabled = vault.flatMap((r) => (r.switchedOn ? [] : [r.id]))
   const needing = (among: DryRow[], off: (id: string) => boolean) => among.flatMap((r) => { const needs = r.requires.filter(off); return own({ row: r }) && needs.length ? [{ id: r.id, needs }] : [] })
