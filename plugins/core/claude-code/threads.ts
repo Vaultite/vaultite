@@ -11,8 +11,10 @@ export class GitError extends Error {}
 
 const IDENT = { GIT_AUTHOR_NAME: "Vaultite", GIT_AUTHOR_EMAIL: "vaultite@localhost", GIT_COMMITTER_NAME: "Vaultite", GIT_COMMITTER_EMAIL: "vaultite@localhost" }
 
+const NO_BARE_REPOSITORY = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "safe.bareRepository", GIT_CONFIG_VALUE_0: "explicit" }
+
 export function git(cwd: string, args: string[], extra: Record<string, string> = {}): Promise<string> {
-  return new Promise((ok, no) => execFile("git", args, { cwd, env: gitEnv(extra), timeout: 60_000, maxBuffer: 64 << 20, windowsHide: true },
+  return new Promise((ok, no) => execFile("git", args, { cwd, env: gitEnv({ ...NO_BARE_REPOSITORY, ...extra }), timeout: 60_000, maxBuffer: 64 << 20, windowsHide: true },
     (e, out, err) => (e ? no(new GitError(String(err || e.message).trim().split("\n").slice(-3).join("\n"))) : ok(String(out)))))
 }
 export const gitOk = (cwd: string, args: string[]) => git(cwd, args).then(() => true, () => false)

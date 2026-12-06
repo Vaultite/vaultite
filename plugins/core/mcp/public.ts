@@ -5,7 +5,7 @@ import path from "node:path"
 import { z } from "zod"
 import type { OpEntry } from "../../../core/contracts/ops.ts"
 import { whoOf } from "../../../core/ops.ts"
-import { agentLines, APP_VERSION, fromInternet, logger, OpError, type Plugin, type Who } from "../../../core/plugins.ts"
+import { agentLines, APP_VERSION, fromInternet, landing, logger, OpError, type Plugin, type Who } from "../../../core/plugins.ts"
 import { ARCHIVE_DIR } from "../../../core/fileprops.ts"
 import { disclosed, disclosuresOf } from "../../../core/pluginmeta.ts"
 import { portOf } from "../../../core/listening.ts"
@@ -49,7 +49,8 @@ export function accessRefusal(app: string, access: Access | undefined, entry: Op
   return `${app} has read-only access to this vault: the user can change it in Connections.`
 }
 
-export function gateOf(id: string, kind: OpEntry["kind"], params: Record<string, unknown>, code: (p: string) => boolean = () => false): string {
+export function gateOf(id: string, kind: OpEntry["kind"], params: Record<string, unknown>, code: (p: string) => boolean = () => false,
+  lands: (p: string) => string | null | undefined = () => undefined): string {
   if (id === "dispatch.run" && params.allow === true) return "run a shell command a setting names, on your machine"
   if (id === "plugin.allow" && params.edits === true) return "let a vault plugin run code on this machine, and its later edits without asking"
   if (GATED[id]) return GATED[id]
@@ -57,6 +58,11 @@ export function gateOf(id: string, kind: OpEntry["kind"], params: Record<string,
   if (app) return `write ${app} (the app's settings and plugins)`
   const hidden = kind !== "read" && stringsIn(params).find((v) => hiddenPath(v) && !APP_FILES.test(asPath(v)))
   if (hidden) return `write ${asPath(hidden)}, a hidden file (agents' and apps' settings, which can run code, live in them)`
+  for (const v of kind === "read" ? [] : stringsIn(params).filter((x) => x.length < 1000 && !/[\r\n]/.test(x.trim())).map(asPath)) {
+    const to = v ? lands(v) : undefined
+    if (to === null) return `write ${v}, a link to somewhere outside the vault`
+    if (to !== undefined && (APP_FILES.test(to) ? !code(to) : hiddenPath(to))) return `write ${v}, a link to ${to} (settings and hidden files can run code)`
+  }
   if (id === "clipper.save" && typeof params.url === "string") {
     let host = ""
     try { host = new URL(params.url).hostname } catch {}
@@ -673,7 +679,9 @@ export class PublicMcp {
 
   async approved(grant: string, app: string, id: string, params: Record<string, unknown>) {
     const entry = this.plugin.host.catalog().find((e) => e.id === id)
-    const why = entry ? gateOf(id, entry.kind, params, await this.pluginCode()) : ""
+    const root = this.plugin.vault.path
+    const lands = (p: string) => { const at = landing(root, p.replace(/^\/+/, "")); return at.linked ? at.rel : undefined }
+    const why = entry ? gateOf(id, entry.kind, params, await this.pluginCode(), lands) : ""
     if (!why) return
     const ask = this.plugin.service("inbox:ask"), answerOf = this.plugin.service("inbox:answer")
     if (!ask || !answerOf) throw new ToolError(`This needs the user's yes (to ${why}), asked through Vaultite's Inbox, which is off: they can turn it on, or do it on their machine.`)

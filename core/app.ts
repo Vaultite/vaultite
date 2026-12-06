@@ -7,7 +7,7 @@ import path from "node:path"
 import { setImmediate as turn } from "node:timers/promises"
 import * as Look from "./appearance.ts"
 import * as B from "./bundles.ts"
-import { CONNECT_HEADER, overNetwork, ownerRefusal } from "./owner.ts"
+import { CONNECT_HEADER, overNetwork, ownerOp, ownerRefusal } from "./owner.ts"
 import { MARKER as SANDBOX_MARKER, newSandbox } from "./sandbox.ts"
 import { accessToMachine, allDone, cachesToKept, migrate, migrateMoved } from "./migrations.ts"
 import { installFrom } from "./coreops/installs.ts"
@@ -39,7 +39,7 @@ import { type Listed, Scheduler, scheduleOps, timed } from "./schedule.ts"
 import { digestOf, VaultPlugins } from "./vaultplugins.ts"
 import * as G from "./grants.ts"
 import { byUser, logFailure, notHereYet, onItsOwn, overConnect, runHook, WriteRefused } from "./writegate.ts"
-import { asLocked, type Fetched, fetchSource, parseSource, readLock } from "./installs.ts"
+import { asLocked, type Fetched, fetchSource, parseSource, readLock, releaseRef } from "./installs.ts"
 import { autoUpdates } from "./updates.ts"
 import { disclosuresOf, saysMore } from "./pluginmeta.ts"
 import { browse, PluginIndex } from "./pluginindex.ts"
@@ -210,7 +210,9 @@ export class App {
       void (async () => {
         let f: Fetched | null = null
         try {
-          f = await fetchSource({ ...parseSource(l.source), tag: l.tag }, new Map(this.app.map((p) => [p.id, p.tier])),
+          const src = parseSource(l.source), ref = l.tag ? releaseRef(l.tag, src.dir) : null
+          if (l.tag && !ref) return
+          f = await fetchSource({ ...src, tag: ref }, new Map(this.app.map((p) => [p.id, p.tier])),
             new Map([...vps.found].filter(([x]) => x !== vp.id).map(([x, o]) => [x, o.dir])))
           const d = digestOf(f.dir)
           if (d.content !== vp.digest.content || digestOf(vp.dir).content !== d.content) return
@@ -510,6 +512,10 @@ export class App {
   private async dispatch(method: string, parts: string[], query: Record<string, string>, body: unknown, http?: IncomingMessage): Promise<unknown> {
     const obj: Item = isObj<Item>(body) ? body : {}
     if (parts[0] === "ops") return await this.opsRoute(method, parts.slice(1), query, body, http)
+    if (http && O.reachesOutside(method, parts.join("/"), query, obj)) {
+      const why = await this.ownerWhy(http, O.OUTSIDE_FILES)
+      if (why) throw new HTTPError(403, why)
+    }
     const outside = await O.route(method, parts.join("/"), query, obj)
     if (outside !== undefined) return outside
     if (method === "POST" && parts.join("/") === "upload") return await F.upload(this.vault, query, obj, http, (fn) => this.hold(fn))
@@ -614,6 +620,7 @@ export class App {
       const p = plugin ? this.plugins.find((x) => x.id === plugin) : null
       return p ? await p.refusal(http, what) : await this.ownerWhy(http, what)
     }
+    if (http && CONNECT_HEADER in http.headers && ownerOp(op.id)) throw new OpError("this only runs on this Mac (turn on owner tools over Connect in Connections)", 403)
     if (op.owner) {
       const why = await refusal(op.owner)
       if (why) throw new OpError(why, 403)

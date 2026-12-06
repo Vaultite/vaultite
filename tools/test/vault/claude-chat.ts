@@ -298,6 +298,7 @@ export default async ($: VaultTest) => {
     const keptAt = path.join(cc.localDir(), "chats.json")
     check("chat: one thread per session, its id kept with the session and given back on each news", (await rows()).filter((e) => e.session === id).length === 1 &&
       fs.existsSync(keptAt) && JSON.parse(fs.readFileSync(keptAt, "utf8"))[id]?.thread === row.id, keptAt)
+    const keptWas = fs.statSync(keptAt).ino
     check("chat: picked in the inbox, answered in the session by its label", st === 200 && sdk.runs[0].question?.updatedInput?.answers?.["Tea or coffee?"] === "Tea", [st, b, sdk.runs[0].question])
 
     // From the chat tab's picker: its Type something row's answer, then Chat about this (as Claude Code says it).
@@ -313,6 +314,8 @@ export default async ($: VaultTest) => {
       await waitFor(() => sdk.runs[0].question, 3000, 50)
       check(name, st === 200 && ok(sdk.runs[0].question), [st, b, sdk.runs[0].question])
     }
+    const replaced = !!(await waitFor(() => fs.statSync(keptAt).ino !== keptWas, 3000, 50))
+    check("chat: the sessions kept are a file replaced whole, never written over in place (a write cut off forgot them all)", replaced || process.platform === "win32")
 
     // A reply from the inbox goes straight in, not typed into a terminal.
     await waitFor(() => host.list().find((s) => s.id === id)?.state === "idle", 3000, 50)

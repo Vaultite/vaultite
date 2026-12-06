@@ -35,6 +35,12 @@ export default async ($: VaultTest) => {
     && html.includes("ui/initialize") && html.includes("--color-text-primary") && !html.includes("/*bridge.js*/") && !/src="https?:/.test(html), html.length)
   check("mcp apps: an unknown card is -32002", (await rpc("resources/read", { uri: "ui://nope" })).error?.code === -32002)
 
+  {
+    const render = async (tool: string) => (await app.run("GET", ["render", "block"], { name: "mcp-app", options: JSON.stringify({ tool }) }, {})).body
+    const owners = app.catalog().filter((e) => e.owner && e.kind === "read").flatMap((e) => (e.mcp ? [e.mcp] : []))
+    const drawn = await Promise.all(owners.map(render))
+    check("mcp apps: a block doesn't run a tool only the owner may", owners.length > 0 && drawn.every((t) => JSON.stringify(t).includes("only this machine's owner")) && !JSON.stringify(await render("tags")).includes("owner"), [owners, drawn])
+  }
   write("Notes/Card.md", "---\ntitle: A card\n---\n\n# Hi\n\nSee [[Card]] and <img src=x onerror=alert(1)> ![](https://e.com/a.png) [x](javascript:alert(1))\n\n```block-tasks\n```\n")
   r = await rpc("tools/call", { name: "read", arguments: { path: "Notes/Card.md" } })
   const d = r.result.structuredContent

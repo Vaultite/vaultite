@@ -5,12 +5,14 @@ import { keptOf } from "../kept.ts"
 import { defineOp, jsonBlock, type Op, OpError } from "../ops.ts"
 import { lines } from "./common.ts"
 
+const OWNER = "what the server keeps"
 const size = (n: number) => (n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1 << 20)).toFixed(1)} MB`)
 
 export function keptOps(app: App): Op[] {
   const kept = () => keptOf(app.vault.path)
   return [defineOp({
     id: "kept.list",
+    owner: OWNER,
     cli: "kept",
     summary: "What the server keeps out of the vault (runtime state and caches: each device's tabs, workspaces' tabs, plugins' caches), entry by entry.",
     help: `The app keeps what isn't the user's out of the vault: what's open on each device and in each workspace, where
@@ -31,6 +33,7 @@ machines' (Machines) too, the latest write winning. Each entry is "<plugin>/<nam
       lines(r.entries.map((e) => `${e.name}  ${size(e.size)}, changed ${e.at}${e.shared ? ", shared" : ""}`), "Nothing kept."),
   }), defineOp({
     id: "kept.get",
+    owner: OWNER,
     cli: "kept get",
     summary: "One entry the server keeps (vau kept lists them), as JSON.",
     kind: "read",
@@ -44,6 +47,7 @@ machines' (Machines) too, the latest write winning. Each entry is "<plugin>/<nam
     text: jsonBlock,
   }), defineOp({
     id: "kept.set",
+    owner: OWNER,
     cli: "kept set",
     summary: "Replace one entry the server keeps (null forgets it). Prefer the plugin's own ops, which check what they write.",
     help: `Replaces the entry whole; the app follows live (an entry other machines share goes to them too). null forgets it.

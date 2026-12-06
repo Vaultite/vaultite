@@ -40,3 +40,26 @@ await section("google sign-in", async () => {
     && !g.seesFirefox("https://accounts.google.com/gsi/button", "https://www.lighthouse.example/login")
     && !g.seesFirefox("https://www.lighthouse.example/", "https://accounts.google.com/v3/signin/identifier"))
 })
+
+await section("agents from outside fetch nothing inside", async () => {
+  const { fetchOutside } = await import("../../../electron/browser/outsidefetch.ts")
+  const { localUrl } = await import("../../../core/web.ts")
+  const names = new Map(Object.entries({ "files.example.com": ["93.184.216.34"], "hop.example.com": ["93.184.216.34"], "rebound.example.com": ["127.0.0.1"], "lan.example.com": ["93.184.216.34", "192.168.1.1"] }))
+  const guard = { local: localUrl, resolve: async (h: string) => names.get(h) ?? [] }
+  const pages = new Map(Object.entries({
+    "https://files.example.com/a.pdf": () => new Response("pdf"),
+    "https://hop.example.com/ok": () => new Response(null, { status: 302, headers: { location: "https://files.example.com/a.pdf" } }),
+    "https://hop.example.com/in": () => new Response(null, { status: 302, headers: { location: "http://127.0.0.1:8793/api/dictation/cloud" } }),
+    "https://hop.example.com/lan": () => new Response(null, { status: 307, headers: { location: "//192.168.1.1/admin" } }),
+    "https://hop.example.com/name": () => new Response(null, { status: 301, headers: { location: "https://rebound.example.com/x" } }),
+    "https://hop.example.com/loop": () => new Response(null, { status: 302, headers: { location: "/loop" } }),
+  }))
+  const asked: string[] = []
+  const fetch = async (url: string, o: RequestInit) => { asked.push(`${o.redirect} ${url}`); return pages.get(url)?.() ?? new Response("inside", { status: 200 }) }
+  const got = (url: string) => fetchOutside(fetch, url, {}, guard, (why) => new Error(why)).then((r) => r.text(), (e: Error) => `refused: ${e.message}`)
+  check("a public file, straight or behind a redirect, is fetched", await got("https://files.example.com/a.pdf") === "pdf" && await got("https://hop.example.com/ok") === "pdf")
+  const inside = [await got("http://localhost:8793/api/x"), await got("https://hop.example.com/in"), await got("https://hop.example.com/lan"), await got("https://hop.example.com/name"),
+    await got("https://rebound.example.com/x"), await got("https://lan.example.com/x"), await got("https://unknown.example.com/x"), await got("file:///etc/hosts"), await got("https://hop.example.com/loop")]
+  check("this machine, its network, a name for one of them, by address or by redirect: refused before anything inside is asked",
+    inside.every((r) => r.startsWith("refused: ")) && asked.every((a) => a.startsWith("manual https://files.example.com/") || a.startsWith("manual https://hop.example.com/")), [inside, asked])
+})

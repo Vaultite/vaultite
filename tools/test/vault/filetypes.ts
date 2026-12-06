@@ -26,7 +26,7 @@ export default async ($: VaultTest) => {
     fs.writeFileSync(path.join(VAULT, "Open/Real.pdf"), "%PDF-1.4\n")
     fs.symlinkSync("x.terminal", path.join(VAULT, "Open/Report.pdf"))
     check("opening: a link named like a document to what would run is shown, not opened", runsCode(path.join(VAULT, "Open/Report.pdf")) && runsCode(path.join(VAULT, "Open/x.terminal")) &&
-      !runsCode(path.join(VAULT, "Open/Real.pdf")) && ["a.chm", "b.jnlp", "c.iso", "d.xll", "e.mobileconfig", "f.pyz"].every((n) => runsCode(path.join(VAULT, "Open", n))))
+      !runsCode(path.join(VAULT, "Open/Real.pdf")) && ["a.chm", "b.jnlp", "c.iso", "d.xll", "e.mobileconfig", "f.pyz", "g.pyc", "h.rbw", "i.rdp", "j.diagcab", "k.theme", "l.dmg", "m.webloc", "n.searchConnector-ms"].every((n) => runsCode(path.join(VAULT, "Open", n))))
     fs.rmSync(path.join(VAULT, "Open"), { recursive: true })
     // The desktop app's links into a vault (/api/raw, vaultite://open/): a path that would leave it isn't opened, on
     // Windows by its backslashes too.

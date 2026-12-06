@@ -2,6 +2,7 @@
 // scripts, download, and the page scripts that draw the agent's pointer and find text by where it's drawn.
 import { session, WebContentsView, type Session } from "electron"
 import { localUrl, type EnginePage } from "./engine.ts"
+import { fetchOutside } from "./outsidefetch.ts"
 import { scrub } from "./pagesecrets.ts"
 import { actIn, acting, GLIDE_MS, hostOf, navigateIn, OUTSIDE, pageFor, readIn, record, refFor, serve, snapshot, waitIn } from "./agent.ts"
 import { ACT, BY, WAIT, type By } from "./agentwire.ts"
@@ -163,7 +164,9 @@ serve("agent:download", async (_win, tab, url, by) => {
   if (!/^https?:$/.test(to.protocol)) throw new Error("an http(s) address")
   if (who.remote && localUrl(to.href)) throw new Error(OUTSIDE)
   acting(p, who, `Downloading from ${hostOf(to.href)}`)
-  const r = await p.wc.session.fetch(to.href, { credentials: "include", referrer: p.wc.getURL() })
+  const init: RequestInit = { credentials: "include", referrer: p.wc.getURL() }, ses = p.wc.session
+  const guard = { local: localUrl, resolve: (host: string) => ses.resolveHost(host).then((found) => found.endpoints.map((e) => e.address)) }
+  const r = who.remote ? await fetchOutside((url, o) => ses.fetch(url, o), to.href, init, guard, () => new Error(OUTSIDE)) : await ses.fetch(to.href, init)
   if (!r.ok) throw new Error(`${to.href} answered ${r.status} ${r.statusText}`)
   const data = Buffer.from(await r.arrayBuffer())
   if (data.length > 50 << 20) throw new Error("the file is over 50 MB")
