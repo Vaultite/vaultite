@@ -1034,6 +1034,7 @@ export class Vault {
     return out
   }
   private links: { version: number; index: LinkIndex<string>; had: Map<string, { key: string; entry: LinkEntry<string> }> } | null = null
+  private linked = new WeakSet<Entry>()
   resolveLink(target: string, from?: string): string | null {
     if (this.links?.version !== this.version) this.links = this.linksNow(this.links)
     return this.links.index.resolve(target, from)
@@ -1048,7 +1049,11 @@ export class Vault {
       index.add(entry)
       had.set(rel, { key, entry })
     }
-    for (const [rel, e] of this.entries) put(rel, `md${linkKey(e)}`, e)
+    for (const [rel, e] of this.entries) {
+      if (this.linked.has(e)) continue
+      put(rel, `md${linkKey(e)}`, e)
+      this.linked.add(e)
+    }
     for (const rel of this.others.keys()) put(rel, "")
     if (had.size !== this.entries.size + this.others.size) {
       for (const [rel, old] of had) if (!this.entries.has(rel) && !this.others.has(rel)) { index.remove(old.entry); had.delete(rel) }

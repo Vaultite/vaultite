@@ -24,10 +24,17 @@ function linksOf(e: Entry) {
   return c
 }
 
-const recOf = (rel: string, e: Entry): Rec => ({
-  path: rel, fm: e.fm, mtime: Number(e.stat.ns / 1000000n), ...(e.tags.length ? { tags: e.tags } : {}), created: () => e.stat.born,
-  type: e.type, archived: e.archived, size: e.stat.size, links: () => linksOf(e).links, embeds: () => linksOf(e).embeds,
-})
+const recCache = new WeakMap<Entry, { body: string; fm: Item; kind: Entry["kind"]; rec: Rec }>()
+function recOf(rel: string, e: Entry): Rec {
+  const c = recCache.get(e)
+  if (c && c.body === e.body && c.fm === e.fm && c.kind === e.kind) return c.rec
+  const rec: Rec = {
+    path: rel, fm: e.fm, mtime: Number(e.stat.ns / 1000000n), ...(e.tags.length ? { tags: e.tags } : {}), created: () => e.stat.born,
+    type: e.type, archived: e.archived, size: e.stat.size, links: () => linksOf(e).links, embeds: () => linksOf(e).embeds,
+  }
+  recCache.set(e, { body: e.body, fm: e.fm, kind: e.kind, rec })
+  return rec
+}
 const otherRec = (rel: string, st: Stat, props?: FileProps | null): Rec => ({
   path: rel, fm: props?.of(rel) ?? {}, mtime: Number(st.ns / 1000000n), created: () => st.born, type: null, archived: false, size: st.size,
 })
