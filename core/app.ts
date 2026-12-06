@@ -758,8 +758,7 @@ export class App {
     const t0 = performance.now()
     const end = this.reported("POST", `ops/${op.id}`, {}, who, opts.report)
     try {
-      const out = this.holding.getStore()?.on || op.sync === false ? await run() : write && op.lock !== false && !op.input ? await this.hold(run, { trusting: !!opts.synced })
-        : opts.synced ? await run() : await this.vault.synced({ trusting: serversOwn }).then(run)
+      const out = await this.inSync(op, run, !!opts.synced, serversOwn)
       const text = op.text ? op.text(out.result, out.params, who) : typeof out.result === "string" ? out.result
         : jsonBlock(out.result ?? null)
       const image = op.image?.(out.result) ?? null
@@ -771,6 +770,12 @@ export class App {
       end?.({ status: e instanceof OpError || e instanceof HTTPError || e instanceof ConfigError ? e.status : 500, ms: performance.now() - t0, body: given, error: messageOf(e) })
       throw e
     }
+  }
+
+  private inSync<T>(op: Op, run: () => Promise<T>, synced: boolean, serversOwn: boolean): Promise<T> {
+    if (this.holding.getStore()?.on || op.sync === false) return run()
+    if (op.kind !== "read" && op.lock !== false && !op.input) return this.hold(run, { trusting: synced })
+    return synced ? run() : this.vault.synced({ trusting: serversOwn }).then(run)
   }
 
   private done(op: Op, plugin: string | null, who: Who, params: unknown, error: unknown, t0: number) {
