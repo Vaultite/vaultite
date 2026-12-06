@@ -1,0 +1,91 @@
+doc: [{"style":"normal","text":"Outreach plan"},{"style":"h2","text":"Goals"},{"style":"normal","text":"We want every partner to receive the launch kit a week before launch, and to know who to ask."}]
+settings: alice@lighthouse.test America/Chicago digest false saves 1 OK
+
+calls agents got wrong: 1 of 21 work
+failed  press Enter as its ref (vau browser act 3 press Enter): error: press needs a key
+failed  a ref and its text in one (act 3 fill e5 alice@...): error: no ref e18 bob@lighthouse.test on this tab's page: take a snapshot (`vau browser snapshot 10`)
+failed  a name as the ref (act 3 click Save settings): error: no ref Save settings on this tab's page: take a snapshot (`vau browser snapshot 10`)
+failed  a role that doesn't match (--role link for a button): error: no link named "Save settings" on the page: take a snapshot (`vau browser snapshot 10`)
+failed  evaluate that throws: error: Script failed to execute, this normally means an error was thrown. Check the renderer console for the error.
+failed  evaluate that rejects (JSON.parse of a page): error: Unexpected token '<', "<body class=x>" is not valid JSON
+failed  evaluate answering an element: {}
+failed  evaluate answering a Map and undefined: error: Do not know how to serialize a BigInt
+worked  evaluate with statements: "Notification settings"
+failed  wait --selector (a parameter agents guess): error: web-viewer.wait: selector: web-viewer.wait has no such parameter. Usage: vau browser wait <tab> [--text <text>] [--url <url>] [--download] [--h
+failed  wait --timeout in milliseconds: error: web-viewer.wait: timeout: should be at most 600 (got 5000): it's in seconds, not milliseconds (5). Usage: vau browser wait <tab> [--text <text>
+failed  evaluate while the page loads: error: the page is loading: wait for it (browser wait), then evaluate
+failed  navigate --reload (a parameter agents guess): error: web-viewer.navigate: reload: web-viewer.navigate has no such parameter. Usage: vau browser go <tab> [to] [--url <url>] [--diff <diff>] [--termi
+failed  evaluate that never ends (30 s): error: the expression took over 30 s
+failed  …the page answers after it: error: the desktop app didn't answer agent:read in 90 s
+failed  a ref the page drew again (same button, new node): error: ref e19 is gone from the page: take a new snapshot
+failed  wait for text on a page whose picture never finishes loading: error: waited 5 s: no "Chats"
+failed  wait for text that isn't there: error: waited 2 s: no "Groups"
+failed  read a page whose picture never finishes loading: error: the desktop app didn't answer agent:read in 90 s
+failed  evaluate there: error: the page is loading: wait for it (browser wait), then evaluate
+failed  a tab that's gone: error: no tab 11: `vau browser tabs` lists them
+   5018   1372ms  open /mail
+   5879     12ms  snapshot /mail
+   3025      7ms  read /mail
+   2891      6ms  read --main /mail
+    553     13ms  snapshot --find harbor
+      1   1130ms  run with args
+   2895   1203ms  open /drive
+   3749     15ms  snapshot /drive
+   1502      9ms  read /drive
+   1367      5ms  read --main /drive
+    870    360ms  open /doc/d6
+   1691     10ms  snapshot /doc/d6
+    832      6ms  read /doc/d6
+    698      3ms  read --main /doc/d6
+   1161    363ms  open /doc/d8
+   1990      8ms  snapshot /doc/d8
+    661      5ms  read /doc/d8
+    527      5ms  read --main /doc/d8
+     98    427ms  click text Goals
+    203    467ms  style heading 2
+    162    453ms  dblclick recieve
+    647    351ms  type receive
+    137    457ms  save
+    368   1533ms  open /billing
+    853      7ms  snapshot /billing
+    444      8ms  read /billing
+    236      6ms  read --main /billing
+    708    365ms  open /billing/invoices/INV-2026-10
+   1229     10ms  snapshot /billing/invoices/INV-2026-10
+    642      9ms  read /billing/invoices/INV-2026-10
+    421      5ms  read --main /billing/invoices/INV-2026-10
+     58    100ms  download the invoice
+    232    528ms  click a link to a new tab
+    857    383ms  open /settings
+   1655     12ms  snapshot /settings
+    535      7ms  read /settings
+    406      6ms  read --main /settings
+    200    351ms  fill email by name
+    230    415ms  fill form by names
+    126    970ms  click save by name
+   4085    396ms  open /orders
+   4941     19ms  snapshot /orders
+   1733      7ms  read /orders
+   1604      6ms  read --main /orders
+     24      9ms  mistake: press Enter as its ref (vau browser act 3 press Enter)
+    101     10ms  mistake: a ref and its text in one (act 3 fill e5 alice@...)
+     91     11ms  mistake: a name as the ref (act 3 click Save settings)
+     93     12ms  mistake: a role that doesn't match (--role link for a button)
+    115     11ms  mistake: evaluate that throws
+     63      5ms  mistake: evaluate that rejects (JSON.parse of a page)
+      2      5ms  mistake: evaluate answering an element
+     44      5ms  mistake: evaluate answering a Map and undefined
+     23      5ms  mistake: evaluate with statements
+    178      4ms  mistake: wait --selector (a parameter agents guess)
+    211      3ms  mistake: wait --timeout in milliseconds
+     69      4ms  mistake: evaluate while the page loads
+    165      4ms  mistake: navigate --reload (a parameter agents guess)
+     36  30005ms  mistake: evaluate that never ends (30 s)
+     55  90003ms  mistake: …the page answers after it
+     57      9ms  mistake: a ref the page drew again (same button, new node)
+     29   5021ms  mistake: wait for text on a page whose picture never finishes loading
+     30   2009ms  mistake: wait for text that isn't there
+     55  90003ms  mistake: read a page whose picture never finishes loading
+     69      5ms  mistake: evaluate there
+     47      3ms  mistake: a tab that's gone
+total 59677 chars, 228976 ms

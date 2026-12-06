@@ -1,0 +1,91 @@
+doc: [{"style":"normal","text":"Outreach plan"},{"style":"h2","text":"Goals"},{"style":"normal","text":"We want every partner to receive the launch kit a week before launch, and to know who to ask."}]
+settings: alice@lighthouse.test America/Chicago digest false saves 1 OK
+
+calls agents got wrong: 21 of 21 work
+worked  press Enter as its ref (vau browser act 3 press Enter): Tab 10: Settings - Lighthouse
+worked  a ref and its text in one (act 3 fill e5 alice@...): Tab 10: Settings - Lighthouse
+worked  a name as the ref (act 3 click Save settings): Tab 10: Settings - Lighthouse
+worked  a role that doesn't match (--role link for a button): Tab 10: Settings - Lighthouse
+worked  evaluate that throws: error: the expression threw Error: boom
+worked  evaluate that rejects (JSON.parse of a page): error: the expression threw SyntaxError: Unexpected token '<', "<body class=x>" is not valid JSON
+worked  evaluate answering an element: "<h2>Notification settings</h2>"
+worked  evaluate answering a Map and undefined: {"m":{"a":1},"u":null,"n":"2"}
+worked  evaluate with statements: "Notification settings"
+worked  wait --selector (a parameter agents guess): Tab 10: Settings - Lighthouse
+worked  wait --timeout in milliseconds: Tab 10: Settings - Lighthouse
+worked  evaluate while the page loads: "Slow"
+worked  navigate --reload (a parameter agents guess): Tab 10: Slow
+worked  evaluate that never ends (30 s): error: the expression took over 30 s: it was stopped, so the page answers again. Make it time itself out, or wait in steps (browser wait)
+worked  …the page answers after it: Tab 10: Slow
+worked  a ref the page drew again (same button, new node): (e19 was drawn again: acted on e26, the same button "Archive Harbor permit".)
+worked  wait for text on a page whose picture never finishes loading: Tab 11: Chats
+worked  wait for text that isn't there: error: waited 2 s: no "Groups"; it shows: "Chats Alice Park: see you at noon"
+worked  read a page whose picture never finishes loading: Tab 11: Chats
+worked  evaluate there: "Chats"
+worked  a tab that's gone: error: no tab 11: it closed just now, at http://127.0.0.1:35891/chats: open it again with `vau browser open http://127.0.0.1:35891/chats`
+   5018   1436ms  open /mail
+   5879     18ms  snapshot /mail
+   3025     11ms  read /mail
+   2891      6ms  read --main /mail
+    553     10ms  snapshot --find harbor
+      1   1101ms  run with args
+   2895   1181ms  open /drive
+   3749     12ms  snapshot /drive
+   1502      6ms  read /drive
+   1367      4ms  read --main /drive
+    870    348ms  open /doc/d6
+   1691      7ms  snapshot /doc/d6
+    832      5ms  read /doc/d6
+    698      3ms  read --main /doc/d6
+   1161    359ms  open /doc/d8
+   1990      6ms  snapshot /doc/d8
+    661      4ms  read /doc/d8
+    527      3ms  read --main /doc/d8
+     98    763ms  click text Goals
+    203    450ms  style heading 2
+    162    443ms  dblclick recieve
+    647    319ms  type receive
+    137    450ms  save
+    368   1526ms  open /billing
+    853      5ms  snapshot /billing
+    444      5ms  read /billing
+    236      5ms  read --main /billing
+    708    351ms  open /billing/invoices/INV-2026-10
+   1229      8ms  snapshot /billing/invoices/INV-2026-10
+    642      5ms  read /billing/invoices/INV-2026-10
+    421      7ms  read --main /billing/invoices/INV-2026-10
+     58     54ms  download the invoice
+    232    437ms  click a link to a new tab
+    857    382ms  open /settings
+   1655      7ms  snapshot /settings
+    535      5ms  read /settings
+    406      4ms  read --main /settings
+    200    333ms  fill email by name
+    230    384ms  fill form by names
+    126    951ms  click save by name
+   4085    372ms  open /orders
+   4941     17ms  snapshot /orders
+   1733      5ms  read /orders
+   1604      4ms  read --main /orders
+     61    411ms  mistake: press Enter as its ref (vau browser act 3 press Enter)
+     61     55ms  mistake: a ref and its text in one (act 3 fill e5 alice@...)
+     61    455ms  mistake: a name as the ref (act 3 click Save settings)
+     61    445ms  mistake: a role that doesn't match (--role link for a button)
+     39      8ms  mistake: evaluate that throws
+     97     26ms  mistake: evaluate that rejects (JSON.parse of a page)
+     32      5ms  mistake: evaluate answering an element
+     30      3ms  mistake: evaluate answering a Map and undefined
+     23      5ms  mistake: evaluate with statements
+     61      2ms  mistake: wait --selector (a parameter agents guess)
+     61      2ms  mistake: wait --timeout in milliseconds
+      6   2754ms  mistake: evaluate while the page loads
+     40   3046ms  mistake: navigate --reload (a parameter agents guess)
+    137  30006ms  mistake: evaluate that never ends (30 s)
+     62     86ms  mistake: …the page answers after it
+    464    450ms  mistake: a ref the page drew again (same button, new node)
+     42      4ms  mistake: wait for text on a page whose picture never finishes loading
+     77   2016ms  mistake: wait for text that isn't there
+     78     15ms  mistake: read a page whose picture never finishes loading
+      7      6ms  mistake: evaluate there
+    137      3ms  mistake: a tab that's gone
+total 59757 chars, 51615 ms

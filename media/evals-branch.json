@@ -1,0 +1,223 @@
+[
+ {
+  "label": "branch",
+  "commit": "ce7cb294f",
+  "task": "mail-find",
+  "model": "sonnet",
+  "effort": "medium",
+  "rep": 0,
+  "ok": true,
+  "answer": "2026-08-31",
+  "exit": 0,
+  "seconds": 23.373,
+  "apiSeconds": 6.497,
+  "turns": 4,
+  "cost": 0.0672103,
+  "input": 8,
+  "cacheRead": 60743,
+  "cacheWrite": 14520,
+  "output": 304,
+  "toolCalls": 3,
+  "browserCalls": 2,
+  "browserChars": 10903,
+  "errors": 0,
+  "subs": [
+   "open",
+   "act+read"
+  ],
+  "calls": [
+   {
+    "tool": "Bash",
+    "browser": false,
+    "sub": "",
+    "chars": 3303,
+    "error": false,
+    "cmd": "vau docs browsing",
+    "out": "## Browsing: using the browser well\n\nEach call is a turn of yours, the slow part: let each answer do the work. MCP tools are the same ops (`browser_open`, `browser_act`...).\n\n- **Open, then act on what it answers.** `vau browser open <url> --task \"<2-3 words>\" --summary \"<what for>\"` answers once the page has drawn (data it fetches included), with its content and refs, past the navigation. `act` answers what changed (`~` changed, `+` new, `-` gone), or the new page's content when it went to another: act on that, it's the page as it is. Take a `snapshot` only when an answer lacks what you need;"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "open",
+    "chars": 5018,
+    "error": false,
+    "cmd": "vau browser open http://127.0.0.1:42273/mail --task \"Read mail\" --summary \"Find Harbor coverage end date\"",
+    "out": "Tab 2: Inbox - Lighthouse Mail\nhttp://127.0.0.1:42273/mail\n\nThe page's content (refs to act on; browser snapshot for all of it):\n- sectionheader: searchbox \"Search mail\" [ref=e18] | button \"Search\" [ref=e19] | \"67 conversations\"\n- list\n  - listitem: checkbox \"Select\" [ref=e20] | button \"Star\" [ref=e21] | \"Alice Park\" | \"Weekly sync notes\" | \"- Hi Alice, Some routine message text about the project and t\" | \"2026-10-30\"\n  - listitem: checkbox \"Select\" [ref=e22] | button \"Star\" [ref=e23] | \"Dev Patel\" | \"Re: Lighthouse launch\" | \"- Hi Alice, Some routine message text about the project and t\" | \"2"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "act+read",
+    "chars": 5885,
+    "error": false,
+    "cmd": "vau browser act 2 click --name \"Your student health plan: coverage update\" && vau browser read 2 --main",
+    "out": "Went to another page. Tab 2: Inbox - Lighthouse Mail\nhttp://127.0.0.1:42273/mail#m-cov\n\nWhat changed (~ changed, + new, - gone):\n+ article: button \"Back to inbox\" [ref=e75] | heading \"Your student health plan: coverage update\" | paragraph: \"Harbor Health Benefits\" | \"<benefits@harborhealth.test>\" | \"2026-09-02\" | \"Dear Alice Park, This confirms that your Harbor Student Health Plan coverage ended on 2026-08-31, at the end of the summer term. If you enrolled in a new plan, no action is needed. You may request a c\" | button \"Reply\" [ref=e76] | button \"Forward\" [ref=e77]\n- list\n- listitem: checkbo"
+   }
+  ],
+  "stderr": ""
+ },
+ {
+  "label": "branch",
+  "commit": "ce7cb294f",
+  "task": "doc-edit",
+  "model": "sonnet",
+  "effort": "medium",
+  "rep": 0,
+  "ok": true,
+  "answer": "\"Outreach plan\" is now a Heading 1, and Goals, Audience and Timeline are Heading 2. I fixed both \"recieve\" typos, in the Goals and Audience paragraphs. I saved the doc and the page showed \"All changes saved\". I didn't change anything else.\n\nI used Vaultite's built-in browser (`vau browser`), not the Chrome extension tools, because the vault rules say not to use those.",
+  "exit": 0,
+  "seconds": 39.82,
+  "apiSeconds": 16.377,
+  "turns": 9,
+  "cost": 0.08122739999999999,
+  "input": 18,
+  "cacheRead": 162114,
+  "cacheWrite": 13570,
+  "output": 1070,
+  "toolCalls": 8,
+  "browserCalls": 7,
+  "browserChars": 7027,
+  "errors": 0,
+  "subs": [
+   "open",
+   "go",
+   "act",
+   "evaluate+act+read",
+   "act",
+   "evaluate",
+   "act"
+  ],
+  "calls": [
+   {
+    "tool": "Bash",
+    "browser": false,
+    "sub": "",
+    "chars": 3303,
+    "error": false,
+    "cmd": "vau docs browsing",
+    "out": "## Browsing: using the browser well\n\nEach call is a turn of yours, the slow part: let each answer do the work. MCP tools are the same ops (`browser_open`, `browser_act`...).\n\n- **Open, then act on what it answers.** `vau browser open <url> --task \"<2-3 words>\" --summary \"<what for>\"` answers once the page has drawn (data it fetches included), with its content and refs, past the navigation. `act` answers what changed (`~` changed, `+` new, `-` gone), or the new page's content when it went to another: act on that, it's the page as it is. Take a `snapshot` only when an answer lacks what you need;"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "open",
+    "chars": 2895,
+    "error": false,
+    "cmd": "vau browser open http://127.0.0.1:40985/drive --task \"Open drive\" --summary \"find Outreach plan doc\"",
+    "out": "Tab 1: My Drive - Lighthouse Drive\nhttp://127.0.0.1:40985/drive\n\nThe page's content (refs to act on; browser snapshot for all of it):\n- sectionheader: searchbox \"Search in Drive\" [ref=e18] | button \"Grid view\" [ref=e19]\n- heading \"My Drive\"\n- grid \"Files\"\n  - row: link \"Roadmap 2027\" (→ /doc/d0) [ref=e20] | \"Alice Park\" | \"2026-10-01\" | button \"More actions\" [ref=e21]\n  - row: link \"Hiring plan\" (→ /doc/d1) [ref=e22] | \"Ben Ortiz\" | \"2026-11-08\" | button \"More actions\" [ref=e23]\n  - row: link \"Budget draft\" (→ /doc/d2) [ref=e24] | \"Chloe Nakamura\" | \"2026-10-15\" | button \"More actions\" [ref=e2"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "go",
+    "chars": 1161,
+    "error": false,
+    "cmd": "vau browser go 1 http://127.0.0.1:40985/doc/d8",
+    "out": "Tab 1: Outreach plan - Lighthouse Docs\nhttp://127.0.0.1:40985/doc/d8\n\nThe page's content (refs to act on; browser snapshot for all of it):\n- sectionheader\n  - text \"Outreach plan\"\n  - LabelText\n    - text \"Style\"\n    - combobox \"Paragraph style\" [ref=e18]: Normal text\n      - options: \"Normal text\" | \"Heading 1\" | \"Heading 2\" | \"Heading 3\"\n  - button \"Bold\" [ref=e23]\n  - button \"Italic\" [ref=e24]\n  - button \"Insert link\" [ref=e25]\n  - button \"Save\" [ref=e26]\n- textbox \"Document content\" [ref=e27]: Outreach plan Goals We want every partner to recieve the launch kit a week before launch, and to "
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "act",
+    "chars": 98,
+    "error": false,
+    "cmd": "vau browser act 1 dblclick --name \"recieve\" 2>&1 | head -20",
+    "out": "Tab 1: Outreach plan - Lighthouse Docs\nhttp://127.0.0.1:40985/doc/d8\n\nNothing changed on the page."
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "evaluate+act+read",
+    "chars": 1185,
+    "error": false,
+    "cmd": "vau browser evaluate 1 \"String(getSelection())\"; vau browser act 1 type --value \"receive\"; vau browser read 1 --main",
+    "out": "\"recieve\"\nTab 1: Outreach plan - Lighthouse Docs\nhttp://127.0.0.1:40985/doc/d8\n\nWhat changed (~ changed, + new, - gone):\n~ textbox \"Document content\" [ref=e27]: Outreach plan Goals We want every partner to receive the launch kit a week before launch, and to know who to ask. Audience Existing partners first, then the waitlist. Each partner will recieve a personal note from their contact. Timeline Kits go out on 2026-11-17. Follow-ups on 2026-11-20.\n+ text \"We want every partner to receive the launch kit a week before launch, and to know who to ask.\"\n- text \"We want every partner to recieve the "
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "act",
+    "chars": 1117,
+    "error": false,
+    "cmd": "vau browser act 1 dblclick --name \"recieve\"; vau browser act 1 type --value \"receive\"\nfor n in \"Outreach plan:Heading 1\" \"Goals:Heading 2\" \"Audience:Heading 2\" \"Timeline:Heading 2\"; do\n vau browser act 1 click --name \"${n%%:*}\" --role paragraph >/dev/null 2>&1 || vau browser act 1 click --name \"${n%%:*}\" >/dev/null\n vau browser act 1 select --name \"Paragraph style\" --value \"${n##*:}\" | tail -3\ndon",
+    "out": "Tab 1: Outreach plan - Lighthouse Docs\nhttp://127.0.0.1:40985/doc/d8\n\nNothing changed on the page.\nTab 1: Outreach plan - Lighthouse Docs\nhttp://127.0.0.1:40985/doc/d8\n\nWhat changed (~ changed, + new, - gone):\n~ textbox \"Document content\" [ref=e27]: Outreach plan Goals We want every partner to receive the launch kit a week before launch, and to know who to ask. Audience Existing partners first, then the waitlist. Each partner will receive a personal note from their contact. Timeline Kits go out on 2026-11-17. Follow-ups on 2026-11-20.\n+ text \"Existing partners first, then the waitlist. Each pa"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "evaluate",
+    "chars": 434,
+    "error": false,
+    "cmd": "vau browser evaluate 1 \"document.querySelector('[contenteditable]').innerHTML\"",
+    "out": "\"<h1 data-i=\\\"0\\\">Outreach plan</h1><h2 data-i=\\\"1\\\">Goals</h2><p data-i=\\\"2\\\">We want every partner to receive the launch kit a week before launch, and to know who to ask.</p><h2 data-i=\\\"3\\\">Audience</h2><p data-i=\\\"4\\\">Existing partners first, then the waitlist. Each partner will receive a personal note from their contact.</p><h2 data-i=\\\"5\\\">Timeline</h2><p data-i=\\\"6\\\">Kits go out on 2026-11-17. Follow-ups on 2026-11-20.</p>\""
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "act",
+    "chars": 137,
+    "error": false,
+    "cmd": "vau browser act 1 click --name \"Save\" | tail -5",
+    "out": "Tab 1: Outreach plan - Lighthouse Docs\nhttp://127.0.0.1:40985/doc/d8\n\nWhat changed (~ changed, + new, - gone):\n+ text \"All changes saved\""
+   }
+  ],
+  "stderr": ""
+ },
+ {
+  "label": "branch",
+  "commit": "ce7cb294f",
+  "task": "settings-form",
+  "model": "sonnet",
+  "effort": "medium",
+  "rep": 0,
+  "ok": true,
+  "answer": "Saved. The page shows \"Settings saved\".\n\n- Notification email: alice@lighthouse.test\n- Time zone: America/Chicago\n- Weekly digest: off\n\nI didn't change Language (English) or Text message alerts (off).",
+  "exit": 0,
+  "seconds": 23.047,
+  "apiSeconds": 6.576,
+  "turns": 4,
+  "cost": 0.0516955,
+  "input": 8,
+  "cacheRead": 58915,
+  "cacheWrite": 10247,
+  "output": 480,
+  "toolCalls": 3,
+  "browserCalls": 2,
+  "browserChars": 1312,
+  "errors": 0,
+  "subs": [
+   "open",
+   "act"
+  ],
+  "calls": [
+   {
+    "tool": "Bash",
+    "browser": false,
+    "sub": "",
+    "chars": 3303,
+    "error": false,
+    "cmd": "vau docs browsing",
+    "out": "## Browsing: using the browser well\n\nEach call is a turn of yours, the slow part: let each answer do the work. MCP tools are the same ops (`browser_open`, `browser_act`...).\n\n- **Open, then act on what it answers.** `vau browser open <url> --task \"<2-3 words>\" --summary \"<what for>\"` answers once the page has drawn (data it fetches included), with its content and refs, past the navigation. `act` answers what changed (`~` changed, `+` new, `-` gone), or the new page's content when it went to another: act on that, it's the page as it is. Take a `snapshot` only when an answer lacks what you need;"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "open",
+    "chars": 857,
+    "error": false,
+    "cmd": "vau browser open http://127.0.0.1:33381/settings --task \"Update settings\" --summary \"Set notification email, time zone, digest\"",
+    "out": "Tab 3: Settings - Lighthouse\nhttp://127.0.0.1:33381/settings\n\nThe page's content (refs to act on; browser snapshot for all of it):\n- heading \"Notification settings\"\n- form\n  - LabelText: \"Notification email\" | textbox \"Notification email\" [ref=e18]: alice@old-domain.test\n  - LabelText\n    - text \"Time zone\"\n    - combobox \"Time zone\" [ref=e19]: UTC\n      - options: \"UTC\" | \"America/New_York\" | \"America/Chicago\" | \"America/Denver\" | \"America/Los_Angeles\" | \"Europe/London\" | \"Europe/Berlin\" | \"Asia/Tokyo\"\n  - LabelText\n    - text \"Language\"\n    - combobox \"Language\" [ref=e28]: English\n      - op"
+   },
+   {
+    "tool": "Bash",
+    "browser": true,
+    "sub": "act",
+    "chars": 455,
+    "error": false,
+    "cmd": "vau browser act 3 fill --fields '[{\"name\":\"Notification email\",\"value\":\"alice@lighthouse.test\"},{\"name\":\"Time zone\",\"value\":\"America/Chicago\"},{\"name\":\"Weekly digest email\",\"value\":\"false\"}]' && vau browser act 3 click --name \"Save settings\"",
+    "out": "Tab 3: Settings - Lighthouse\nhttp://127.0.0.1:33381/settings\n\nWhat changed (~ changed, + new, - gone):\n~ LabelText: \"Notification email\" | textbox \"Notification email\" [ref=e18]: alice@lighthouse.test\n~ combobox \"Time zone\" [ref=e19]: America/Chicago\n~ LabelText: checkbox \"Weekly digest email\" [ref=e33] | \"Weekly digest email\"\nTab 3: Settings - Lighthouse\nhttp://127.0.0.1:33381/settings\n\nWhat changed (~ changed, + new, - gone):\n+ text \"Settings saved\""
+   }
+  ],
+  "stderr": ""
+ }
+]
