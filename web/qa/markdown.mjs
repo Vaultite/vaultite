@@ -55,7 +55,8 @@ const switchTo = async (name) => {
   await until(async () => VIEWS[name].test(await page.locator("[role=status] button[aria-label^='Current view']").getAttribute("aria-label")))
   await ui.idle()
 }
-const mermaid = ed.locator(".cm-block-mermaid svg")
+const DIAGRAM = ".cm-block-mermaid svg[aria-roledescription]"
+const mermaid = ed.locator(DIAGRAM)
 
 await page.goto(`${B}#file/${encodeURIComponent(PATH)}`); await editorOf(PATH).waitFor(); await ui.idle()
 await switchTo("Switch to reading view")
@@ -70,7 +71,7 @@ check("reading: a folded warning callout", await ed.locator('details.callout[dat
 check("reading: inline math drawn (in the text and in the callout)", await ed.locator(".math-inline .katex").count() >= 2)
 check("reading: display math drawn", await ed.locator(".math-display .katex-display, .cm-block-math .katex").count() >= 1)
 check("reading: $5 and $10 stays text", await ed.locator(".cm-line", { hasText: "$5 and $10" }).count() === 1)
-check("reading: the mermaid diagram is drawn", await ed.locator(".cm-block-mermaid svg").count() === 1)
+check("reading: the mermaid diagram is drawn", await mermaid.count() === 1)
 check("reading: footnote references are numbered", (await ed.locator(".cm-footnote-ref").allInnerTexts()).join(",") === "1,2")
 check("reading: a definition shows its number", await ed.locator(".cm-footnote-label", { hasText: "1." }).count() === 1)
 check("reading: <details> is a toggle", await ed.locator(".cm-block-details details summary", { hasText: "A toggle" }).count() === 1)
@@ -105,13 +106,12 @@ check("live: clicking a callout shows its Markdown", await ed.locator(".cm-line"
 await ed.locator(".cm-block-mermaid").click(); await ui.idle()
 check("live: clicking the diagram shows its source, the callout is drawn again", await ed.locator(".cm-line", { hasText: "```mermaid" }).count() === 1 && await ed.locator(".callout").count() === 2)
 await ed.locator(".cm-line", { hasText: "Last line." }).click(); await mermaid.waitFor({ timeout: 5000 }).catch(() => {}); await ui.idle()
-check("live: leaving it draws it again", await ed.locator(".cm-block-mermaid svg").count() === 1)
+check("live: leaving it draws it again", await mermaid.count() === 1)
 // (its drawn part: KaTeX's hidden MathML is a 1px box at the top, which a click would land above the line)
 await ed.locator(".cm-line", { hasText: "money" }).locator(".katex-html").click(); await ui.idle()
 check("live: math under the cursor shows its TeX", await ed.locator(".cm-line", { hasText: "$E = mc^2$" }).count() === 1)
 await page.screenshot({ path: `${OUT}markdown-live.png`, fullPage: true })
 
-// Source: only highlighting.
 await switchTo("Switch to source mode")
 check("source: nothing drawn", !(await ed.locator(".callout, .katex, .cm-fence-head").count()))
 check("source: code still highlighted", await ed.locator(".cm-codeblock span[class]").count() > 3)
@@ -119,7 +119,7 @@ await switchTo("Switch to reading view")
 await mermaid.waitFor({ timeout: 10_000 }).catch(() => {}); await ui.idle()
 
 // Dark mode: the diagram takes dark colours (Pele's are the scheme's tokens, so its painted fill is what changes).
-const fill = () => ed.locator(".cm-block-mermaid svg").evaluate((s) => { const r = s.querySelector(".node rect, rect") ?? s; return getComputedStyle(r).fill + ":" + getComputedStyle(r).stroke })
+const fill = () => mermaid.evaluate((s) => { const r = s.querySelector(".node rect, rect") ?? s; return getComputedStyle(r).fill + ":" + getComputedStyle(r).stroke })
 const before = await fill()
 await page.evaluate(() => document.documentElement.classList.add("dark")); await until(async () => await fill() !== before); await ui.idle()
 check("the diagram redraws for dark mode", await fill() !== before, { before, now: await fill() })

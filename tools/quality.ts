@@ -35,7 +35,11 @@ for (const f of files) {
 function fixShare(days: number) {
   const log = execFileSync("git", ["log", "--format=%s", `--since=${days} days ago`, at ?? "HEAD"],
     { cwd: ROOT, env: gitEnv(), encoding: "utf8" }).split("\n").filter(Boolean)
-  return { commits: log.length, fixes: log.filter((s) => /^fix(\(|!|:)/.test(s)).length }
+  return { commits: log.length, fixes: log.filter((s) => /^fix(\(|!|:)/.test(s)).length, cutShort: historyEndsWithin(log.length) }
+}
+function historyEndsWithin(commits: number) {
+  const git = (...a: string[]) => execFileSync("git", a, { cwd: ROOT, env: gitEnv(), encoding: "utf8" }).trim()
+  return git("rev-parse", "--is-shallow-repository") === "true" && Number(git("rev-list", "--count", at ?? "HEAD")) <= commits
 }
 
 const per1k = (r: Row, m: Metric) => (r.counts.lines ? (r.counts[m] * 1000) / r.counts.lines : 0)
@@ -58,6 +62,6 @@ if (args.includes("--json")) {
   lines.push(["files over 1000 lines".padEnd(40), ...cols.map(([, r]) => pad(String(r.over1000), 9))].join(""))
   lines.push(["files over 2000 lines".padEnd(40), ...cols.map(([, r]) => pad(String(r.over2000), 9))].join(""))
   const fx = fixShare(30)
-  lines.push(`\n${total.files} files at ${at ?? "the worktree"}; last 30 days: ${fx.fixes} of ${fx.commits} commits are fixes (${Math.round((fx.fixes * 100) / Math.max(1, fx.commits))}%)`)
+  lines.push(`\n${total.files} files at ${at ?? "the worktree"}; last 30 days: ${fx.fixes} of ${fx.commits} commits are fixes (${Math.round((fx.fixes * 100) / Math.max(1, fx.commits))}%)${fx.cutShort ? "; a shallow clone whose history ends inside them: git fetch --shallow-since='31 days ago' origin main for the real share" : ""}`)
   process.stdout.write(lines.join("\n") + "\n")
 }

@@ -7,6 +7,7 @@ import path from "node:path"
 import { AREAS } from "./test/vault/index.ts"
 import { gitEnv } from "../core/gitenv.ts"
 import { qaFor, runsTheSame } from "./qa_scripts.ts"
+import { BUDGET_STAGE_AND_KEPT_PASS } from "./maingate_budget.ts"
 import { changeRisk, describe } from "./osrisk.ts"
 import { WAIT_SECONDS, startTry, waitTry, type Waited } from "./try.ts"
 import { findMachines } from "./try_machines.ts"
@@ -66,12 +67,13 @@ const picked: Stage[] = [
 const stages: Stage[] = [
   { name: "build", cmd: ["npm", "run", "build"], why: "always" },
   { name: "check", cmd: ["npm", "run", "check"], why: "always" },
+  { name: "budget", cmd: BUDGET_STAGE_AND_KEPT_PASS, why: "always: the launch budget, on this build" },
   ...(all ? [{ name: "test", cmd: ["npm", "test"], why: "--all" }, { name: "smoke", cmd: ["npm", "run", "smoke"], why: "--all" }] : picked),
 ]
 
 // (build makes what the stages after it use, so it runs whenever one of them does; build or check failing, the tests
 // would run again on the fixed files anyway, so they wait)
-const GATES = new Set(["build", "check"])
+const GATES = new Set(["build", "check"]), FIRST = new Set([...GATES, "budget"])
 const state = filesState(ROOT), kept = passes(ROOT)
 const before = stages.map((st) => (state && !fresh ? kept.passedAt(state, st.cmd) : null))
 if (stages.some((st, i) => st.name !== "build" && before[i] === null)) stages.forEach((st, i) => { if (st.name === "build") before[i] = null })
@@ -113,7 +115,7 @@ for (const [i, st] of stages.entries()) {
   const at = before[i]
   if (at !== null) rows[i] = { name: st.name, why: `passed on these files ${ago(at)}: ${st.why}`, s: "-", ok: true, cmd: st.cmd }
   else if (dry) rows[i] = skipped(st, st.why)
-  else if (!GATES.has(st.name)) tests.push(i)
+  else if (!FIRST.has(st.name)) tests.push(i)
   else rows[i] = await runStage(st, true)
   if (tryIt && !dry && st.name === "check") {
     say("\n== try: tools/try.ts (HEAD on Linux, macOS and Windows: idle Machines first, else GitHub's runners)")

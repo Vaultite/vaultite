@@ -64,9 +64,10 @@ try {
   check("the move ends, rewriting every link to the note", moved.status === 200 && updated.length === LINKED, [moved.status, updated.length, moved.ms])
   check("a linking note links to its new place", fs.readFileSync(path.join(VAULT, "Notes/F0/Note 0.md"), "utf8").includes("[[The plan]]"))
   const worst = Math.max(...waits)
-  check(`the server answers /api all through the move, each well before a walk of the vault would end (${NOTES * SLOW_MS} ms)`,
-    waits.length >= 3 && worst < NOTES * SLOW_MS / 3,
-    { pings: waits.length, worstMs: Math.round(worst), moveMs: Math.round(moved.ms) })
+  const walkHere = Math.max(NOTES * SLOW_MS, moved.ms)
+  check("the server answers /api all through the move, each within a third of what the move's walk takes on this machine",
+    waits.length >= 3 && worst < walkHere / 3,
+    { pings: waits.length, worstMs: Math.round(worst), moveMs: Math.round(moved.ms), limitMs: Math.round(walkHere / 3) })
   console.log(`move ${Math.round(moved.ms)} ms, ${waits.length} pings meanwhile, the slowest ${Math.round(worst)} ms`)
 } catch (e) {
   check("the test runs to its end", false, String(e))

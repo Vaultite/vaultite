@@ -7,7 +7,7 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { z } from "zod"
-import { check, exit, summary, tempDir } from "./test/lib.ts"
+import { check, exit, skip, summary, tempDir } from "./test/lib.ts"
 import { codeCacheDir } from "../electron/shell/compilecache.mjs"
 
 const began = Date.now(), ROOT = path.resolve(import.meta.dirname, "..")
@@ -59,7 +59,10 @@ const ours = launch.stderr.split(/\r?\n/).filter((l) => l.includes(`${pathToFile
 const said = (re: RegExp) => ours.filter((l) => re.test(l))
 const stripped = said(/retrieving transpile cache for StrippedTypeScript .*success/), compiled = said(/V8 code cache for ESM .* was accepted/)
 const missed = said(/no transpile cache|was rejected|no such file/)
-check("a root's filled cache is the one it ships once moved and read only (shell/compilecache.mjs)", filledAt && chosen === JSON.stringify(CACHE), { filledAt, chosen, CACHE })
-check("...and answers for every module the first window loads: none stripped or compiled again", stripped.length > 30 && !missed.length && compiled.length >= stripped.length,
-  { stripped: stripped.length, compiled: compiled.length, missed: missed.slice(0, 5), said: launch.stderr.slice(0, 600) })
+if (process.getuid?.() === 0) skip("a root's filled cache is the one it ships once moved and read only", "root writes what's read only (a cloud session)")
+else {
+  check("a root's filled cache is the one it ships once moved and read only (shell/compilecache.mjs)", filledAt && chosen === JSON.stringify(CACHE), { filledAt, chosen, CACHE })
+  check("...and answers for every module the first window loads: none stripped or compiled again", stripped.length > 30 && !missed.length && compiled.length >= stripped.length,
+    { stripped: stripped.length, compiled: compiled.length, missed: missed.slice(0, 5), lines: ours.length, status: launch.status, signal: launch.signal, error: launch.error?.message, said: launch.stderr.slice(0, 300), end: launch.stderr.slice(-600) })
+}
 await exit(summary("compilefill", began))
