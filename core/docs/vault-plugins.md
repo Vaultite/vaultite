@@ -143,10 +143,13 @@ title="...">...</Panel> }, files, details, search, links, commands, sidebar, hea
 whenever notes change, for a route that reads them), `openFile`, `Markdown`, `Loading`,
 `notify`, `SidebarRow`, `SidebarHeading`, `SettingRow`, `SettingField`, `usePluginSettings(id)` for its data.json, live
 and written...), plus the npm packages the app gives plugins (`react`, `lucide-react`, CodeMirror's: the editor's own; a package's
-stylesheet too: `import "pkg/index.css"`), its own folder and the modules plugins it `requires` export
+stylesheet too: `import "pkg/index.css"`, added to the page when the file importing it first runs, so one a lazy part
+imports costs nothing at start), its own folder and the modules plugins it `requires` export
 (`@plugins/logs/types` has `Log`, `logsOf`). `import()` a big package where it's used: it loads then, not at every start.
 Drag with `startDrag` and take drops with `useDropTarget`; in a tab, an element marked `data-drops` takes files dropped
-on it before the pane does (else they open there). Style with Tailwind and the app's colours (`text-muted-foreground`, `bg-card`, `text-[var(--green)]`), never hex; no
+on it before the pane does (else they open there). Rows several can be picked of are `useSelectable(list, { menu })`'s
+(the box `data-select-list`, each row `data-select-key`, its click `selectClick`); a long list that draws only the rows near
+the screen also gives `order: () => keys`, every key in order, so Select all and a ⇧-click's run reach the rows not drawn. Style with Tailwind and the app's colours (`text-muted-foreground`, `bg-card`, `text-[var(--green)]`), never hex; no
 emojis, sentence case. Tell the user things with `notify("Imported 12 rows", { action: { label: "Undo", run } })`; a form
 in a sheet guards what isn't saved with `useSheetGuard(() => lines)`.
 - `fences: { "<lang>": (ctx) => ... }` draws ```` ```<lang> ```` code fences (a ```` ```base ````), `ctx.text` their

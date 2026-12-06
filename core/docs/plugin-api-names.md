@@ -660,7 +660,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `Segment`: A body in pieces: blocks, embeds and the Markdown between (blank-only text dropped).
 - `Segmented({ value, options, onChange, label, big, small, className })`: A choice of a few, side by side.
 - `segments(body)`
-- `Selectable`: What a list's selected things can do together: its rows' right-click and the phone's bar.
+- `Selectable`: A list's selection: `menu` (what the selected can do together), `noun` (one's and several's name) and `order`, every key in order when the list draws only the rows near the screen.
 - `selectAllIn(view)`: Select an editor's whole text: in reading view, the page's selection over what it shows.
 - `selectClick(e, list, key, current?)`: A row's click: ⌘ (Ctrl) adds or takes it, ⇧ the run from the last picked (first from `current`, the open row, as in Finder); a phone selecting adds or takes.
 - `selectedAttr(on)`: What a row draws while selected: `data-selected`, styled once in index.css.
@@ -882,7 +882,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useRewrap(box, on)`: Rows that wrap (tiles) in a box resized (a sidebar's edge dragged): items changing rows glide there, and the panels after its own by as much as it grew.
 - `useRowsNear(total, step?)`: How many of `total` rows to draw: a first `step`, then `step` more whenever the mark (`ref` it: an element after the last row drawn) comes within a few screens of what scrolls it.
 - `useScopedState(key, fallback, scope?)`: The same as a hook: [value, set], redrawn when it changes (here, another device on the workspace, a switch).
-- `useSelectable(list, def)`: Make a list's rows selectable while mounted: its container says `data-select-list={list}`, each row `data-select-key`; their order on screen is the order a ⇧-click takes.
+- `useSelectable(list, def)`: Make a list selectable while mounted (the box: `data-select-list={list}`, a row: `data-select-key`): Select all and a ⇧-click's run follow `def.order`, else the rows on screen.
 - `useSelected(list, key)`: Whether this row is selected: drawn again only when that changes.
 - `useSelectedKeys(list)`: The keys selected in a list, live (for a short list drawn in one piece; long ones ask per row: useSelected).
 - `useSelecting(list?)`: A phone selecting (in this list): taps pick rows, and swipes rest.
@@ -1273,7 +1273,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `newTerminalId(agent?)`: A new terminal's id: 8 letters and digits, after `agent` (a name, or a name and account: TERMINAL_AGENT) when it runs one.
 - `notOnThisMachine(agent, id)`: A session to resume that isn't on this machine (a tab from a synced or shared workspace): a note, then a plain shell.
 - `numberOf(v)`: A number as stored, else 0.
-- `parseJson(v, schema)`: A JSON text (its bytes too) parsed as `schema`, or undefined when it isn't JSON or isn't one.
+- `parseJson(v, schema?)`: A JSON text (its bytes too) as `schema`, else undefined; with no schema, its value, or null when it isn't JSON.
 - `parseTerminal(id)`: The agent terminal `id` runs, in which account, the session it resumes and the machine it's on; null: a shell.
 - `PERMISSION_MODES`: How much a session may do without asking the user, in Claude Code's words, least first (dontAsk: only what its rules allow, never asking).
 - `PermissionMode`
