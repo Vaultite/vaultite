@@ -1,6 +1,6 @@
 Not merged: ready to land on pass/G2-graph
 
-Stream G2, the graph's link resolver. Branch `pass/G2-graph`: 9 small commits on origin/main (46e181c), each droppable.
+Stream G2, the graph's link resolver. Branch `pass/G2-graph`: 9 small commits on origin/main (34b0ec3), each droppable.
 `npm run verify`: build, check, budget and every vault test pass. One QA check fails, and fails the same on main's own code in this VM: `bases`, "map: a pin per place" (0 pins). Not tried on the three OSes (`--try` pushes a branch; the lander's gate will ask).
 Graph after a new note: 42 ms to 3.7 ms at 13,523 notes, 7.7 ms to 0.9 ms at 2,723.
 Graph after a removed note: 41 ms to 5.2 ms. After a renamed note: 41 ms to 9.1 ms. After an edit: 3.5 ms before and after.
@@ -108,4 +108,4 @@ At 2,723 notes:
 
 Measured every read route after each kind of vault change at 3,000 and 13,500 notes, pinned the graph, query and search with tests, then made each redo only what a change touches.
 Files changed: `plugins/core/graph/graph.ts`, `plugins/core/graph/plugin.ts`, `plugins/core/query/plugin.ts`, `plugins/core/query/query.ts`, `core/links.ts`, `core/plugins.ts`, `core/filesearch.ts`, `core/vault.ts`, `core/docs/plugin-api-names.md`, `tools/perf/routes.ts`, three test files, `CHANGELOG.md`.
-Where: branch `pass/G2-graph` on origin (86f0b50), not merged. This report and the pictures: branch `pass/G2-media`, folder `media/`.
+Where: branch `pass/G2-graph` on origin (f5c5ca2), not merged. This report and the pictures: branch `pass/G2-media`, folder `media/`.
