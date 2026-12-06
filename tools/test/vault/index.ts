@@ -2,6 +2,7 @@
 export const AREAS: { name: string; deps: string[] }[] = [
   { name: "state", deps: [] },
   { name: "processes", deps: [] },
+  { name: "threadpool", deps: [] },
   { name: "agent-files", deps: [] },
   { name: "write-gate", deps: [] },
   { name: "data", deps: [] },

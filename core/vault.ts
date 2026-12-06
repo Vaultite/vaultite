@@ -8,6 +8,7 @@ import { withKindBlocks } from "./blocks.ts"
 import type { Manifest } from "./contracts/manifest.ts"
 import type { KeptText, StartTexts } from "./fmcache.ts"
 import type { ReadFile, Reading } from "./readahead.ts"
+import { reading as inTurn } from "./threadpool.ts"
 import { CACHES, type Listed, listVault, NOT_SETTINGS, placeholderStat, settingsStats, type Stat, statFrom, statsOf } from "./listing.ts"
 import { merge3, patchFrontmatter, same } from "./textedit.ts"
 import { dates, dump, YAMLError } from "./yaml.ts"
@@ -261,7 +262,7 @@ export function readSoon(p: string, wait = READ_WAIT, { join = false } = {}): Pr
 
 async function arrived(p: string): Promise<Buffer> {
   for (let t0 = Date.now(), pause = 250; ; pause = Math.min(pause * 2, 2000)) {
-    try { const b = await fs.promises.readFile(p); fetching.delete(p); return b } catch (e) {
+    try { const b = await inTurn(() => fs.promises.readFile(p)); fetching.delete(p); return b } catch (e) {
       if (!placeholder(e) || Date.now() - t0 > ARRIVAL) throw e
       fetchFromICloud(p, e)
       await new Promise((ok) => setTimeout(ok, pause))

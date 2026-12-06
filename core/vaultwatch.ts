@@ -8,11 +8,10 @@ const isFolder = (abs: string) => { try { return fs.statSync(abs).isDirectory() 
 
 export type VaultWatcher = { watcher: fs.FSWatcher | TreeWatcher; echo?: () => Promise<boolean> }
 
-/** `late`: the watcher tells a while after a change, in the order they were made (FSEvents, Windows): an echo told, all before it was. */
-export function watchVault(root: string, unwatched: (rel: string) => boolean, late: boolean, told: (rel: string | null) => void): VaultWatcher {
+export function watchVault(root: string, unwatched: (rel: string) => boolean, tellsLate: boolean, told: (rel: string | null) => void): VaultWatcher {
   const echoes = new Map<string, () => void>()
   let written = 0, deafUntil = 0, soon: Promise<boolean> | null = null
-  if (late) fs.mkdirSync(path.join(root, ECHO_DIR), { recursive: true })
+  if (tellsLate) fs.mkdirSync(path.join(root, ECHO_DIR), { recursive: true })
   const heard = (rel: string | null) => {
     const echoed = rel === null ? undefined : echoes.get(rel)
     if (echoed) echoed(); else if (rel !== ECHO_DIR) told(rel)
@@ -41,5 +40,5 @@ export function watchVault(root: string, unwatched: (rel: string) => boolean, la
       fs.promises.writeFile(abs, "").catch(() => { end(false); return fs.promises.mkdir(path.dirname(abs), { recursive: true }).catch(() => {}) })
     })
   }
-  return { watcher, echo: late ? () => soon ??= Promise.resolve().then(() => { soon = null; return echo() }) : undefined }
+  return { watcher, echo: tellsLate ? () => soon ??= Promise.resolve().then(() => { soon = null; return echo() }) : undefined }
 }
