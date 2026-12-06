@@ -63,6 +63,25 @@ await section("the build served", async () => {
   check("nothing heard once nobody listens", heard.length === 1, heard)
 })
 
+await section("the build's folder, watched", async () => {
+  build("index-D.js", null)
+  const b = webBuilds(dist, 60_000), heard: string[] = []
+  const off = b.on((x) => heard.push(x.entry!))
+  await sleep(100)
+  build("index-E.js", null)
+  check("a new build is told from its folder's change, long before the next look", !!(await waitFor(() => heard.length === 1, 3000, 25)) && heard[0] === "index-E.js", heard)
+  off()
+  const looked = webBuilds(dist, 50), seen: string[] = []
+  const done = looked.on((x) => seen.push(x.entry!))
+  fs.rmSync(dist, { recursive: true, force: true })
+  await sleep(150)
+  build("index-F.js", null)
+  await waitFor(() => seen.length === 1, 3000, 25)
+  build("index-G.js", null)
+  check("a folder made anew is found by the look, and watched again", !!(await waitFor(() => seen.length === 2, 3000, 25)) && seen.join() === "index-F.js,index-G.js", seen)
+  done()
+})
+
 await section("the commit it runs", async () => {
   const a = commit({ "server.ts": "1", "web/src/a.tsx": "1" }, "first")
   build("index-A.js", a)

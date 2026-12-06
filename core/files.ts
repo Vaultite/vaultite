@@ -13,7 +13,7 @@ import { editOf } from "./texthash.ts"
 import { planSave, saveBody } from "./contracts/save.ts"
 import { blocksIn } from "./sections.ts"
 import { prose } from "./frontmatter.ts"
-import { linkResolver, noteLinks } from "./links.ts"
+import { noteLinks } from "./links.ts"
 import { addEntry, entryLine, entryProblem, type NewEntry, timelineKind } from "./timeline.ts"
 import { guard, notHereYet, underConnect } from "./writegate.ts"
 import { landing } from "./landing.ts"
@@ -560,7 +560,7 @@ function linkIndex(vault: Vault): Linked {
   const ix = linkIndexes.get(vault)
   if (ix?.version === vault.version) return ix
   if (!ix) {
-    const made: Linked = { version: vault.version, resolve: linkResolver(vault.linkFiles()), names: new Map(), out: new Map(), into: new Map(), byName: new Map() }
+    const made: Linked = { version: vault.version, resolve: (t, from) => vault.resolveLink(t, from), names: new Map(), out: new Map(), into: new Map(), byName: new Map() }
     for (const [rel, e] of vault.entries) { made.names.set(rel, linkKey(e)); add(made, rel, e) }
     for (const rel of vault.others.keys()) made.names.set(rel, "")
     linkIndexes.set(vault, made)
@@ -589,7 +589,6 @@ function linkIndex(vault: Vault): Linked {
   for (const rel of gone) { ix.names.delete(rel); drop(ix, rel); ix.out.delete(rel) }
   const redo = new Set(reread)
   if (named.size) {
-    ix.resolve = linkResolver(vault.linkFiles())
     for (const n of named) for (const rel of ix.byName.get(n) ?? []) redo.add(rel)
   }
   for (const rel of redo) { drop(ix, rel); add(ix, rel, vault.entries.get(rel)!) }

@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Server: an idle server wakes about a third as often (no web build poll each second, no look at terminals while
+  none is busy), a new or removed file costs the link index that file and not a rebuild, and an answer's bytes are
+  given back 30 s after they were sent.
 - Settings: the companion is a section of Settings > AI (its agent, its Talk key model, Character and cursor, More
   settings) instead of a page of its own in the list, and each of its settings is in one place: those rows and that
   page, or its settings, no longer both.

@@ -3,7 +3,7 @@ import path from "node:path"
 import type { Any, VaultTest } from "./harness.ts"
 
 export default async ($: VaultTest) => {
-  const { VAULT, api, check, exists, read, write } = $
+  const { VAULT, api, check, exists, read, vault, write } = $
   const { sameJson } = $.vars
   // ---------- Graph view: files and [[links]] as a graph; a local graph; its block as text ----------
   write("Graph test/Hub.md", "---\ntype: note\ntags: [Lab]\naliases: [Centre]\n---\n\nSee [[Spoke one]], [[Graph test/Spoke two|two]] and ![[Board.canvas]].\n\n```\n[[Not a link]]\n```\n")
@@ -63,6 +63,38 @@ export default async ($: VaultTest) => {
   const { linkIndex } = await import("../../../core/links.ts")
   const lix = linkIndex([{ value: "alice", path: "People/Alice Park.md" }, { value: "plan", path: "Work/Plan.md" }])
   check("links: what a link to nothing may have meant", sameJson(lix.suggest("Alice"), ["alice"]) && sameJson(lix.suggest("Old/Plan"), ["plan"]) && sameJson(lix.suggest("Ali"), []), [lix.suggest("Alice"), lix.suggest("Old/Plan")])
+  {
+    let seed = 7
+    const rand = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n
+    const dirs = ["", "Notes/", "Work/", "Work/Deep/", "Old/.archive/"], stems = ["Idea", "Plan", "Kai", "Dune", "Idea 2", "Map"], labels = ["Big idea", "Twin", "Kai", "Plan"]
+    const made = () => ({ path: `${dirs[rand(dirs.length)]}${stems[rand(stems.length)]}${rand(4) ? ".md" : ".pdf"}`, aliases: rand(3) ? [] : [labels[rand(labels.length)]], archived: !rand(5) })
+    const entryOf = (f: { path: string; aliases: string[]; archived: boolean }) => ({ value: f.path, path: f.path, archived: f.archived, labels: f.aliases })
+    const files = new Map<string, ReturnType<typeof entryOf>>(), stepped = linkIndex<string>([])
+    const asks = [...stems, ...labels, ...dirs.flatMap((d) => stems.map((n) => d + n)), "../Idea", "/Plan", "Kai.pdf", "Old/Kai"], froms = [undefined, "Work/Deep/x.md", "Notes/x.md", "x.md"]
+    let differed = ""
+    for (let i = 0; i < 400 && !differed; i++) {
+      const f = made(), had = files.get(f.path)
+      if (had) { stepped.remove(had); files.delete(f.path) }
+      if (!had || rand(2)) { const e = entryOf(f); stepped.add(e); files.set(f.path, e) }
+      const whole = linkIndex([...files.values()])
+      for (const t of asks) for (const from of froms) {
+        if (stepped.resolve(t, from) !== whole.resolve(t, from) || !sameJson(stepped.suggest(t, from).sort(), whole.suggest(t, from).sort())) differed = `step ${i}: [[${t}]] from ${from}: ${stepped.resolve(t, from)} for ${whole.resolve(t, from)}`
+      }
+    }
+    check("links: an index changed file by file finds what one made whole finds", !differed, differed)
+    const fresh = () => linkResolver(vault.linkFiles()), targets = () => [...vault.entries.keys()].slice(0, 40).flatMap((r) => [r, r.replace(/\.md$/, ""), r.slice(r.lastIndexOf("/") + 1).replace(/\.md$/, "")])
+    const agrees = () => { const lrNow = fresh(); return targets().concat(["Stepped", "Stepped alias", "Graph test/Stepped"]).every((t) => vault.resolveLink(t, "Graph test/Far.md") === lrNow(t, "Graph test/Far.md")) }
+    vault.resolveLink("Far")
+    write("Graph test/Stepped.md", "---\ntype: note\naliases: [Stepped alias]\n---\n\nNew.\n")
+    await vault.walkNow()
+    const added = agrees() && vault.resolveLink("Stepped alias") === "Graph test/Stepped.md"
+    write("Graph test/Stepped.md", "---\ntype: note\n---\n\nNo alias now.\n")
+    await vault.walkNow()
+    const renamed = agrees() && vault.resolveLink("Stepped alias") === null && vault.resolveLink("Stepped") === "Graph test/Stepped.md"
+    fs.rmSync(path.join(VAULT, "Graph test/Stepped.md"))
+    await vault.walkNow()
+    check("links: the vault's own index follows a file added, its alias gone, and the file removed", added && renamed && agrees() && vault.resolveLink("Stepped") === null, [added, renamed])
+  }
   let [, localG] = await api("GET", "graph?path=Graph test/Far.md&depth=1")
   const lp = (g: Any) => g.nodes.map((n: Any) => n.path).sort()
   check("graph: a local graph is the file and its neighbours", JSON.stringify(lp(localG)) === JSON.stringify(["Graph test/Board.canvas", "Graph test/Far.md", "Graph test/Spoke one.md"]), lp(localG))

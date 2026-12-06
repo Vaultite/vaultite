@@ -82,11 +82,6 @@ function heardAs(p: { channel: string; id: string }) {
   if (!key || key.length > 120) throw new OpError("`id` is the message's own id on its channel, at most 120 characters")
   return { channel, id: `x.${channel}.${key}` }
 }
-type Heard = { channel: string; id: string; t: number; text: string; answer: string; link: Entry["link"] }
-function heardEntries({ channel, id, t, text, answer, link }: Heard, re: string): Entry[] {
-  const said: Entry[] = text ? [{ id, t, kind: "ask", channel, text, link }] : []
-  return answer ? [...said, { id: re === id ? `${id}/a0` : id, t: text ? t + 1 : t, kind: "answer", re, channel, said: [answer], link: text ? undefined : link }] : said
-}
 plugin.op({
   id: "companion.heard",
   cli: "companion heard",
@@ -111,10 +106,13 @@ gets the talk so far, to answer in context, from vau companion recap.
     at: { type: "string", description: "when it was sent (a time, or ms; within the last year); default: now" },
     link: { type: "string", description: "an address that opens it there" } },
   run: async (p) => {
-    const { channel, id } = heardAs(p), text = str(p.said).trim(), answer = str(p.answer).trim(), t = saidAt(str(p.at), Date.now())
+    const { channel, id } = heardAs(p), text = str(p.said).trim(), answer = str(p.answer).trim(), now = Date.now(), t = saidAt(str(p.at), now)
     if (!text && !answer) throw new OpError("give what they `said`, the `answer`, or both")
-    const had = written().get(id), again = !!had && !text && (!!p.re || had.kind === "answer")
-    const list = again ? [] : heardEntries({ channel, id, t, text, answer, link: p.link ? { kind: "url", to: p.link } : undefined }, text || had ? id : p.re ? heardAs({ channel, id: p.re }).id : "")
+    const link: Entry["link"] = p.link ? { kind: "url", to: p.link } : undefined, log = written()
+    const mine = text || (!p.re && log.has(id)), re = mine ? id : p.re ? heardAs({ channel, id: p.re }).id : ""
+    const list: Entry[] = []
+    if (text) list.push({ id, t, kind: "ask", channel, text, link })
+    if (answer) list.push({ id: mine ? `${id}/a0` : id, t: text ? t + 1 : t, kind: "answer", re, channel, said: [answer], link: text ? undefined : link })
     return { id, added: addTalk(list).length }
   },
   text: (r) => (r.added ? `Added to the talk (${r.id}).` : `The talk had ${r.id} already: nothing added.`),
