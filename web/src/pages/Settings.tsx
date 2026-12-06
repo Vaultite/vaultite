@@ -5,8 +5,8 @@ import { desktop as desktopApp, type UpdateMode } from "@/core/desktop"
 import { openSetup, settingsSection, settingsSectionOpen, showSettingsSection } from "@/core/apppages"
 import { usePane } from "@/core/pane"
 import { openDetail } from "@/core/nav"
-import { isEnabled, offWithAi, PLUGINS, pluginById, switchedOn, tileTint, type Plugin } from "@/core/plugins"
-import { advancedOpen, openPluginSettings, revealRow, revealSetting, setAdvanced, settingsApart, settingsFolded, settingsHome, settingsLit, withSettings } from "@/core/pluginSettings"
+import { offWithAi, PLUGINS, pluginById, switchedOn, tileTint, type Plugin } from "@/core/plugins"
+import { advancedOpen, listedPages, openPluginSettings, openedFrom, pagesBehind, revealRow, revealSetting, setAdvanced, settingsApart, settingsCame, ShowSection, settingsFolded, settingsHome, settingsLit, withSettings } from "@/core/pluginSettings"
 import { PluginPreview } from "@/components/PluginPreview"
 import { OpenPlugin } from "@/pages/Plugins"
 import { PluginsPane } from "@/pages/Setup"
@@ -25,7 +25,9 @@ import { EditorPanel } from "@/components/EditorSettings"
 import { PermissionsPanel } from "@/components/Permissions"
 import { Running } from "@/components/Running"
 import { AiPanel } from "@/components/AiSettings"
-import { findable, placeOfPlugin, search, type Found, type Show } from "@/core/settingsfind"
+import { findable, placeOfPlugin, search, type Found } from "@/core/settingsfind"
+import { PluginPage } from "@/components/SettingsPage"
+import { PromptsPanel } from "@/components/PromptSettings"
 import { Catch } from "@/components/Guard"
 import { notifyError } from "@/core/notify"
 import { APP_VERSION } from "../../../core/version.ts"
@@ -98,7 +100,7 @@ function Updates() {
 
 const About = () => <><Updates /><Running /></>
 
-type Sec = { id: string; label: string; icon: LucideIcon; tint?: string; render: (store: Store) => ReactNode }
+type Sec = { id: string; label: string; icon: LucideIcon; tint?: string; behind?: boolean; render: (store: Store) => ReactNode }
 const headed = (id: string, label: string, icon: LucideIcon, tint: string, body: (store: Store) => ReactNode, sub?: string): Sec =>
   ({ id, label, icon, tint, render: (store) => <><SheetHead icon={icon} tint={tint} title={label} sub={sub} />{body(store)}<Members store={store} section={id} /></> })
 const pickSetup = (to: "plugins" | "get") => (settingsSection.get() === to ? undefined : openSetup(to))
@@ -115,6 +117,11 @@ const CORE: Sec[] = [
   { id: "get", label: "Get plugins", icon: StoreIcon, tint: "var(--blue)", render: (store) => <PluginsPane store={store} tab="get" pick={pickSetup} /> },
 ]
 const AI_GROUP = ["ai"], PLUGINS_GROUP = ["plugins", "get"]
+const BEHIND: Sec[] = [
+  { id: "prompts", label: "Prompts", icon: PenLine, tint: "var(--purple)", behind: true,
+    render: (store) => <><Crumb section="prompts" /><SheetHead icon={PenLine} tint="var(--purple)" title="Prompts" sub="How the app's AI features decide: the guidance is yours to rewrite" /><PromptsPanel store={store} /></> },
+]
+settingsSection.subscribe(() => { if (settingsCame.get() && settingsCame.get()?.section !== settingsSection.get()) settingsCame.set(null) })
 
 function PluginUpdates() {
   return <div className="mb-4"><Group><PluginUpdatesRow /></Group></div>
@@ -175,19 +182,28 @@ function Advanced({ store, section, list }: { store: Store; section: string; lis
 }
 
 function pluginPages(disabled: string[]): (Sec & { plugin: Plugin })[] {
-  return PLUGINS.filter((p) => p.settingsPages && isEnabled(p.id, disabled)).flatMap((p) =>
-    Object.entries(p.settingsPages!).filter(([, d]) => !d.in).map(([k, d]) => ({ ...headed(`${p.id}:${k}`, d.label, d.icon, tileTint(p.id), (store) => d.render({ store }), d.sub), plugin: p })))
+  return listedPages(disabled).map((d) => ({ ...headed(d.id, d.label, d.icon, tileTint(d.plugin.id), (store) => <PluginPage store={store} page={d} />, d.sub), plugin: d.plugin }))
+}
+
+function pagesBehindOf(disabled: string[]): Sec[] {
+  return pagesBehind(disabled).map((d) => {
+    const tint = tileTint(d.plugin.id)
+    return { id: d.id, label: d.label, icon: d.icon, tint, behind: true, render: (store) => <><Crumb section={d.id} /><SheetHead icon={d.icon} tint={tint} title={d.label} sub={d.sub} /><PluginPage store={store} page={d} /></> }
+  })
 }
 
 const pluginSec = (id: string): Sec | null => {
   const p = pluginById(id)
-  return p ? { id: `plugin:${p.id}`, label: p.name, icon: p.icon, tint: tileTint(p.id), render: (store) => <><Crumb plugin={p} /><PluginPreview store={store} plugin={p} kicker={false} /></> } : null
+  return p ? { id: `plugin:${p.id}`, label: p.name, icon: p.icon, tint: tileTint(p.id), behind: true, render: (store) => <><Crumb section={`plugin:${p.id}`} /><PluginPreview store={store} plugin={p} kicker={false} /></> } : null
 }
 
-function Crumb({ plugin }: { plugin: Plugin }) {
-  const to = settingsLit(`plugin:${plugin.id}`)
-  return <Back label={CORE.find((s) => s.id === to)?.label ?? "Plugins"} onClick={() => settingsSection.set(to)} data-settings-crumb={to} />
+function Crumb({ section }: { section: string }) {
+  const paged = useContext(ShowSection), { disabled } = usePrefs()
+  const to = settingsLit(section)
+  if (!paged) return null
+  return <Back label={sectionLabel(to, disabled)} onClick={() => settingsSection.set(to)} data-settings-crumb={to} />
 }
+const sectionLabel = (id: string, disabled: string[]) => CORE.find((s) => s.id === id)?.label ?? pluginPages(disabled).find((s) => s.id === id)?.label ?? "Plugins"
 
 function Back({ label, onClick, ...attrs }: { label: string; onClick: () => void } & Record<`data-${string}`, string>) {
   return (
@@ -200,7 +216,7 @@ function Back({ label, onClick, ...attrs }: { label: string; onClick: () => void
 
 function sectionOf(id: string, disabled: string[]): Sec | null {
   if (id.startsWith("plugin:")) return pluginSec(id.slice(7))
-  return CORE.find((s) => s.id === id) ?? pluginPages(disabled).find((s) => s.id === id) ?? null
+  return CORE.find((s) => s.id === id) ?? BEHIND.find((s) => s.id === id) ?? pluginPages(disabled).find((s) => s.id === id) ?? pagesBehindOf(disabled).find((s) => s.id === id) ?? null
 }
 
 export function SettingsSection({ store, id }: { store: Store; id: string }) {
@@ -282,8 +298,9 @@ export function Settings({ store }: { store: Store }) {
   const current = settingsSection.use(), open = settingsSectionOpen.use()
   const sec = sectionOf(current, disabled) ?? CORE[0]
   const inPlace = !wide && !!own && open
-  const show: Show = (to, selector) => {
+  const show: ShowSection = (to, selector, from) => {
     if (!own && (to === "plugins" || to === "get")) return openSetup(to)
+    openedFrom(to, from)
     let id = to
     const at = id.startsWith("plugin:") ? placeOfPlugin(id.slice(7)) : null
     if (at && "section" in at) { selector ??= `[data-settings-member="${CSS.escape(id.slice(7))}"]`; id = at.section }
@@ -318,9 +335,11 @@ export function Settings({ store }: { store: Store }) {
   const section = (
     <DenseRows.Provider value>
       <OpenPlugin.Provider value={(id) => show(`plugin:${id}`)}>
-        <div data-settings-section={sec.id}>
-          <Catch key={sec.id} fallback={() => <p className="text-[15px] text-muted-foreground">This section couldn't be drawn.</p>}>{sec.render(store)}</Catch>
-        </div>
+        <ShowSection.Provider value={show}>
+          <div data-settings-section={sec.id}>
+            <Catch key={sec.id} fallback={() => <p className="text-[15px] text-muted-foreground">This section couldn't be drawn.</p>}>{sec.render(store)}</Catch>
+          </div>
+        </ShowSection.Provider>
       </OpenPlugin.Provider>
     </DenseRows.Provider>
   )
@@ -331,7 +350,7 @@ export function Settings({ store }: { store: Store }) {
         search={inPlace ? undefined : { value: query, onChange: typed, placeholder: "Search settings", attrs: { "data-settings-search": "" },
           onSubmit: () => { const f = lit ?? found[0]; if (!f) return; if (wide) choose(f); else f.run() }, onMove: wide ? move : undefined }}>
         {wide ? section
-          : inPlace ? <>{!sec.id.startsWith("plugin:") && <Back label="Settings" onClick={() => settingsSectionOpen.set(false)} data-settings-back="" />}{section}</>
+          : inPlace ? <>{!sec.behind && <Back label="Settings" onClick={() => settingsSectionOpen.set(false)} data-settings-back="" />}{section}</>
           : q ? <FoundList found={found} query={q} />
           : <div className="size-up-bleed"><div data-size-up>{menuOf(null)}</div></div>}
       </RailLayout>

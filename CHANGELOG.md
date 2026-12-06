@@ -6,6 +6,11 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Settings: the companion is a section of Settings > AI (its agent, its Talk key model, Character and cursor, More
+  settings) instead of a page of its own in the list, and each of its settings is in one place: those rows and that
+  page, or its settings, no longer both.
+- Settings > AI > Prompts lists the prompts of the app's AI features (Organize tabs, the inbox's three), each with
+  Edit and, once it's yours, Reset; Settings' search finds them.
 - Claude Code chats: a crash or power cut while the open sessions were being saved no longer forgets them all (the
   file is replaced whole).
 - Security: a download by an AI app from outside this machine (the agents' browser) follows no redirect, and no
@@ -53,7 +58,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   where the page's bar under it dragged the window instead.
 - Companion: its cursor's name tag has a small pixel face of its character (Vaulty by default) showing its mood:
   blinking, thinking, oops on an error, happy when done; a task done grows it into the full character, which hops for a
-  moment. Settings > Companion picks the character (four gems or your own sprite sheet), the cursor and these moments.
+  moment. Settings > AI > Companion > Character and cursor picks the character (four gems or your own sprite sheet), the
+  cursor and these moments.
 - Tabs: in the Tabs panel, hovering a split tab's place row shows that place's card, and hovering a half of its map
   shows that half, where both showed the focused pane's page under the tab's title.
 - Browser: a page opened from a link (into its pane, behind, beside in a new split) is laid out at its pane's size from

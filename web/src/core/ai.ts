@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { op } from "@/core/http"
-import { isEnabled, pluginById } from "@/core/plugins"
-import { pluginSettings } from "@/core/pluginSettings"
+import { isEnabled, PLUGINS } from "@/core/plugins"
 import { getPrefs, setPrefs, usePrefs } from "@/core/prefs"
 export { editPrompt, promptEdited, resetPrompt } from "@/core/prompts"
 
@@ -23,16 +22,4 @@ export function useCodingAgents() {
   return { list, error, reload }
 }
 
-const COMPANION = "companion"
-const companionDefault = () => String(pluginById(COMPANION)?.settingsDecls.agent?.default ?? "claude")
-
-export const hasCompanion = () => isEnabled(COMPANION, getPrefs().disabled)
-export const companionAgent = () => {
-  const v = pluginSettings<{ agent?: unknown }>(COMPANION).get().agent
-  return typeof v === "string" && v ? v : companionDefault()
-}
-export function useCompanionAgent() {
-  const v = pluginSettings<{ agent?: unknown }>(COMPANION).use().agent
-  return typeof v === "string" && v ? v : companionDefault()
-}
-export const setCompanion = (agent: string) => pluginSettings<{ agent?: string }>(COMPANION).set({ agent: agent === companionDefault() ? null : agent })
+export const startWithAgent = (agent: string) => Promise.all(PLUGINS.filter((p) => isEnabled(p.id, getPrefs().disabled)).map((p) => p.firstAgent?.(agent)))

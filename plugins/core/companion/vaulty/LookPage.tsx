@@ -55,7 +55,7 @@ function Own({ look, put, store }: { look: Look; put: Put; store: Store }) {
     </div>
   )
   return (
-    <Card on={look.character === "own"} dashed={!sheet} name="Your own" sub="4 rows: idle, thinking, happy, oops. Kept crisp at any size." preview={preview} data-companion-character="own"
+    <Card on={look.character === "own"} dashed={!sheet} name="Your own" sub="4 rows: idle, thinking, happy, oops. Kept crisp at any size." preview={preview} data-companion-character="own" data-setting="sprite"
       pick={() => (sheet && look.character !== "own" ? put({ character: "own" }) : file.current?.click())}>
       <input ref={file} type="file" accept="image/png" className="hidden" onChange={(e) => void choose(e.target.files?.[0])} data-companion-sprite-input="" />
     </Card>
@@ -95,7 +95,7 @@ export default function LookPage({ store }: { store: Store }) {
   return (
     <div className="@container flex flex-col gap-6" data-companion-look="">
       <Section title="Character">
-        <div role="radiogroup" aria-label="Character" className="grid grid-cols-1 gap-4 rounded-card bg-foreground/[0.04] p-4 @lg:grid-cols-2 @2xl:grid-cols-3">
+        <div role="radiogroup" aria-label="Character" data-setting="character" className="grid grid-cols-1 gap-4 rounded-card bg-foreground/[0.04] p-4 @lg:grid-cols-2 @2xl:grid-cols-3">
           {CHARACTERS.map((c) => {
             const ch = c.id === "own" ? "vaulty" : c.id
             return (
@@ -107,7 +107,7 @@ export default function LookPage({ store }: { store: Store }) {
         </div>
       </Section>
       <Section title="Cursor">
-        <div role="radiogroup" aria-label="Cursor" className="grid grid-cols-1 gap-4 rounded-card bg-foreground/[0.04] p-4 @lg:grid-cols-2">
+        <div role="radiogroup" aria-label="Cursor" data-setting="cursor" className="grid grid-cols-1 gap-4 rounded-card bg-foreground/[0.04] p-4 @lg:grid-cols-2">
           <CursorCard look={look} put={put} face={false} />
           <CursorCard look={look} put={put} face />
         </div>

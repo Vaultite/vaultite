@@ -1,5 +1,6 @@
+import { createContext, useContext } from "react"
 import { getStore, type Store } from "@/core/data"
-import type { Plugin } from "@/core/define"
+import type { Plugin, SettingsPageDef } from "@/core/define"
 import { openDetail } from "@/core/nav"
 import { isEnabled, pluginById, PLUGINS } from "@/core/plugins"
 import { getPrefs } from "@/core/prefs"
@@ -144,12 +145,44 @@ export const settingsCommands = (): Command[] =>
   }))
 
 const HOMES: Record<string, string> = { writing: "editor", navigation: "files", formats: "files", life: "files", agents: "ai", "ai-apps": "ai", system: "about" }
-const OWN: Record<string, string> = { terminal: "terminal", history: "files" }
-export const settingsHome = (p: Plugin): string | null => (p.alwaysOn ? OWN[p.id] ?? HOMES[p.category ?? ""] ?? "about" : null)
+export const settingsHome = (p: Plugin): string | null => (p.alwaysOn ? p.settingsIn ?? HOMES[p.category ?? ""] ?? "about" : null)
+
+export type SettingsPage = SettingsPageDef & { id: string; key: string; plugin: Plugin }
+const pagesOf = (p: Plugin): SettingsPage[] => Object.entries(p.settingsPages ?? {}).map(([key, d]) => ({ ...d, id: `${p.id}:${key}`, key, plugin: p }))
+export function pageHome(page: SettingsPage): string | null {
+  if (page.in) return page.in
+  const parent = page.under ? pagesOf(page.plugin).find((q) => q.key === page.under) : null
+  return parent ? parent.in ?? parent.id : null
+}
+const pageShown = (page: SettingsPage) => getPrefs().ai || pageHome(page) !== "ai"
+export const settingsPages = (disabled = getPrefs().disabled) => PLUGINS.filter((p) => p.settingsPages && isEnabled(p.id, disabled)).flatMap(pagesOf).filter(pageShown)
+export const listedPages = (disabled?: string[]) => settingsPages(disabled).filter((d) => !d.in && !d.under)
+export const partsOf = (section: string, disabled?: string[]) => settingsPages(disabled).filter((d) => d.in === section)
+export const pagesBehind = (disabled?: string[]) => settingsPages(disabled).filter((d) => pageHome(d) && !d.in)
+export const pageDraws = (p: Plugin, disabled = getPrefs().disabled) => (isEnabled(p.id, disabled) ? pagesOf(p).filter(pageShown).flatMap((d) => d.draws ?? []) : [])
+export function drawnAt(id: string, key: string, disabled = getPrefs().disabled) {
+  const p = pluginById(id), page = p && isEnabled(id, disabled) ? pagesOf(p).find((d) => pageShown(d) && d.draws?.includes(key)) : null
+  if (!page) return null
+  return { section: page.in ?? page.id, home: pageHome(page) ?? page.id, selector: `[data-settings-page="${CSS.escape(page.id)}"] [data-setting="${CSS.escape(key)}"]` }
+}
+
+export const settingsCame = cell<{ section: string; from: string } | null>(null)
+export function openedFrom(section: string, from?: string) {
+  settingsCame.set(null)
+  if (from && section.startsWith("plugin:") && settingsLit(section) !== from) settingsCame.set({ section, from })
+}
+export type ShowSection = (section: string, selector?: string, from?: string) => void
+export const ShowSection = createContext<ShowSection | null>(null)
+const inSheets: ShowSection = (section) => (section.startsWith("plugin:") ? openPluginSettings(section.slice(7)) : openDetail(`settings-section/${encodeURIComponent(section)}`))
+export const useShowSection = () => useContext(ShowSection) ?? inSheets
+const behindCore = (section: string) => (section === "prompts" ? "ai" : null)
 export function settingsLit(section: string) {
+  const came = settingsCame.get()
+  if (came?.section === section) return came.from
   const of = section.startsWith("plugin:") ? pluginById(section.slice(7)) : null
-  if (!of) return section
-  return of.switchIn?.section ?? settingsHome(of) ?? "plugins"
+  if (of) return of.switchIn?.section ?? settingsHome(of) ?? "plugins"
+  const [id, key] = section.split(":"), p = key ? pluginById(id) : null, page = p ? pagesOf(p).find((d) => d.key === key) : null
+  return (page && pageHome(page)) ?? behindCore(section) ?? section
 }
 export const settingsApart = (p: Plugin) => Object.keys(p.settingsDecls ?? {}).length > 10
 export const settingsFolded = (p: Plugin) => !!p.settingsAdvanced || settingsApart(p)

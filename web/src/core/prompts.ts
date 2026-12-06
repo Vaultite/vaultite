@@ -3,7 +3,7 @@ import { openFile } from "@/core/files"
 import { op } from "@/core/http"
 import { notify, notifyError, type NotifyOptions } from "@/core/notify"
 
-type PromptInfo = { id: string; name: string; path: string; edited: boolean }
+type PromptInfo = { id: string; name: string; about: string; path: string; edited: boolean; problem?: string }
 declare module "@/api" { interface PluginState { prompts?: PromptInfo[] } }
 
 export const promptEdited = (id: string) => !!getStore()?.prompts?.some((p) => p.id === id && p.edited)

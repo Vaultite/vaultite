@@ -23,3 +23,4 @@ export const GROUPS = [
 export const groupOf = (group: unknown) => GROUPS.find((g) => g.id === group) ?? null
 
 export const SWITCH_SECTIONS = ["editor"] as const
+export const SETTINGS_SECTIONS = ["editor", "files", "terminal", "ai", "about"] as const

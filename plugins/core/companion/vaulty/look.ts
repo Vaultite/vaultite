@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { lazy, useEffect, useState } from "react"
 import { usePluginSettings } from "@vaultite"
 import { type Agent, getState, subscribe } from "../live"
 import type { Drawn, Mood } from "./gem"
@@ -48,3 +48,5 @@ export function useMood(a: Agent, look: Look, motion: boolean) {
 }
 
 export const celebrateAt = (at: { x: number; y: number }) => ({ x: at.x + 140 > innerWidth ? -70 : 78, y: at.y + 175 > innerHeight ? -60 : 113 })
+
+export const AiRows = lazy(() => import("../AiRows"))

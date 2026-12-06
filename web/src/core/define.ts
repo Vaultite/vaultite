@@ -70,6 +70,8 @@ export type Manifest = {
   /** Its switch is a row in a Settings section instead of on the Plugins page ({"section": "editor", "label": "Vim
    *  keys"}: core/categories.ts SWITCH_SECTIONS), its settings a gear away (built-in only). */
   switchIn?: { section: string; label: string }
+  /** The Settings section its settings are in (`alwaysOn`), where its category's isn't the one: "terminal", "files". */
+  settingsIn?: string
   /** Its settings, in its Settings section (`alwaysOn`), fold under that page's Advanced: what few people change. */
   settingsAdvanced?: boolean
   /** Other apps' plugins it stands in for, by app ({"obsidian": ["dataview"]}; "*": it runs any of them). Two opt-in
@@ -692,6 +694,22 @@ export type PluginCommand = { id: string; name: string; keys?: string[]; when?: 
 
 /** A row of its settings panel, for the Settings page's search: what it says, and `key`, the row's `data-setting`, to
  *  go to it. */
+/** A page a plugin adds to Settings: in its list (an alwaysOn or essential one's after AI), unless `in` or `under`. */
+export type SettingsPageDef = {
+  label: string
+  icon: LucideIcon
+  sub?: string
+  /** A part of Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on. */
+  in?: "ai"
+  /** A page behind that page of its own (by key) instead, out of the list, with a way back to it. */
+  under?: string
+  /** Declared settings it draws its own way, each in a row saying `data-setting="<key>"`: left out of the plugin's form
+   *  while the page shows, and found here by search, the palette and agents. */
+  draws?: string[]
+  /** `open("<key>")` shows a page that's `under` this one, `open()` the plugin's settings. */
+  render: (ctx: { store: Store; open: (page?: string) => void }) => ReactNode
+}
+
 export type SettingsSearchEntry = { label: string; description?: string; key?: string }
 
 /** What a `player` gets: the file, how it's shown ("page": its own tab, "embed": in a note, "fill": its parent's box),
@@ -773,6 +791,8 @@ export type PluginDef = {
   views?: Record<string, ViewDef>
   /** Coding agents it brings, by name (see AgentDef): the Terminal plugin runs them. */
   agents?: Record<string, AgentDef>
+  /** The welcome turned coding agents on: the first one's name, for a plugin that runs one to start with it. */
+  firstAgent?: (agent: string) => Promise<void>
   /** Its commands, listed in the command palette while it's on. One that switches something says what it does now
    *  (`on`, `nameWhenOn`), never "Toggle"; its manifest's boolean and enum `settings` get their commands on their own. */
   commands?: PluginCommand[]
@@ -845,9 +865,8 @@ export type PluginDef = {
   home?: (store: Store) => string | null
   /** Sections it adds to a blank tab's page, by name ("<plugin id>:<name>", arranged in newtab.json). */
   newTab?: Record<string, NewTabSection>
-  /** Its pages in Settings' list (an alwaysOn or essential one's after AI): setting the app up, or how it looks. `in: "ai"`:
-   *  a part of Settings' AI section instead (Connections' apps), under its label and `sub`, drawn only while AI is on. */
-  settingsPages?: Record<string, { label: string; icon: LucideIcon; sub?: string; in?: "ai"; render: (ctx: { store: Store }) => ReactNode }>
+  /** Its pages in Settings (see SettingsPageDef). */
+  settingsPages?: Record<string, SettingsPageDef>
   /** Its settings, for what a form from its manifest's `settings` can't say: `SettingRow`s in `Group`s, no `Panel`s.
    *  Drawn after its declared settings (a short option above a list that grows), unless `settingsPanelFirst`. */
   settingsPanel?: (ctx: { store: Store }) => ReactNode
