@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url"
 import { sandboxPath } from "./sandbox.ts"
 import * as Setup from "./setup.ts"
 import { vauEntry } from "../core/appentry.ts"
-import { DIST, PRELOAD } from "./mainbase.ts"
+import { DIST, PRELOAD, ROOT } from "./mainbase.ts"
+import { prefetchCode } from "../core/prefetch.ts"
 import { background, chrome } from "./titlebar.ts"
 import { known, remotes } from "./vaultlist.ts"
 import { guard } from "./guard.ts"
@@ -43,7 +44,7 @@ export function showSetup() {
     ...chrome(), backgroundColor: background(),
     webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true },
   })
-  void setupWin.ready.then(() => setupWin?.show())
+  void setupWin.ready.then(() => { setupWin?.show(); prefetchCode(ROOT) })
   const win = setupWin
   win.on("closed", () => {
     setupWin = null

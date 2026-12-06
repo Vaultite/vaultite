@@ -624,7 +624,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === "/api/health" && req.method === "GET") return json(res, startup.health())
       if (url.pathname === "/api/loading") {
         const root = path.join(vault?.path ?? VAULT_AT, "/")
-        return json(res, { ready: !!vault, downloading: slowReads().filter((p) => p.startsWith(root)).map((p) => p.slice(root.length)) })
+        return json(res, { ready: !!vault, phase: startup.health().phase, downloading: slowReads().filter((p) => p.startsWith(root)).map((p) => p.slice(root.length)) })
       }
       await ready
       const t = performance.now(), end = started(req, url), id = (++requests).toString(36)
