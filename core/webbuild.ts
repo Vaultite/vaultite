@@ -12,8 +12,9 @@ const NONE: WebBuild = { entry: null, stamp: null }
 const ENTRY = /<script type="module"[^>]*\ssrc="[^"]*\/([^"/]+\.js)"/
 const IMPORT_MAP = /<script type="importmap"[^>]*>([\s\S]*?)<\/script>/
 
-/** Polled: fs.watch can lose a rewrite. `adopt` tells the other folder's build as new. */
-export function webBuilds(first: string, ms = 1000) {
+/** Its folder is watched, and looked at every `ms` too: fs.watch can lose a rewrite, and ends with a folder made anew.
+ *  `adopt` tells the other folder's build as new. */
+export function webBuilds(first: string, ms = 10_000) {
   let dist = first, index = path.join(dist, "index.html")
   let seen = "", built = NONE
   function read(): WebBuild {
@@ -42,19 +43,41 @@ export function webBuilds(first: string, ms = 1000) {
     }, 300)
     settle.unref?.()
   }
+  let watcher: fs.FSWatcher | null = null, looker: ReturnType<typeof setInterval> | undefined, looked = ""
+  const statKey = () => { try { const st = fs.statSync(index); return `${st.ino}:${st.mtimeMs}:${st.size}` } catch { return "" } }
+  const unwatch = () => { watcher?.close(); watcher = null; clearInterval(looker) }
+  const hear = () => {
+    watcher?.close()
+    try {
+      watcher = fs.watch(dist, { persistent: false }, changed)
+      watcher.on("error", () => { watcher?.close(); watcher = null })
+    } catch { watcher = null }
+  }
+  function watch() {
+    unwatch()
+    looked = statKey()
+    hear()
+    looker = setInterval(() => {
+      const now = statKey()
+      if (now === looked) return
+      looked = now
+      hear()
+      changed()
+    }, ms)
+    looker.unref?.()
+  }
   function on(fn: (b: WebBuild) => void) {
-    if (!subs.size) { told = read().entry; fs.watchFile(index, { interval: ms, persistent: false }, changed) }
+    if (!subs.size) { told = read().entry; watch() }
     subs.add(fn)
     return () => {
       subs.delete(fn)
-      if (!subs.size) { fs.unwatchFile(index, changed); clearTimeout(settle) }
+      if (!subs.size) { unwatch(); clearTimeout(settle) }
     }
   }
   function adopt(to: string) {
     if (path.resolve(to) === dist) return
-    if (subs.size) fs.unwatchFile(index, changed)
     dist = path.resolve(to); index = path.join(dist, "index.html"); seen = ""
-    if (subs.size) { fs.watchFile(index, { interval: ms, persistent: false }, changed); changed() }
+    if (subs.size) { watch(); changed() }
   }
   return { get dist() { return dist }, read, on, adopt }
 }
