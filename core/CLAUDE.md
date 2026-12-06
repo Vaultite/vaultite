@@ -72,4 +72,6 @@
   gives it 10 s to write its report, and waits longer than `core/watchdog.ts`' own limits before restarting it.
 - The store's gc keeps current, good, a root made in the last 10 minutes (about to be current) and every root a live
   process leased (`update/lease.ts`: the keepers, the app's servers and main): whatever runs from a root leases it.
+- A server following a branch restarts for updates at most every `RESTART_EVERY` (updater.ts): a commit that restarts
+  waits unbuilt, and goes in with what landed meanwhile. `vau update` waits the same.
 - A host's own CI gate (`ci`: the desktop app's, storepolicy.ts) needs no GitHub origin; the default asks GitHub.
