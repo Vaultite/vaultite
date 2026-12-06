@@ -1,5 +1,5 @@
 // The server's memory and stalls on a made-up vault, read through its inspector: RSS and heap at its start, once indexed and through a busy stretch, what the heap holds (a snapshot's groups), every main-thread stall and what ran in it.
-// node tools/perf/servermem.ts [--scale 10 (~3000 notes) | --vault <dir>] [--minutes 2] [--rate 10 (acts a second)] [--snapshot <dir>] [--profile <dir>] [--out r.json] [--root <checkout>]
+// node tools/perf/servermem.ts [--scale 10 (~3000 notes) | --vault <dir>] [--minutes 2] [--rate 10 (acts a second)] [--settle 40 (s idle at the end)] [--snapshot <dir>] [--profile <dir>] [--out r.json] [--root <checkout>]
 import "../test/isolate.ts" // (first: a run of its own, kept off the user's vaults)
 import { spawn } from "node:child_process"
 import fs from "node:fs"
@@ -14,7 +14,7 @@ const arg = (name: string, dflt = "") => { const i = process.argv.indexOf(`--${n
 const ROOT = path.resolve(arg("root", path.join(import.meta.dirname, "..", "..")))
 const SCALE = Number(arg("scale", "10")), MINUTES = Number(arg("minutes", "2")), RATE = Number(arg("rate", "10"))
 const OUT = arg("out"), SNAP = arg("snapshot"), PROFILE = arg("profile")
-const STALL = 50
+const STALL = 50, SETTLE = Number(arg("settle", "40"))
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vaultite-servermem-"))
 const VAULT = path.join(tmp, "vault"), PORT = await freePort(), DEBUG = await freePort(), BASE = `http://127.0.0.1:${PORT}/`
@@ -39,7 +39,7 @@ const WATCH = `(() => { const s = globalThis.__stalls = [], hr = () => Number(pr
 
 /** When the run's own collections stopped the server: not its stalls. */
 const own: [number, number][] = []
-type Sample = { phase: string; rss: number; heap: number; external: number; children: number }
+type Sample = { phase: string; rss: number; heap: number; heapTotal: number; external: number; children: number; parts?: NonNullable<ReturnType<typeof rssParts>> }
 const samples: Sample[] = []
 function childrenRss() {
   if (process.platform !== "linux") return 0
@@ -51,6 +51,21 @@ function childrenRss() {
     } catch { /* gone */ }
   }
   return mb(kb * 1024)
+}
+
+/** Where the resident memory is (Linux): the program's and libraries' files, V8's pages (256 KB each), malloc's (the heap and its 64 MB arenas), the rest. */
+function rssParts() {
+  if (process.platform !== "linux") return null
+  const parts = { files: 0, v8: 0, malloc: 0, other: 0 }
+  let kind: keyof typeof parts = "other"
+  for (const line of fs.readFileSync(`/proc/${child.pid}/smaps`, "utf8").split("\n")) {
+    const m = /^([0-9a-f]+)-([0-9a-f]+) \S+ \S+ \S+ \S+\s*(.*)$/.exec(line)
+    if (m) {
+      const kb = (parseInt(m[2], 16) - parseInt(m[1], 16)) / 1024
+      kind = m[3] === "[heap]" || (!m[3] && kb > 60000 && kb <= 65536) ? "malloc" : m[3] ? "files" : kb === 256 ? "v8" : "other"
+    } else if (line.startsWith("Rss:")) parts[kind] += Number(/\d+/.exec(line)?.[0] ?? 0)
+  }
+  return { files: mb(parts.files * 1024), v8: mb(parts.v8 * 1024), malloc: mb(parts.malloc * 1024), other: mb(parts.other * 1024) }
 }
 
 async function get(url: string) { return (await fetch(BASE + url, { headers: APP })).arrayBuffer() }
@@ -114,9 +129,10 @@ try {
     await at.call("HeapProfiler.collectGarbage")
     own.push([from, Date.now()])
     const m = Memory.parse(await at.evaluate("process.memoryUsage()"))
-    const s = { phase, rss: mb(m.rss), heap: mb(m.heapUsed), external: mb(m.external), children: childrenRss() }
+    const parts = rssParts()
+    const s = { phase, rss: mb(m.rss), heap: mb(m.heapUsed), heapTotal: mb(m.heapTotal), external: mb(m.external), children: childrenRss(), ...(parts ? { parts } : {}) }
     samples.push(s)
-    log(`${phase}: rss ${s.rss} MB, heap ${s.heap} MB, external ${s.external} MB, children ${s.children} MB`)
+    log(`${phase}: rss ${s.rss} MB${parts ? ` (V8's pages ${parts.v8}, malloc ${parts.malloc}, files ${parts.files}, other ${parts.other})` : ""}, heap ${s.heap} of ${s.heapTotal} MB, external ${s.external} MB, children ${s.children} MB`)
   }
   await at.evaluate(WATCH)
   if (PROFILE) { await at.call("Profiler.enable"); await at.call("Profiler.setSamplingInterval", { interval: 1000 }); await at.call("Profiler.start") }
@@ -138,6 +154,8 @@ try {
   }
   await wait(3000)
   await sample(`end, ${acts} acts`)
+  await wait(SETTLE * 1000)
+  await sample(`settled, ${SETTLE} s idle`)
   for (const w of wins) w.ws.close()
   const stalls = Lag.parse(await at.evaluate("globalThis.__stalls")).filter((s) => !own.some(([from, to]) => s.at + s.ms >= from - 20 && s.at <= to + 20))
   let where: ReturnType<typeof stallsIn> = []
