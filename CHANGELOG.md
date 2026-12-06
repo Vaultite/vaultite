@@ -24,6 +24,11 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   read by its next command. It also works with 32 threads instead of 128, which terminals and agents started from it
   no longer inherit, and looks at the vault's plugins' folders only when something changed, not at every request and
   write. Device sync remembers which blobs it has instead of asking the disk about each one at every exchange.
+- Server: what an agent wrote is read by its next command in four more cases: a vault plugin linked into the vault
+  from a folder outside it (one being written), a command that arrives while the server is already looking through
+  the vault, more files changed at once than the file watcher keeps track of (9,000 edits on Linux left 808 unread
+  for up to 10 s), and a clock set back. On a disk that tells of no changes (a network share), a command no longer
+  waits half a second every 10 s to find that out again.
 - Updates: a server following a branch restarts for updates at most once in 15 minutes: commits landing one after
   another go in together, one build and one restart, where each restarted it. An update of the web app alone still
   goes live at once.

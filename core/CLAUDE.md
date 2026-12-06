@@ -7,6 +7,9 @@
   requests trust the watcher between walks (`Vault.vouched`, 10 s); any other waits for the watcher's word that it told
   of everything written so far (`Vault.drain`: at once on Linux, an echo file heard on macOS and Windows, `Live.echo`),
   and walks the vault only when that word doesn't come. An op that reads and writes no vault file says `sync: false`: no look at the vault, never held.
+- What changes the index's right answer with no file event the watcher tells (kinds, a watcher that can't say which
+  file) says so through one door, `Vault.stale(why)`: the next request walks. Never a walk of your own where it
+  changed; `tools/test/vault/stale.ts` has a check per way, and a new way gets one.
 - Folders are the user's: reorganizing must break nothing. A file's kind is its `type:` wherever it is
   (`Vault.kindFor`); a kind's `folder` is only where new files go by default. Find files by type, plugin, id or
   `homeOf`, never by a hard-coded path like `People/...`.
