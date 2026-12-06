@@ -4,6 +4,7 @@ import type { OpAction, OpEntry, OpKind, Schema } from "./contracts/ops.ts"
 import type { Readable } from "node:stream"
 import { KNOWN_AGENTS } from "./terminalids.ts"
 import { isHiddenPath, isOutside } from "./fileprops.ts"
+import { isViewTarget, webTarget } from "./target.ts"
 import type { Item, Vault } from "./vault.ts"
 import { logger } from "./log.ts"
 import { isObj } from "./values.ts"
@@ -404,8 +405,8 @@ type Tree = { files?: TreeFile[]; others?: TreeFile[]; folders?: string[] }
  *  `exact`, a write's) one from before a folder moved; a web address is its web tab. Views, folders and misses come back as given ("Logs/Work" never picks Work.md). */
 export function pathAsSaid(tree: Tree, raw: string, at?: { root?: string; outside?: boolean; exact?: boolean }): string {
   if (at?.root !== undefined && isOutside(raw.trim())) return absoluteAsSaid(tree, raw.trim(), at.root, !!at.outside, !!at.exact)
-  if (/^https?:\/\//i.test(raw.trim())) return `view:web/${raw.trim()}`
-  if (raw.trim().startsWith("view:")) return raw.trim()
+  if (/^https?:\/\//i.test(raw.trim())) return webTarget(raw.trim())
+  if (isViewTarget(raw.trim())) return raw.trim()
   const p = raw.trim().replace(/^\/+/, "").replace(/\/+$/, "")
   if (!p) return p
   const folder = (tree.folders ?? []).find((d) => d === p) ?? (tree.folders ?? []).find((d) => d.toLowerCase() === p.toLowerCase())

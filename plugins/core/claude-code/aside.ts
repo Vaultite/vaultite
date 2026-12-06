@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react"
-import { getTabLayout, isViewOpen, notifyError, op, openAside, panesOf, shownAside, shownAsideMatch, shownTab, useTabList } from "@vaultite"
+import { getTabLayout, isViewOpen, notifyError, op, openAside, panesOf, shownAside, shownAsideMatch, shownTab, useTabList, viewTarget, viewArg } from "@vaultite"
 import { isWebView, previewOf, rememberPreview } from "./preview"
 
 export type ThreadInfo = { id: string; git: boolean; repo?: string; dir?: string; cwd?: string; branch?: string; worktree?: boolean; turns?: number[] }
 
-export const diffTo = (id: string) => `view:diff/${id}`
+export const diffTo = (id: string) => viewTarget("diff", id)
 const shells = new Map<string, string>()
-const shellTo = (id: string) => { const t = shells.get(id); return t ? `view:terminal/${t}` : "" }
-const previewTo = (id: string, url?: string) => { const u = url || previewOf(id); return u ? `view:web/${u}` : "view:web" }
+const shellTo = (id: string) => { const t = shells.get(id); return t ? viewTarget("terminal", t) : "" }
+const previewTo = (id: string, url?: string) => { const u = url || previewOf(id); return u ? viewTarget("web", u) : "view:web" }
 const kin = (id: string) => (to: string) => to === diffTo(id) || isWebView(to) || (!!shellTo(id) && to === shellTo(id))
 
 export const showDiff = (id: string, from: string) => openAside(diffTo(id), from, kin(id))
@@ -39,8 +39,8 @@ export function useAside(id: string, from: string) {
 export function activeChatInTab(): string {
   const tab = shownTab(getTabLayout())
   if (!tab) return ""
-  const found = panesOf(tab).find((p) => p.to.startsWith("view:claude-session/") && p.to !== "view:claude-session/new")
-  return found ? found.to.slice(20) : ""
+  const shown = panesOf(tab).flatMap((p) => viewArg(p.to, "claude-session") ?? [])
+  return shown.find((id) => id !== "new") ?? ""
 }
 
 const known = new Map<string, ThreadInfo>()

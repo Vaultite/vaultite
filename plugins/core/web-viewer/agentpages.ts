@@ -1,4 +1,4 @@
-import { announceAgent, cell, closePane, notifyError, openInGroup, selectPane, viewsChanged } from "@vaultite"
+import { announceAgent, cell, closePane, notifyError, openInGroup, selectPane, viewsChanged, viewTarget } from "@vaultite"
 import { argOf, containerOfProfile } from "./containers"
 import { engine } from "./engine"
 
@@ -25,7 +25,7 @@ export const working = (p: AgentPage, now = Date.now()) => !!p.at && now - p.at 
 
 export async function openAsTab(p: Pick<AgentPage, "id" | "tab" | "url" | "profile" | "group">, here = true) {
   if (p.tab) { selectPane(p.tab); return }
-  const tab = openInGroup(`view:web/${argOf(p.url, containerOfProfile(p.profile))}`, p.group, !here)
+  const tab = openInGroup(viewTarget("web", argOf(p.url, containerOfProfile(p.profile))), p.group, !here)
   try { await engine("agents:own", p.id, tab) } catch (e) { closePane(tab, true); notifyError(e, "Couldn't open the page as a tab"); return }
   selectPane(tab)
 }

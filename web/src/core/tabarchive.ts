@@ -3,6 +3,7 @@ import { clean, focusedPane, newPaneId, newTabId, mapPlaces, placesIn, tabOf, ty
 import { scopedState, subscribeScoped } from "@/core/scope"
 import { isNumber, isObj, isText } from "../../../core/values.ts"
 import { archivesAfter, archivingDue, canReopenTab, closeToArchive, findOpen, lastClosedAt, paneById, reopenTab, restoreTab, selectPane, tabById, unseenTabs } from "@/core/workspace"
+import { fileTarget, tabPath } from "../../../core/target.ts"
 
 /** An archived tab: its panes (`tab`), what its focused pane showed (`to`) and what it was called, its place in the
  *  list, and when it was archived. Its panes' history stays behind, as it does in the workspace's file. */
@@ -75,7 +76,7 @@ export function restoreArchived(entries: ArchivedTab[]) {
 
 /** A file was renamed or moved (or a folder with it): its archived tabs follow (Tabs' `onMove`). */
 export function retargetArchived(from: string, to: string) {
-  const map = (t: string) => (t === `file:${from}` ? `file:${to}` : t.startsWith(`file:${from}/`) ? `file:${to}${t.slice(from.length + 5)}` : t)
+  const map = (t: string) => { const f = tabPath(t); return f !== null && (f === from || f.startsWith(`${from}/`)) ? fileTarget(to + f.slice(from.length)) : t }
   const cur = archivedTabs()
   if (cur.some((e) => placesIn(e.tab).some((p) => map(p.to) !== p.to))) save(cur.map((e) => ({ ...e, to: map(e.to), tab: { ...e.tab, root: mapPlaces(e.tab.root, (p) => ({ ...p, to: map(p.to) })) } })))
 }

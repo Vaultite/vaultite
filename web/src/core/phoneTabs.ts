@@ -16,6 +16,7 @@ import { share } from "@/core/share"
 import { shootTab, shotOf } from "@/core/tabShots"
 import { elementOf, htmlOf } from "@/core/dom"
 import { claimSideways, drawerOn, EDGE, eatClick, movesItself, releaseSideways, rowTakes, selectingIn, sidewaysOwner } from "@/core/sideways"
+import { parseTarget } from "../../../core/target.ts"
 
 export async function openSwitcher(from?: { page: DOMRect; reset: () => void }) {
   if (!from) await shootTab()
@@ -47,13 +48,10 @@ export async function newPhoneTab(button: Element | null, group?: string) {
 
 export function tabMeta(to: string) {
   if (to === "new") return "Empty"
-  if (to.startsWith("file:/")) return "Outside the vault"
-  if (to.startsWith("file:")) {
-    const p = to.slice(5)
-    return isPage(p) ? "Page" : folderOf(p).split("/").filter(Boolean).join(" / ") || (share?.folder ?? "Vault")
-  }
-  if (to.startsWith("view:")) return "Plugin view"
-  return "App"
+  const t = parseTarget(to)
+  if (t.kind === "outside") return "Outside the vault"
+  if (t.kind === "file") return isPage(t.path) ? "Page" : folderOf(t.path).split("/").filter(Boolean).join(" / ") || (share?.folder ?? "Vault")
+  return t.kind === "view" ? "Plugin view" : "App"
 }
 
 const GAP = 20, SLOP = 7

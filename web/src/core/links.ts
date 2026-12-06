@@ -4,7 +4,7 @@ import { type Choice, choose } from "@/components/Chooser"
 import { confirmDialog } from "@/components/ConfirmDialog"
 import { desktop } from "@/core/desktop"
 import { isMac } from "@/core/platform"
-import { go, setClickOpens, clickOpening, targetOf } from "@/core/workspace"
+import { go, setClickOpens, clickOpening } from "@/core/workspace"
 import { splitAnchor, tagName } from "../../../core/sections.ts"
 import { openAt } from "@/core/anchors"
 import { runCommandId, runCommandLink } from "@/core/commands"
@@ -19,6 +19,7 @@ import { WIKI_LINK } from "@/core/markdown"
 import { type LinkEntry, linkIndex } from "../../../core/links.ts"
 import { formatLink, LINK_STYLE, type LinkStyle, type NewLink, shortestName } from "../../../core/linkformat.ts"
 import { elementOf } from "@/core/dom"
+import { targetOf } from "../../../core/target.ts"
 
 export type Target = LinkTarget
 
