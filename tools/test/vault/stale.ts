@@ -5,7 +5,8 @@ import path from "node:path"
 import { mock } from "node:test"
 import type { Any, VaultTest } from "./harness.ts"
 import { request } from "../fakes.ts"
-import { looks } from "../../../core/listing.ts"
+import { ECHO_DIR, looks } from "../../../core/listing.ts"
+import { watchVault } from "../../../core/vaultwatch.ts"
 import type { Live } from "../../../core/live.ts"
 import { Kind } from "../../../core/vault.ts"
 
@@ -122,6 +123,28 @@ async function clock($: VaultTest, told: string) {
   check(`stale${told}: a clock set back (the last walk an hour ahead of now) isn't an index vouched for till then: the next request walks, once`, !vouched && looks.walks - walks === 1 && vault.vouched(), [vouched, looks.walks - walks])
 }
 
+async function deaf({ check, sleep }: VaultTest) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "stale-deaf-")), unheard = () => {}
+  const { watcher, echo } = watchVault(root, () => true, true, unheard, { wait: 30, rest: 600 })
+  const writes = mock.method(fs.promises, "writeFile"), tried = () => writes.mock.calls.filter((c) => String(c.arguments[0]).includes("echo.nosync")).length
+  try {
+    fs.rmSync(path.join(root, ECHO_DIR), { recursive: true })
+    fs.writeFileSync(path.join(root, ECHO_DIR), "a file where the echoes' folder was: none can be written")
+    const tries: number[] = [], asks = async () => { const heard = await echo!(); tries.push(heard ? -1 : tried()) }
+    await asks(); await asks()
+    await sleep(650)
+    await asks(); await asks()
+    await sleep(650)
+    await asks()
+    check("stale: a vault whose watcher tells of no echo (a network disk) is asked again after a rest twice as long each time, and answered at once meanwhile",
+      tries.join() === "1,1,2,2,2", tries)
+  } finally {
+    writes.mock.restore()
+    watcher.close()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+}
+
 async function flooded($: VaultTest, told: string, live: Live) {
   const { vault, check, VAULT } = $, dir = path.join(VAULT, "Stale/Flood")
   await asked($)
@@ -161,4 +184,5 @@ async function watched($: VaultTest, late: boolean) {
 
 export default async ($: VaultTest) => {
   for (const late of process.platform === "linux" ? [false, true] : [true]) await watched($, late)
+  await deaf($)
 }
