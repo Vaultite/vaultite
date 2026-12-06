@@ -9,7 +9,7 @@ import * as Look from "./appearance.ts"
 import * as B from "./bundles.ts"
 import { CONNECT_HEADER, overNetwork, ownerOp, ownerRefusal } from "./owner.ts"
 import { MARKER as SANDBOX_MARKER, newSandbox } from "./sandbox.ts"
-import { accessToMachine, allDone, cachesToKept, migrate, migrateMoved } from "./migrations.ts"
+import { accessToMachine, allDone, cachesToKept, localFilesToKept, migrate, migrateMoved } from "./migrations.ts"
 import { installFrom } from "./coreops/installs.ts"
 import * as F from "./files.ts"
 import * as O from "./outside.ts"
@@ -924,6 +924,7 @@ export async function open(vaultPath: string, { start = true, timing, watch, rea
     await migrate(app.vault, fresh)
     accessToMachine(app.vault, app.plugins)
     cachesToKept(app.vault)
+    localFilesToKept(app.vault)
     app.tidyPluginLists()
     B.tidy(app.vault)
     await turn()
