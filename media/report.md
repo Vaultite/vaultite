@@ -24,7 +24,7 @@ Main's CI was red when I started: 4 of the 6 runs since f1d64d1 failed. Two of t
 | 3657ad7 | green | |
 | f1d64d1 | red | macOS, vault: graph (2 checks) |
 
-- macOS echo (2 of 3 runs): the key that decides whether to list the vault's plugins' folders counted every file heard, the server's own write too. When the watcher told of that write before it was indexed, the folders were listed twice. Windows was already allowed 2 for this. Fixed in the product (`34f4041` before the rebase, now "a note's own change doesn't re-list the plugins' folders"): the key counts only what is not a file of the index changing. The test now holds every OS to 1. Passed on both tries.
+- macOS echo (2 of 3 runs): the key that decides whether to list the vault's plugins' folders counted every file heard, the server's own write too. When the watcher told of that write before it was indexed, the folders were listed twice. Windows was already allowed 2 for this. Fixed in the product ("a note's own change doesn't re-list the plugins' folders"): the key counts only what is not a file of the index changing. The test now holds every OS to 1. Passed on both tries.
 - Linux echo (1 run): an area before it deleted a top-level folder. The vault keeps such a folder 3 s and is not vouched for meanwhile, so each request walked. The echo area now waits for that first (`$.settled()`).
 - Windows recap and macOS graph: not mine, not looked into. See the notes for other streams.
 - Main is green now on 6bc126b and 595040a.
@@ -80,7 +80,7 @@ The new test area is `tools/test/vault/stale.ts`: 29 checks on Linux (both watch
 | The server's own writes through the gate | Right for an agent's request (it waits for them). The app's own request can be about 20 ms early, as before 3657ad7. | live: 3 checks |
 | The server's own writes not through the gate (device sync, bundle restore, plugin commands) | Right for an agent's request by the echo's order. The app sees them when the watcher tells. Same as before 3657ad7. | see proposals |
 | Version restore | Right. It goes through the file routes, which re-read. | read the code |
-| The 64 `sync: false` ops and routes (15 ops, 49 routes) | None reads the index or writes a vault file. 14 read settings from the cache, which the watcher refreshes on its own. | read each one |
+| The 64 `sync: false` ops and routes (15 ops, 49 routes) | None reads the index or writes a vault file. 22 read settings from the cache, which the watcher refreshes on its own. | read each one |
 | Two requests at once on one echo | Right. A request never takes an echo written before it came. | read the code; echo area |
 | An echo while a walk runs | Was wrong (joined the walk). Fixed. | stale: joined |
 | The echo folder missing or not writable | Right. A walk. | echo: 1 check; stale: deaf |
@@ -98,7 +98,7 @@ The new test area is `tools/test/vault/stale.ts`: 29 checks on Linux (both watch
 
 1. A write the server makes and has not indexed yet should make the app's own next request wait for it. Recommendation: yes, as its own job. Today the app's request trusts the watcher and can run about 20 ms before the write is indexed (seconds for writes that skip the gate). One place would do it: the gate's `wrote` keeps the path until the index has it, and the index is not vouched for meanwhile. It changes the app's hot path, so I did not do it here.
 2. The helpers that skip the gate's telling (`renameFile`, `removeTree`, `toTrash`) should tell it. Recommendation: yes, with 1.
-3. Say what `sync: false` allows about settings. Recommendation: widen the line in core/CLAUDE.md to "no vault file, and settings only where a moment's old value is fine". The other choice is to remove the mark from the 14 that read settings, which costs polled routes a sync.
+3. Say what `sync: false` allows about settings. Recommendation: widen the line in core/CLAUDE.md to "no vault file, and settings only where a moment's old value is fine". The other choice is to remove the mark from the 22 that read settings, which costs polled routes a sync.
 4. Keep the 10 s walk. Recommendation: keep. It is the only cover for what no watcher tells (macOS drops, a network disk). Nothing here leans on it for the common cases any more.
 
 ## Notes for other streams
