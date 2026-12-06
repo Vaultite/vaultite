@@ -1,0 +1,222 @@
+/* The companion's log: one renderer for the panel, the page and the phone. Only the app's tokens (tokens.css); sizes
+   that follow density are spacing units (var(--spacing)), text, icons, hairlines and radii are px, as web/CLAUDE.md says.
+   Each value here is what the spec (README.md) names. */
+
+* { box-sizing: border-box; }
+html { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; color: var(--foreground); }
+body { margin: 0; }
+.ico { display: inline-block; flex-shrink: 0; width: 14px; height: 14px; vertical-align: middle; }
+.ico svg { width: 100%; height: 100%; display: block; }
+.tertiary { color: color-mix(in srgb, var(--muted-foreground) 55%, var(--card)); }
+canvas[data-vaulty] { image-rendering: pixelated; display: block; }
+
+/* ---------- the log ---------- */
+.log {
+  --inset: calc(var(--spacing) * 2);          /* 8px compact: the stream's and composer's inset from the panel's edges */
+  --text: 13px; --lh: 19px;                    /* what was said: the sidebar's text size */
+  --meta: 12px; --meta-lh: 16px;               /* did-lines, card second lines, later lines */
+  --aside: 11.5px; --aside-lh: 15px;           /* where-lines, hover meta, day labels */
+  --bubble-r: 14px; --bubble-px: 11px; --bubble-py: calc(var(--spacing) * 1.5);
+  --turn-gap: calc(var(--spacing) * 5);        /* 20px between entries */
+  --inner-gap: calc(var(--spacing) * 2);       /* 8px between an ask and what answers it */
+  --title: 13px; --icon: 14px;
+  --bubble: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --hover: color-mix(in srgb, var(--foreground) 5%, transparent);
+  display: flex; flex-direction: column; min-height: 0; height: 100%;
+}
+.log[data-fit="page"] {
+  --inset: calc(var(--spacing) * 6);
+  --text: 15px; --lh: 22px; --meta: 13px; --meta-lh: 18px; --aside: 12px; --aside-lh: 16px;
+  --bubble-r: 18px; --bubble-px: 14px; --bubble-py: calc(var(--spacing) * 2);
+  --turn-gap: calc(var(--spacing) * 7); --inner-gap: calc(var(--spacing) * 2.5); --title: 14px; --icon: 15px;
+}
+.log[data-fit="phone"] {
+  --inset: 16px;
+  --text: 17px; --lh: 24px; --meta: 15px; --meta-lh: 20px; --aside: 13px; --aside-lh: 18px;
+  --bubble-r: 20px; --bubble-px: 14px; --bubble-py: 9px;
+  --turn-gap: 26px; --inner-gap: 10px; --title: 16px; --icon: 17px;
+}
+
+/* The heading: the panel's own SidebarHeading (h-5, 12px semibold muted), with the face before the name. */
+.log-head { display: flex; align-items: center; gap: 6px; height: calc(var(--spacing) * 5); padding: 0 calc(var(--spacing) * 0.5) 0 calc(var(--spacing) * 1.5);
+  font-size: 12px; font-weight: 600; color: var(--muted-foreground); flex-shrink: 0; }
+.log-head .name { flex: 1; }
+.log-head .acts { display: flex; gap: 2px; opacity: 0; }
+.log-head.hover .acts, .log-head:hover .acts { opacity: 1; }
+.hbtn { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; color: var(--muted-foreground); }
+.hbtn .ico { width: 14px; height: 14px; }
+.hbtn.on { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
+
+/* One scroll: the stream. Its foot fades under the composer (edge-fade-b). */
+.log-scroll { flex: 1; min-height: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); }
+.log-scroll.fade-top { mask-image: linear-gradient(to bottom, transparent 6px, #000 40px, #000 calc(100% - 24px), transparent); }
+.log-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* The day in view stays pinned at the top while it scrolls (as Slack's), over the faded top of the stream. */
+.day.pin { position: absolute; top: calc(var(--spacing) * 1); left: 0; right: 0; pointer-events: none; }
+.day.pin span { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--sidebar); box-shadow: 0 0 0 0.5px var(--border); }
+.stream { display: flex; flex-direction: column; flex-shrink: 0; padding: calc(var(--spacing) * 3) var(--inset) calc(var(--spacing) * 6); }
+.log[data-fit="page"] .stream { max-width: calc(44rem + var(--inset) * 2); margin: 0 auto; width: 100%; }
+.stream > * + * { margin-top: var(--turn-gap); }
+.stream > .day + * { margin-top: calc(var(--spacing) * 3); }
+.stream > * + .day { margin-top: calc(var(--spacing) * 7); }
+
+/* Day separators and long-gap times: a quiet label, centred. */
+.day { text-align: center; font-size: var(--aside); line-height: var(--aside-lh); font-weight: 500; color: var(--muted-foreground); }
+.day.gap { font-weight: 400; }
+.day.sticky { position: sticky; top: 0; }
+
+/* ---------- a turn: what you said, what it did, what it said ---------- */
+.turn { display: flex; flex-direction: column; position: relative; }
+.ask { display: flex; flex-direction: column; align-items: flex-end; position: relative; }
+.bubble { max-width: 85%; padding: var(--bubble-py) var(--bubble-px); border-radius: var(--bubble-r); background: var(--bubble);
+  font-size: var(--text); line-height: var(--lh); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.live { color: var(--muted-foreground); }
+/* Where it was said, when that's not here: a note's line (a link) or an outside channel. At rest, in the flow. */
+.where { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; padding-right: 4px; font-size: var(--aside); line-height: var(--aside-lh); }
+.where a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.where .ico { width: 12px; height: 12px; }
+.where.link a { color: var(--muted-foreground); }
+.where.link a:hover, .where.link.hover a { color: var(--foreground); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; }
+/* Hover meta: in the gap above the bubble, drawn over it, so nothing moves. */
+.meta { position: absolute; right: 4px; bottom: 100%; margin-bottom: 3px; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  font-size: var(--aside); line-height: var(--aside-lh); opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
+.meta .ico { width: 12px; height: 12px; }
+.turn.hover .meta { opacity: 1; }
+.where + .bubble + .meta, .ask:has(.where) .meta { display: none; }
+.turn.hover .where .more { display: inline; }
+.where .more { display: none; }
+
+/* What it did: one dim folded line. */
+.did { display: flex; align-items: center; gap: 6px; margin-top: var(--inner-gap); min-height: var(--meta-lh); font-size: var(--meta); line-height: var(--meta-lh);
+  color: var(--muted-foreground); align-self: flex-start; max-width: 100%; border-radius: 5px; padding: 0 4px; margin-left: -4px; }
+.did .ico { width: 13px; height: 13px; }
+.did .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.did .chev { width: 12px; height: 12px; opacity: 0; }
+.did.hover { color: var(--foreground); background: var(--hover); }
+.did.hover .chev, .did.open .chev { opacity: 1; }
+.did.open .chev { transform: rotate(90deg); }
+.did.thinking .t { background: linear-gradient(90deg, var(--muted-foreground) 30%, var(--foreground) 50%, var(--muted-foreground) 70%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.acts-list { margin: 4px 0 0 0; padding: 0 0 0 9px; display: flex; flex-direction: column; gap: 6px; border-left: 1px solid var(--border); margin-left: 2px; }
+.act { display: flex; flex-direction: column; gap: 4px; font-size: var(--meta); line-height: var(--meta-lh); color: var(--muted-foreground); }
+.act .row { display: flex; gap: 6px; align-items: center; }
+.act .row b { color: var(--foreground); font-weight: 500; }
+.diff { border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 0.5px var(--border); font-family: var(--font-code); font-size: 11.5px; line-height: 17px; }
+.diff div { display: flex; padding-right: 8px; }
+.diff span:first-child { width: 16px; text-align: center; flex-shrink: 0; }
+.diff .del { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--muted-foreground); }
+.diff .add { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--foreground); }
+
+/* What it said: plain text, no bubble, no avatar. */
+.reply { margin-top: var(--inner-gap); font-size: var(--text); line-height: var(--lh); overflow-wrap: anywhere; }
+.did + .reply { margin-top: calc(var(--spacing) * 1); }
+.reply p { margin: 0; }
+.reply p + p, .reply p + ul, .reply ul + p { margin-top: calc(var(--spacing) * 1.5); }
+.reply ul { margin: 0; padding-left: 18px; }
+.reply li + li { margin-top: 2px; }
+.reply a { color: var(--foreground); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--foreground) 35%, transparent); text-underline-offset: 2px; }
+.reply code, .card code { font-family: var(--font-code); font-size: 0.9em; padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+.reply mark { background: color-mix(in srgb, var(--yellow) 32%, transparent); color: inherit; border-radius: 2px; }
+.bubble mark { background: color-mix(in srgb, var(--yellow) 32%, transparent); color: inherit; border-radius: 2px; }
+.turn > .card, .turn > .group { margin-top: var(--inner-gap); }
+
+/* ---------- sessions ---------- */
+.card { display: flex; flex-direction: column; gap: 2px; padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5); border-radius: var(--radius-card);
+  background: var(--card); box-shadow: 0 0 0 0.5px var(--border), var(--card-lift, 0 1px 3px -1px rgb(0 0 0 / 0.08)); position: relative; }
+.dark .card { box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent), 0 1px 3px -1px rgb(0 0 0 / 0.4); }
+.card.hover { background: color-mix(in srgb, var(--foreground) 3.5%, var(--card)); }
+.card .r1 { display: flex; align-items: center; gap: 8px; min-height: 18px; }
+.card .title { flex: 1; min-width: 0; font-size: var(--title); line-height: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .el { font-size: var(--meta); color: color-mix(in srgb, var(--muted-foreground) 55%, var(--card)); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; }
+.card .el .ico { width: 12px; height: 12px; }
+.card .r2 { padding-left: calc(var(--icon) + 8px); font-size: var(--meta); line-height: var(--meta-lh); color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .r2 .dim { color: color-mix(in srgb, var(--muted-foreground) 55%, var(--card)); }
+.card .st { width: var(--icon); height: var(--icon); }
+.log[data-fit="page"] .card .title, .log[data-fit="page"] .card .r1 { line-height: 20px; min-height: 20px; }
+.log[data-fit="phone"] .card { padding: 12px 14px; }
+.log[data-fit="phone"] .card .title { line-height: 22px; }
+/* Needs you: the one entry that asks to be seen. A faint orange wash, its question, and the answer right there. */
+.card.needs { background: color-mix(in srgb, var(--orange) 8%, var(--card)); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--orange) 38%, transparent); }
+.card .q { padding-left: calc(var(--icon) + 8px); font-size: var(--text); line-height: var(--lh); margin-top: calc(var(--spacing) * 1.5); }
+.card .answer { display: flex; align-items: center; gap: 6px; padding-left: calc(var(--icon) + 8px); margin-top: calc(var(--spacing) * 2); }
+.card .answer .sp { flex: 1; }
+/* The kit's Button, size small (h-7, 13px, 6px radius): primary and secondary, and quiet. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--spacing) * 7); padding: 0 calc(var(--spacing) * 3); border-radius: 6px;
+  font-size: 13px; font-weight: 500; border: 0; font-family: inherit; }
+.btn.primary { background: var(--primary); color: var(--primary-foreground); }
+.btn.secondary { background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); }
+.btn.quiet { background: transparent; color: var(--muted-foreground); padding: 0 calc(var(--spacing) * 2); }
+.log[data-fit="phone"] .btn { height: 44px; font-size: 16px; padding: 0 16px; border-radius: 10px; }
+/* A group: sessions started one after another, one card, a row each. */
+.group { display: flex; flex-direction: column; padding: calc(var(--spacing) * 1) 0; }
+.group .row { display: flex; align-items: center; gap: 8px; padding: 0 calc(var(--spacing) * 2.5); height: calc(var(--spacing) * 7.5); }
+.group .row + .row { box-shadow: 0 -0.5px 0 0 var(--border); }
+.group .row .r2i { font-size: var(--meta); color: color-mix(in srgb, var(--muted-foreground) 55%, var(--card)); white-space: nowrap; }
+.group .row .title { flex: 0 1 auto; }
+.group .row .sp { flex: 1; }
+/* A later line: the session needed you or ended, here in time; it opens the session, its arrow goes back to the card. */
+.later { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: var(--meta); line-height: var(--meta-lh); color: var(--muted-foreground); border-radius: 6px; padding: 0 4px; margin-left: -4px; margin-right: -4px; }
+.later .title { color: var(--foreground); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.later .w { white-space: nowrap; }
+.later .sp { flex: 1; }
+.later .up { opacity: 0; display: flex; white-space: nowrap; align-items: center; gap: 3px; color: var(--muted-foreground); }
+.later .up .ico { width: 12px; height: 12px; }
+.later.hover { background: var(--hover); }
+.later.hover .up { opacity: 1; }
+.stream > .later + .later { margin-top: calc(var(--spacing) * 0.5); }
+.card.flash { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ring) 70%, transparent); }
+
+/* Spinner: working. A quarter arc in --blue over a faint ring. */
+.spin { display: inline-block; flex-shrink: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--blue) 28%, transparent); border-top-color: var(--blue); transform: rotate(35deg); }
+
+/* ---------- the composer ---------- */
+.composer { flex-shrink: 0; padding: 0 var(--inset) calc(var(--spacing) * 3); }
+.log[data-fit="page"] .composer { max-width: calc(44rem + var(--inset) * 2); margin: 0 auto; width: 100%; padding-bottom: calc(var(--spacing) * 5); }
+.field { display: flex; align-items: flex-end; gap: 2px; min-height: calc(var(--spacing) * 9); padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1); border-radius: var(--radius-card);
+  background: var(--card); box-shadow: 0 0 0 0.5px var(--border); }
+.dark .field { box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 16%, transparent); }
+.field.focus { box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 32%, transparent); }
+.field .txt { flex: 1; align-self: center; padding: 0 4px; font-size: var(--text); line-height: var(--lh); color: var(--muted-foreground); white-space: nowrap; overflow: hidden; }
+.field .txt.typed { color: var(--foreground); }
+.field .txt .caret { display: inline-block; width: 1.5px; height: 1.05em; vertical-align: -2px; background: var(--primary); margin-left: 1px; }
+.fbtn { display: grid; place-items: center; width: calc(var(--spacing) * 7); height: calc(var(--spacing) * 7); border-radius: 6px; color: var(--muted-foreground); flex-shrink: 0; }
+.fbtn .ico { width: 16px; height: 16px; }
+.fbtn.hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); }
+.fbtn.send { border-radius: 999px; background: var(--primary); color: var(--primary-foreground); width: calc(var(--spacing) * 6); height: calc(var(--spacing) * 6); margin: 2px; }
+.fbtn.send .ico { width: 14px; height: 14px; }
+.fbtn.rec { color: var(--red); }
+.log[data-fit="page"] .field { min-height: calc(var(--spacing) * 11); padding: calc(var(--spacing) * 1.5); border-radius: 14px; box-shadow: 0 0 0 0.5px var(--border), 0 2px 10px rgb(0 0 0 / 0.05); }
+.log[data-fit="page"] .fbtn { width: calc(var(--spacing) * 8); height: calc(var(--spacing) * 8); }
+.log[data-fit="page"] .fbtn .ico { width: 18px; height: 18px; }
+.log[data-fit="phone"] .composer { padding: 8px 12px 0; }
+.log[data-fit="phone"] .field { min-height: 44px; padding: 0 2px; border-radius: 22px; align-items: center; }
+.log[data-fit="phone"] .fbtn { width: 40px; height: 40px; border-radius: 20px; }
+.log[data-fit="phone"] .fbtn .ico { width: 20px; height: 20px; }
+
+/* Back to the latest: when scrolled up, over the stream's foot. */
+.latest { position: absolute; left: 50%; bottom: calc(var(--spacing) * 3); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 8px;
+  border-radius: 12px; font-size: 12px; font-weight: 500; color: var(--foreground); background: var(--popover); box-shadow: 0 0 0 0.5px var(--border), 0 4px 12px rgb(0 0 0 / 0.18); }
+.latest .ico { width: 13px; height: 13px; }
+
+/* Tooltip (the app's data-tip), for the hover sheet. */
+.tip { position: absolute; z-index: 5; padding: 3px 7px; border-radius: 6px; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--popover-foreground);
+  background: var(--popover); box-shadow: 0 0 0 0.5px var(--border), 0 4px 12px rgb(0 0 0 / 0.2); }
+.tip kbd { font-family: inherit; color: var(--muted-foreground); margin-left: 6px; }
+
+/* Menu (menuBelow), for the page's filter and the heading's ⋯. */
+.menu { position: absolute; z-index: 6; min-width: 200px; padding: 4px; border-radius: 10px; background: linear-gradient(var(--popover), var(--popover)), var(--card);
+  box-shadow: inset 0 0 0 0.5px var(--border), 0 10px 30px rgb(0 0 0 / 0.22); font-size: 13px; }
+.menu .mi { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border-radius: 6px; }
+.menu .mi .ico { width: 14px; height: 14px; color: var(--muted-foreground); }
+.menu .mi.on { background: var(--primary); color: var(--primary-foreground); }
+.menu .mi.on .ico { color: var(--primary-foreground); }
+.menu .mi .k { margin-left: auto; color: var(--muted-foreground); font-size: 12px; }
+.menu .mi.on .k { color: color-mix(in srgb, var(--primary-foreground) 75%, transparent); }
+.menu .sep { height: 0.5px; background: var(--border); margin: 4px 8px; }
+.menu .check { width: 14px; display: inline-grid; place-items: center; }
+
+/* Empty, first run. */
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 28px 40px; text-align: center; }
+.empty .l1 { font-size: 13px; line-height: 19px; color: var(--foreground); font-weight: 500; }
+.empty .l2 { font-size: 12px; line-height: 17px; color: var(--muted-foreground); margin-top: -6px; }
+.empty kbd { font-family: inherit; font-size: 11.5px; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--foreground); }

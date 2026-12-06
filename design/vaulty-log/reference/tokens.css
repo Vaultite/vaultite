@@ -1,0 +1,163 @@
+/* The app's own tokens, copied verbatim from web/src/index.css and web/src/themes/gruvbox.css (origin/main 7cb9e553b).
+   Only the variables; rules the mocks need are in log.css. Re-copy if the app's tokens change. */
+
+/* index.css @theme: radii, and Tailwind's spacing unit (compact, the default) */
+:root { --radius-card: 10px; --radius-control: 6px; --radius-chip: 4px; --spacing: 0.25rem;
+  --font-sans: var(--font-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif, 'Noto Color Emoji'); }
+
+/* index.css: default scheme, light */
+:root, .scheme-preview {
+    --background: #f2f2f7;
+    --foreground: #1c1c1e;
+    --card: #ffffff;
+    --card-foreground: #1c1c1e;
+    --popover: rgb(255 255 255 / 0.85);
+    --popover-foreground: #1c1c1e;
+    --primary: #007aff;
+    --primary-foreground: #ffffff;
+    --secondary: rgb(120 120 128 / 0.12);
+    --secondary-foreground: #1c1c1e;
+    --muted: rgb(120 120 128 / 0.12);
+    /* secondaryLabel, opaque (lucide's overlapping paths darken where a translucent stroke crosses: .text-tertiary) and
+       darker: 4.5:1 (WCAG AA) on --sidebar, as each scheme's is where its own text leaves room for it. */
+    --muted-foreground: #69696e;
+    --accent: rgb(120 120 128 / 0.12);
+    --accent-foreground: #1c1c1e;
+    --destructive: #ff3b30;
+    --border: rgb(60 60 67 / 0.29);                /* separator */
+    --input: rgb(60 60 67 / 0.18);
+    --ring: #007aff;
+    --chart-1: #007aff;
+    --chart-2: #6e6e73;
+    --chart-3: #ff2d55;
+    --chart-4: #af52de;
+    --chart-5: #34c759;
+    --radius: 0.625rem;
+    --glass-edge: rgb(255 255 255 / 0.75);
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    --sidebar: #e9e9ee;
+    --space-mix: 9%;
+    --segment-on: var(--card);
+    /* Named colours (Apple system colours). Features use these, never raw hex, so a scheme can recolour everything. */
+    --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00; --green: #34c759; --teal: #30b0c7;
+    --blue: #007aff; --indigo: #5856d6; --purple: #af52de; --pink: #ff2d55; --gray: #8e8e93;
+    /* A colour as text (lib/ink.ts' `ink()`, `text-ink-(--red)`): its OKLCH lightness held in this range, so a tint reads
+       at 4.5:1 (WCAG AA) on a card, light or dark, keeping the scheme's hue and chroma. Fills and icons keep the colour. */
+    --ink-lo: 0; --ink-hi: 0.48; --ink-l: clamp(var(--ink-lo), l, var(--ink-hi));
+    /* Heading colours (editor: reading, live preview and source). Plain here; schemes may colour them. */
+    --h1: var(--foreground); --h2: var(--foreground); --h3: var(--foreground);
+    --h4: var(--muted-foreground); --h5: var(--muted-foreground); --h6: var(--muted-foreground);
+}
+/* Appearance settings (.vaultite/appearance.json; core/appearance.ts sets them on <html>): the fonts (textFont,
+   monoFont; --font-ui is the interface font, in @theme above). No font size: ⌘+ / ⌘- zoom the whole app. */
+:root {
+    --font-code: ui-monospace, 'SF Mono', Menlo, 'DejaVu Sans Mono', 'Noto Sans Mono', 'Liberation Mono', 'Ubuntu Mono', monospace;
+    /* A note's widest line in a tab (FileView), for snippets to change; ⌘+ zoom scales it. */
+    --line-width: 700px;
+}
+
+:root[data-density="comfortable"] { --spacing: 0.28125rem; }
+:root {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1); --motion-fast: 140ms; --motion: 220ms; --motion-spring: 295ms;
+  --spring: linear(0, 0.0155, 0.056, 0.1138, 0.1826, 0.2575, 0.3347, 0.4113, 0.4852, 0.5549, 0.6195, 0.6783, 0.7312, 0.7782, 0.8193, 0.855, 0.8856, 0.9115, 0.9331, 0.9511, 0.9657, 0.9774, 0.9867, 0.9938, 0.9992, 1.0031, 1.0059, 1.0076, 1.0086, 1.0089, 1.0088, 1.0084, 1.0077, 1.0069, 1.0059, 1.0049, 1.0038, 1.0028, 1.0018, 1.0009, 1);
+}
+
+/* index.css: default scheme, dark */
+.dark {
+    --background: #000000;
+    --foreground: #f5f5f7;
+    --card: #1c1c1e;
+    --card-foreground: #f5f5f7;
+    --popover: rgb(44 44 46 / 0.9);
+    --popover-foreground: #f5f5f7;
+    --primary: #0a84ff;
+    --primary-foreground: #ffffff;
+    --secondary: rgb(120 120 128 / 0.24);
+    --secondary-foreground: #f5f5f7;
+    --muted: rgb(120 120 128 / 0.24);
+    --muted-foreground: #98989f;
+    --accent: rgb(120 120 128 / 0.24);
+    --accent-foreground: #f5f5f7;
+    --destructive: #ff453a;
+    --border: rgb(84 84 88 / 0.65);
+    --input: rgb(255 255 255 / 0.15);
+    --ring: #0a84ff;
+    --chart-1: #0a84ff;
+    --chart-2: #98989d;
+    --chart-3: #ff375f;
+    --chart-4: #bf5af2;
+    --chart-5: #30d158;
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-shadow: none;
+    --sidebar: #111113;
+    --space-mix: 12%;
+    --segment-on: #636366;
+    --red: #ff453a; --orange: #ff9f0a; --yellow: #ffd60a; --green: #30d158; --teal: #40c8e0;
+    --blue: #0a84ff; --indigo: #5e5ce6; --purple: #bf5af2; --pink: #ff375f; --gray: #8e8e93;
+    --ink-lo: 0.8; --ink-hi: 1;
+}
+
+/* index.css: quieter text, pane cards */
+.text-tertiary { color: color-mix(in srgb, var(--muted-foreground) 55%, var(--card)); }
+:root[data-pane-cards] { --pane-gap: calc(var(--spacing) * 1.5); --card-edge: 0 0 0 0.5px var(--border); --card-lift: 0 1px 3px -1px rgb(0 0 0 / 0.08); }
+:root.dark[data-pane-cards] { --card-edge: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent); --card-lift: 0 1px 3px -1px rgb(0 0 0 / 0.4); }
+
+/* themes/gruvbox.css */
+:is(:root, .scheme-preview)[data-scheme="gruvbox"] {
+    --background: #fbf1c7;
+    --foreground: #3c3836;
+    --card: #f9f5d7;
+    --card-foreground: #3c3836;
+    --popover: rgb(249 245 215 / 0.9);
+    --popover-foreground: #3c3836;
+    --primary: #076678;
+    --primary-foreground: #f9f5d7;
+    --secondary: rgb(124 111 100 / 0.14);
+    --secondary-foreground: #3c3836;
+    --muted: rgb(124 111 100 / 0.14);
+    --muted-foreground: #71655a;
+    --accent: rgb(124 111 100 / 0.14);
+    --accent-foreground: #3c3836;
+    --destructive: #9d0006;
+    --border: rgb(124 111 100 / 0.3);
+    --input: rgb(124 111 100 / 0.22);
+    --ring: #076678;
+    --chart-1: #076678; --chart-2: #7c6f64; --chart-3: #9d0006; --chart-4: #8f3f71; --chart-5: #79740e;
+    --glass-edge: rgb(255 255 255 / 0.5);
+    --sidebar: #f2e5bc;
+    --segment-on: #f9f5d7;
+    --red: #cc241d; --orange: #d65d0e; --yellow: #d79921; --green: #98971a; --teal: #689d6a;
+    --blue: #458588; --indigo: #076678; --purple: #8f3f71; --pink: #d3869b; --gray: #928374;
+    --h1: #9d0006; --h2: #af3a03; --h3: #b57614; --h4: #79740e; --h5: #427b58; --h6: #076678;
+    --scrollbar: rgb(124 111 100 / 0.35); --scrollbar-hover: rgb(124 111 100 / 0.55);
+    --map-land: #f2e5bc; --map-water: #b7cfc4; --map-park: #e2dfa9;
+}
+:is(:root, .scheme-preview)[data-scheme="gruvbox"].dark {
+    --background: #1d2021;
+    --foreground: #ebdbb2;
+    --card: #282828;
+    --card-foreground: #ebdbb2;
+    --popover: rgb(50 48 47 / 0.92);
+    --popover-foreground: #ebdbb2;
+    --primary: #83a598;
+    --primary-foreground: #1d2021;
+    --secondary: rgb(146 131 116 / 0.22);
+    --secondary-foreground: #ebdbb2;
+    --muted: rgb(146 131 116 / 0.22);
+    --muted-foreground: #a89984;
+    --accent: rgb(146 131 116 / 0.22);
+    --accent-foreground: #ebdbb2;
+    --destructive: #fb4934;
+    --border: rgb(146 131 116 / 0.32);
+    --input: rgb(235 219 178 / 0.14);
+    --ring: #83a598;
+    --chart-1: #83a598; --chart-2: #a89984; --chart-3: #fb4934; --chart-4: #d3869b; --chart-5: #b8bb26;
+    --glass-edge: rgb(235 219 178 / 0.1);
+    --sidebar: #181a1b;
+    --segment-on: #504945;
+    --red: #fb4934; --orange: #fe8019; --yellow: #fabd2f; --green: #b8bb26; --teal: #8ec07c;
+    --blue: #83a598; --indigo: #8b9fd9; --purple: #b16286; --pink: #d3869b; --gray: #928374;
+    --h1: var(--red); --h2: var(--orange); --h3: var(--yellow); --h4: var(--green); --h5: var(--teal); --h6: var(--blue);
+    --scrollbar: rgb(235 219 178 / 0.2); --scrollbar-hover: rgb(235 219 178 / 0.35);
+    --map-land: #282828; --map-water: #1f3136; --map-park: #2f3322;
+}

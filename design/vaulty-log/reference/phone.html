@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- The log on a phone: a page of its own, 17px text, 44px targets. Left at rest; right a bubble held: its meta and its menu (hover's place on touch). -->
+<html data-density="compact" data-scheme="gruvbox" class="dark" data-phone>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="log.css">
+<style>
+  body { background: color-mix(in srgb, var(--background) 70%, black); display: flex; gap: 40px; justify-content: center; align-items: center; height: 100vh; }
+  .phone { position: relative; width: 390px; height: 844px; border-radius: 54px; overflow: hidden; background: var(--background); box-shadow: 0 0 0 10px #111, 0 0 0 11px #333, 0 30px 60px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; }
+  .sbar { height: 54px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 42px; font-size: 16px; font-weight: 600; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 124px; height: 36px; border-radius: 18px; background: #000; }
+  .sicons { display: flex; gap: 6px; align-items: center; }
+  .sicons i { display: block; width: 25px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--foreground); position: relative; }
+  .sicons i::after { content: ""; position: absolute; inset: 2.5px 6px 2.5px 2.5px; background: var(--foreground); border-radius: 2px; }
+  .sicons b { display: block; width: 17px; height: 11px; background: linear-gradient(90deg, var(--foreground) 0 3px, transparent 3px 4.5px, var(--foreground) 4.5px 7.5px, transparent 7.5px 9px, var(--foreground) 9px 12px, transparent 12px 13.5px, var(--foreground) 13.5px); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+  .phead { height: 48px; flex-shrink: 0; display: flex; align-items: center; padding: 0 6px; }
+  .phead .who { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600; margin-right: -44px; }
+  .pb { display: grid; place-items: center; width: 44px; height: 44px; color: var(--foreground); }
+  .pb .ico { width: 22px; height: 22px; }
+  .pb.dim { color: var(--muted-foreground); }
+  .pbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .home { height: 34px; flex-shrink: 0; position: relative; }
+  .home::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: var(--foreground); transform: translateX(-50%); }
+  .shade { position: absolute; inset: 0; background: rgb(0 0 0 / 0.35); z-index: 4; }
+  .lift { position: absolute; z-index: 5; }
+  .phone .menu { font-size: 16px; min-width: 230px; border-radius: 14px; padding: 6px; }
+  .phone .menu .mi { height: 44px; padding: 0 12px; gap: 12px; }
+  .phone .menu .mi .ico { width: 18px; height: 18px; }
+  .caption { position: absolute; bottom: -2px; }
+</style>
+<script src="icons.js"></script><script src="gem.js"></script><script src="log.js"></script><script src="content.js"></script>
+</head>
+<body>
+<div class="phone" id="a"></div>
+<div class="phone" id="b"></div>
+<script>
+  const shell = (id) => {
+    const el = document.getElementById(id)
+    el.innerHTML = `<div class="island"></div><div class="sbar"><span>9:41</span><span class="sicons"><b></b><i></i></span></div>
+      <div class="phead"><span class="pb">${I("chevron-left")}</span><span class="who"><canvas data-vaulty="awake" data-cell="1"></canvas>Vaulty</span><span class="pb dim">${I("search")}</span><span class="pb dim">${I("ellipsis")}</span></div>
+      <div class="pbody"></div><div class="home"></div>`
+    return el
+  }
+  renderLog(shell("a").querySelector(".pbody"), { fit: "phone", head: false, entries: PHONE, fadeTop: true })
+  const b = shell("b")
+  const held = PHONE.indexOf(PHONE.find((e) => e.ask?.voice))
+  const tapped = PHONE.map((e, i) => (i === held ? { ...e, hover: true } : e))
+  renderLog(b.querySelector(".pbody"), { fit: "phone", head: false, entries: tapped, fadeTop: true })
+  // Held: the ask lifts over a shade, its menu under it (watchHolds, menuFor).
+  const bubble = b.querySelector(".turn.hover .bubble"), r = bubble.getBoundingClientRect(), pr = b.getBoundingClientRect()
+  const meta = b.querySelector(".turn.hover .meta"), mr = meta.getBoundingClientRect()
+  b.insertAdjacentHTML("beforeend", `<div class="shade"></div>
+    <div class="lift log" data-fit="phone" style="height:auto;top:${mr.top - pr.top}px;right:${pr.right - mr.right}px"><div class="meta" style="position:static;opacity:1;color:var(--foreground)">${meta.innerHTML}</div></div>
+    <div class="lift" style="top:${r.top - pr.top}px;left:${r.left - pr.left}px;width:${r.width}px"><div class="log" data-fit="phone" style="height:auto"><div class="bubble" style="max-width:none;background:color-mix(in srgb, var(--foreground) 14%, var(--background))">${bubble.innerHTML}</div></div></div>
+    <div class="menu" style="top:${r.bottom - pr.top + 10}px;right:16px">
+      <div class="mi">${I("copy")}Copy</div>
+      <div class="mi">${I("audio-lines")}Details: audio, timing</div>
+      <div class="mi">${I("file-text")}Open where it was said</div></div>`)
+  drawVaulty()
+</script>
+</body>
+</html>

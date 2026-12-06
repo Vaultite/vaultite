@@ -1,0 +1,37 @@
+/* A believable app frame around the log, with the user's setup: pane cards, no tab bar, no rails, compact. Geometry
+   from index.css (--pane-gap, the status bar's chips: h-6, a gap in from the card's corner) and SidebarHeading. */
+.window { position: relative; width: 100vw; height: 100vh; display: flex; overflow: hidden;
+  background: color-mix(in oklab, var(--sidebar), var(--sidebar) var(--space-mix, 9%)); }
+.pane { position: relative; flex: 1; min-width: 0; margin: var(--pane-gap) 0 var(--pane-gap) var(--pane-gap); border-radius: var(--radius-card); overflow: hidden;
+  background: var(--background); box-shadow: var(--card-edge), var(--card-lift); display: flex; flex-direction: column; }
+.titlerow { height: calc(var(--spacing) * 10); flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 14px; color: var(--muted-foreground); font-size: 13px; }
+.lights { display: flex; gap: 8px; margin-right: 14px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--muted-foreground) 35%, transparent); }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.tbtn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted-foreground); }
+.tbtn .ico { width: 16px; height: 16px; }
+.crumb { flex: 1; text-align: center; font-size: 13px; color: var(--muted-foreground); }
+.crumb b { color: var(--foreground); font-weight: 500; }
+.note { flex: 1; overflow: hidden; padding: 28px 56px 0; }
+.note .in { max-width: 640px; margin: 0 auto; font-size: 16px; line-height: 1.6; }
+.note h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 4px; font-weight: 700; letter-spacing: -0.01em; color: var(--h1); }
+.note .props { display: flex; gap: 14px; font-size: 13px; color: var(--muted-foreground); margin-bottom: 18px; }
+.note h2 { font-size: 19px; margin: 22px 0 6px; font-weight: 650; color: var(--h2); }
+.note p { margin: 0 0 12px; }
+.note ul { margin: 0 0 12px; padding-left: 22px; }
+.note li { margin: 3px 0; }
+.note .task { list-style: none; margin-left: -22px; display: flex; gap: 8px; align-items: baseline; }
+.note .box { width: 13px; height: 13px; border-radius: 3.5px; box-shadow: inset 0 0 0 1.5px var(--muted-foreground); flex-shrink: 0; transform: translateY(1px); }
+.note .box.on { background: var(--primary); box-shadow: none; }
+.note .done { color: var(--muted-foreground); text-decoration: line-through; }
+.note .wl { color: var(--foreground); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--primary) 50%, transparent); text-underline-offset: 3px; }
+.note .flash { background: color-mix(in srgb, var(--teal) 14%, transparent); border-radius: 4px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 14%, transparent); }
+.status { position: absolute; right: var(--pane-gap); bottom: var(--pane-gap); height: calc(var(--spacing) * 6); display: flex; align-items: center; gap: 10px; padding: 0 8px;
+  border-radius: var(--radius-chip); background: var(--card); box-shadow: 0 0 0 0.5px var(--border), var(--card-lift); font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.status .sep { width: 0.5px; height: 14px; background: var(--border); }
+.status canvas { margin-right: -4px; }
+.sidebar { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; }
+.sb-top { height: calc(var(--spacing) * 10); margin-top: var(--pane-gap); flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 0 8px; }
+.sb-top .sp { flex: 1; }
+.sb-top .tbtn.on { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.sb-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: calc(var(--spacing) * 1); }

@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- The log as a page (a tab), wide: search and a small filter, scrolled back across two days. ?scheme=default&theme=light&menu=1 -->
+<html data-pane-cards data-density="compact">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="log.css">
+<link rel="stylesheet" href="frame.css">
+<style>
+  .pane { margin-right: var(--pane-gap); }
+  .pagehead { flex-shrink: 0; display: flex; align-items: center; gap: 6px; width: 100%; max-width: calc(44rem + 48px); margin: 0 auto; padding: 6px 24px 4px; position: relative; }
+  .pagehead .who { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; flex: 1; }
+  .search { display: flex; align-items: center; gap: 6px; width: 220px; height: calc(var(--spacing) * 7); padding: 0 8px; border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--foreground) 6%, transparent); font-size: 13px; color: var(--muted-foreground); }
+  .search .ico { width: 14px; height: 14px; }
+  .search .k { margin-left: auto; font-size: 12px; color: color-mix(in srgb, var(--muted-foreground) 55%, var(--card)); }
+  .filter { display: flex; align-items: center; gap: 4px; height: calc(var(--spacing) * 7); padding: 0 6px 0 8px; border-radius: var(--radius-control); font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+  .filter .ico { width: 14px; height: 14px; }
+  .filter.on { background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); }
+  .pbtn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted-foreground); }
+  .pbtn .ico { width: 16px; height: 16px; }
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .menu .mi .check .ico { width: 13px; height: 13px; color: inherit; }
+</style>
+<script src="icons.js"></script><script src="gem.js"></script><script src="log.js"></script><script src="content.js"></script>
+</head>
+<body>
+<div class="window"><section class="pane">
+  <div class="titlerow"><span class="lights"><i></i><i></i><i></i></span><span class="tbtn">${I("chevron-left")}</span><span class="tbtn"></span>
+    <span class="crumb"><b>Vaulty</b></span><span class="tbtn"></span><span class="tbtn"></span></div>
+  <div class="pagehead" id="head"></div>
+  <div class="body" id="log"></div>
+</section></div>
+<script>
+  const q = new URLSearchParams(location.search), root = document.documentElement
+  if (q.get("scheme") !== "default") root.dataset.scheme = "gruvbox"
+  if (q.get("theme") !== "light") root.classList.add("dark")
+  const menu = q.get("menu") === "1"
+  document.querySelector(".titlerow").innerHTML = `<span class="lights"><i></i><i></i><i></i></span><span class="tbtn">${I("chevron-left")}</span><span class="tbtn">${I("chevron-right")}</span><span class="crumb"><b>Vaulty</b></span><span class="tbtn">${I("search")}</span><span class="tbtn">${I("ellipsis")}</span>`
+  document.getElementById("head").innerHTML = `<span class="who"><canvas data-vaulty="awake" data-cell="1"></canvas>Vaulty</span>
+    <span class="search">${I("search")}<span>Search the log</span><span class="k">⌘F</span></span>
+    <span class="filter${menu ? " on" : ""}">Everything${I("chevron-down")}</span>
+    <span class="pbtn">${I("ellipsis")}</span>
+    ${menu ? `<div class="menu" style="top:40px;right:58px;min-width:190px">
+      <div class="mi"><span class="check">${I("check")}</span>Everything</div>
+      <div class="mi on"><span class="check"></span>What you said</div>
+      <div class="mi"><span class="check"></span>Sessions</div></div>` : ""}`
+  renderLog(document.getElementById("log"), { fit: "page", head: false, entries: PAGE, pin: "Yesterday", scrollTo: 60, latest: true })
+</script>
+</body>
+</html>

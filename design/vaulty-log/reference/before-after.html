@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Before: today's Conversations panel (Conversations.tsx Talk, fit "box" as the user's panels-scroll sidebar draws it, Page.tsx CompactTurn and JobRow, AskLine
+     compact), its classes rewritten as CSS at the same values, reserved hover rows included. After: the log. Same morning. -->
+<html data-pane-cards data-density="compact" data-scheme="gruvbox" class="dark">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="log.css">
+<link rel="stylesheet" href="frame.css">
+<style>
+  body { background: var(--background); display: flex; gap: 40px; justify-content: center; padding: 20px 0 0; height: 100vh; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .col h3 { margin: 0 4px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+  .side { width: 340px; height: 920px; background: var(--sidebar); border-radius: var(--radius-card); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent); display: flex; flex-direction: column; overflow: hidden; }
+  /* ---- before ---- */
+  .b-head { height: 20px; display: flex; align-items: center; padding: 0 2px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); flex-shrink: 0; }
+  .b-scroll { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: 6px; }
+  .b-stream { flex-shrink: 0; }
+  .b-panel { display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+  .seg { display: flex; background: var(--muted); padding: 2px; border-radius: 8px; margin: 0 2px; }
+  .seg span { flex: 1; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
+  .seg span.on { background: var(--segment-on); color: var(--foreground); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+  .sticky { padding: 4px 0 6px; background: var(--sidebar); }
+  .today { display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 2px 0 6px; }
+  .today b { flex: 1; font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+  .b-stream { display: flex; flex-direction: column; gap: 16px; padding: 4px 4px 16px; }
+  .earlier { align-self: center; font-size: 12px; color: var(--muted-foreground); padding: 2px 8px; }
+  .b-turn { display: flex; flex-direction: column; gap: 8px; }
+  .b-ask { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .b-bubble { max-width: 85%; border-radius: 16px 16px 4px 16px; background: color-mix(in srgb, var(--foreground) 7%, transparent); padding: 7px 12px; font-size: 13px; line-height: 19px; }
+  .aside { height: 15px; }
+  .b-reply { display: flex; flex-direction: column; gap: 4px; padding: 0 2px; font-size: 13px; line-height: 19px; }
+  .b-reply .m { color: var(--muted-foreground); }
+  .jobrow { display: flex; align-items: center; gap: 8px; height: 32px; border-radius: 6px; background: color-mix(in srgb, var(--foreground) 5%, transparent); padding: 0 10px; font-size: 13px; }
+  .jobrow .t { flex: 1; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .jobrow .w { font-size: 11.5px; font-weight: 500; }
+  .jobrow .ico { width: 14px; height: 14px; }
+  .askline { padding: 0 2px 8px; flex-shrink: 0; }
+  .askline .f { display: flex; align-items: flex-end; gap: 4px; border-radius: 10px; box-shadow: 0 0 0 0.5px var(--border); background: var(--card); padding: 2px 4px 2px 10px; }
+  .askline .ph { flex: 1; min-height: 28px; padding: 4px 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground); }
+  .askline .send { width: 24px; height: 24px; margin: 2px 0; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); opacity: 0.4; }
+  .askline .send .ico { width: 14px; height: 14px; }
+  .react { max-width: 85%; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--border); padding: 8px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
+  .after .sb-top { margin-top: 0; }
+  .after .log-head { margin-top: 0; }
+</style>
+<script src="icons.js"></script><script src="gem.js"></script><script src="log.js"></script><script src="content.js"></script>
+</head>
+<body>
+<div class="col"><h3>Before: today's Conversations panel</h3><div class="side" id="before"></div></div>
+<div class="col"><h3>After: Vaulty's log</h3><div class="side after"><div class="sb-top"><span class="tbtn on" id="t1"></span><span class="tbtn" id="t2"></span><span class="tbtn" id="t3"></span><span class="tbtn" id="t4"></span><span class="sp"></span><span class="tbtn" id="t5"></span></div><div class="sb-body" id="after"></div></div></div>
+<script>
+  const bar = `<div class="sb-top" style="margin-top:0"><span class="tbtn on">${I("messages-square")}</span><span class="tbtn">${I("list")}</span><span class="tbtn">${I("calendar")}</span><span class="tbtn">${I("inbox")}</span><span class="sp"></span><span class="tbtn">${I("panel-right")}</span></div>`
+  document.querySelector(".after .sb-top").outerHTML = bar
+  const turn = (ask, reply, did) => `<div class="b-turn"><div class="b-ask"><div class="b-bubble">${ask}</div><div class="aside"></div></div>
+    <div class="b-reply"><div>${reply}</div>${did ? `<div class="aside"></div>` : ""}</div></div>`
+  const job = (icon, tint, title, word) => `<div class="jobrow"><span class="ico" style="color:${tint}">${I(icon).replace(/^<span class="ico ">|<\/span>$/g, "")}</span><span class="t">${title}</span><span class="w" style="color:${tint}">${word}</span></div>`
+  // The user's sidebar scrolls by panel (appearance sidebarScroll: panels), so the panel is "box": the switch and Today
+  // stay at its top, the talk scrolls inside the panel's own scroller (two scrolls), the ask line sits at its foot.
+  // Sessions started by hand aren't in it at all; a job's row has no way to answer it.
+  document.getElementById("before").innerHTML = `${bar}<div class="b-head">Conversations</div>
+    <div class="sticky"><div class="seg"><span class="on">Talk</span><span>Comments</span></div></div>
+    <div class="today"><b>Today</b><span class="hbtn">${I("brain")}</span><span class="hbtn">${I("maximize-2")}</span></div>
+    <div class="b-scroll"><div class="b-stream">
+        ${turn("Draft the pricing page copy from Alice's notes", "On it in a session.")}
+        ${job("circle-check", "var(--green)", "Draft the pricing page copy", "Done")}
+        ${turn("What's on my plate for the Lighthouse launch today?", "The pricing copy is due at noon, Alice Park is waiting on your onboarding review, and the export crash still has no owner.")}
+        ${turn("@Vaulty make this paragraph shorter", "Cut it from five sentences to two. The dates stayed.", true)}
+        ${turn("what did alice want changed in onboarding", "The empty states rewritten, and step two merged into step one. Her notes are in Onboarding review.")}
+        ${turn("Fix the export crash and open a PR", "Sent it to a cloud session.")}
+        ${job("circle-dot", "var(--blue)", "Fix the export crash", "Working")}
+    </div></div>
+    <div class="askline"><div class="f"><span class="ph">Ask Vaulty…</span><span class="send">${I("arrow-up")}</span></div></div>`
+  renderLog(document.getElementById("after"), { fit: "panel", entries: BUSY.slice(2), fadeTop: true })
+  drawVaulty()
+</script>
+</body>
+</html>

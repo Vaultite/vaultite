@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Hover, live and menu states of the panel, each in a strip of the panel (340 px). -->
+<html data-pane-cards data-density="compact" data-scheme="gruvbox" class="dark">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="log.css">
+<style>
+  body { background: var(--background); padding: 28px 32px; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 340px); gap: 28px 44px; justify-content: center; }
+  .cell h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--foreground); }
+  .cell p.cap { margin: 0 0 10px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); min-height: 32px; }
+  .strip { position: relative; background: var(--sidebar); border-radius: var(--radius-card); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent); overflow: visible; }
+  .strip .log { height: auto; }
+  .strip .stream { padding-top: 22px; padding-bottom: 14px; }
+  .strip .log-scroll { mask-image: none; overflow: visible; }
+  .strip .composer { padding-top: 12px; }
+  .strip .stream:empty { display: none; }
+  .strip .log-body:has(.stream:empty) { display: none; }
+  .cursor { position: absolute; width: 14px; height: 20px; z-index: 9; pointer-events: none; }
+  .cursor svg { width: 100%; height: 100%; }
+</style>
+<script src="icons.js"></script><script src="gem.js"></script><script src="log.js"></script>
+</head>
+<body>
+<div class="sheet" id="sheet"></div>
+<script>
+  const cells = [
+    ["What you said: when, how, where", "Hovering a turn shows its meta in the gap above the ask. Nothing moves. Where it was said, if not here, is always shown.", (el) => renderLog(el, { head: false, composer: false, fit: "panel", entries: [
+      { k: "turn", hover: true, ask: { text: "What's on my plate for the Lighthouse launch today?", voice: "0:06", time: "9:02 AM" }, reply: "The pricing copy is due at noon, and Alice Park is waiting on your onboarding review." },
+      { k: "turn", hover: true, ask: { text: "@Vaulty make this paragraph shorter", note: "Lighthouse launch, line 14", time: "9:12 AM" }, reply: "Cut it from five sentences to two." },
+      { k: "turn", hover: true, ask: { text: "what did alice want changed in onboarding", via: "Telegram", time: "9:20 AM" }, reply: "The empty states rewritten." },
+    ] }), [[300, 92]]],
+    ["What it did, unfolded", "The did-line lights on hover and opens to each act: a click on one opens the note there, an edit shows its diff.", (el) => renderLog(el, { head: false, composer: false, entries: [
+      { k: "turn", ask: { text: "@Vaulty make this paragraph shorter", note: "Lighthouse launch, line 14" }, did: { icon: "pencil", text: "Edited Lighthouse launch · 3 lines", hover: true }, reply: "Cut it from five sentences to two." },
+      { k: "turn", ask: { text: "Tidy the status section and point me at what's left" },
+        did: { icon: "pencil", text: "Edited Lighthouse launch, pointed at line 32", open: true, acts: [
+          { icon: "pencil", text: "<b>Rewrote 2 lines</b> · Lighthouse launch, line 14", diff: [["del", "Launch is now planned for Dec 10,"], ["del", "as pricing slipped by two days."], ["add", "Launch moved to Dec 10."]] },
+          { icon: "crosshair", text: "<b>Pointed at</b> line 32, Launch day" },
+        ] }, reply: "Done. The checklist under Launch day is what's left." },
+    ] }), [[230, 120]]],
+    ["Sessions on hover", "A card lifts and shows it opens. A later line lights and offers the way back to its card; the card flashes when you get there.", (el) => renderLog(el, { head: false, composer: false, entries: [
+      { k: "card", hover: true, state: "working", title: "Fix the export crash", r2: "Cloud · Running the export tests", elapsed: "11 min" },
+      { k: "later", hover: true, state: "done", title: "Draft the pricing page copy", text: "finished" },
+      { k: "card", flash: true, state: "done", title: "Draft the pricing page copy", r2: "Cloud · Draft in Pricing page copy", elapsed: "14 min" },
+      { k: "raw", html: `<div class="tertiary" style="font-size:11.5px;text-align:center;margin-top:8px">after “Where it started”: scrolled to, ringed for 1.2 s</div>` },
+    ] }), [[318, 62], [318, 112]]],
+    ["Live: talking and thinking", "Held Talk key: your words arrive in a dim bubble as they're heard. Then the face looks up and the did-line shimmers until it acts or answers.", (el) => renderLog(el, { head: true, mood: "up", composer: { rec: true }, entries: [
+      { k: "turn", ask: { text: "Fix the export crash and open a PR", time: "9:31 AM" }, did: { thinking: true, text: "Thinking…" } },
+      { k: "turn", ask: { text: "and tell Alice when it's", live: true } },
+    ] })],
+    ["Heading on hover, and its menu", "Expand opens the page. ⋯ holds what's rare: usage and limits (the Companion page), what it has in context, settings, export.", (el) => {
+      renderLog(el, { head: true, headHover: true, moreOn: true, composer: false, entries: [
+        { k: "turn", ask: { text: "Where's the launch checklist?", voice: "0:02" }, did: { icon: "crosshair", text: "Pointed at Lighthouse launch, line 32" }, reply: "Under Launch day, near the end." },
+        { k: "turn", ask: { text: "Thanks" }, reply: "Anytime." },
+      ] })
+      el.insertAdjacentHTML("beforeend", `<div class="menu" style="top:24px;right:6px">
+        <div class="mi">${I("chart-column")}Usage and limits</div>
+        <div class="mi on">${I("brain")}What it has in context</div>
+        <div class="mi">${I("search")}Search the log<span class="k">⌘F</span></div>
+        <div class="sep"></div>
+        <div class="mi">${I("download")}Export the log…</div>
+        <div class="mi">${I("settings")}Companion settings</div></div>`)
+    }],
+    ["The composer", "At rest: attach, the field, the mic. Typing brings send. The mic's tooltip names the Talk key, the one shortcut worth teaching here.", (el) => {
+      renderLog(el, { head: false, composer: { typed: "Ask Alice if Dec 10 still works", focus: true }, entries: [] })
+      el.insertAdjacentHTML("beforeend", `<div style="height:14px"></div><div id="rest"></div>`)
+      renderLog(el.querySelector("#rest"), { head: false, composer: { hoverMic: true }, entries: [] })
+      el.querySelector("#rest").style.position = "relative"
+      el.querySelector("#rest").insertAdjacentHTML("beforeend", `<div class="tip" style="bottom:54px;right:6px">Talk<kbd>Hold ⌃⌥</kbd></div>`)
+    }],
+  ]
+  const sheet = document.getElementById("sheet")
+  const arrow = `<svg viewBox="0 0 14 20"><path d="M1 1 L1 16 L5 12.5 L8 19 L10.5 18 L7.6 11.6 L13 11.6 Z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg>`
+  for (const [title, cap, draw, cursors] of cells) {
+    sheet.insertAdjacentHTML("beforeend", `<div class="cell"><h3>${title}</h3><p class="cap">${cap}</p><div class="strip"></div></div>`)
+    const strip = sheet.lastElementChild.querySelector(".strip")
+    draw(strip)
+    for (const [x, y] of cursors || []) strip.insertAdjacentHTML("beforeend", `<span class="cursor" style="left:${x}px;top:${y}px">${arrow}</span>`)
+  }
+  drawVaulty()
+</script>
+</body>
+</html>

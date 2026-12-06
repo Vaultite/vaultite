@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The log in the right sidebar. ?scheme=gruvbox|default &theme=dark|light &day=busy|quiet|empty -->
+<html data-pane-cards data-density="compact">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="log.css">
+<link rel="stylesheet" href="frame.css">
+<script src="icons.js"></script><script src="gem.js"></script><script src="log.js"></script><script src="content.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  const q = new URLSearchParams(location.search), root = document.documentElement
+  if (q.get("scheme") !== "default") root.dataset.scheme = "gruvbox"
+  if (q.get("theme") !== "light") root.classList.add("dark")
+  const day = q.get("day") || "busy"
+  document.getElementById("app").innerHTML = frame({ statusWord: day === "busy" ? "Vaulty · 2 sessions" : "Vaulty" })
+  const empty = `<div class="empty"><canvas data-vaulty="awake" data-cell="3"></canvas>
+    <div class="l1">Ask Vaulty anything</div>
+    <div class="l2">Hold <kbd>⌃⌥</kbd> and talk, type below,<br>or write @Vaulty in a note.</div></div>`
+  renderLog(document.getElementById("panel"), {
+    fit: "panel", name: "Vaulty",
+    entries: day === "quiet" ? QUIET : BUSY,
+    empty: day === "empty" ? empty : undefined,
+    fadeTop: day === "busy",
+  })
+</script>
+</body>
+</html>
