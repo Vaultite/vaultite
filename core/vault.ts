@@ -9,7 +9,7 @@ import type { Manifest } from "./contracts/manifest.ts"
 import type { KeptText, StartTexts } from "./fmcache.ts"
 import type { ReadFile, Reading } from "./readahead.ts"
 import { reading as inTurn } from "./threadpool.ts"
-import { CACHES, type Listed, listVault, NOT_SETTINGS, placeholderStat, settingsStats, type Stat, statFrom, statsOf } from "./listing.ts"
+import { CACHES, type Listed, listVault, looks, NOT_SETTINGS, type Stale, placeholderStat, settingsStats, type Stat, statFrom, statsOf } from "./listing.ts"
 import { merge3, patchFrontmatter, same } from "./textedit.ts"
 import { dates, dump, YAMLError } from "./yaml.ts"
 import { tagsOf } from "./sections.ts"
@@ -752,14 +752,20 @@ export class Vault {
   }
 
   private watched = false
-  private stale = true
+  private isStale = true
+  private stale(why: Stale) {
+    this.isStale = true
+    this.strangers++
+    looks.stale[why]++
+  }
+  strangers = 0
   walked = 0
   private linkedOut = false
 
   watching(on: boolean, untold?: () => boolean, echo?: () => Promise<boolean>) {
     this.watched = on
     this.untold = on ? untold ?? null : null; this.echo = on ? echo ?? null : null
-    this.stale = true
+    this.stale(on ? "watcher started" : "watcher stopped")
     this.heardCount++
   }
   private untold: (() => boolean) | null = null; private echo: (() => Promise<boolean>) | null = null
@@ -781,7 +787,7 @@ export class Vault {
   heard(rel: string | null) {
     if (rel && unseen(rel)) return
     if (rel && this.indexed(rel)) return
-    this.stale = true
+    this.stale(rel ? "unknown file" : "unsaid")
     this.heardCount++
   }
 
@@ -792,8 +798,9 @@ export class Vault {
     const told = seen?.filter((r, i) => !this.indexedAs(r, now[i] ?? undefined))
     if (told && !told.length) return false
     if (told && this.settingsOnly(told)) return this.heardSettings()
-    if (!told || this.next || !this.filesVouched() || told.some((r) => !this.entries.has(r) && !this.others.has(r))) {
-      this.stale = true
+    const why = this.unsureOf(told)
+    if (!told || why) {
+      this.stale(why ?? "unsaid")
       this.heardCount += told?.length ?? 1
       return this.synced({ trusting: true })
     }
@@ -807,6 +814,13 @@ export class Vault {
       if (late.length || texts.size < md.length) return this.sync()
       return this.take(told, stats, texts)
     })
+  }
+
+  private unsureOf(told: string[] | undefined): Stale | null {
+    if (!told) return "unsaid"
+    if (this.next) return "walking"
+    if (!this.filesVouched()) return "unvouched"
+    return told.some((r) => !this.entries.has(r) && !this.others.has(r)) ? "unknown file" : null
   }
 
   private letGo = new Set<string>()
@@ -877,7 +891,7 @@ export class Vault {
   }
 
   filesVouched(within = VOUCH) {
-    return this.watched && !this.stale && !this.linkedOut && !this.missing.size && Date.now() - this.walked < within
+    return this.watched && !this.isStale && !this.linkedOut && !this.missing.size && Date.now() - this.walked < within
   }
 
   private settingsStale = false
@@ -1265,7 +1279,7 @@ export class Vault {
   private kindsSeen = ""
   private kindsChanged() {
     this.kindsVersion++
-    this.stale = true
+    this.stale("kinds")
   }
 
   register(kind: Kind) {
@@ -1376,20 +1390,20 @@ export class Vault {
     const fresh = !!pre && this.locks === pre.locks + 1 && this.holders === 1 && this.wrote === pre.wrote
     try {
       const at = fresh ? pre : await this.look({ ahead: false, before: pre })
-      if (fresh && this.heardCount === pre.heard) this.stale = false
+      if (fresh && this.heardCount === pre.heard) this.isStale = false
       if (fresh && this.settingsHeard === pre.settingsHeard) this.settingsStale = false
       const changed = await this.walk(at)
       this.walked = at.t0
       return changed
     } catch (e) {
-      this.stale = true
+      this.stale("walk failed")
       throw e
     } finally { this.owners = null }
   }
 
   private async look({ ahead, before }: { ahead: boolean; before?: Looked | null }): Promise<Looked> {
     const t0 = Date.now(), locks = this.locks, heard = this.heardCount, settingsHeard = this.settingsHeard, wrote = this.wrote
-    if (!ahead) this.stale = this.settingsStale = false
+    if (!ahead) this.isStale = this.settingsStale = false
     if (!ahead) this.doing = "listing the vault's files"
     const listed = (this.startTexts ? await this.reading?.listing() : null) ?? await listVault(this.path, evicted)
     await this.startRead

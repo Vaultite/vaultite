@@ -3,14 +3,15 @@ import path from "node:path"
 import { ECHO_DIR } from "./listing.ts"
 import { type TreeWatcher, watchTree } from "./treewatch.ts"
 
-const ECHO_WAIT = 500, ECHO_REST = 10_000
+const ECHO_WAIT = 500, ECHO_REST = 10_000, ECHO_REST_MOST = 320_000
 const isFolder = (abs: string) => { try { return fs.statSync(abs).isDirectory() } catch { return false } }
 
 export type VaultWatcher = { watcher: fs.FSWatcher | TreeWatcher; echo?: () => Promise<boolean> }
 
-export function watchVault(root: string, unwatched: (rel: string) => boolean, tellsLate: boolean, told: (rel: string | null) => void): VaultWatcher {
+export function watchVault(root: string, unwatched: (rel: string) => boolean, tellsLate: boolean, told: (rel: string | null) => void,
+  { wait = ECHO_WAIT, rest: restFirst = ECHO_REST } = {}): VaultWatcher {
   const echoes = new Map<string, () => void>()
-  let written = 0, deafUntil = 0, soon: Promise<boolean> | null = null
+  let written = 0, deafUntil = 0, rest = restFirst, soon: Promise<boolean> | null = null
   if (tellsLate) fs.mkdirSync(path.join(root, ECHO_DIR), { recursive: true })
   const heard = (rel: string | null) => {
     const echoed = rel === null ? undefined : echoes.get(rel)
@@ -31,11 +32,12 @@ export function watchVault(root: string, unwatched: (rel: string) => boolean, te
       const end = (ok: boolean) => {
         clearTimeout(timer)
         if (!echoes.delete(rel)) return
-        if (!ok) deafUntil = Date.now() + ECHO_REST
+        if (ok) rest = restFirst
+        else { deafUntil = Date.now() + rest; rest = Math.min(rest * 2, Math.max(restFirst, ECHO_REST_MOST)) }
         fs.promises.rm(abs, { force: true }).catch(() => {})
         done(ok)
       }
-      const timer = setTimeout(end, ECHO_WAIT, false)
+      const timer = setTimeout(end, wait, false)
       echoes.set(rel, () => end(true))
       fs.promises.writeFile(abs, "").catch(() => { end(false); return fs.promises.mkdir(path.dirname(abs), { recursive: true }).catch(() => {}) })
     })
