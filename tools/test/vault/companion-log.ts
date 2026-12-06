@@ -60,6 +60,37 @@ async function writer(check: Check) {
   check("talk: an answer taken back is an entry too, and the turn folds to what stands", all(mine().length === 4, mine()[3].kind === "answer", folded[0].said.join() === "Sorry: 9:42.", !folded[0].did.length), mine())
 }
 
+async function growsLate(check: Check) {
+  const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
+  const { exchangesOf, answersOf } = await import("../../../plugins/core/companion/talkfold.ts")
+  const t = Date.now() - 60_000, real = Date.now, mine = () => W.written().between(t, t + DAY).filter((e) => e.id.includes(`.${t.toString(36)}.7002`))
+  S.log.append(t, [{ seq: 7002, t, kind: "ask", text: "hand the ferry booking off", summoned: true, voice: true, for: "Claude", title: "Trips" }])
+  S.acts.append(t + 100, [{ t: t + 100, as: "Claude", op: "say", text: "On it." }])
+  mine()
+  Date.now = () => real() + 11 * 60_000
+  try {
+    S.acts.append(t + 200, [{ t: t + 200, as: "Claude", op: "say", text: "Booked: 9:12 from pier 3." }])
+    const sizes = [mine().length, mine().length, mine().length], parts = mine().filter((e) => e.kind === "answer")
+    check("talk: an answer that grows after ten minutes adds one entry, once, after the ones before it", all(sizes.join() === "3,3,3", parts[0].t < parts[1].t), mine())
+    check("talk: and folds to what was said, in order", exchangesOf(mine())[0].said.join(" | ") === "On it. | Booked: 9:12 from pier 3.", mine())
+  } finally { Date.now = real }
+  const late = answersOf([answer(1, t0 + 9, "second"), { ...answer(1, t0 + 5, "first"), id: "q1/a1" }, { ...answer(1, t0 + 1, "third"), id: "q1/a2" }].reverse()).get("q1")
+  check("talk: an answer's parts fold in part order, whatever their times", late?.said.join() === "second,first,third", late)
+}
+
+async function oversize(check: Check) {
+  const W = await import("../../../plugins/core/companion/talkwriter.ts"), S = await import("../../../plugins/core/companion/state.ts")
+  const t = Date.now() - 30_000, long = "x".repeat(30_000)
+  S.log.append(t, [{ seq: 7003, t, kind: "ask", text: `is this kept? ${long}`, summoned: true, for: "Claude", via: "c".repeat(90), path: `Notes/${long}.md` }])
+  S.acts.append(t + 100, [{ t: t + 100, as: "Claude", op: "say", text: long }, { t: t + 150, as: "Claude", op: "look", text: long }])
+  const mine = W.written().between(t, t + DAY).filter((e) => e.id.includes(".7003"))
+  const [a, b] = mine
+  check("talk: what's over a limit is cut to it, never dropped: nothing the user said is lost",
+    all(mine.length === 2, a.kind === "ask" && a.text.length === 20_000 && a.channel.length === 60 && a.link?.to.length === 2000, b.kind === "answer" && b.said?.[0].length === 20_000), mine.map((e) => e.id))
+  const odd = W.addTalk([{ id: "odd.1", t, kind: "ask", channel: "", text: "said on a channel with no name" }])
+  check("talk: an entry that still doesn't read as one keeps what the user said", all(odd.length === 1, odd[0].kind === "ask" && odd[0].text === "said on a channel with no name"), odd)
+}
+
 async function quiet(check: Check) {
   const { linesUp } = await import("../../../plugins/core/companion/talksessions.ts")
   const line = [linesUp(undefined, "working", false), linesUp("working", "needs you", false), linesUp("needs you", "working", false), linesUp("working", "done", false),
@@ -149,7 +180,7 @@ async function acrossMachines({ app, api, check, tmp }: VaultTest) {
     const sizes = [here().length, there().length]
     await far.sync()
     await far.sync()
-    check("machines: shared again, an id either has is kept once", [here().length, there().length].join() === sizes.join(), [sizes, here().length, there().length])
+    check("machines: shared again, an id either has is kept once", [here().length, there().length].join() === sizes.join(), [sizes, here().length, there()])
     online = false
     await api("POST", "ops/companion.heard", { channel: "chat-bot", id: "9002", said: "and a window seat" })
     far.log.append([farSaid(2, Date.now() - 1000)])
@@ -174,6 +205,8 @@ export default async ($: VaultTest) => {
   await folds($.check, await store($.check, $.tmp))
   await import("../../../plugins/core/companion/plugin.ts")
   await writer($.check)
+  await growsLate($.check)
+  await oversize($.check)
   await quiet($.check)
   await sessionLines($)
   const at = new Date(Date.now() - 3 * DAY).toISOString()

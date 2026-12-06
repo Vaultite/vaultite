@@ -4,8 +4,8 @@ import { type Exchange, exchanges } from "./conversation.ts"
 import { plugin } from "./self.ts"
 import { ownName } from "./settings.ts"
 import { acts, drawnLog, log, send, windows } from "./state.ts"
-import { Entry, type AnswerEntry, type SaidEntry } from "./talkentry.ts"
-import { type Answer, answersOf } from "./talkfold.ts"
+import { AnswerEntry, Entry, type SaidEntry } from "./talkentry.ts"
+import { type Answer, answersOf, partText } from "./talkfold.ts"
 import { logged } from "./talkhook.ts"
 import { talkLog } from "./talklog.ts"
 
@@ -15,14 +15,13 @@ export const machineName = () => os.hostname().replace(/\.local$/, "")
 const news = talk.onAppend((entries) => { for (const ws of windows.keys()) send(ws, { t: "talk", entries }) })
 plugin.onUnload(news)
 
-export function addTalk(list: Entry[]): Entry[] {
-  const ok = list.flatMap((e) => {
-    const r = Entry.safeParse({ machine: machineName(), ...e })
-    if (!r.success) said.error("an entry the talk's log can't keep", { id: e.id, why: r.error.issues[0]?.message })
-    return r.data ?? []
-  })
-  return talk.append(ok)
+function kept(e: Entry): Entry[] {
+  const r = Entry.safeParse({ machine: machineName(), ...e })
+  if (r.success) return [r.data]
+  said.warn("an entry the talk's log can't keep as it is", { id: e.id, why: r.error.issues[0]?.message })
+  return e.kind === "ask" || e.kind === "reply" || e.kind === "react" ? [{ id: e.id.slice(0, 300), t: e.t, kind: "ask", channel: "app", text: e.text.slice(0, 20_000) }] : []
 }
+export const addTalk = (list: Entry[]): Entry[] => talk.append(list.flatMap(kept))
 
 const REACT = ["edit", "accept", "reject", "dismiss"] as const, HOW = ["point", "shown"] as const
 const idOf = (e: Exchange) => `${talk.origin()}.${e.t.toString(36)}.${e.seq}`
@@ -33,7 +32,7 @@ function saidOf(e: Exchange, id: string): SaidEntry {
 }
 
 const starts = (a: string[], b: string[]) => a.length <= b.length && a.every((x, i) => x === b[i])
-const NONE: Answer = { said: [], did: [], results: [], drawings: [], parts: 0 }
+const NONE: Answer = { said: [], did: [], results: [], drawings: [], parts: 0, at: 0, last: "" }
 const more = <T>(xs: T[]) => (xs.length ? xs : undefined)
 const changed = (now: number | undefined, was: number | undefined) => (now !== was ? now : undefined)
 export function answerDelta(have: Answer | undefined, e: Exchange): Omit<AnswerEntry, "id" | "t" | "kind" | "re"> | null {
@@ -45,18 +44,19 @@ export function answerDelta(have: Answer | undefined, e: Exchange): Omit<AnswerE
   return Object.values(out).some((v) => v !== undefined) ? out : null
 }
 
-const RECENT_MS = 10 * 60_000
+const MAX_PARTS = 400
+const cut = (xs: string[] | undefined, n: number) => xs?.map((x) => x.slice(0, n))
+function partOf(said: Exchange, id: string, a: Answer | undefined): Entry[] {
+  const e = { ...said, said: cut(said.said, 20_000) ?? [], did: cut(said.did, 2400) ?? [], results: cut(said.results, 20_000) }
+  const d = answerDelta(a, e), parts = a?.parts ?? 0
+  const part = d && AnswerEntry.safeParse({ ...d, id: `${id}/a${parts}`, t: Math.max(e.t, a?.at ?? 0) + 1, kind: "answer", re: id, channel: e.channel ?? "app" }).data
+  return part && partText(part) !== a?.last && parts < MAX_PARTS ? [part] : []
+}
 export function writeDay(day: string, name = ownName()) {
   const xs = exchanges(log.read(day), acts.read(day), [], name, { reactions: true, drawn: drawnLog.read(day) })
   if (!xs.length) return
-  const have = talk.between(xs[0].t, Infinity), ids = new Set(have.map((e) => e.id)), answers = answersOf(have), now = Date.now()
-  const add: Entry[] = []
-  for (const e of xs) {
-    const id = idOf(e), a = answers.get(id), d = answerDelta(a, e)
-    if (!ids.has(id)) add.push(saidOf(e, id))
-    if (d) add.push({ ...d, id: `${id}/a${a?.parts ?? 0}`, t: now - e.t < RECENT_MS ? Math.max(now, e.t + 1) : e.t + 1 + (a?.parts ?? 0), kind: "answer", re: id, channel: e.channel ?? "app" })
-  }
-  addTalk(add)
+  const have = talk.between(xs[0].t, Infinity), ids = new Set(have.map((e) => e.id)), answers = answersOf(have)
+  addTalk(xs.flatMap((e) => { const id = idOf(e); return [...(ids.has(id) ? [] : [saidOf(e, id)]), ...partOf(e, id, answers.get(id))] }))
 }
 
 const WRITE_MS = 150
