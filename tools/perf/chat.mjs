@@ -1,9 +1,3 @@
-// What a long Claude Code chat costs its page: a made-up session over its socket (no session runs), grown to each size,
-// then a turn's words streamed into it at 30 updates a second; also opening one that long and scrolling it.
-//   node tools/perf/chat.mjs <base> [--sizes 300,1500,4000] [--updates 200] [--out r.json] [--only stream,open,scroll] [--renders] [--profile]
-// --renders counts the components React draws per update (its walk costs script: times from a run without it).
-// --profile prints the streamed updates' heaviest functions at the largest size (self time, with the built code there).
-// WRITES: nothing (the chat is the page's alone). Headless, reduced motion.
 import fs from "node:fs"
 import { launch } from "../../web/qa/lib/qa.mjs"
 import { routeSocket } from "../../web/qa/lib/sockets.mjs"
@@ -11,9 +5,15 @@ import { routeSocket } from "../../web/qa/lib/sockets.mjs"
 const args = process.argv.slice(2)
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d }
 const BASE = args.find((a) => /^https?:/.test(a))?.replace(/\/?$/, "/")
-if (!BASE) { console.error("node tools/perf/chat.mjs <base> [--sizes 300,1500,4000] [--updates 200] [--out r.json] [--only stream,open,scroll]"); process.exit(2) }
+const USAGE = `What a long Claude Code chat costs its page, from a made-up session over its socket (no session runs, nothing written):
+each size's cost per streamed update (30 a second), opening a chat that long, and scrolling it. Headless, reduced motion.
+  node tools/perf/chat.mjs <base> [--sizes 300,1500,4000] [--updates 200] [--out r.json] [--only stream,open,scroll]
+    [--turn 12]   entries a turn; 100000 is an agent working for hours in one turn, the words streamed into it
+    [--renders]   components React draws per update (its walk costs script: take times from a run without it)
+    [--profile]   the heaviest functions per update at the largest size, with the built code there`
+if (!BASE) { console.error(USAGE); process.exit(2) }
 const SIZES = opt("sizes", "300,1500,4000").split(",").map(Number), UPDATES = Number(opt("updates", "200")), OUT = opt("out", "")
-const ONLY = opt("only", "stream,open,scroll").split(","), RENDERS = args.includes("--renders"), PROFILE = args.includes("--profile")
+const TURN = Number(opt("turn", "12")), ONLY = opt("only", "stream,open,scroll").split(","), RENDERS = args.includes("--renders"), PROFILE = args.includes("--profile")
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const T0 = Date.UTC(2026, 10, 2, 9)
@@ -21,9 +21,8 @@ const at = (s) => new Date(T0 + s * 1000).toISOString()
 const S = (state) => ({ id: "qa-chat", state, cwd: "/Users/alice/lighthouse", account: "default", by: "app", model: "claude-opus-5-5", effort: "high", mode: "auto",
   started: Date.now() - 600_000, at: Date.now() - 5000, asks: [], seq: 1, told: 0, turn: null, background: 0 })
 const para = (n) => `Step ${n}: the **launch page** builds from its front matter now, and \`build.ts\` reads the date.\n\n- one thing checked\n- another thing checked\n\n\`\`\`ts\nconst date = front.launch ?? today()\nconsole.log(date)\n\`\`\`\n`
-/** The n-th entry of a made-up session: turns of 12 (a message, thinking, tools, words, a subagent's steps, the result). */
 function entry(n) {
-  const k = n % 12
+  const t = n % TURN, k = t === 0 ? 0 : t === TURN - 1 ? 11 : 1 + (t % 10)
   if (k === 0) return { k: "user", id: `u${n}`, text: `Now do part ${n}`, at: at(n) }
   if (k === 1) return { k: "thinking", id: `m${n}:0`, text: `I should look at part ${n} first.`, at: at(n) }
   if (k === 11) return { k: "result", id: `r${n}`, ok: true, ms: 40000, at: at(n) }
@@ -37,16 +36,20 @@ function entry(n) {
 const hello = (entries) => JSON.stringify({ t: "hello", id: "qa-chat", found: true, s: S("working"), title: "A long session", cwd: "/Users/alice/lighthouse", account: "default",
   model: "claude-opus-5-5", effort: "high", tui: null, driven: "", history: { entries, start: 0, total: entries.length } })
 
-// React's devtools hook, counting each commit's components that rendered
-const COUNT = `(() => { const P = window.__renders = { n: 0 }, COMP = new Set([0, 1, 11, 14, 15])
-  const walk = (f) => { for (let c = f; c; c = c.sibling) { if (COMP.has(c.tag) && (c.flags & 1)) P.n++; if (c.child) walk(c.child) } }
+const COUNT_RENDERS_HOOK = `(() => { const P = window.__renders = { n: 0 }, COMP = new Set([0, 1, 11, 14, 15])
+  const mount = (f) => { for (let c = f; c; c = c.sibling) { if (COMP.has(c.tag)) P.n++; if (c.child) mount(c.child) } }
+  const walk = (f) => { for (let c = f.child; c; c = c.sibling) { const a = c.alternate
+    if (!a) { if (COMP.has(c.tag)) P.n++; if (c.child) mount(c.child); continue }
+    if (COMP.has(c.tag) && (c.flags & 1)) P.n++
+    if (c.child !== a.child) walk(c) } }
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, isDisabled: false, renderers: new Map(), inject() { return 1 }, checkDCE() {},
-    onScheduleFiberRoot() {}, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, onCommitFiberRoot(_id, root) { try { walk(root.current.child) } catch {} } } })()`
+    onScheduleFiberRoot() {}, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {},
+    onCommitFiberRoot(_id, root) { try { const cur = root.current; if (!cur.alternate) mount(cur.child); else if (cur.child !== cur.alternate.child) walk(cur) } catch {} } } })()`
 const browser = await launch({ args: ["--js-flags=--expose-gc", "--enable-precise-memory-info"] })
 const result = { stream: [], open: [], scroll: [] }
 async function page(first) {
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" })).newPage()
-  if (RENDERS) await p.addInitScript(COUNT)
+  if (RENDERS) await p.addInitScript(COUNT_RENDERS_HOOK)
   const sock = { ws: null }
   await routeSocket(p, /\/api\/claude-code\/chat\/qa-chat$/, (ws) => { sock.ws = ws; if (first) ws.send(hello(first)) })
   const cdp = await p.context().newCDPSession(p)
@@ -66,6 +69,8 @@ function heaviest(profile) {
     const k = `${f.functionName || "(anonymous)"} ${where} ${code}`
     by.set(k, (by.get(k) ?? 0) + (dt.get(n.id) ?? 0))
   }
+  const js = [...by].filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).reduce((s, [, us]) => s + us, 0)
+  console.log(`${(js / 1000 / UPDATES).toFixed(3)} ms/update of JavaScript in all`)
   for (const [k, us] of [...by].sort((x, y) => y[1] - x[1]).slice(0, 30)) console.log(`${(us / 1000 / UPDATES).toFixed(3)} ms/update  ${k}`)
 }
 const per = (a, b, n) => Object.fromEntries(["TaskDuration", "ScriptDuration", "RecalcStyleDuration", "LayoutDuration"].map((k) => [k.replace("Duration", "").replace("Recalc", "").toLowerCase(), +((b[k] - a[k]) * 1000 / n).toFixed(2)]))
@@ -77,7 +82,7 @@ if (ONLY.includes("stream")) {
   for (const size of SIZES) {
     for (; n < size; n++) { P.send({ t: "put", e: entry(n) }); if (n % 20 === 0) await wait(20) }
     await wait(3000)
-    P.send({ t: "put", e: { k: "user", id: `us${size}`, text: "Explain it", at: at(n) } })
+    if (TURN < 100000) P.send({ t: "put", e: { k: "user", id: `us${size}`, text: "Explain it", at: at(n) } })
     await wait(500)
     let text = ""
     const r0 = RENDERS ? await P.p.evaluate(() => window.__renders.n) : 0
