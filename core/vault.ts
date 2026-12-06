@@ -887,6 +887,8 @@ export class Vault {
     return Promise.resolve(false)
   }
 
+  private toldLate() { return !this.echo && !!this.untold?.() }
+
   private undrained(trusting: boolean) {
     return this.synced({ trusting: trusting && this.settingsStale })
   }
@@ -914,7 +916,7 @@ export class Vault {
 
   synced({ trusting = false, drained = false, since = Infinity } = {}): Promise<boolean> {
     if (trusting && (!this.next || this.checking) && this.vouched(this.checking ? Infinity : VOUCH)) return Promise.resolve(false)
-    const trusted = trusting && !(!this.echo && this.untold?.()) ? this.trustedNow() : null
+    const trusted = trusting && !this.toldLate() ? this.trustedNow() : null
     if (trusted) return trusted
     if (drained) return this.heardAll(trusting, since).then((ok) => (ok ? false : this.undrained(trusting)))
     const after = trusting ? this.trustedNow() : null

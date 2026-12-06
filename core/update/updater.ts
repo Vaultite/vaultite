@@ -10,7 +10,7 @@ import { logger } from "../log.ts"
 import { capped, changedFiles, commitsNotIn, commitsSince, currentBranch, dirtyFiles, fetchBranch, gitIn, originRepo, pickTarget, relation, sameFilesOn, short } from "./git.ts"
 import { isObj } from "../values.ts"
 
-const Kept = z.object({ last: UpdateStatus.shape.last.catch(undefined), error: UpdateStatus.shape.error.catch(undefined) })
+const Kept = z.object({ last: UpdateStatus.shape.last.catch(undefined), error: UpdateStatus.shape.error.catch(undefined), restarted: z.number().optional().catch(undefined) })
 type Kept = z.infer<typeof Kept>
 const keptIn = (file: string): Kept => { const r = readJson(file, Kept); return r.ok ? r.value : {} }
 
@@ -34,6 +34,7 @@ export type UpdaterOptions = {
   busy: () => Promise<Busy | null>
   holdAtMost?: number
   restart: () => void
+  restartEvery?: number
   /** How often a built update that restarts asks again whether the browser is quiet (ms). */
   quietEvery?: number
   /** Whether taking these changed files restarts the server (the host's rule; default: it does, not being known). */
@@ -47,7 +48,9 @@ export type UpdaterOptions = {
 }
 
 const MINUTE = 60_000
-export const HOLD_AT_MOST = 30 * MINUTE
+export const HOLD_AT_MOST = 30 * MINUTE, RESTART_EVERY = 15 * MINUTE
+export const restartsIn = (p: { restarts: boolean; every?: number; restarted?: number; now: number }) =>
+  p.restarts && p.every && p.restarted ? Math.max(0, p.restarted + p.every - p.now) : 0
 export const errText = (e: unknown) => String((isObj(e) && (e.stderr || e.message)) || e).trim().split("\n").slice(-3).join(" ").slice(0, 500)
 
 let status: UpdateStatus = { branch: null, state: "off", why: "not a service install following a branch (vau service install --updates <branch>)", checked: null }
@@ -104,11 +107,16 @@ export function checkForUpdate(o: UpdaterOptions): Promise<UpdateStatus> {
   return looking ??= lookOnce(o).finally(() => { looking = null }).then(updateStatus)
 }
 
+function pacedWhy(o: UpdaterOptions, kept: Kept, restarts: boolean, next: string) {
+  const every = o.restartEvery ?? 0, wait = restartsIn({ restarts, every, restarted: kept.restarted, now: Date.now() })
+  return wait ? `${short(next)} restarts the server, which an update restarted under ${Math.round(every / MINUTE)} min ago: it goes in within ${Math.ceil(wait / MINUTE)} min, with what lands until then` : null
+}
+
 async function lookOnce(o: UpdaterOptions): Promise<UpdateStatus> {
   const git = gitIn(o.root), log = o.log ?? toLog
   let kept = keptIn(o.stateFile)
   let origin: string | undefined
-  const keep = () => { try { fs.mkdirSync(path.dirname(o.stateFile), { recursive: true }); fs.writeFileSync(o.stateFile, JSON.stringify({ last: kept.last, error: kept.error })) } catch { /* shown, not kept */ } }
+  const keep = () => { try { fs.mkdirSync(path.dirname(o.stateFile), { recursive: true }); fs.writeFileSync(o.stateFile, JSON.stringify({ last: kept.last, error: kept.error, restarted: kept.restarted })) } catch { /* shown, not kept */ } }
   const set = (state: UpdateState, why: string, more: { next?: string; blocked?: Blocked; ci?: Judged[]; error?: unknown } = {}) => {
     status = { branch: o.branch, state, why, checked: Date.now(), ...(o.running ? { running: o.running } : {}), ...(origin ? { origin } : {}),
       ...(more.next ? { next: more.next } : {}), ...(more.blocked ? { blocked: more.blocked } : {}), ...(more.ci ? { ci: more.ci } : {}), ...(kept.last ? { last: kept.last } : {}), ...(kept.error ? { error: kept.error } : {}) }
@@ -145,6 +153,8 @@ async function lookOnce(o: UpdaterOptions): Promise<UpdateStatus> {
     const next = target.to
     // (busy holds only a restart: an update of the web app alone goes through while agents browse)
     const files = await changedFiles(git, running, next), restarts = o.restarts?.(files) ?? true
+    const paced = pacedWhy(o, kept, restarts, next)
+    if (paced) return set("waiting", paced, { next })
     const b = await o.busy(), busy = b?.why
     if (restarts && holding(o, b)) return set("waiting", `busy: ${busy}; the update restarts the server`, { next })
     set("updating", `updating to ${short(next)} (${plural(files.length, "file")})`, { next })
@@ -160,7 +170,7 @@ async function lookOnce(o: UpdaterOptions): Promise<UpdateStatus> {
     const past = restart && heldSince !== null && last ? `; busy held it ${Math.round((Date.now() - heldSince) / MINUTE)} min, its most (${last.why})` : ""
     heldSince = null
     const elsewhere = target.ci.elsewhere ?? []
-    kept = { last: { from: running, to: next, at: Date.now(), restarted: restart, ...(elsewhere.length ? { elsewhere } : {}) } }
+    kept = { last: { from: running, to: next, at: Date.now(), restarted: restart, ...(elsewhere.length ? { elsewhere } : {}) }, restarted: restart ? Date.now() : kept.restarted }
     keep()
     o.running = next // (a web-only update is live once built)
     const red = elsewhere.length ? `; CI is red on it elsewhere: ${elsewhere.join(", ")}` : ""
