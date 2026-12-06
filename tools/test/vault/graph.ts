@@ -403,24 +403,55 @@ export default async ($: VaultTest) => {
     await api("GET", "graph")
     const edits = ["Now [[Far]] and ![[pic.png]].\n", "---\nup: '[[Far]]'\n---\n\nOnly [[pic.png]].\n", "[[Graph test/Typed]] gone, [[Alone]] itself.\n", "![[pic.png]]\n"]
     const sorted = (g: Any) => JSON.stringify([g.nodes.map((n: Any) => JSON.stringify(n)).sort(), g.edges.map((e: Any) => JSON.stringify(e)).sort()])
+    const { vaultGraph } = await import("../../../plugins/core/graph/plugin.ts")
+    const { Vault } = await import("../../../core/vault.ts")
+    const kept = async () => { await $.vault.sync(); return sorted(vaultGraph($.vault)) }
+    const copyWithItsOwnWriteGate = path.join($.tmp, "vault read anew")
+    const whole = async () => {
+      fs.rmSync(copyWithItsOwnWriteGate, { recursive: true, force: true }); fs.cpSync(VAULT, copyWithItsOwnWriteGate, { recursive: true })
+      const v = new Vault(copyWithItsOwnWriteGate); await v.sync(); return sorted(vaultGraph(v))
+    }
+    await $.settled()
     let same = true, linked = true
     for (const text of edits) {
-      write("Graph test/Alone.md", text); await $.vault.sync()
-      let edited: Any = null, scratch: Any = null
-      for (let i = 0; i < 5 && (!edited || sorted(edited) !== sorted(scratch)); i++) {
-        await $.vault.sync()
-        ;[, edited] = await api("GET", "graph?archived=true")
-        write("Graph test/Scratch.md", "x\n"); await $.vault.sync(); await api("GET", "graph")
-        fs.rmSync(path.join(VAULT, "Graph test/Scratch.md")); await $.vault.sync()
-        ;[, scratch] = await api("GET", "graph?archived=true")
-      }
-      same &&= sorted(edited) === sorted(scratch)
-      linked &&= edited.nodes.some((n: Any) => n.path === "Graph test/pic.png") === text.includes("pic.png")
+      write("Graph test/Alone.md", text)
+      same &&= await kept() === await whole()
+      linked &&= (await api("GET", "graph?archived=true"))[1].nodes.some((n: Any) => n.path === "Graph test/pic.png") === text.includes("pic.png")
     }
     write("Graph test/Alone.md", "No links at all.\n")
     const [, after] = await api("GET", "graph")
     check("graph after edits: as built from scratch; an attachment is a node while linked", same && linked && !after.nodes.some((n: Any) => n.path === "Graph test/pic.png"), { same, linked })
     fs.rmSync(path.join(VAULT, "Graph test/pic.png"))
+    const at = (rel: string) => path.join(VAULT, rel)
+    const steps: [string, () => void][] = [
+      ["new files", () => {
+        write("Pin/A.md", "[[B]], [[Bee]], [[Twin]], [[Later]], [[Pin/y/Twin]] and [c](./y/C.md).\n")
+        write("Pin/B.md", "---\naliases: [Bee]\nup: \"[[A]]\"\n---\n\nBack to [[A]].\n")
+        write("Pin/x/Twin.md", "One of two.\n"); write("Pin/y/Twin.md", "The other, to [[A]].\n"); write("Pin/y/C.md", "The nearest [[Twin]].\n")
+      }],
+      ["a link's file arrives", () => write("Pin/Later.md", "Here now, with [[C]].\n")],
+      ["a rename", () => fs.renameSync(at("Pin/B.md"), at("Pin/Bee two.md"))],
+      ["one of two of a name removed", () => fs.rmSync(at("Pin/y/Twin.md"))],
+      ["a nearer file of the name", () => write("Pin/Twin.md", "Nearest to A.\n")],
+      ["an alias given", () => write("Pin/Later.md", "---\naliases: [B, Twin]\n---\n\nHere now, with [[C]].\n")],
+      ["an alias taken away", () => write("Pin/Later.md", "Here now, with [[C]].\n")],
+      ["an attachment linked, then there", () => { write("Pin/A.md", "[[B]], ![[shot.png]] and [[Twin]].\n"); fs.writeFileSync(at("Pin/shot.png"), "png") }],
+      ["the attachment removed", () => fs.rmSync(at("Pin/shot.png"))],
+      ["a file archived", () => { fs.mkdirSync(at("Pin/.archive")); fs.renameSync(at("Pin/Twin.md"), at("Pin/.archive/Twin.md")) }],
+      ["a folder renamed", () => fs.renameSync(at("Pin/y"), at("Pin/z"))],
+      ["a file removed, another new, at once", () => { fs.rmSync(at("Pin/Bee two.md")); write("Pin/B.md", "Back, to [[Twin]].\n") }],
+      ["a link edited", () => write("Pin/z/C.md", "Now [[A]] and [[Pin/x/Twin]].\n")],
+    ]
+    const differs: string[] = []
+    await kept()
+    for (const [name, make] of steps) {
+      make()
+      if (await kept() !== await whole()) differs.push(name)
+    }
+    const pinned = JSON.parse(await kept())
+    check("graph kept between requests: as a vault read anew makes it, after renames, new files and removed ones", !differs.length &&
+      pinned[1].some((e: string) => e.includes("Pin/z/C.md") && e.includes("Pin/x/Twin.md")) && pinned[0].some((n: string) => n.includes("Pin/.archive/Twin.md")), differs)
+    await $.removeFolder("Pin")
   }
   Object.assign($.vars, { board })
 }
