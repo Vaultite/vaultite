@@ -10,18 +10,10 @@ COPY package.json package-lock.json .npmrc ./
 # Keep the Claude binary and PLUGIN_PACKAGES (core/rules.ts): agents and vault plugins depend on them.
 RUN npm ci --omit=dev && npm cache clean --force \
   && rm -rf \
-    node_modules/@aiden0z \
-    node_modules/echarts \
-    node_modules/maplibre-gl \
-    node_modules/@maplibre \
     node_modules/@zxcvbn-ts \
     node_modules/@ghostery \
     node_modules/@electron-internal \
-    node_modules/@dnd-kit \
     node_modules/@types \
-    node_modules/d3-force \
-    node_modules/sonner \
-    node_modules/uqr \
     node_modules/docx-preview \
     node_modules/foliate-js \
     node_modules/node-pty/prebuilds/darwin-arm64 \
