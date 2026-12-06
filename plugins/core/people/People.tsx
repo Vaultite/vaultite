@@ -71,7 +71,7 @@ export function PeopleDue({ store }: BlockCtx) {
   return (
     <Panel title="Reach out" icon={Users} tint={TINT}>
       {!due.length ? (
-        <Empty>{fresh ? `Nobody is overdue. ${fresh} people have no check-ins yet: add one to their timeline, or tell Claude.` : "You're caught up with everyone."}</Empty>
+        <Empty>{!all.length ? "No people yet. Tell Claude about someone, or give a note the property type: person." : fresh ? `Nobody is overdue. ${fresh} people have no check-ins yet: add one to their timeline, or tell Claude.` : "You're caught up with everyone."}</Empty>
       ) : (
         <List>
           {due.map(({ p, st }) => (

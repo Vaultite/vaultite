@@ -6,6 +6,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- People: with no people yet, Reach out says so and how to add one, where it said "You're caught up with everyone".
 - `vau mcp` with Vaultite not running answers its client with what to do (open the app or start the server), where
   the client waited on a request that was never answered.
 - Vaults from other apps: turning a plugin off no longer says "turned off the original, so only one draws it".
