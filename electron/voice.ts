@@ -229,6 +229,7 @@ export function companionVoice(o: {
     clouds.clear()
     const c = child
     child = null
+    playing.clear(); worded.clear(); begun.clear(); tell(false, 0)
     if (c && c.exitCode === null) { c.stdin?.end(); setTimeout(() => { if (c.exitCode === null) c.kill() }, 2000) }
   }
 

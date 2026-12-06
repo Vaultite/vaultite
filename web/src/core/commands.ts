@@ -301,7 +301,7 @@ trackSoon("key sequence", () => !!pending?.exact)
 function setPending(p: Pending | null) {
   clearTimeout(pendingTimer)
   pending = p
-  if (p?.exact) { const c = p.exact; pendingTimer = window.setTimeout(() => { setPending(null); ran(c); c.run() }, WAIT) }
+  if (p?.exact) { const c = p.exact; pendingTimer = window.setTimeout(() => { setPending(null); ran(c); void runOrSay(c.run, commandName(c)) }, WAIT) }
   pendingSubs.notify()
 }
 /** The sequence under way (its steps so far), or null: for the keys hint. */
@@ -313,7 +313,7 @@ export const cancelKeys = () => { if (pending) setPending(null) }
 export function beginKeys(keys: string) {
   const steps = stepsOf(canonical(keys).toLowerCase())
   const { exact, longer } = matching(steps)
-  if (!longer.length) { setPending(null); if (exact[0]) { ran(exact[0]); exact[0].run() } return !!exact[0] }
+  if (!longer.length) { setPending(null); if (exact[0]) { ran(exact[0]); void runOrSay(exact[0].run, commandName(exact[0])) } return !!exact[0] }
   setPending({ steps, exact: exact[0] ?? null })
   return true
 }
@@ -360,7 +360,7 @@ export function runShortcut(e: KeyboardEvent) {
   e.preventDefault()
   if (pending) e.stopPropagation()
   if ("cancel" in it) { setPending(null); return true }
-  if (it.exact && !it.longer) { setPending(null); ran(it.exact); it.exact.run(); return true }
+  if (it.exact && !it.longer) { setPending(null); ran(it.exact); void runOrSay(it.exact.run, commandName(it.exact)); return true }
   setPending({ steps: it.steps, exact: it.exact })
   return true
 }

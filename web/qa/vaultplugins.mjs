@@ -119,6 +119,19 @@ check("nor says its block isn't drawn while it comes", (await slow.getByText(/No
 release()
 check("its block draws once its code is in", await until(async () => /^Beam (on|off)/.test(await slow.locator("[data-lighthouse]").first().innerText().catch(() => "")), 12000))
 await slow.close()
+{
+  const later = watch(await ctx.newPage(), { console: true, ignore: /WebSocket|ERR_CONNECTION|Failed to load resource|vault plugin lighthouse|couldn't run in the app/ })
+  let free = () => {}
+  const comes = new Promise((done) => { free = done })
+  await later.route(/\/api\/plugins\/lighthouse\/[^/]+\/bundle\.js/, async (r) => { await comes; await r.continue() })
+  await later.goto(`${B}#file/${encodeURIComponent(PAGE)}`)
+  check("code that hasn't come in 20 s says its plugin couldn't start", await until(async () => await later.getByText("Lighthouse couldn't start").count() > 0, 30000))
+  free()
+  check("…and is taken when it comes: its block draws, no reload", await until(async () => /^Beam (on|off)/.test(await later.locator("[data-lighthouse]").first().innerText().catch(() => "")), 12000))
+  const kept = (await api("errors?source=app"))[1].groups.filter((g) => g.message.includes("didn't arrive"))
+  check("…not kept as an error (ecbdf8f5bb and 19 more kinds were such)", !kept.length, kept)
+  await later.close()
+}
 const [, text] = await api(`render?path=${encodeURIComponent(PAGE)}`)
 check("its block as text for AIs (/api/render)", text.includes("## Lighthouse") && text.includes("[[Bob Lee]]: night shift"), text)
 check("its docs are among the topics", (await api("docs"))[1].some((t) => t.id === "lighthouse"))
