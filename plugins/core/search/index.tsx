@@ -1,8 +1,8 @@
 import { Search } from "lucide-react"
-import { allPanes, definePlugin, getTabLayout, openView, QueryResults, SearchPage, selectedText, SidebarSearch } from "@vaultite"
+import { allPanes, definePlugin, getTabLayout, openView, QueryResults, SearchPage, selectedText, SidebarSearch, isViewOf } from "@vaultite"
 
 const openSearchTab = () => {
-  const open = allPanes(getTabLayout()).find((p) => p.to === "view:search" || p.to.startsWith("view:search/"))
+  const open = allPanes(getTabLayout()).find((p) => isViewOf(p.to, "search"))
   openView(open?.to ?? "search", { newTab: !open })
 }
 
