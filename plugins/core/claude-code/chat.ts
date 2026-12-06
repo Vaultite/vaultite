@@ -4,7 +4,6 @@ import fs from "node:fs"
 import net from "node:net"
 import os from "node:os"
 import path from "node:path"
-import { z } from "zod"
 import { accountCalled, accountNames, type Asking, findBin, HOME, Transcript, transcripts } from "../../../core/agents.ts"
 import { agentLines, logger, OpError, outliving, type Plugin, whenListening, type ServedSocket } from "../../../core/plugins.ts"
 import { byUser as asUser } from "../../../core/writegate.ts"
@@ -14,19 +13,14 @@ import { type Entry, Reader } from "./chatlog.ts"
 import { chatOps } from "./chatops.ts"
 import { codeThreads } from "./threadops.ts"
 import { codeOf } from "./chatprotocol.ts"
-import { type Answer, type Effort, effortOf, type Event, type Mode, modeOf, type Op, type Params, type Spec, type Summary, type TabMessage, type ToolDef, type ToolResult, type Uuid } from "./chatprotocol.ts"
+import { type Answer, type Effort, effortOf, type Event, type Mode, type Op, type Params, type Spec, type Summary, type TabMessage, type ToolDef, type ToolResult, type Uuid } from "./chatprotocol.ts"
 import { chatTab } from "./chatsocket.ts"
+import { type Account, accountDefaults } from "./chatdefaults.ts"
 import { isRecord } from "./inputs.ts"
 import { CHAT_SOCKET, FILES, NAME, port, SESSION, WIN, Wire } from "./chatwire.ts"
 import { modelId, notAModel } from "./models.ts"
 import { memoryLines, unsaid } from "./memory.ts"
 const log = logger("chat")
-
-type Account = { id: string; dir: string; label: string; private: boolean }
-const Settings = z.looseObject({
-  permissions: z.looseObject({ defaultMode: z.string().optional().catch(undefined) }).optional().catch(undefined), model: z.unknown().optional(),
-  effortLevel: z.unknown().optional(), modelSettings: z.record(z.string(), z.looseObject({ effortLevel: z.unknown().optional() }).catch({})).optional().catch(undefined),
-}).catch({})
 
 type ChatDeps = {
   accounts: () => Account[]
@@ -437,29 +431,7 @@ function chatCore(plugin: Plugin, d: ChatDeps) {
     return { entries: list.slice(start, end), start, total: list.length }
   }
 
-  function modeDefault(account: string): Mode {
-    const a = d.accounts().find((x) => x.id === account)
-    try {
-      const m = a ? modeOf(Settings.parse(JSON.parse(fs.readFileSync(path.join(a.dir, "settings.json"), "utf8"))).permissions?.defaultMode) : undefined
-      if (m) return m
-    } catch {}
-    return "auto"
-  }
-
-  function modelDefault(account: string) {
-    const a = d.accounts().find((x) => x.id === account)
-    try { const m = a ? Settings.parse(JSON.parse(fs.readFileSync(path.join(a.dir, "settings.json"), "utf8"))).model : ""; return typeof m === "string" ? m : "" } catch { return "" }
-  }
-
-  function effortDefault(account: string, model = "") {
-    const a = d.accounts().find((x) => x.id === account)
-    if (!a) return ""
-    try {
-      const st = Settings.parse(JSON.parse(fs.readFileSync(path.join(a.dir, "settings.json"), "utf8")))
-      const v = st.modelSettings?.[model]?.effortLevel ?? st.effortLevel
-      return typeof v === "string" ? v : ""
-    } catch { return "" }
-  }
+  const { modeDefault, modelDefault, effortDefault } = accountDefaults(d.accounts)
 
   async function conversation(id: string) {
     const t = await readTitle(id)
