@@ -7,7 +7,7 @@ import { atPrompt, byName, type Front, frontOf, tableAhead } from "./front.ts"
 import type { Kind, SessionState } from "./osc7501.ts"
 import { type Now, nowOf, type Term } from "./state.ts"
 import { SPARE, WIN, plugin, sessions } from "./shared.ts"
-import { agentOf, backends, findShell, fromReq, ours, ownedBy } from "./backends.ts"
+import { agentOf, backends, findShell, type From, fromReq, ours, ownedBy } from "./backends.ts"
 import { FRONT_AGE, frontSeen, metas, nameOf, noteOf, oldMeta, progressOf, sight, terms, watchAsks, watching } from "./terms.ts"
 import { makeSpare } from "./start.ts"
 import { allowed, starting, terminalMachines } from "./machines.ts"
@@ -217,11 +217,16 @@ export function listChanged() {
 }
 export function listNow() { lastLocal = null; return sendList() }
 
+async function makeSpareWhereTerminalsAreUsed(from: From) {
+  const held = await Promise.all(backends().map((b) => b.list().catch((): Shell[] => [])))
+  if (held.flat().length) makeSpare(from)
+}
+
 plugin.socket("terminals", async (ws, req, { query }) => {
   if (!(await allowed(ws, req))) return
   const local = !!query.local
   watchers.set(ws, local)
-  if (!local) makeSpare(fromReq(req))
+  if (!local) void makeSpareWhereTerminalsAreUsed(fromReq(req))
   send(ws, await sessionsText(local))
   poll ??= setInterval(() => void sendList(), 2000)
   if (!local) {
