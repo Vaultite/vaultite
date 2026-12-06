@@ -9,7 +9,7 @@ import { fileAt } from "@/core/pages"
 import { getPrefs } from "@/core/prefs"
 import { errorIn } from "../../../core/plainerror.ts"
 
-export type FileAction = ReturnType<typeof actionsFor<Entry>>[number]
+type FileAction = ReturnType<typeof actionsFor<Entry>>[number]
 
 let catalog: Entry[] = [], loadedFor = ""
 export function loadActions() {

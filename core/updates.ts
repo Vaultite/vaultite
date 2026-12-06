@@ -12,7 +12,7 @@ export function official(source: string) {
 }
 
 /** plugins.json's keys about updates. */
-export type UpdateConfig = { updates?: unknown; updatesOn?: unknown; updatesOff?: unknown }
+type UpdateConfig = { updates?: unknown; updatesOn?: unknown; updatesOff?: unknown }
 
 export const policyOf = (c: UpdateConfig): UpdatePolicy => (POLICIES.includes(c.updates as UpdatePolicy) ? c.updates as UpdatePolicy : "vaultite")
 

@@ -7,7 +7,7 @@ export type Sidebars = { left: string[]; right: string[]; collapsed: string[]; h
   dock?: string[]
   /** The sidebar's height (px) when `heights` were set: drawn at heights[k] * (its height now / heightsAt). */
   heightsAt?: number }
-export type PanelInfo = SlotInfo & { side?: Side }
+type PanelInfo = SlotInfo & { side?: Side }
 /** Where a panel goes: sidebar `side`, before panel `before` (null: the end). An anchor, not a position, so taking the
  *  panel out of its old place first never shifts it. */
 export type Place = { side: Side; before: string | null }

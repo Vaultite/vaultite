@@ -23,6 +23,8 @@ import { codeOf, errnoOf, messageOf, strings } from "./values.ts"
 import { guard, setGate, watching, written } from "./writegate.ts"
 import { logger } from "./log.ts"
 import { holdingVault } from "./vaultholder.ts"
+import { PluginsConfig } from "./contracts/plugins.ts"
+import { isOn, switchableOf } from "./pluginson.ts"
 
 const log = logger("vault")
 export { extract, hasTag, tagName, tagsOf } from "./sections.ts"
@@ -703,7 +705,7 @@ export class Vault {
   defaults: () => Record<string, Item> = () => ({})
   private seeds: { version: number; all: Record<string, Item> } | null = null
   pluginList: { id: string; manifest: Manifest; tier?: string }[] = []
-  private off: { conf: string | null | undefined; list: unknown; off: Set<string> } | null = null
+  private off: { conf: PluginsConfig; list: unknown; off: Set<string> } | null = null
   startTexts: StartTexts | null = null
   startRead: Promise<void> | null = null
   reading: Reading | null = null
@@ -1131,24 +1133,21 @@ export class Vault {
     return changed
   }
 
+  pluginsConfig(): PluginsConfig {
+    if (this.settings.get("plugins") === undefined) this.config("plugins")
+    const text = this.settings.get("plugins") ?? "{}"
+    if (this.pluginsRead?.text !== text) this.pluginsRead = { text, conf: PluginsConfig.parse(JSON.parse(text)) }
+    return this.pluginsRead.conf
+  }
+  private pluginsRead: { text: string; conf: PluginsConfig } | null = null
+
   switchedOff(): Set<string> {
-    const { disabled, enabled, ai } = this.config("plugins"), conf = this.settings.get("plugins")
+    const conf = this.pluginsConfig()
     const memo = this.off
     if (memo && memo.conf === conf && memo.list === this.pluginList) return memo.off
-    const on = new Set<string>(Array.isArray(enabled) ? enabled : [])
-    const off = new Set<string>(Array.isArray(disabled) ? disabled : [])
-    for (const p of this.pluginList) {
-      if (ai === false && p.manifest.ai === true) off.add(p.id)
-      else if (p.manifest.alwaysOn === true) off.delete(p.id)
-      else if (p.manifest.offByDefault === true && !on.has(p.id)) off.add(p.id)
-    }
-    const known = new Set(this.pluginList.map((p) => p.id))
-    for (let grew = true; grew;) {
-      grew = false
-      for (const p of this.pluginList) {
-        if (!off.has(p.id) && (p.manifest.requires ?? []).some((r) => off.has(r) || !known.has(r))) { off.add(p.id); grew = true }
-      }
-    }
+    const all = new Map(this.pluginList.map((p) => [p.id, switchableOf(p, { aVaultPluginOptsIn: false })]))
+    const off = new Set(conf.disabled.filter((id) => !all.has(id)))
+    for (const p of all.values()) if (!isOn(p, conf, all, { optInListedBothWays: "off", requiringInACircle: "on" })) off.add(p.id)
     this.off = { conf, list: this.pluginList, off }
     return off
   }

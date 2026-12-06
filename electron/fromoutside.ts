@@ -44,7 +44,7 @@ export async function openFiles(paths: string[], into: Win | null): Promise<stri
   return mine
 }
 
-export type PathKind = { path: string; kind: "file" | "folder" | "vault" }
+type PathKind = { path: string; kind: "file" | "folder" | "vault" }
 
 export function pathKind(typed: string): PathKind | null {
   const p = typed.replace(/^~(?=$|[\\/])/, os.homedir())

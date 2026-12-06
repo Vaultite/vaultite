@@ -41,6 +41,7 @@ import * as G from "./grants.ts"
 import { byUser, logFailure, notHereYet, onItsOwn, overConnect, runHook, WriteRefused } from "./writegate.ts"
 import { asLocked, type Fetched, fetchSource, parseSource, readLock, releaseRef } from "./installs.ts"
 import { autoUpdates } from "./updates.ts"
+import { optsIn, switchedOn } from "./pluginson.ts"
 import { disclosuresOf, saysMore } from "./pluginmeta.ts"
 import { browse, PluginIndex } from "./pluginindex.ts"
 import { API_VERSION, APP_VERSION } from "./version.ts"
@@ -152,10 +153,9 @@ export class App {
   }
 
   tidyPluginLists() {
-    const conf = this.vault.config("plugins")
-    const disabled = strings(conf.disabled), enabled = strings(conf.enabled), both = disabled.filter((id) => enabled.includes(id))
+    const { disabled, enabled } = this.vault.pluginsConfig(), both = disabled.filter((id) => enabled.includes(id))
     if (!both.length) return
-    const optIn = (id: string) => { const p = this.app.find((x) => x.id === id); return !p || !!p.manifest.offByDefault }
+    const optIn = (id: string) => { const p = this.app.find((x) => x.id === id); return !p || optsIn(p.tier, p.manifest.offByDefault) }
     this.vault.patchConfig("plugins", { disabled: disabled.filter((id) => !both.includes(id) || !optIn(id)), enabled: enabled.filter((id) => !both.includes(id) || optIn(id)) })
   }
 
@@ -204,7 +204,7 @@ export class App {
       const l = lock[vp.id], a = vps.trust.approval(vp.id)
       if (!l?.history?.length || !a || a.edits || !asLocked(vp.dir, l, vp.digest.content) || vps.trust.approved(vp.id, vp.digest)) continue
       if (a.source !== l.source || !a.says || saysMore(a.says, disclosuresOf(vp.manifest))) continue
-      if (!vps.enabled().has(vp.id) || !autoUpdates(this.vault.config("plugins"), vp.id, l.source)) continue
+      if (!vps.enabled().has(vp.id) || !autoUpdates(this.vault.pluginsConfig(), vp.id, l.source)) continue
       const key = `${vp.id}\0${vp.digest.content}`
       if (Date.now() - (this.adopting.get(key) ?? 0) < 10 * 60_000) continue
       this.adopting.set(key, Date.now())
@@ -272,10 +272,10 @@ export class App {
   }
 
   private onKey() {
-    const conf = this.vault.config("plugins"), list = (k: string) => strings(conf[k])
-    const own = (p: Plugin) => !list("disabled").includes(p.id) && (!(p.manifest.offByDefault || p.tier === "vault") || list("enabled").includes(p.id))
+    const conf = this.vault.pluginsConfig()
+    const own = (p: Plugin) => switchedOn({ id: p.id, optIn: optsIn(p.tier, p.manifest.offByDefault) }, conf, { optInListedBothWays: "off" })
     const set = enabled(this.vault, this.plugins)
-    if (conf.ai === false) for (const p of this.plugins) if (p.manifest.ai === true && own(p)) set.add(p.id)
+    if (!conf.ai) for (const p of this.plugins) if (p.manifest.ai === true && own(p)) set.add(p.id)
     const on = [...set].sort().join(",")
     return B.offering(this.vault) ? `offering:${on}` : on
   }
@@ -854,7 +854,7 @@ export class App {
   }
 }
 
-export type BlockRow = { name: string; plugin: string; pluginName: string; tier: string; on: boolean; declared: boolean; text: boolean | null; description: string
+type BlockRow = { name: string; plugin: string; pluginName: string; tier: string; on: boolean; declared: boolean; text: boolean | null; description: string
   options: Record<string, OptionDecl> }
 
 const messageOf = (cause: unknown) => String(cause instanceof Error ? cause.message : cause)

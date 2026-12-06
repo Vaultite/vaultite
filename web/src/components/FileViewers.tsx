@@ -20,7 +20,7 @@ import { Button, buttonClass } from "@/components/Button"
 import { ZoomImage } from "@/components/ZoomView"
 import type { Size } from "@/core/panzoom"
 
-export type FileInfo = { path: string; kind: FileKind; size: number; mtime: number; ctime: number; pages?: number | null }
+type FileInfo = { path: string; kind: FileKind; size: number; mtime: number; ctime: number; pages?: number | null }
 
 // Safari draws HEIC photos itself; Chrome, and so Electron, doesn't.
 const drawsHeic = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Electron|Android/.test(navigator.userAgent)

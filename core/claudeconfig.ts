@@ -3,7 +3,7 @@ import path from "node:path"
 import { codeOf } from "./values.ts"
 
 /** A new project's settings as Claude Code makes them (it reads some without checking they're there). */
-export const NEW_PROJECT = { allowedTools: [], mcpContextUris: [], mcpServers: {}, enabledMcpjsonServers: [], disabledMcpjsonServers: [], hasTrustDialogAccepted: false,
+const NEW_PROJECT = { allowedTools: [], mcpContextUris: [], mcpServers: {}, enabledMcpjsonServers: [], disabledMcpjsonServers: [], hasTrustDialogAccepted: false,
   hasClaudeMdExternalIncludesApproved: false, hasClaudeMdExternalIncludesWarningShown: false }
 
 type Project = Record<string, unknown>

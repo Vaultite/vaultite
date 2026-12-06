@@ -28,6 +28,7 @@ import { kindOf } from "../../../core/filetypes.ts"
 import { autoUpdates, byPolicy } from "../../../core/updates.ts"
 import { setMarks } from "../../../core/fileprops.ts"
 import { switched } from "../../../core/pluginmeta.ts"
+import { isOn, optsIn, switchedOn as listedOn, type Switchable, type Switches } from "../../../core/pluginson.ts"
 import { parseTerminal } from "../../../core/terminalids.ts"
 import { drawnBy, type SettingDecls } from "../../../core/blocks.ts"
 import { placeKey } from "../../../core/slots.ts"
@@ -138,9 +139,17 @@ export function askAbout(question: string, file?: string) {
 
 export const iconNamed = (name: string) => PLUGINS.find((p) => p.icons?.[name])?.icons![name] ?? null
 
-const optIn = (p: Plugin) => p.tier === "vault" || !!p.offByDefault
-const hostedOwn = (p: Plugin, disabled: string[], seen: string[]) =>
-  !!hostedOn.get(p.id) && !p.problems?.length && !p.meta?.approval && isEnabled(p.host!, disabled, [...seen, p.id])
+const optIn = (p: Plugin) => optsIn(p.tier, p.offByDefault)
+const ready = (p: Plugin) => !p.problems?.length && !p.meta?.approval
+
+type Asked = Switchable & { plugin: Plugin }
+const askedOf = (p: Plugin): Asked => ({ id: p.id, optIn: optIn(p), alwaysOn: !!p.alwaysOn, ai: !!p.ai, plugin: p,
+  requires: p.tier === "hosted" && p.host ? [p.host, ...(p.requires ?? [])] : p.requires ?? [] })
+let asked: { generation: number; map: Map<string, Asked> } | null = null
+const askedById = () => {
+  if (asked?.generation !== generation) asked = { generation, map: new Map(PLUGINS.map((p) => [p.id, askedOf(p)])) }
+  return asked.map
+}
 
 export const safeMode = lastStartUnfinished || (() => { try { return sessionStorage.getItem("vaultite.safe") === "1" } catch { return false } })()
 export function turnPluginsBackOn() {
@@ -149,22 +158,34 @@ export function turnPluginsBackOn() {
   location.reload()
 }
 
-export function isEnabled(id: string, disabled: string[], seen: string[] = []): boolean {
+const PREVIEWED = "!"
+let lists: { disabled: string[]; prefs: Switches; conf: Switches } | null = null
+function listsOf(disabled: string[]): Switches {
+  const prefs = getPrefs()
+  if (lists?.disabled !== disabled || lists.prefs !== prefs) {
+    const previewed = disabled.flatMap((id) => (id.startsWith(PREVIEWED) ? [id.slice(PREVIEWED.length)] : []))
+    lists = { disabled, prefs, conf: { disabled, enabled: previewed.length ? [...prefs.enabled, ...previewed] : prefs.enabled, ai: prefs.ai } }
+  }
+  return lists.conf
+}
+
+function ownOn({ plugin: p, optIn, alwaysOn }: Asked, listed: boolean) {
+  if (p.tier === "hosted") return !safeMode && !!hostedOn.get(p.id) && ready(p)
+  if (p.tier === "vault" && safeMode) return false
+  return listed && (!!alwaysOn || !optIn || ready(p))
+}
+
+export function isEnabled(id: string, disabled: string[]): boolean {
   if (share) return share.plugins.includes(id) && !!pluginById(id)
-  const p = pluginById(id)
-  if (!p || seen.includes(id) || (safeMode && (p.tier === "vault" || p.tier === "hosted")) || (p.ai && !getPrefs().ai)) return false
-  const own = p.tier === "hosted" ? hostedOwn(p, disabled, seen)
-    : p.alwaysOn ? true
-    : optIn(p) ? (getPrefs().enabled.includes(id) || disabled.includes(`!${id}`)) && !p.problems?.length && !p.meta?.approval : !disabled.includes(id)
-  return own && (p.requires ?? []).every((r) => isEnabled(r, disabled, [...seen, id]))
+  const all = askedById()
+  return isOn(all.get(id), listsOf(disabled), all, { own: ownOn })
 }
 
 export const offWithAi = (p: Plugin, prefs = getPrefs()) => !!p.ai && !prefs.ai
 
 export function switchedOn(p: Plugin, prefs = getPrefs()) {
   if (p.tier === "hosted") return !!hostedOn.get(p.id)
-  if (p.alwaysOn) return true
-  return optIn(p) ? prefs.enabled.includes(p.id) : !prefs.disabled.includes(p.id)
+  return listedOn(askedOf(p), prefs)
 }
 
 export async function allowPlugin(p: Plugin, edits?: boolean) {
@@ -688,7 +709,7 @@ export function tileTint(id: string) {
   const own = tintOfPlugin(id)
   return own !== "var(--primary)" ? own : categoryTint(categoryOf(pluginById(id)?.category).id)
 }
-export const categoryTint = (category: string) => `var(--${CATEGORY_TINTS[category] ?? "gray"})`
+const categoryTint = (category: string) => `var(--${CATEGORY_TINTS[category] ?? "gray"})`
 
 export function detailFor(path: string, disabled: string[]) {
   const [kind, ...rest] = path.split("/")

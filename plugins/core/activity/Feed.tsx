@@ -131,7 +131,7 @@ export function byDay(events: ActivityEvent[]) {
   return out
 }
 
-export const pathOption = (o: unknown, file: string) => (o === "this" ? file : typeof o === "string" ? o : "")
+const pathOption = (o: unknown, file: string) => (o === "this" ? file : typeof o === "string" ? o : "")
 
 type FeedOpts = { limit?: number; actor?: ActorKind | ""; action?: ActionKind | ""; path?: string }
 

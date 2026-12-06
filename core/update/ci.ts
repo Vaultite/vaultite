@@ -28,7 +28,7 @@ export type RunGh = (args: string[], timeout: number) => Promise<{ stdout: strin
 // (a branch's 100 runs are over 1 MB: execFile's default buffer failed every list through gh)
 const runGh: RunGh = (args, timeout) => exec("gh", args, { timeout, maxBuffer: 64 * 1024 * 1024 })
 
-export function ghUnusable(e: unknown): boolean {
+function ghUnusable(e: unknown): boolean {
   const err = e as { code?: unknown; stderr?: unknown }
   if (err?.code === "ENOENT") return true
   return /gh auth login|not logged in|GH_TOKEN|HTTP 401|Bad credentials/i.test(String(err?.stderr ?? ""))
@@ -102,7 +102,7 @@ export function callBudget(limit: number | (() => number) = CI_CALLS_PER_HOUR, n
     used: () => at.filter((t) => now() - t < HOUR).length,
   }
 }
-export type CallBudget = ReturnType<typeof callBudget>
+type CallBudget = ReturnType<typeof callBudget>
 const hourly = callBudget(() => ciCallsPerHour())
 
 const LIST_FOR = 15_000

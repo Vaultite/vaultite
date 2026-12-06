@@ -4,7 +4,7 @@ import { stillCopy } from "@/core/snapshot"
 import { activeTab, floatOrder, layoutQuiet, onWorkspaceChange } from "@/core/workspace"
 import { layout, leaves, placesOf, type Rect, type Tab } from "../../../core/layout.ts"
 
-export type PaneBox = { id: string; rect: Rect; round?: boolean; layer: number }
+type PaneBox = { id: string; rect: Rect; round?: boolean; layer: number }
 const r4 = (n: number) => Math.round(n * 1e4)
 const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 }
 export function paneBoxes({ root, zoom }: Tab): PaneBox[] {

@@ -20,7 +20,7 @@ type Button = { id: string; name: string; place: number
 /** Every section there is (the app's, then the plugins', on or off), the shown ones first in their order. */
 function sectionList(app: App): { setup: ReturnType<typeof readNewTab>; sections: Section[]; buttons: Button[] } {
   const plugins = pluginList(app)
-  const { on } = onOff(plugins, app.vault.config("plugins"))
+  const { on } = onOff(plugins, app.vault.pluginsConfig())
   const defs: Section[] = withPanels([
     ...CORE_SECTIONS.map((s) => ({ ...s, plugin: "core", on: true, place: null })),
     ...plugins.flatMap(sectionsOf).map((d) => ({ key: d.key, title: d.title, sort: d.sort, hidden: d.hidden, ...(d.only ? { only: d.only } : {}), plugin: d.plugin, on: on(d.plugin), place: null })),

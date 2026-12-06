@@ -25,7 +25,7 @@ export const askToRun = (b: BundleInfo, plan: Plan, trial = false) => plan.code.
   confirm: trial ? "Try and run them" : "Apply and run them", danger: true,
 })
 
-export async function pickLayout(b: BundleInfo, o: Pick<ApplyOptions, "open" | "fresh" | "silent"> = {}) {
+async function pickLayout(b: BundleInfo, o: Pick<ApplyOptions, "open" | "fresh" | "silent"> = {}) {
   const { plan } = await previewOf(b.id)
   const code = runsCode(plan)
   if (code && !(await askToRun(b, plan))) return false
@@ -33,7 +33,7 @@ export async function pickLayout(b: BundleInfo, o: Pick<ApplyOptions, "open" | "
   return true
 }
 
-export function useLayouts() {
+function useLayouts() {
   const l = useBundles()
   const list = l?.bundles.filter(isLayout) ?? []
   const current = (l?.applied && list.find((b) => b.id === l.applied!.id)) || list.find((b) => b.inUse) || null
@@ -114,7 +114,7 @@ const Placeholder = ({ fit }: { fit?: boolean }) => (
   </div>
 )
 
-export type LayoutPickerProps = {
+type LayoutPickerProps = {
   menus?: boolean
   open?: ApplyOptions["open"]
   builtInOnly?: boolean

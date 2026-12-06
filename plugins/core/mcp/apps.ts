@@ -8,7 +8,7 @@ export const UI_EXTENSION = "io.modelcontextprotocol/ui"
 export const UI_MIME = "text/html;profile=mcp-app"
 
 /** A card's _meta.ui (the spec's UIResourceMeta): what it may reach beyond itself, and whether the host draws its frame. */
-export type UiMeta = {
+type UiMeta = {
   csp?: { connectDomains?: string[]; resourceDomains?: string[]; frameDomains?: string[]; baseUriDomains?: string[] }
   permissions?: { camera?: object; microphone?: object; geolocation?: object; clipboardWrite?: object }
   domain?: string
@@ -16,7 +16,7 @@ export type UiMeta = {
 }
 
 /** A card's data: the call, the op's result and text, and the app's address on the internet when it has one. */
-export type CardCall = { tool: string; args: Record<string, unknown>; result: unknown; text: string; app: string | null }
+type CardCall = { tool: string; args: Record<string, unknown>; result: unknown; text: string; app: string | null }
 
 /** A card a plugin offers: `tools` draw with it; `also` are tools it calls whose answers it reads. */
 export type McpApp = {

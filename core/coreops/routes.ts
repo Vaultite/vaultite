@@ -21,7 +21,7 @@ const Hit = z.looseObject({
   matches: z.array(z.looseObject({ line: z.number(), text: z.string(), ctx: z.literal(true).optional() })).optional(),
 })
 /** A file GET /api/search found (core/files.ts searchAll): with `lines`, the lines that matched and how many did. */
-export type SearchHit = z.infer<typeof Hit>
+type SearchHit = z.infer<typeof Hit>
 
 export const searchFiles = async (ctx: OpCtx, query: URLSearchParams): Promise<SearchHit[]> => z.array(Hit).parse(await ctx.api("GET", `search?${query}`))
 

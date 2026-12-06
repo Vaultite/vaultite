@@ -59,7 +59,7 @@ function pulse(id: string) {
 
 export const OpenPlugin = createContext<(id: string) => void>((id) => openDetail(`plugin/${id}`))
 
-export function PluginRow({ p: own, on: ownOn, blocked: ownBlocked, original }: { p: Plugin; on: boolean; blocked: string[]; original?: Plugin }) {
+function PluginRow({ p: own, on: ownOn, blocked: ownBlocked, original }: { p: Plugin; on: boolean; blocked: string[]; original?: Plugin }) {
   const open = useContext(OpenPlugin)
   const theirs = !!original && !ownOn && switchedOn(original)
   const p = theirs ? original : own, on = ownOn || theirs, blocked = theirs ? [] : ownBlocked

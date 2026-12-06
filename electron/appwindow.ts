@@ -1,7 +1,7 @@
 // A window whose page is a view among the Browser's pages: a BrowserWindow's own page is always under its views.
 import { BaseWindow, type BaseWindowConstructorOptions, type WebContents, WebContentsView, type WebPreferences } from "electron"
 
-export type AppWindowOptions = BaseWindowConstructorOptions & { webPreferences?: WebPreferences }
+type AppWindowOptions = BaseWindowConstructorOptions & { webPreferences?: WebPreferences }
 
 const byPage = new WeakMap<WebContents, AppWindow>()
 const made: ((w: AppWindow) => void)[] = []

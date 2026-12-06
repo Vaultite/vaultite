@@ -27,7 +27,7 @@ export function inFrontmatter(ctx: CompletionContext) {
   return true
 }
 
-export type SlashLook = { info: (it: SlashItem) => Completion["info"]; icon: (icon: NonNullable<SlashItem["icon"]>) => Node }
+type SlashLook = { info: (it: SlashItem) => Completion["info"]; icon: (icon: NonNullable<SlashItem["icon"]>) => Node }
 
 export function slashSource(items: () => SlashItem[], look?: SlashLook) {
   return (ctx: CompletionContext) => {

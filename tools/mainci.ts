@@ -8,7 +8,7 @@ import { gitEnv } from "../core/gitenv.ts"
 
 export const REPO = "Vaultite/vaultite"
 /** The workflows a push to main runs, by their file. */
-export const WORKFLOWS: Record<string, string> = { ".github/workflows/ci.yml": "CI", ".github/workflows/windows.yml": "Windows", ".github/workflows/transfer.yml": "Transfer", ".github/workflows/nix.yml": "Nix" }
+const WORKFLOWS: Record<string, string> = { ".github/workflows/ci.yml": "CI", ".github/workflows/windows.yml": "Windows", ".github/workflows/transfer.yml": "Transfer", ".github/workflows/nix.yml": "Nix" }
 
 export type Run = CiRun & { id: number; created_at: string; html_url?: string; head_commit?: { message?: string } | null }
 export type Job = { id: number; name: string; conclusion: string | null; steps?: { name: string; conclusion: string | null }[] }
@@ -23,7 +23,7 @@ export type Api = <T>(api: string) => Promise<T | string>
 const finished = (r: Run) => r.status === "completed" && (r.conclusion === "success" || r.conclusion === "failure")
 
 /** A test's failure as its annotation says it ("<file>: <section>: <name>  -> <got>"), without what it got. */
-export const testOf = (a: Annotation) => `${a.title ? `${a.title}: ` : ""}${(a.message ?? "").split("  -> ")[0].split("\n")[0]}`.slice(0, 200)
+const testOf = (a: Annotation) => `${a.title ? `${a.title}: ` : ""}${(a.message ?? "").split("  -> ")[0].split("\n")[0]}`.slice(0, 200)
 /** The same failure in two runs: numbers in a test's name (a time it took) don't tell them apart. */
 export const sameTest = (a: string, b: string) => a.replace(/\d+/g, "N") === b.replace(/\d+/g, "N")
 
@@ -141,7 +141,7 @@ const LIST_FOR = 60_000, NIGHTLY_FOR = 30 * 60_000
 
 /** The notice with a cache: GitHub asked at most once a minute per question and checkout, a finished run's failures
  *  never again. */
-export async function cachedNotice(root: string, timeout = 1500, now = Date.now()): Promise<string> {
+async function cachedNotice(root: string, timeout = 1500, now = Date.now()): Promise<string> {
   const file = cacheFile(root)
   let c: Cache = { answers: {}, failures: [] }
   try { if (file) c = { ...c, ...JSON.parse(fs.readFileSync(file, "utf8")) as Cache } } catch { /* (none yet) */ }

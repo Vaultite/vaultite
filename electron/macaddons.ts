@@ -9,14 +9,14 @@ import type { Json } from "./linehelper.ts"
 
 /** Each addon, by its source's name, and the frameworks it links. */
 const FRAMEWORKS = { macpermissions: ["AppKit", "CoreLocation", "IOKit"], gestures: ["AppKit"], menus: ["AppKit"] }
-export type MacAddonName = keyof typeof FRAMEWORKS
+type MacAddonName = keyof typeof FRAMEWORKS
 
 const source = (name: MacAddonName) => path.join(import.meta.dirname, `${name}.m`)
 const run = (bin: string, args: string[]) => new Promise<{ ok: boolean; err: string }>((done) =>
   execFile(bin, args, { timeout: 300_000 }, (e, _out, err) => done({ ok: !e, err: String(err).trim() })))
 
 /** The addon's file name, by its source's hash, so a change builds it again. */
-export const addonName = (name: MacAddonName) => `${name}-${crypto.createHash("sha1").update(fs.readFileSync(source(name))).digest("hex").slice(0, 12)}.node`
+const addonName = (name: MacAddonName) => `${name}-${crypto.createHash("sha1").update(fs.readFileSync(source(name))).digest("hex").slice(0, 12)}.node`
 
 /** Build it into `dir` (Xcode's Command Line Tools), for both architectures the app ships for. Answers its path. */
 export async function buildMacAddon(name: MacAddonName, dir: string): Promise<string> {

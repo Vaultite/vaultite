@@ -43,7 +43,7 @@ export type OpCtx = {
 
 export type Params = Record<string, Param>
 
-export type Infer<S> = S extends { format: "json" } ? unknown
+type Infer<S> = S extends { format: "json" } ? unknown
   : S extends { enum: readonly (infer E)[] } ? E
   : S extends { type: "string" } ? string
   : S extends { type: "number" | "integer" } ? number
@@ -170,7 +170,7 @@ export function opProblems(op: Op): string[] {
 }
 
 const schemas = new WeakMap<Op, Schema>()
-export function paramsSchema(op: Op): Schema {
+function paramsSchema(op: Op): Schema {
   let hit = schemas.get(op)
   if (!hit) schemas.set(op, hit = schemaOf(op))
   return hit

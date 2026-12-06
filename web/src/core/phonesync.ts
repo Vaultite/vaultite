@@ -16,7 +16,7 @@ class Queue {
   done() { return this.last }
 }
 
-export class PhoneFolder implements Folder {
+class PhoneFolder implements Folder {
   files = new Map<string, { bytes: Uint8Array | null; size: number; mtime: number; hash?: string }>()
   readonly q = new Queue()
   readonly local: Local
@@ -91,7 +91,7 @@ export class PhoneFolder implements Folder {
   spare = new Map<string, Uint8Array>()
 }
 
-export class PhoneStore implements Store {
+class PhoneStore implements Store {
   log: Entry[] = []
   st: Record<string, unknown> | null = null
   blobs = new Map<string, Uint8Array>()

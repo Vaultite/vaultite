@@ -14,7 +14,7 @@ import { pastesRaw } from "./paste"
 import { clearCells, columnShares, deleteColumn, deleteRow, duplicateRow, edgeFrom, escape, fillCells, fillDown, insertColumn, insertRow, moveColumn, moveRow,
   NARROWEST, parseTable, setWidths, sharedMinWidth, shownText, sortRows, unescape, widen, writeTable, type Align, type Cell, type Table } from "./tableText"
 
-export type TableEnv = {
+type TableEnv = {
   render: (md: string) => string
   canEdit: () => boolean
   line: () => number | null

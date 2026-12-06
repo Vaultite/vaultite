@@ -10,7 +10,7 @@ import { graphModule } from "./graph.ts"
 
 const exec = promisify(execFile)
 
-export type StoreServiceOptions = Omit<UpdaterOptions, "apply" | "root" | "bare" | "running"> & {
+type StoreServiceOptions = Omit<UpdaterOptions, "apply" | "root" | "bare" | "running"> & {
   /** The checkout the service was installed from: its origin, and its objects for the store's first clone. */
   checkout: string
   store: string

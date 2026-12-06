@@ -47,7 +47,7 @@ function Box({ x, y, w, h, on, c, r = 0, children }: { x: number; y: number; w: 
 const Lines = ({ x, y, w, n, c }: { x: number; y: number; w: number; n: number; c: string }) =>
   <>{[0.9, 0.7, 0.82, 0.6, 0.76].slice(0, n).map((f, i) => <rect key={i} x={x} y={y + i * 7} width={w * f} height={3} rx={1.5} style={{ fill: c }} />)}</>
 
-export function PartsSketch({ places, tint }: { places: Set<Place>; tint: string }) {
+function PartsSketch({ places, tint }: { places: Set<Place>; tint: string }) {
   const on = (p: Place) => places.has(p)
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden data-parts-sketch>
