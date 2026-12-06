@@ -4,7 +4,7 @@ import "./test/isolate.ts"
 import assert from "node:assert/strict"
 import { mergeJson, mergeText } from "../core/syncmerge.ts"
 import { type Entry, Replica } from "../core/syncengine.ts"
-import { MemFolder, MemStore } from "./test/syncmemory.ts"
+import { forgedVersionsRefused, MemFolder, MemStore } from "./test/syncmemory.ts"
 
 let checks = 0
 const check = (name: string, fn: () => void) => { try { fn(); checks++ } catch (e) { console.error(`FAIL ${name}`); throw e } }
@@ -86,9 +86,9 @@ check("clash: later wins, other is an open conflict on every device, settled onc
   assert.equal(ca.length, 1); assert.equal(cb.length, 1); assert.equal(ca[0].conflict.id, cb[0].conflict.id)
   const winner = a.f.text("N.md")!, other = a.r.blobText(ca[0].conflict.other)!
   assert.ok([winner, other].some((t) => t.includes("from a")) && [winner, other].some((t) => t.includes("from b")))
-  a.r.settle(ca[0].file, [ca[0].conflict.id]); settle([a, b])
-  assert.equal(b.r.conflicts().length, 0)
+  a.r.settle(ca[0].file, [ca[0].conflict.id]); settle([a, b]); assert.equal(b.r.conflicts().length, 0)
 })
+check("a version naming a place outside the folder, its machinery or a path as its blob is refused", () => forgedVersionsRefused(device("a"), device("b"), settle))
 check("conflicts: a version whose parent hasn't arrived yet lists none, without throwing", () => {
   const a = device("a"), b = device("b"), c = device("c")
   a.f.put("P.md", "one\n"); settle([a, b])

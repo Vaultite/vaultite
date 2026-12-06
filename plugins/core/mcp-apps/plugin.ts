@@ -86,7 +86,7 @@ plugin.provide("mcp:apps", () => [{
 
 
 type Host = {
-  tool: (name: string) => Promise<{ declared: R; kind: string | null } | null>
+  tool: (name: string) => Promise<{ declared: R; kind: string | null; owner: boolean } | null>
   call: (req: Request, name: string, args: R) => Promise<R>
   read: (uri: string) => Promise<{ contents: { uri: string; mimeType: string; text: string; _meta?: R }[]; csp: string } | null>
 }
@@ -134,7 +134,7 @@ plugin.serve("mcp-app", async (req) => {
 plugin.block("mcp-app", async (ctx) => {
   const name = String(ctx.options.tool ?? "")
   try {
-    await blockTool(name)
+    if ((await blockTool(name)).owner) throw new OpError(`${name} answers only this machine's owner: a block, drawn for whoever reads the note, doesn't run it`, 403)
     const r = await host().call({} as Request, name, args(ctx.options.arguments)) as { content?: { text?: string }[] }
     return r.content?.map((c) => c.text ?? "").join("\n") ?? ""
   } catch (e) { return `_${e instanceof Error ? e.message : String(e)}_` }

@@ -99,7 +99,8 @@ const toolNamed = async (name: string) => (await toolsWithApps({ tools: () => to
 plugin.provide("mcp:app-host", () => ({
   tool: async (name: string) => {
     const t = await toolNamed(name)
-    return t ? { declared: declared(t), kind: plugin.host.catalog().find((e) => e.mcp === name)?.kind ?? null } : null
+    const entry = plugin.host.catalog().find((e) => e.mcp === name)
+    return t ? { declared: declared(t), kind: entry?.kind ?? null, owner: !!entry?.owner } : null
   },
   call: async (req: Request, name: string, args: Record<string, unknown>) => {
     const t = await toolNamed(name)

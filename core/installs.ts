@@ -93,9 +93,14 @@ export async function checkout(url: string, ref: string | null, dir: string, sub
   fs.mkdirSync(dir, { recursive: true })
   await git(["init", "--quiet"], dir)
   if (sub) await git(["sparse-checkout", "set", "--cone", "--sparse-index", sub], dir)
-  await git(["fetch", "--quiet", "--depth", "1", "--no-tags", url, ref ?? "HEAD"], dir)
+  await git(["fetch", "--quiet", "--depth", "1", "--no-tags", "--end-of-options", url, ref ?? "HEAD"], dir)
   await git(["-c", "core.symlinks=false", "-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD"], dir)
   return (await git(["rev-parse", "HEAD"], dir)).trim()
+}
+
+export function releaseRef(tag: string, dir: string | null) {
+  const version = dir && tag.startsWith(`${dir}/`) ? tag.slice(dir.length + 1) : tag
+  return STABLE.test(version) ? `refs/tags/${tag}` : null
 }
 
 /** Newest first; pre-releases only when asked by name. */

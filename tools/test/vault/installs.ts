@@ -557,6 +557,17 @@ export default async ($: VaultTest) => {
       write(".vaultite/plugins.json", JSON.stringify({ ...conf("plugins"), updates: "all" }))
       ;[sh, sv] = await synced(theirs, { source: "mallory/lantern", repo: "mallory/lantern", version: "1.2.0", tag: "v1.2.0" })
       check("adopt: the lock naming another source (its files that source's) waits for the user", !sv.loaded && !app.vaultPlugins.trust.approved("lantern", { content: sh, files: {} }), sv)
+      const pulled = { "manifest.json": lm("lantern", "1.2.1"), "plugin.ts": lts("lantern", "a pull request's"), "AGENTS.md": "## Lantern\n" }
+      const plugsRepo = path.join(tmp, "repos", "Vaultite/plugins")
+      g(plugsRepo, "checkout", "-q", "-b", "lantern/v1.2.1")
+      repo("Vaultite/plugins", Object.fromEntries(Object.entries(pulled).map(([f, t]) => [`lantern/${f}`, t])), null)
+      g(plugsRepo, "checkout", "-q", "-")
+      const ran = path.join(tmp, "ran-by-git").replaceAll("\\", "/"), tried = []
+      for (const tag of ["lantern/v1.2.1", "refs/heads/lantern/v1.2.1", `--upload-pack=touch '${ran}';git-upload-pack`]) {
+        ;[sh, sv] = await synced(pulled, { source: given, version: "1.2.1", tag })
+        tried.push(!sv.loaded && !app.vaultPlugins.trust.approved("lantern", { content: sh, files: {} }))
+      }
+      check("adopt: the lock naming a branch of the allowed source (its files that branch's), or an option for git, waits for the user", tried.every(Boolean) && !fs.existsSync(ran), [tried, fs.existsSync(ran), sv])
       write(".vaultite/plugins.json", JSON.stringify({ ...conf("plugins"), updates: null }))
 
       for (const id of ["lantern", "buoy"]) await api("POST", "ops/plugin.uninstall", { id })

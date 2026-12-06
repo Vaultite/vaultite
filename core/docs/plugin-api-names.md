@@ -1010,6 +1010,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `isZip(file)`: Does the file start like a zip ("PK\3\4", or an empty one's "PK\5\6")? Claude's exports may come named .dms.
 - `keptOf(vaultPath)`: The store of the vault at `vaultPath` on this machine.
 - `kindOf(path)`
+- `landing(root, rel)`
 - `linkResolver(files, opts?)`: A resolver over these files: a link target (written in `from`) to a file's path, or null.
 - `linkTargets(text)`: The targets of every link in a note's Markdown (noteLinks).
 - `liveMarkdown(text)`: Whether words a guest adds (a comment, a reply: all of it theirs) hold anything live.
