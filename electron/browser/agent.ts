@@ -880,18 +880,20 @@ serve("agent:find", async (_win, tab, words) => {
   const found: unknown = await inWorld(p.wc, `(${findWords})(${JSON.stringify(want)}, ${shownPart})`).catch(() => [])
   return { tab: p.id, zoom: p.wc.getZoomFactor(), found: Array.isArray(found) ? found.slice(0, 20) : [] }
 })
+const CLOSE_MS = 6000
 serve("agent:close", async (_win, tab) => {
   const p = allPages().find((x) => x.id === Number(tab))
   if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   if (!owners.has(p.id)) throw new Error("this tab is the user's: agents close only the tabs agents opened")
   if (p.tab()) tell(p.win, { type: "engine:agent:close", id: p.id, tab: p.tab() })
-  const gone = p.wc.isDestroyed() ? Promise.resolve() : new Promise<void>((done) => {
-    const t = setTimeout(done, 5000)
+  const gone = (ms: number) => (p.wc.isDestroyed() ? Promise.resolve() : new Promise<void>((done) => {
+    const t = setTimeout(done, ms)
     p.wc.once("destroyed", () => { clearTimeout(t); done() })
-  })
+  }))
   p.close()
-  await gone
-  if (!p.wc.isDestroyed()) throw new Error("the tab didn't close: is the vault's window open?")
+  await gone(CLOSE_MS)
+  if (!p.wc.isDestroyed()) { p.wc.close(); await gone(2000) }
+  if (!p.wc.isDestroyed()) throw new Error(`tab ${p.id} didn't close: its page doesn't answer (\`vau browser tabs\` says whether it's still there)`)
   return { tab: p.id }
 })
 const SHOT_WIDTH = 1280
