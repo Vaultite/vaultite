@@ -657,6 +657,7 @@ export default async ($: VaultTest) => {
     check("inbox events: forgotten one by one", st === 200 && !list.events.some((e: Any) => e.id === id), list.events.length)
     // An agent's report: a record (archived as it comes, its thread done quietly), its questions decisions of their own,
     // each a file with its options and default; the one an agent waits on told. Its TL;DR on top, details folded.
+    await api("POST", "inbox/hook?agent=claude", { hook_event_name: "UserPromptSubmit", session_id: "sess-report-1" })
     ;[st, b] = await api("POST", "ops/inbox.report", { title: "Lighthouse docs updated", work: "change", tldr: "The setup page is rewritten.\nLive on the preview.", summary: "Rewrote the **setup** page.\n- New screenshots",
       decision: ["Publish it today? | Publish: it goes out now* | Wait: it waits for Monday | why: The Lighthouse docs job is done.", { question: "Which domain should the docs use?", options: ["docs.lighthouse.test: a subdomain", "lighthouse.test/docs: under the site"], default: "lighthouse.test/docs", blocking: true, why: "The subdomain needs a DNS change." }],
       session: "sess-report-1", agent: "claude" })
