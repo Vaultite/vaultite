@@ -1,0 +1,123 @@
+[
+  {
+    "name": "hero-dark",
+    "loaded": [
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "hero-light",
+    "loaded": [
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "note-light",
+    "loaded": [
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "signatures",
+    "loaded": [
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "compare-light",
+    "loaded": [
+      "PT Serif",
+      "Literata",
+      "Literata Light",
+      "Newsreader",
+      "Instrument Serif",
+      "Geist",
+      "Inter",
+      "PT Serif",
+      "Literata",
+      "Literata Light",
+      "Newsreader",
+      "Instrument Serif",
+      "Geist",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "alphabet",
+    "loaded": [
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "control",
+    "loaded": [
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  },
+  {
+    "name": "before-after",
+    "loaded": [
+      "VS Regular",
+      "VS Light",
+      "Inter",
+      "Inter",
+      "VS Regular",
+      "VS Light",
+      "Stage 1",
+      "Stage 1 Text",
+      "Base"
+    ],
+    "width": 1600,
+    "cssWidth": 800,
+    "deviceScaleFactor": 2,
+    "overflow": false
+  }
+]

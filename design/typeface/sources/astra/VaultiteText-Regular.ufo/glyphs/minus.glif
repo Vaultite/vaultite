@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="minus" format="2">
+  <advance width="514"/>
+  <unicode hex="2212"/>
+  <outline>
+    <contour>
+      <point x="486.11414908941833" y="311.5672223352268" type="line"/>
+      <point x="29.082456566169856" y="311.5672223352268" type="line"/>
+      <point x="29.082456566169856" y="375.0017969653755" type="line"/>
+      <point x="486.11414908941833" y="375.0017969653755" type="line"/>
+    </contour>
+  </outline>
+</glyph>

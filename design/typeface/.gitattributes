@@ -1,0 +1,2 @@
+# Preserve the upstream licence byte-for-byte, including its trailing space.
+upstream/source-serif-4/OFL.txt -whitespace

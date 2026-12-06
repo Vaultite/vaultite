@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="A" format="2">
+  <advance width="646"/>
+  <unicode hex="0041"/>
+  <outline>
+    <contour>
+      <point x="8.515479936730117" y="0.0" type="line"/>
+      <point x="8.515479936730117" y="35.37754758814349" type="line"/>
+      <point x="100.09451139528304" y="44.72533038206398" type="line"/>
+      <point x="117.14135364584624" y="44.72533038206398" type="line"/>
+      <point x="218.9460089111328" y="35.37754758814349" type="line"/>
+      <point x="218.9460089111328" y="0.0" type="line"/>
+    </contour>
+    <contour>
+      <point x="75.1279222310707" y="0.0" type="line"/>
+      <point x="296.5347310761176" y="709.0803189217858" type="line"/>
+      <point x="342.04785026445984" y="709.0803189217858" type="line"/>
+      <point x="566.0379132354445" y="0.0" type="line"/>
+      <point x="499.6724822906591" y="0.0" type="line"/>
+      <point x="298.39735838014633" y="651.3279868532157" type="line"/>
+      <point x="311.3479700206034" y="651.3279868532157" type="line"/>
+      <point x="300.04609842326494" y="609.0309705306403" type="line"/>
+      <point x="114.7472569071129" y="0.0" type="line"/>
+    </contour>
+    <contour>
+      <point x="174.63895618490875" y="240.05526458740232" type="line"/>
+      <point x="174.63895618490875" y="277.8148844747804" type="line"/>
+      <point x="450.31392188215625" y="277.8148844747804" type="line"/>
+      <point x="450.31392188215625" y="240.05526458740232" type="line"/>
+    </contour>
+    <contour>
+      <point x="384.9639481954649" y="0.0" type="line"/>
+      <point x="384.9639481954649" y="35.37754758814349" type="line"/>
+      <point x="504.68957080893216" y="44.72533038206398" type="line"/>
+      <point x="523.4286618224904" y="44.72533038206398" type="line"/>
+      <point x="638.9374778136238" y="35.37754758814349" type="line"/>
+      <point x="638.9374778136238" y="0.0" type="line"/>
+    </contour>
+  </outline>
+</glyph>

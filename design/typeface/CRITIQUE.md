@@ -1,5 +1,7 @@
 # Proof critiques, stage 1
 
+> Historical Stage 1 document. The current direction and corrected assessment are in [ASTRA.md](ASTRA.md).
+
 What a type director would say at each review, and what changed. Before and after proofs: `specimens/proofs/`
 (round 0 glyph proofs and zooms), `specimens/round1/`, `specimens/round2/`, and the final set in `specimens/`.
 
