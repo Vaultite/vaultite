@@ -46,7 +46,7 @@ export type UpdateEvent =
   | { type: "quit"; off: boolean; updatable: boolean; built: string | null; replaceable: boolean }
   | { type: "mode-changed"; off: boolean }
 
-export type Current = { via: "build"; pinned: boolean } | { via: "store"; why: string } | { via: "release" }
+export type Current = { via: "build"; pinned: boolean } | { via: "store"; why: string; newest: boolean } | { via: "release" }
 export type Leave = "relaunch" | "relaunch-soon" | "release" | "quit"
 
 export type Effect =
@@ -63,6 +63,7 @@ type Step = { to: Updates; do: Effect[]; ignored?: true }
 export const AWAY_S = 10 * 60
 export const FAILURES_TOLD_AFTER = 3
 const PREPARING = "an update is being prepared"
+const PIN_FAILED: Effect = { kind: "failed", why: "It couldn't tell which version its server runs.", tell: "dialog" }
 
 export function restartWaitsOn(s: { othersOpen: boolean; pages: number; safe: number; idle: number; talked: number }): string | null {
   if (s.othersOpen) return "another machine's window is open"
@@ -103,15 +104,8 @@ function move(p: Updates, e: UpdateEvent): Step {
   const refuse = (): Step => ({ to: p, do: [], ignored: true })
   const look = (l: Look) => ({ ...p, look: l })
   switch (e.type) {
-    case "check": {
-      if ((!e.byHand && e.off) || !e.via) return stay()
-      if (looking(p.look) || p.look.kind === "pinning" || going(p.offer)) return refuse()
-      const status = when(e.byHand, { kind: "status" })
-      if (e.via === "release") return go(look({ kind: "release", byHand: e.byHand, downloading: null }), { kind: "menu" }, ...status, { kind: "release-look" })
-      if (e.via === "store") return go(look({ kind: "store", byHand: e.byHand }), ...status, { kind: "menu" }, { kind: "store-look" })
-      if (!e.byHand && e.recent) return stay()
-      return go(look({ kind: "pinning", byHand: e.byHand }), { kind: "pin" })
-    }
+    case "check":
+      return checked(p, e)
     case "pinned": {
       if (p.look.kind !== "pinning") return refuse()
       const byHand = p.look.byHand
@@ -119,7 +113,7 @@ function move(p: Updates, e: UpdateEvent): Step {
         { kind: "build", byHand, want: e.want }, { kind: "menu" })
     }
     case "pin-failed":
-      return p.look.kind === "pinning" ? go(look({ kind: "idle" })) : refuse()
+      return p.look.kind === "pinning" ? go(look({ kind: "idle" }), ...when(p.look.byHand, PIN_FAILED)) : refuse()
     case "building":
       if (p.look.kind !== "building") return refuse()
       return go(look({ ...p.look, to: e.commit }), { kind: "status" })
@@ -184,6 +178,19 @@ function move(p: Updates, e: UpdateEvent): Step {
   }
 }
 
+function checked(p: Updates, e: Extract<UpdateEvent, { type: "check" }>): Step {
+  const go = (to: Updates, ...d: Effect[]): Step => ({ to, do: d })
+  const look = (l: Look) => ({ ...p, look: l }), l = p.look
+  if ((!e.byHand && e.off) || !e.via) return go(p)
+  if (e.byHand && !going(p.offer) && l.kind !== "idle" && !l.byHand) return go(look({ ...l, byHand: true }), { kind: "status" })
+  if (looking(l) || l.kind === "pinning" || going(p.offer)) return { to: p, do: [], ignored: true }
+  const status = when(e.byHand, { kind: "status" })
+  if (e.via === "release") return go(look({ kind: "release", byHand: e.byHand, downloading: null }), { kind: "menu" }, ...status, { kind: "release-look" })
+  if (e.via === "store") return go(look({ kind: "store", byHand: e.byHand }), ...status, { kind: "menu" }, { kind: "store-look" })
+  if (!e.byHand && e.recent) return go(p)
+  return go(look({ kind: "pinning", byHand: e.byHand }), { kind: "pin" })
+}
+
 function offered(p: Updates, commit: string, how: How, again: boolean, behind?: string | null): Step {
   if (going(p.offer)) return { to: p, do: [], ignored: true }
   const was = p.offer, kept = behind !== undefined ? behind : was?.behind ?? null
@@ -207,8 +214,9 @@ function built(p: Updates, { byHand, want, to }: Extract<Look, { kind: "building
 function looked(p: Updates, byHand: boolean, e: Extract<UpdateEvent, { type: "looked" }>): Step {
   const idle: Updates = { ...p, look: { kind: "idle" } }
   let s: Step = { to: idle, do: [] }
-  if (e.state === "current") s = { to: { ...idle, failed: null }, do: when(byHand && !p.offer, { kind: "current", current: { via: "store", why: e.why } }) }
+  if (e.state === "current") s = { to: { ...idle, failed: null }, do: when(byHand && !p.offer, { kind: "current", current: { via: "store", why: e.why, newest: true } }) }
   else if (e.state === "failed" && !e.quitting) s = failing(idle, { why: sentence(e.why), byHand, network: networkFailed(e.why, false), commit: e.next ?? null })
+  else if (!e.quitting) s = { to: idle, do: when(byHand && !p.offer, { kind: "current", current: { via: "store", why: e.why, newest: false } }) }
   return { to: s.to, do: [...s.do, ...when(byHand, { kind: "status" }), { kind: "menu" }, ...when(p.offer?.restart.kind === "waiting", { kind: "weigh" })] }
 }
 

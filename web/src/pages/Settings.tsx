@@ -2,6 +2,7 @@ import { useContext, useMemo, useState, useEffect, type ReactNode } from "react"
 import { Bot, ChevronDown, ChevronLeft, ChevronRight, FolderOpen, Info, Keyboard, Palette, PenLine, Puzzle, ShieldCheck, SlidersHorizontal, SquareTerminal, Store as StoreIcon, type LucideIcon } from "lucide-react"
 import type { Store } from "@/core/data"
 import { desktop as desktopApp, type UpdateMode } from "@/core/desktop"
+import { cell } from "@/core/signal"
 import { openSetup, settingsSection, settingsSectionOpen, showSettingsSection } from "@/core/apppages"
 import { usePane } from "@/core/pane"
 import { openDetail } from "@/core/nav"
@@ -32,13 +33,15 @@ import { Catch } from "@/components/Guard"
 import { notifyError } from "@/core/notify"
 import { APP_VERSION } from "../../../core/version.ts"
 import { policyOf, type UpdatePolicy } from "../../../core/updates.ts"
+import type { UpdateCheck } from "../../../core/desktop/ipcupdates.ts"
+import { Button } from "@/components/Button"
 
 const byName = new Intl.Collator(undefined, { sensitivity: "base" })
 
 const UPDATES: Record<UpdateMode, string> = {
   automatic: "Downloaded, then the app restarts into it while you're away, with nothing unsaved",
   notify: "Downloaded, then Restart to update when you're ready",
-  off: "Only when you choose Check for updates in the menu",
+  off: "Only when you choose Check for updates",
 }
 
 function UpdatesRow() {
@@ -50,6 +53,40 @@ function UpdatesRow() {
     <SettingRow stack label="Updates" sub={UPDATES[mode]} data-settings-row="updates">
       <Segmented<UpdateMode> label="Updates" value={mode} onChange={choose} className="w-full shrink-0 sm:w-[260px]"
         options={[{ value: "automatic", label: "Automatic" }, { value: "notify", label: "Notify" }, { value: "off", label: "Off" }]} />
+    </SettingRow>
+  )
+}
+
+const updateDoing = cell<string | null>(null)
+desktopApp?.on((m) => { if (m.type === "update-status") updateDoing.set(m.done ? null : m.text ?? null) })
+
+type Checked = UpdateCheck | { result: "idle" | "checking"; text?: undefined }
+
+function CheckButton({ check, run }: { check: Checked; run: () => void }) {
+  if (check.result === "found") return <Button look="primary" size="small" className="shrink-0" onClick={() => void desktopApp!.restartToUpdate()}>Install and restart</Button>
+  const busy = check.result === "checking"
+  return <Button size="small" className="shrink-0" busy={busy} onClick={run}>{busy ? "Checking…" : "Check for updates"}</Button>
+}
+
+function CheckRow() {
+  const [from, setFrom] = useState<string | null>(null)
+  const [check, setCheck] = useState<Checked>({ result: "idle" })
+  const doing = updateDoing.use()
+  const updates = desktopApp?.updates
+  useEffect(() => {
+    void updates?.get().then((u) => {
+      if (!u.available || u.from === undefined) return
+      setFrom(u.from)
+      if (u.ready) setCheck(u.ready)
+    }, () => {})
+  }, [updates])
+  const ask = updates?.check
+  if (from === null || !ask) return null
+  const run = () => { setCheck({ result: "checking" }); ask().then(setCheck, () => setCheck({ result: "failed", text: "Couldn't check for updates: the app didn't answer." })) }
+  const sub = check.result === "checking" ? doing ?? "Checking for updates…" : check.text ?? from
+  return (
+    <SettingRow label="Software update" sub={<span role="status">{sub}</span>} data-settings-row="check-updates" data-state={check.result}>
+      <CheckButton check={check} run={run} />
     </SettingRow>
   )
 }
@@ -92,6 +129,7 @@ function Updates() {
           <div className="text-[13px] leading-[18px] text-muted-foreground tabular-nums md:text-[12px] md:leading-[16px]">Version {APP_VERSION}</div>
         </div>
       </div>
+      <CheckRow />
       <UpdatesRow />
       {desktopApp?.login && <LoginRow />}
     </Group>

@@ -11,9 +11,9 @@ import { plainError, sentence } from "../core/plainerror.ts"
 import { BRANCH, CODE, DEV, SHELL, WORKTREE } from "./identity.ts"
 import { relaunchSoon, storeLook, storeOn, storeReady, storeStatus, type StoreHost } from "./storehost.ts"
 import { relaunchOptions } from "./argv.ts"
-import type { UpdateMode } from "../core/desktop/ipcupdates.ts"
+import type { UpdateCheck, UpdateMode, UpdateSource } from "../core/desktop/ipcupdates.ts"
 import { RELEASE } from "./mainbase.ts"
-import { browserHold, describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type ReleaseOutcome,
+import { browserHold, describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type Offer, type ReleaseOutcome,
   type UpdateEvent, type Updates } from "./updatelogic.ts"
 
 const LOOK_EVERY = 3 * 60_000
@@ -91,7 +91,7 @@ let releases: AppUpdater | null = null
 
 function run(fx: Effect) {
   switch (fx.kind) {
-    case "tell": for (const w of host.windows()) tell(w); return
+    case "tell": return tellOffer()
     case "menu": return host.buildMenu()
     case "status": return setStatus()
     case "weigh": return weigh()
@@ -117,7 +117,7 @@ function run(fx: Effect) {
     case "unnote": return fs.rmSync(UPDATED(), { force: true })
     case "leave": return afterFlush(leave(fx.then))
     case "current": return upToDate(fx.current)
-    case "failed": return fx.tell === "dialog" ? updateFailed(fx.why) : void noticeFailed()
+    case "failed": return fx.tell === "notice" ? void noticeFailed() : updateFailed(fx.why)
     default: return fx satisfies never
   }
 }
@@ -240,13 +240,37 @@ function build(byHand: boolean, want: string) {
 
 function upToDate(c: Current) {
   const runs = CODE?.commit.slice(0, 7) ?? ""
+  const message = c.via === "store" && !c.newest ? `Nothing new to install in ${app.getName()} yet` : `${app.getName()} is up to date`
   const detail = c.via === "store" ? `It runs ${runs}: ${c.why}.`
     : c.via === "build" ? `It runs ${runs}, ${c.pinned ? "the version its server runs" : `the newest on ${BRANCH}`}.`
-    : `It runs ${app.getVersion()}, the newest ${SHELL.channel === "nightly" ? "nightly" : "release"}.`
-  void dialog.showMessageBox({ message: `${app.getName()} is up to date`, detail })
+    : `It runs ${app.getVersion()}, the newest ${SHELL.channel === "nightly" ? "Nightly" : "stable release"}.`
+  if (!answerSettings({ result: "current", text: `${message}. ${detail}` })) void dialog.showMessageBox({ message, detail })
+}
+
+let asked: ((r: UpdateCheck) => void)[] = []
+function answerSettings(r: UpdateCheck) {
+  const waiting = asked
+  asked = []
+  for (const done of waiting) done(r)
+  return waiting.length > 0
+}
+const found = (o: Offer): UpdateCheck => ({ result: "found", text: `${app.getName()} ${o.how === "release" ? o.commit : o.commit.slice(0, 7)} is ready to install.` })
+export const updateSource = (): UpdateSource => ({ ready: state.offer ? found(state.offer) : null,
+  from: FROM_RELEASES ? `On the ${SHELL.channel === "nightly" ? "Nightly" : "stable"} channel` : storeOn() || updatable() ? `Built from ${BRANCH}` : "" })
+
+export function checkNow(): Promise<UpdateCheck> {
+  if (state.offer) return Promise.resolve(found(state.offer))
+  const r = new Promise<UpdateCheck>((done) => asked.push(done))
+  checkForUpdate(true)
+  if (state.look.kind === "idle" && !state.offer) answerSettings({ result: "failed", text: `${app.getName()} doesn't update itself here.` })
+  return within(r, 50 * 60_000, "").catch((): UpdateCheck => {
+    asked = []
+    return { result: "failed", text: `Couldn't update ${app.getName()}. The check never finished.` }
+  })
 }
 
 function updateFailed(why: string) {
+  if (answerSettings({ result: "failed", text: `Couldn't update ${app.getName()}. ${why}` })) return
   void dialog.showMessageBox({ type: "warning", message: `Couldn't update ${app.getName()}`, buttons: ["OK", "Show log"],
     detail: `${why} ${app.getName()} keeps this version and tries again later.` })
     .then((r) => { if (r.response === 1) void shell.openPath(LOG()) })
@@ -259,6 +283,11 @@ async function noticeFailed() {
 
 function built() {
   try { return fs.existsSync(BUILT()) ? fs.readFileSync(path.join(NEXT(), "commit"), "utf8").trim() : null } catch { return null }
+}
+
+function tellOffer() {
+  if (state.offer && answerSettings(found(state.offer))) return
+  for (const w of host.windows()) tell(w)
 }
 
 function tell(w: UpdateWindow) {
@@ -283,7 +312,8 @@ function weigh() {
 
 function setStatus() {
   const s = statusOf(state, app.getName())
-  for (const w of host.windows()) if (w.ready) w.win.webContents.send("vaultite", { type: "update-status", text: s?.text ?? null, restart: s?.restart ?? false })
+  const quiet = asked.length > 0
+  for (const w of host.windows()) if (w.ready) w.win.webContents.send("vaultite", { type: "update-status", text: s?.text ?? null, restart: s?.restart ?? false, quiet })
 }
 
 function tellStatus(w: UpdateWindow) {
@@ -336,9 +366,8 @@ function afterFlush(quit: () => void) {
 async function releaseUpdater() {
   if (releases) return releases
   const updater = await import("electron-updater")
-  const url = process.env.VAULTITE_UPDATE_URL
-  const u: AppUpdater = MAC ? new updater.MacUpdater(url ? { provider: "generic", url } : undefined) : updater.autoUpdater
-  if (!MAC && url) u.setFeedURL({ provider: "generic", url })
+  const url = process.env.VAULTITE_UPDATE_URL, feed = url ? { provider: "generic" as const, url } : undefined
+  const u: AppUpdater = MAC ? new updater.MacUpdater(feed) : WIN ? new updater.NsisUpdater(feed) : PACKAGE_TYPE === "deb" ? new updater.DebUpdater(feed) : new updater.AppImageUpdater(feed)
   const log = (level: string) => (m: unknown) => logUpdate(`${level} ${m}`)
   u.logger = { info: log("info"), warn: log("warn"), error: log("error"), debug: () => {} }
   // (unheard, an "error" would throw in the main process)
@@ -367,6 +396,7 @@ async function checkRelease() {
       outcome = { kind: "downloaded" }
     }
   } catch (e) {
+    logUpdate(`updates: the release check failed: ${said(e)}`)
     outcome = { kind: "failed", why: sentence(plainError(e).reason ?? "something went wrong while getting it") }
   }
   send({ type: "release-looked", outcome, quitting: host.quitting() })

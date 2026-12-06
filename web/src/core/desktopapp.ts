@@ -120,8 +120,8 @@ export function startDesktop() {
     }
     else if (m.type === "update-status") {
       if (m.restart) dismissNotice("update")
-      if (m.text) notify(m.text, { id: "update-status", duration: m.done ? undefined : Infinity })
-      else dismissNotice("update-status")
+      if (!m.text) dismissNotice("update-status")
+      else if (!m.quiet) notify(m.text, { id: "update-status", duration: m.done ? undefined : Infinity })
     }
   })
   app.ready().then((paths) => paths.forEach(open))
