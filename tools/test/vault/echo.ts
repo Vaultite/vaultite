@@ -1,0 +1,69 @@
+import fs from "node:fs"
+import path from "node:path"
+import type { VaultTest } from "./harness.ts"
+import { request } from "../fakes.ts"
+import { looks } from "../../../core/listing.ts"
+
+const agent = request({ "x-vaultite-client": "cli", "x-vaultite-agent": "claude-code" }, { remote: "127.0.0.1" })
+const REL = "Notes/Echo.md"
+
+async function found($: VaultTest, word: string, file = REL) {
+  const [st, hits] = await $.api("POST", "ops/file.search", { query: word }, agent)
+  return st === 200 && JSON.stringify(hits).includes(file)
+}
+
+async function edits($: VaultTest, told: string) {
+  const walks = looks.walks, stats = looks.stats, stale: number[] = []
+  for (let i = 0; i < 20; i++) {
+    const word = `lanternecho${i}x${"y".repeat(i)}`
+    fs.writeFileSync(path.join($.VAULT, REL), `Edit ${i}: ${word}.\n`)
+    if (!await found($, word)) stale.push(i)
+  }
+  const per = { walks: (looks.walks - walks) / 20, stats: Math.round((looks.stats - stats) / 20) }
+  $.check(`echo${told}: a file an agent edits straight on disk is found by its next request at once, 20 times of 20`, !stale.length, stale)
+  $.check(`echo${told}: ...with no walk of the vault (one at most: the watcher is vouched for 10 s) and a few stats a request`, per.walks <= 1 / 20 && per.stats < 40, per)
+}
+
+async function makes($: VaultTest, told: string) {
+  const missed: number[] = []
+  for (let i = 0; i < 8; i++) {
+    const made = `Notes/Echo ${i}.md`, word = `lanternnew${i}`
+    fs.writeFileSync(path.join($.VAULT, made), `${word}\n`)
+    const there = await found($, word, made)
+    fs.rmSync(path.join($.VAULT, made))
+    if (!there || await found($, word, made)) missed.push(i)
+  }
+  $.check(`echo${told}: a file an agent makes, then deletes, is found and then not, each at its next request`, !missed.length, missed)
+}
+
+async function watched($: VaultTest, late: boolean) {
+  const { VAULT, api, check, vault, write } = $, abs = path.join(VAULT, REL)
+  const told = late && process.platform === "linux" ? ", told late" : ""
+  const { Live } = await import("../../../core/live.ts")
+  const live = new Live(vault).start({ late })
+  try {
+    for (let i = 0; i < 40 && !vault.entries.get(REL)?.body.includes(`probe ${i - 1}.`); i++) { write(REL, `probe ${i}.\n`); await $.sleep(100) }
+    await vault.synced()
+    let walks = looks.walks
+    await vault.synced({ drained: true })
+    check(`echo${told}: an agent's read with nothing heard doesn't walk`, looks.walks === walks, looks.walks - walks)
+    await edits($, told)
+    await makes($, told)
+    await vault.synced()
+    walks = looks.walks
+    fs.writeFileSync(abs, "Edited by an agent, then written through the API.\n")
+    const [put] = await api("PUT", "file", { path: REL, text: "Written through the API.\n", base: "Edited by an agent, then written through the API.\n" }, agent)
+    check(`echo${told}: an agent's write after its edit on disk has that edit as its base, without a walk`, put === 200 && looks.walks === walks, [put, looks.walks - walks])
+    fs.rmSync(path.join(VAULT, ".vaultite/echo.nosync"), { recursive: true, force: true })
+    fs.writeFileSync(abs, "Edited with the echoes' folder gone.\n")
+    check(`echo${told}: with no echo to hear (its folder gone), the walk answers as before`, await found($, "echoes' folder gone"))
+  } finally {
+    live.close()
+  }
+}
+
+export default async ($: VaultTest) => {
+  for (const late of process.platform === "linux" ? [false, true] : [true]) await watched($, late)
+  fs.rmSync(path.join($.VAULT, REL), { force: true })
+  await $.vault.synced()
+}
