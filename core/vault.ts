@@ -1195,7 +1195,7 @@ export class Vault {
     if (memo && memo.conf === conf && memo.list === this.pluginList) return memo.off
     const all = new Map(this.pluginList.map((p) => [p.id, switchableOf(p, { aVaultPluginOptsIn: false })]))
     const off = new Set(conf.disabled.filter((id) => !all.has(id)))
-    for (const p of all.values()) if (!isOn(p, conf, all, { optInListedBothWays: "off", requiringInACircle: "on" })) off.add(p.id)
+    for (const p of all.values()) if (!isOn(p, conf, all, { requiringInACircle: "on" })) off.add(p.id)
     this.off = { conf, list: this.pluginList, off }
     return off
   }

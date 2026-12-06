@@ -82,7 +82,7 @@ export default async ($: VaultTest) => {
   check("note dates: its keys are settings, an empty one off", /^---\ndate: '[^']+'\n---\n/.test(read("Dated/Renamed.md")), read("Dated/Renamed.md"))
   vault.setConfig("plugins/note-dates/data", {})
   const conf = vault.config("plugins")
-  await api("PUT", "config/plugins", { ...conf, disabled: [...(conf.disabled ?? []), "note-dates"] })
+  await api("PUT", "config/plugins", { ...conf, enabled: (conf.enabled ?? []).filter((id: string) => id !== "note-dates") })
   await as("app/desktop", null, "PUT", "file", { path: "Dated/Off.md", text: "Off.\n" })
   check("note dates: turned off, new notes get none", read("Dated/Off.md") === "Off.\n" && (await app.state()).noteStamps === undefined, read("Dated/Off.md"))
   await api("PUT", "config/plugins", conf)

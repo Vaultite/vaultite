@@ -27,12 +27,12 @@
     "web isEnabled": "always ai-always"
   },
   "opt-ins in both lists": {
-    "Vault.switchedOff": "plain always ai ai-always needs-ai loop-a loop-b own-ai",
+    "Vault.switchedOff": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai loop-a loop-b own-ai",
     "ops onOff.on": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own",
     "ops onOff.own": "plain always opt ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b own own-ai needs-own",
     "VaultPlugins.enabled": "opt own own-ai",
     "bundles switchedOn": "plain always opt ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b own own-ai needs-own",
-    "App.onKey": "ai,ai-always,always,loop-a,loop-b,needs-ai,own-ai,plain",
+    "App.onKey": "ai,ai-always,always,loop-a,loop-b,needs-ai,needs-needs-opt,needs-opt,opt,own-ai,plain",
     "web isEnabled": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own"
   },
   "ai off": {

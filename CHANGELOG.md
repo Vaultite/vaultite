@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugins: an opt-in plugin that `.vaultite/plugins.json` lists as both on and off (a hand edit) is on for the
+  server too, as its switch shows.
 - Plugin API: a list that draws only the rows near the screen gives `useSelectable` its `order` (every key, in
   order), and Select all and a shift-click's run reach the rows not drawn.
 - Claude Code: plan limits never hold a page while the `claude` program answers (a Today page took 17.6 s on one

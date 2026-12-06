@@ -284,7 +284,7 @@ export class App {
 
   private onKey() {
     const conf = this.vault.pluginsConfig()
-    const own = (p: Plugin) => switchedOn({ id: p.id, optIn: optsIn(p.tier, p.manifest.offByDefault) }, conf, { optInListedBothWays: "off" })
+    const own = (p: Plugin) => switchedOn({ id: p.id, optIn: optsIn(p.tier, p.manifest.offByDefault) }, conf)
     const set = enabled(this.vault, this.plugins)
     if (!conf.ai) for (const p of this.plugins) if (p.manifest.ai === true && own(p)) set.add(p.id)
     const on = [...set].sort().join(",")
