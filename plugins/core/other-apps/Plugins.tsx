@@ -30,7 +30,7 @@ export function OtherPlugins() {
   const use = (r: Row, w: string) => {
     const write = async () => {
       const u = await op<Used>("other-apps.use", { id: r.id, with: w })
-      if (u.off.length) notify(`${r.name}: turned off ${u.off.join(" and ")}, so only one draws it`)
+      if (u.off.length && w !== "none") notify(`${r.name}: turned off ${u.off.join(" and ")}, so only one draws it`)
     }
     if (w === "original" ? r.original === "waiting" : w !== "none" && !r.here.some((h) => h.id === w)) return act(r.id, write, `change ${r.name}`)
     setRows((l) => l && l.map((x) => (x.id !== r.id ? x : {
