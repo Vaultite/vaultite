@@ -1,5 +1,5 @@
 Not merged: ready to land on pass/O-ison
-Stream O: one answer to "is this plugin on", and a ratchet on exports no other file names. 6 commits on origin/main 27f3406.
+Stream O: one answer to "is this plugin on", and a ratchet on exports no other file names. 6 commits on origin/main 00fffac.
 - "Is this plugin on": 6 copies -> 1 (`core/pluginson.ts` `isOn`), pinned by a table of 56 answers taken from the old copies first; all 56 unchanged.
 - `config("plugins")` reads: 24 -> 2 by my count, the audit said 25 (one inside `Vault.pluginsConfig()`, one in bundles that rewrites the raw lists).
 - `Vault.switchedOff()` on an unchanged config: 1,400 ns -> 37 ns a call (it parsed plugins.json every call); after a config change 11 us -> 23 us, once.
@@ -15,7 +15,7 @@ Stream O: one answer to "is this plugin on", and a ratchet on exports no other f
 
 ## The branch
 
-`pass/O-ison`, rebased onto origin/main 27f3406, six commits, each droppable from the end:
+`pass/O-ison`, rebased onto origin/main 00fffac, six commits, each droppable from the end:
 
 1. `test(plugins): pin the six answers` - the table, run against the old copies. Its casts go in commit 2.
 2. `refactor(plugins): one isOn ... on the server` - `core/pluginson.ts`, `core/contracts/plugins.ts`, five copies and 22 config reads moved.
