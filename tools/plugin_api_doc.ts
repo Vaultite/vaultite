@@ -75,6 +75,8 @@ function describe(file: string, name: string): { params: string | null; doc: str
     : p.type === "RestElement" ? `...${named(p.argument)}` : p.type === "ObjectPattern" ? `{ ${p.properties.map((k) => (k.type === "Property" ? keyName(k.key) : null) ?? "…").join(", ")} }` : "…"
   const args = (ps: ESTree.ParamPattern[]) => `(${ps.map(named).join(", ")})`
   for (const n of ast.body) {
+    const passed = n.type === "ExportNamedDeclaration" && n.source?.value.startsWith(".") ? n.specifiers.find((s) => exportName(s.exported) === name) : null
+    if (passed && n.type === "ExportNamedDeclaration" && n.source) return describe(path.resolve(path.dirname(file), n.source.value), exportName(passed.local))
     const d = n.type === "ExportNamedDeclaration" ? n.declaration : null
     if (!d) continue
     const v = d.type === "VariableDeclaration" ? d.declarations.find((x) => x.id.type === "Identifier" && x.id.name === name) : null

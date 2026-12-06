@@ -252,7 +252,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `FileTree`
 - `FileView`: How a plugin shows its files: the icon in the tree and tabs.
 - `FilterField({ value, onChange, placeholder, className, autoFocus })`: A field that filters a list (plugins, hotkeys, a table's rows): one look everywhere.
-- `fmtAgo`
+- `fmtAgo(t, { short }?)`: How long ago `t` was (ms, or a stamp: stampMs): "just now", "5 min ago", "3 h ago", "2 d ago", "4 mo ago"; `short` for a one-line row: "now", "5m", "3h", "2d", "4mo".
 - `fmtDay(s)`
 - `fmtLongDay(d)`
 - `fmtMin(m)`
@@ -351,7 +351,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `isNumber(v)`
 - `iso(d)`
 - `isOffline()`
-- `isOutside`
+- `isOutside(p)`: An absolute path, never a vault one (which can't have ":" or "\\"): /x, or Windows' C:/x, C:\x and \\server\x.
 - `isPage(path, store?)`: A page: a file a plugin draws as one (a dashboard).
 - `isPhoneDevice()`: A phone: a touch screen with a short side under 600px, whatever its window is.
 - `isPopout()`
@@ -413,7 +413,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `menuFor(items)`: For onContextMenu: the menu at the pointer (nothing if there are no items; never the browser's).
 - `MenuItem`
 - `menuShowing()`: A menu is showing.
-- `merge3`
+- `merge3(base, mine, actual, fuzzy?)`: Apply base -> mine onto `actual`, or null when a changed line was edited there too (a conflict).
 - `mergeIntoFile(path, base, text, who)`: Merge `text`, another device's version of `path` (iCloud's, from `who`), into its open editor from `base` (autosave's mergeIn), answering once it's saved; "closed" when no editor has the file open.
 - `mergeTabsSeen(other)`: Another copy of these tabs (the workspace's file, from another device): where it saw a pane later, that's taken.
 - `MicList`: The Mac's microphones (electron/dictation.ts): the system's input first (`input`, its uid), and the one the setting Microphone's `auto` takes now (its name).
@@ -473,7 +473,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `onTrace(fn)`: Hear every traced event from now on; returns how to stop.
 - `onVaultChange(fn)`
 - `op(id, params?)`: Run an operation of the API (core/ops.ts: `POST /api/ops/<id>`): its result.
-- `opcodes`
+- `opcodes(a, b)`: How to turn a into b: equal runs and changed runs (replace / delete / insert).
 - `openAgent(name, opts?)`: Open agent `name` in a terminal tab, new or `resume` (a session id, in the tab that has it, its account's id with `profile`).
 - `openAgentSession({ terminal, session, agent, machine, host })`
 - `openAround(r)`: Open the closed <details> a range is in, so what was found shows.
@@ -607,7 +607,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `ReadingBlocks`: How a note's blocks draw while it's read (another app's post-processors): each text block, drawn as HTML into `el`, goes to `draw` once per text; what it answers it made shows instead of the…
 - `ReadingDrawn`: What a plugin made of a block: shown instead of the editor's drawing until the block or the note goes (`destroy`).
 - `readProps(block)`
-- `readSidebars`
+- `readSidebars(raw)`: sidebars.json as it's saved (or a workspace's copy), checked; null when it has neither sidebar (unset: the default).
 - `RecentKind`
 - `RecentList({ store, files })`: The files as a blank tab lists them: the sidebar's rows (a page draws them a size up: `data-size-up`), each with the icon it has in the file tree and on its tab (a person's, a dashboard's own),…
 - `registerBaseLayout(l)`: A layout views can pick: registered until the returned function (a later one of the same type replaces it).
@@ -645,7 +645,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `runCommandById(id)`: Run a registered command by its id ("switcher:open"), if it's there and available now (`when`: editor:undo only while the keyboard isn't in a text field); whether it ran.
 - `runCommandNamed(text)`: Run a command that's available now by its id ("switcher:open") or its name as the palette lists it ("Open quick switcher", any case): false if there's none (Vim's :cmd).
 - `runShortcut(e)`: Take a keydown if the app's keys have it (a command, or a sequence step): true if taken.
-- `sameSidebars`
+- `sameSidebars(a, b)`: The same setup (what Workspaces compares to tell an unused workspace).
 - `saveAttachments(s, from, files, folder?)`: Save pasted or dropped files as `from`'s attachments (or in `folder`), answering their paths: "Pasted image <time>" when nameless, as Obsidian names them.
 - `savedSidebars(prefs?)`
 - `savePdf(name)`: In the desktop app: the window, as it prints, saved as a PDF where the user picks (Export to PDF).
@@ -711,7 +711,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `SidebarPanel`: A panel in the desktop sidebar (search, pinned pages, the file tree).
 - `SidebarRow({ icon, iconClassName, tint, badge, tag, mark, label, labelClassName, open, active, onClick, onContextMenu, href, tip, className, children, more, actions, swipe, … })`: A row in the sidebar, like a pinned page: an icon (in line with the rail's) and a label that fades as it narrows.
 - `sidebars(prefs?)`: The sidebars' setup in effect: a plugin's own (the current workspace's), else sidebars.json's.
-- `Sidebars`
+- `Sidebars`: Panel keys are "<plugin id>:<name>" ("files:files").
 - `sidebarsChanged()`: Tell the sidebars a plugin's setup changed (a workspace switch).
 - `SidebarSearch({ open })`: The search field: opens the quick switcher (⌘O works without it).
 - `SidebarSetup`: A plugin that keeps the sidebars' setup itself (Workspaces), in sidebars.json's shape: `get` null means sidebars.json applies; call `sidebarsChanged()` when `get`'s answer changes.
@@ -734,7 +734,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `springOver(tab, item, x?, y?)`: What's dragged is at (x, y) on tab `tab`'s row (null: none): held still there a second, that tab opens to drop into its panes; moved on, it waits again.
 - `springStep(g, tx, ty, w, dt)`: Move `g` toward (tx, ty) by `dt` seconds; true once it's there and still (then it's put exactly there).
 - `springTabAt(item, x, y)`: The tab whose chip or row (`data-spring-tab`) a dragged pane or tab is held on the middle of: there it holds still (drop.ts' slotBeside) and opens after a moment (springOver); its edges reorder.
-- `stampMs`
+- `stampMs(s)`: A stamp ("2026-10-01 12:00:00", the vault's local time; or an ISO date with its zone) as ms, NaN when unreadable.
 - `standingIn(app, id)`: The opt-in plugins on that stand in for another app's plugin (`standingIn("obsidian", "dataview")`): its original stays off while one is.
 - `startDictation(target, o, failed)`: Listen, typing into `target` (`hold`: push to talk, the key still down).
 - `startDrag(e, item, { touch }?)`: Press on something draggable: a mouse or pen, or a finger where `touch` says a phone has somewhere to drop it (else a finger scrolls or taps).
