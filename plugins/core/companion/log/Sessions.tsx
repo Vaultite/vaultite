@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { ArrowUp, ArrowUpRight, CircleAlert, CircleCheck, CircleDashed, CirclePause, CircleStop, Clock, type LucideIcon } from "lucide-react"
-import { Button, Markdown, notifyError, SwipeRow, useBusy, useTick } from "@vaultite"
+import { Button, Markdown, notify, notifyError, SwipeRow, useBusy, useTick } from "@vaultite"
 import type { SessionState } from "../talkentry.ts"
-import { type Ask, answer, answered, answeredAs, askOf, canOpen, openSession, reply, sessionMenu } from "./answer"
+import { type Answered, type Ask, answer, answered, answeredAs, askOf, canOpen, openSession, reply, sessionMenu } from "./answer"
 import type { Later, Session } from "./stream.ts"
 import { cardLine, FOLD_AT, foldedText, laterText, sessionTime } from "./words"
 
@@ -66,33 +66,47 @@ export function Cards({ list, asking, ringed, now }: { list: Session[]; asking?:
   )
 }
 
-export function NeedsCard({ s, now }: { s: Session; now: number }) {
-  const [ask, setAsk] = useState<Ask | null | undefined>(undefined)
-  const [replying, setReplying] = useState(false), [done, setDone] = useState("")
-  const [busy, run] = useBusy()
+const LOOK_AGAIN_MS = 5000
+function useAsk(s: Session) {
+  const [ask, setAsk] = useState<Ask | null | undefined>(undefined), latest = useRef(s)
+  useLayoutEffect(() => { latest.current = s })
   useEffect(() => {
     let on = true
-    askOf(s).then((a) => on && setAsk(a), () => on && setAsk(null))
-    return () => { on = false }
-  }, [s.id, s.question])
+    const look = () => { if (document.visibilityState === "visible") askOf(latest.current).then((a) => on && setAsk(a), () => on && setAsk(null)) }
+    look()
+    const t = setInterval(look, LOOK_AGAIN_MS)
+    return () => { on = false; clearInterval(t) }
+  }, [s.id, s.question, s.state])
+  return [ask, setAsk] as const
+}
+
+export function NeedsCard({ s, now }: { s: Session; now: number }) {
+  const [ask, setAsk] = useAsk(s)
+  const [replying, setReplying] = useState(false), [done, setDone] = useState("")
+  const [busy, run] = useBusy()
   const finish = (word: string) => { answered(s, word); setDone(word) }
-  const choose = (c: string) => ask && run(() => answer(ask, c).then(() => finish(c === "Approve" ? "You approved" : c === "Decline" ? "You declined" : `You answered ${c}`),
+  const went = (r: Answered, word: string) => {
+    if ("done" in r) return finish(word)
+    setAsk(r.moved)
+    notify(`${s.title} asks something else now`)
+  }
+  const choose = (a: Ask, c: string) => run(() => answer(s, a, c).then((r) => went(r, c === "Approve" ? "You approved" : c === "Decline" ? "You declined" : `You answered ${c}`),
     (e) => notifyError(e, `Couldn't answer ${s.title}`)))
-  const said = (text: string) => run(() => reply(s, ask ?? null, text).then((ok) => { if (ok) { setReplying(false); finish("You replied") } else openSession(s) },
+  const said = (text: string) => run(() => reply(s, ask ?? null, text).then((r) => { setReplying(false); went(r, "You replied") },
     (e) => notifyError(e, `Couldn't reply to ${s.title}`)))
-  const question = s.question || ask?.question
+  const question = ask?.question || (ask?.choices.length ? "" : s.question)
   if (done) return <Card s={{ ...s, state: "working", question: undefined }} now={now} />
   return (
     <div className="lg-card" data-needs data-session={s.id} data-state={s.state} onContextMenu={canOpen(s) ? sessionMenu(s) : undefined}>
       <span className="lg-r1"><StateIcon state="needs you" /><span className="lg-title">{s.title}</span><span className="lg-el text-tertiary">{sessionTime(s, now)}</span></span>
       <span className="lg-r2">{[s.where, s.by === "user" ? "started by you" : ""].filter(Boolean).join(" · ")}</span>
-      {question && <div className="lg-q select-text"><Markdown text={question} inline /></div>}
+      {question && <div className="lg-q select-text" data-question><Markdown text={question} inline /></div>}
       <div className="lg-answer" data-answer>
         {replying ? <ReplyField onSend={said} onCancel={() => setReplying(false)} busy={busy} />
           : <>
-            {(ask?.choices ?? []).map((c, i) => <Button key={c} size="small" look={i === 0 ? "primary" : "secondary"} busy={busy} onClick={() => choose(c)} data-choice={c}>{c}</Button>)}
+            {ask && ask.choices.map((c, i) => <Button key={c} size="small" look={i === 0 ? "primary" : "secondary"} busy={busy} onClick={() => choose(ask, c)} data-choice={c}>{c}</Button>)}
             {ask === null && canOpen(s) && <Button size="small" look="primary" onClick={() => openSession(s)}>Open</Button>}
-            <Button size="small" look="quiet" onClick={() => setReplying(true)} data-reply>Reply</Button>
+            {ask?.canReply && <Button size="small" look="quiet" onClick={() => setReplying(true)} data-reply>Reply</Button>}
           </>}
       </div>
     </div>

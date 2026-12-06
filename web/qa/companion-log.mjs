@@ -70,17 +70,34 @@ check("a turn's time shows on hover, over the gap above its ask", faded === 0 &&
 await page.screenshot({ path: `${OUT}desktop.png` })
 
 let answered = null
-await page.route("**/api/ops/companion.knocks", (r) => r.fulfill({ json: { knocks: [], presences: [{ id: "qa-term", who: "Rename", tint: "orange", state: "needs you", since: 0, terminal: "qa-term", ask: { what: "Do you want to proceed?" } }] } }))
-await page.route("**/api/ops/companion.presence-answer", (r) => { answered = JSON.parse(r.request().postData() ?? "{}"); return r.fulfill({ json: { id: "qa-term", who: "Rename", answer: answered.answer } }) })
-await op("companion.session-line", { session: "terminal:qa-term", state: "working", title: "Rename the beta flag", by: "user", where: "This Mac" })
-await op("companion.session-line", { session: "terminal:qa-term", state: "needs you", title: "Rename the beta flag", by: "user", where: "This Mac", text: "Run `git push origin rename-beta-flag`?" })
-const card = panel.locator('[data-needs][data-session="terminal:qa-term"]')
-check("its needs-you card comes in live, with its question and Approve, Decline and Reply", await until(async () => (await card.count()) === 1 &&
-  /git push origin rename-beta-flag/.test(await card.innerText()) && (await card.locator('[data-choice="Approve"]').count()) === 1, 8000))
+const calls = [], ask = (id, what) => ({ id, who: "Rename", tint: "orange", state: "needs you", since: 0, terminal: id, ask: { what } })
+let presences = [ask("qa-term", "Do you want to proceed?"), ask("qa-term2", "Do you want to make this edit to README.md?")]
+await page.route("**/api/ops/companion.knocks", (r) => r.fulfill({ json: { knocks: [], presences } }))
+await page.route("**/api/ops/companion.presence-answer", (r) => {
+  const b = JSON.parse(r.request().postData() ?? "{}")
+  calls.push(`answer ${b.id} ${b.answer}`)
+  if (b.id === "qa-term") answered = b
+  presences = presences.map((p) => (p.id === b.id ? { ...p, state: "working", ask: undefined } : p))
+  return r.fulfill({ json: { id: b.id, who: "Rename", answer: b.answer } })
+})
+await page.route("**/api/ops/terminal.send", (r) => { const b = JSON.parse(r.request().postData() ?? "{}"); calls.push(`send ${b.id} ${b.text}`); return r.fulfill({ json: { id: b.id, submitted: true } }) })
+for (const [id, q] of [["qa-term", "Run `git push origin rename-beta-flag`?"], ["qa-term2", "Edit the readme?"]]) {
+  await op("companion.session-line", { session: `terminal:${id}`, state: "working", title: "Rename the beta flag", by: "user", where: "This Mac" })
+  await op("companion.session-line", { session: `terminal:${id}`, state: "needs you", title: "Rename the beta flag", by: "user", where: "This Mac", text: q })
+}
+const card = panel.locator('[data-needs][data-session="terminal:qa-term"]'), card2 = panel.locator('[data-needs][data-session="terminal:qa-term2"]')
+check("its needs-you card comes in live, showing what Approve answers (its terminal's question, not the log's older words), with Approve, Decline and Reply",
+  await until(async () => (await card.count()) === 1 && (await card.locator("[data-question]").innerText()) === "Do you want to proceed?" &&
+  (await card.locator('[data-choice="Approve"]').count()) === 1 && (await card.locator("[data-reply]").count()) === 1, 8000), await card.innerText().catch(() => ""))
 await page.screenshot({ path: `${OUT}needs.png` })
 await card.locator('[data-choice="Approve"]').click()
 check("Approve answers through the notch's path, saying what it asked", await until(() => answered?.id === "qa-term" && answered.answer === "approve" && answered.what === "Do you want to proceed?"), answered)
 check("answered, the card folds back to two rows saying so", await until(async () => /You approved/.test(await panel.locator('[data-session="terminal:qa-term"]').last().innerText().catch(() => ""))))
+await card2.locator("[data-reply]").click()
+await card2.locator('input[aria-label="Reply"]').fill("no, use 2 commits")
+await card2.locator('input[aria-label="Reply"]').press("Enter")
+check("Reply declines what it asks first, then types the words once it's back at its prompt", await until(() => calls.includes("send qa-term2 no, use 2 commits")) &&
+  calls.indexOf("answer qa-term2 deny") >= 0 && calls.indexOf("answer qa-term2 deny") < calls.indexOf("send qa-term2 no, use 2 commits"), calls)
 await ctx.close()
 
 const tctx = await browser.newContext({ viewport: { width: 1280, height: 820 } })

@@ -116,6 +116,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "companion-talk", deps: [] },
   { name: "companion-log", deps: [] },
   { name: "companion-stream", deps: [] },
+  { name: "companion-answer", deps: [] },
   { name: "companion-share", deps: [] },
   { name: "companion-heard", deps: [] },
   { name: "summoned", deps: [] },
