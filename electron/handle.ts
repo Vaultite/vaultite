@@ -1,4 +1,4 @@
-import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from "electron"
+import { ipcMain, type IpcMainInvokeEvent } from "electron"
 import { pathToFileURL } from "node:url"
 import type { Channel } from "../core/desktop/ipc.ts"
 import { argsUpToRow, channelsOf, type Rows, type Served } from "../core/desktop/ipcrow.ts"
@@ -8,7 +8,7 @@ import { DIST } from "./mainbase.ts"
 import { popouts, type Win, wins } from "./servers.ts"
 import { manager } from "./vaultwindow.ts"
 
-export function who(e: IpcMainInvokeEvent | IpcMainEvent): Win | null {
+export function who(e: IpcMainInvokeEvent): Win | null {
   const url = e.senderFrame?.url ?? ""
   for (const w of wins.values()) if (w.win.webContents === e.sender && appPage(url, `http://127.0.0.1:${w.port}`)) return w
   const pop = popouts.get(e.sender)
@@ -24,12 +24,6 @@ export function serve<F extends Rows>(rows: F, handlers: Served<F, From>) {
     const w = who(e)
     if (MAIN_ONLY.has(name) && popouts.has(e.sender)) return MAIN_ONLY.get(name)
     return handlers[name]({ w, e }, ...argsUpToRow(rows[name], args))
-  })
-  for (const name of channelsOf(rows)) one(name)
-}
-export function serveSync<F extends Rows>(rows: F, handlers: Served<F, { w: Win | null; e: IpcMainEvent }>) {
-  const one = <C extends keyof F & string>(name: C) => ipcMain.on(name, (e, ...args) => {
-    try { e.returnValue = handlers[name]({ w: who(e), e }, ...argsUpToRow(rows[name], args)) } catch { e.returnValue = null }
   })
   for (const name of channelsOf(rows)) one(name)
 }

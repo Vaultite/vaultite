@@ -8,19 +8,15 @@ const ROOT = path.join(import.meta.dirname, "..")
 const PRELOAD = "electron/preload.cjs"
 const LOOSE_MEMBERS = new Set(["dictation"])
 
-type Binding = { channel: string; sync: boolean; maybe: boolean }
+type Binding = { channel: string; maybe: boolean }
 
 export function askedBy(preload: string) {
   return new Set([...preload.matchAll(/\b(?:call|invoke|ipcRenderer\.(?:invoke|send|sendSync))\(\s*"([^"]+)"/g)].map((m) => m[1]!))
 }
 
 const literal = (n: ESTree.Node | undefined) => (n?.type === "Literal" && typeof n.value === "string" ? n.value : null)
-function leafOf(v: ESTree.Node): Omit<Binding, "maybe"> | null {
-  if (v.type === "CallExpression" && v.callee.type === "Identifier" && v.callee.name === "call") return { channel: literal(v.arguments[0]) ?? "", sync: false }
-  if (v.type !== "ArrowFunctionExpression" || v.body.type !== "CallExpression") return null
-  const c = v.body.callee
-  const sync = c.type === "MemberExpression" && c.property.type === "Identifier" && c.property.name === "sendSync"
-  return sync ? { channel: literal(v.body.arguments[0]) ?? "", sync } : null
+function channelOf(v: ESTree.Node) {
+  return v.type === "CallExpression" && v.callee.type === "Identifier" && v.callee.name === "call" ? literal(v.arguments[0]) : null
 }
 
 export function boundBy(preload: string) {
@@ -30,7 +26,7 @@ export function boundBy(preload: string) {
       if (p.type !== "Property" || p.key.type !== "Identifier" || LOOSE_MEMBERS.has(p.key.name)) continue
       const name = at + p.key.name, v = p.value.type === "ConditionalExpression" ? p.value.consequent : p.value, may = maybe || p.value.type === "ConditionalExpression"
       if (v.type === "ObjectExpression") walk(v, `${name}.`, may)
-      else { const leaf = leafOf(v); if (leaf) out.set(name, { ...leaf, maybe: may }) }
+      else { const channel = channelOf(v); if (channel !== null) out.set(name, { channel, maybe: may }) }
     }
   }
   const visit = (n: unknown): void => {
@@ -42,13 +38,12 @@ export function boundBy(preload: string) {
   return out
 }
 
-type BridgeNode = string | { maybe: BridgeNode } | { sync: string } | { [k: string]: BridgeNode }
+type BridgeNode = string | { maybe: BridgeNode } | { [k: string]: BridgeNode }
 export function bridged(b: Record<string, BridgeNode>, at = "", maybe = false, out = new Map<string, Binding>()) {
   for (const [k, v] of Object.entries(b)) {
     const one = (n: BridgeNode, may: boolean): void => {
-      if (typeof n === "string") out.set(at + k, { channel: n, sync: false, maybe: may })
+      if (typeof n === "string") out.set(at + k, { channel: n, maybe: may })
       else if ("maybe" in n) one(n.maybe, true)
-      else if ("sync" in n && typeof n.sync === "string") out.set(at + k, { channel: n.sync, sync: true, maybe: may })
       else bridged(n, `${at}${k}.`, may, out)
     }
     one(v, maybe)
@@ -84,7 +79,7 @@ function bridgeProblems(bound: Map<string, Binding>, table: Map<string, Binding>
   for (const [p, b] of bound) {
     const t = table.get(p)
     if (!t) out.push(`${PRELOAD}: window.vaultite.${p} asks '${b.channel}', which BRIDGE (core/desktop/ipc.ts) doesn't name: add it there`)
-    else if (t.channel !== b.channel || t.sync !== b.sync) out.push(`window.vaultite.${p} asks '${b.channel}' in ${PRELOAD}, but '${t.channel}' in BRIDGE (core/desktop/ipc.ts)`)
+    else if (t.channel !== b.channel) out.push(`window.vaultite.${p} asks '${b.channel}' in ${PRELOAD}, but '${t.channel}' in BRIDGE (core/desktop/ipc.ts)`)
     else if (b.maybe && !t.maybe) out.push(`window.vaultite.${p} is missing on some platforms (${PRELOAD}): mark it maybeMissing in BRIDGE`)
   }
   for (const p of table.keys()) if (!bound.has(p)) out.push(`BRIDGE (core/desktop/ipc.ts) names window.vaultite.${p}, which ${PRELOAD} doesn't bind: bind it there, or delete it`)

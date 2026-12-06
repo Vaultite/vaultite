@@ -9,7 +9,7 @@ const PRELOAD = fs.readFileSync(path.join(ROOT, "electron/preload.cjs"), "utf8")
 export default async ($: VaultTest) => {
   const now = await ipcProblems()
   $.check("desktop ipc: every channel the page asks is a row, served by the main process, and bound as the table says", !now.length, now)
-  $.check("desktop ipc: the channels found are the page's whole bridge", askedBy(PRELOAD).size >= 105, askedBy(PRELOAD).size)
+  $.check("desktop ipc: the channels found are the page's whole bridge", askedBy(PRELOAD).size >= 104, askedBy(PRELOAD).size)
   const renamed = await ipcProblems(ROOT, PRELOAD.replace('call("vaults:list")', 'call("vaults:lists")'))
   $.check("desktop ipc: a channel renamed in the preload alone fails the check, naming both sides",
     renamed.some((p) => p.includes("'vaults:lists'") && p.includes("no row")) && renamed.some((p) => p.includes("'vaults:list' is a row")), renamed)

@@ -19,8 +19,8 @@ import { macPermissions, popouts, wins } from "./servers.ts"
 import { shellReady } from "./shellready.ts"
 import { focusedVault, manager, openVault, sandbox, showManager, waiting } from "./vaultwindow.ts"
 import { openRemote, probe, remoteWins } from "./remotewin.ts"
-import { folderName, serve, serveSync, serveWindow } from "./handle.ts"
-import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
+import { folderName, serve, serveWindow } from "./handle.ts"
+import { FILES } from "../core/desktop/ipcfiles.ts"
 import { WINDOWS } from "../core/desktop/ipcwindows.ts"
 import { UPDATES } from "../core/desktop/ipcupdates.ts"
 import { APP } from "../core/desktop/ipcapp.ts"
@@ -119,17 +119,6 @@ serve(FILES, {
     return r.filePath
   },
   "print:reveal": (_, p) => { if (p.endsWith(".pdf")) shell.showItemInFolder(p) },
-})
-const DIALOG_KEYS = ["title", "defaultPath", "buttonLabel", "filters", "properties", "message", "detail", "nameFieldLabel", "showsTagField", "buttons", "type", "defaultId", "cancelId", "checkboxLabel", "noLink"]
-serveSync(DIALOGS, {
-  "dialog:sync": ({ w, e }, kind, options) => {
-    const o = Object.fromEntries(Object.entries(options ?? {}).filter(([k]) => DIALOG_KEYS.includes(k)))
-    const parent = w?.win ?? AppWindow.fromWebContents(e.sender)
-    if (!parent) throw new Error("no window")
-    return kind === "open" ? dialog.showOpenDialogSync(parent, o) ?? null
-      : kind === "save" ? dialog.showSaveDialogSync(parent, o) || null
-        : dialog.showMessageBoxSync(parent, { message: "", ...o })
-  },
 })
 serve(UPDATES, {
   "app:update-restart": () => restartToUpdate(true),

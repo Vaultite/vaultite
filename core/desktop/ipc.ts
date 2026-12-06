@@ -1,7 +1,6 @@
-import type { z } from "zod"
 import { APP } from "./ipcapp.ts"
-import { DIALOGS, FILES } from "./ipcfiles.ts"
-import type { Call, Row } from "./ipcrow.ts"
+import { FILES } from "./ipcfiles.ts"
+import type { Call } from "./ipcrow.ts"
 import { VAULTS } from "./ipcvaults.ts"
 import { WEB } from "./ipcweb.ts"
 import { DICTATION, HELPER_ANSWERS } from "./ipcdictation.ts"
@@ -11,13 +10,11 @@ import { BOOT } from "./ipcboot.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN, ...WEB, ...DICTATION, ...HELPER_ANSWERS }
+export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN, ...WEB, ...DICTATION, ...HELPER_ANSWERS }
 export type Channel = keyof typeof IPC
 
-type Leaf = Channel | { sync: Channel }
-type Bridge = { [member: string]: Leaf | Bridge | { maybe: Leaf | Bridge } }
-const maybeMissing = <T extends Leaf | Bridge>(of: T) => ({ maybe: of })
-const sync = <C extends Channel>(channel: C) => ({ sync: channel })
+type Bridge = { [member: string]: Channel | Bridge | { maybe: Channel | Bridge } }
+const maybeMissing = <T extends Channel | Bridge>(of: T) => ({ maybe: of })
 
 export const BRIDGE = {
   vaults: "vaults:list",
@@ -39,7 +36,6 @@ export const BRIDGE = {
   pickOutside: "files:pick",
   pathKind: maybeMissing("files:kind"),
   showFolder: maybeMissing("files:show"),
-  dialogSync: maybeMissing(sync("dialog:sync")),
   printToPDF: maybeMissing("print:pdf"),
   revealPdf: maybeMissing("print:reveal"),
   raiseWindow: maybeMissing("window:raise"),
@@ -78,7 +74,6 @@ export const BRIDGE = {
   login: maybeMissing({ get: "app:login", set: "app:login-set" }),
 } satisfies Bridge
 
-type Sync<R extends Row> = (...args: z.input<R["args"]>) => z.output<R["result"]>
-type Member<L> = L extends Channel ? Call<(typeof IPC)[L]> : L extends { sync: infer C extends Channel } ? Sync<(typeof IPC)[C]> : Bridged<L>
+type Member<L> = L extends Channel ? Call<(typeof IPC)[L]> : Bridged<L>
 export type Bridged<B> = { [K in keyof B as B[K] extends { maybe: unknown } ? never : K]: Member<B[K]> }
   & { [K in keyof B as B[K] extends { maybe: unknown } ? K : never]?: B[K] extends { maybe: infer L } ? Member<L> : never }
