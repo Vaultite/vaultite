@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: an `obsidian://new` link in a note no longer writes a hidden file (the app's settings in `.vaultite`): it
+  makes notes only.
 - Security: thumbnails made with ImageMagick (Linux, Windows) name the picture's decoder by its extension, and a
   drawing (SVG) is no longer given to it.
 - Security: a page an AI app from outside this machine drives (the agents' browser) reaches nothing on this machine,

@@ -1,4 +1,5 @@
 import { createNamed, get, getStore, newNoteFolder, notify, openAt, openView, post, put, resolver } from "@vaultite"
+import { newFilePath } from "./newfile.ts"
 
 const params = (u: URL) => Object.fromEntries([...u.searchParams].map(([k, v]) => [k.toLowerCase(), v]))
 
@@ -43,7 +44,8 @@ async function make(p: Record<string, string>, mod: boolean) {
     if (p.silent === undefined) openAt(f.path, "", { newTab: mod })
     return
   }
-  const path = /\.\w+$/.test(target) ? target : `${target}.md`
+  const path = newFilePath(target)
+  if (!path) { notify(`A link doesn't make ${target}`); return }
   const was = fileFor(path)
   if (was && (p.append !== undefined || p.overwrite !== undefined)) {
     const appending = p.append !== undefined

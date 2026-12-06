@@ -17,3 +17,9 @@ import { check } from "../lib.ts"
   check("switcher: a relative path is the vault's", inVault("Notes/Ideas/", "/Users/alice/Vault") === "Notes/Ideas" && inVault("./Notes/a.md", "") === "Notes/a.md")
 }
 
+{
+  const { newFilePath } = await import("../../../plugins/core/other-apps/newfile.ts")
+  check("obsidian://new: a clicked link makes a note, never a hidden file or one outside the vault",
+    newFilePath("Notes/Idea") === "Notes/Idea.md" && newFilePath("/Notes\\Plan.md") === "Notes/Plan.md" && newFilePath("data.csv") === "data.csv" &&
+    [".vaultite/hotkeys.json", "Notes/../.vaultite/plugins.json", "../outside.md", ".claude/settings.json", "Notes/.hidden.md", ""].every((t) => newFilePath(t) === null))
+}
