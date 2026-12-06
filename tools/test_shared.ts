@@ -110,6 +110,7 @@ try {
   check("shared: with the other machine off, its devices still show (as last heard)", (await devicesOn(pb)).some((d) => d.id === "alphamac0001" && !d.live))
   // A device forgotten on one machine is forgotten on the other.
   await start(pa, VA, "local-a")
+  check("shared: back up, each machine sees the other again", !!(await sees(pa, "beta")) && !!(await sees(pb, "alpha")))
   await api(pb, "DELETE", "tabs/devices/oldphone0001")
   const forgot = await waitFor(async () => !(await devicesOn(pa)).some((d) => d.id === "oldphone0001") || null, 10_000, 100)
   check("shared: forgetting a device travels too", !!forgot)
