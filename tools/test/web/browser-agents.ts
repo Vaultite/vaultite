@@ -61,6 +61,13 @@ await section("agents from outside fetch nothing inside", async () => {
     await got("https://rebound.example.com/x"), await got("https://lan.example.com/x"), await got("https://unknown.example.com/x"), await got("file:///etc/hosts"), await got("https://hop.example.com/loop")]
   check("this machine, its network, a name for one of them, by address or by redirect: refused before anything inside is asked",
     inside.every((r) => r.startsWith("refused: ")) && asked.every((a) => a.startsWith("manual https://files.example.com/") || a.startsWith("manual https://hop.example.com/")), [inside, asked])
+  const { insideForOutside } = await import("../../../electron/browser/outsidefetch.ts")
+  const insideOf = (urls: string[]) => Promise.all(urls.map((u) => insideForOutside(u, guard)))
+  const stopped = await insideOf(["ws://192.168.1.1/socket", "wss://localhost:8793/api/events", "https://rebound.example.com/pixel.png", "http://100.101.2.3:8793/api/file", "https://unknown.example.com/x.js"])
+  const through = await insideOf(["https://files.example.com/a.png", "wss://files.example.com/live", "data:image/png;base64,AA", "blob:https://files.example.com/1"])
+  const hook = (await import("node:fs")).readFileSync(new URL("../../../electron/browser/agent.ts", import.meta.url), "utf8")
+  check("an outside agent's page: its scripts, pictures and sockets reach nothing inside either (every kind of request is asked about, not only frames)",
+    stopped.every(Boolean) && !through.some(Boolean) && /insideForOutside\(d\.url, guard\)[^\n]*\n\}\)\n/.test(hook), [stopped, through])
 })
 
 await section("act as meant", async () => {

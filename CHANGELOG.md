@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Security: a page an AI app from outside this machine drives (the agents' browser) reaches nothing on this machine,
+  its network or the tailnet with its scripts, pictures or sockets either, not only with its frames.
 - Security: an HTML page's yes to ask Claude is for the page as you allowed it (or as it saved itself since), not for
   whatever later replaces the file by sync: a replaced page asks you again.
 - Security: Watches opens a web page only for a watch asked for through one of your servers (`vau watches add`, the

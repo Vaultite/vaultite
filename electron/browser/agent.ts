@@ -6,6 +6,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { cdp, cdpAnswer, type CdpParams } from "./cdp.ts"
 import { allPages, appWindows, busyWhen, eachPage, eachSession, engineBusy, handle, holdPage, keepPage, localUrl, mayOpen, onRequest, openInBackground, setAgentOwned, setAgentActing, tell, type EngineWindow, type EnginePage, logger } from "./engine.ts"
+import { insideForOutside } from "./outsidefetch.ts"
 import { docOf, exposed, filledIn, filling, heldNear, markRan, scrub, scrubDeep } from "./pagesecrets.ts"
 import { inWorld, linesIn, nodeIdOf, refNow } from "./pagetree.ts"
 import { clipboardKey, keyEvent } from "./keypress.ts"
@@ -691,14 +692,12 @@ const fromOutside = (id: number) => {
   const d = doing.get(id)
   return !!owners.get(id)?.remote || (!!d?.by?.remote && Date.now() - d.at < 5000)
 }
-const address = (ip: string) => `http://${ip.includes(":") ? `[${ip}]` : ip}/`
 onRequest("onBeforeRequest", (d, s) => {
   const p = d.webContentsId === undefined ? undefined : allPages().find((x) => !x.wc.isDestroyed() && x.wc.id === d.webContentsId)
-  if (!p || !fromOutside(p.id) || !/^https?:/i.test(d.url)) return
-  if (localUrl(d.url)) return { cancel: true }
-  return s.resolveHost(new URL(d.url).hostname).then((found) => found.endpoints.length && !found.endpoints.some((e) => localUrl(address(e.address))) ? undefined : { cancel: true },
-    () => ({ cancel: true }))
-}, undefined, ["mainFrame", "subFrame"])
+  if (!p || !fromOutside(p.id)) return
+  const guard = { local: localUrl, resolve: (host: string) => s.resolveHost(host).then((found) => found.endpoints.map((e) => e.address)) }
+  return insideForOutside(d.url, guard).then((inside) => (inside ? { cancel: true } : undefined))
+})
 
 export const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, "") } catch { return u } }
 async function firstLines(p: EnginePage, lines: unknown, since = Date.now()) {

@@ -26,3 +26,8 @@ export async function fetchOutside(fetch: Fetch, url: string, init: RequestInit,
   }
   throw refused("too many redirects")
 }
+
+export async function insideForOutside(url: string, guard: Guard) {
+  const m = /^(https?|wss?):/i.exec(url)
+  return !!m && !!(await insideWhy(url.replace(/^ws/i, "http"), guard))
+}
