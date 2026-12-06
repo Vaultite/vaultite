@@ -8,7 +8,7 @@ import { messageOf } from "./browser/messageof.ts"
 import type { Place } from "./helperat.ts"
 
 /** What helper.ts lends it. */
-export type CaptureHost = {
+type CaptureHost = {
   /** Window numbers never recorded (the overlay's, a private app's), and private apps' bundle ids. */
   exclude: () => Promise<number[]>; bundles: () => string[]
   /** What's at a point now (its app, window and its frame, title, what's under it), as an ask has it. */
@@ -74,7 +74,7 @@ function setRegion(r: Box | null) {
 /** The overlay moved or resized the box (screen points). */
 export function regionMoved(rect: Rect) { if (region) setRegion({ ...region, rect }) }
 /** Its close: the box goes, and a recording with it, sent nowhere. */
-export function regionClosed() {
+function regionClosed() {
   if (recording) { clearTimeout(recording.timer); recording = null; void letGo() }
   setRegion(null)
 }

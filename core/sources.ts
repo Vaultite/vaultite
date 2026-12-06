@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks"
 
-export type Trace = {
+type Trace = {
   /** What it names as the files it shows (ctx.source): vault paths, or ids (paths without .md). */
   named: Set<string>
   /** Vault paths it read from disk (vault.abs): what it shows when it names nothing (a table it reads). */

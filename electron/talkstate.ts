@@ -2,7 +2,7 @@
 // (knocks, a reload, hands-free, the held mic, news said after an answer) reads by name. No Electron.
 import type { Phase } from "./pressmachine.ts"
 
-export type TalkFacts = {
+type TalkFacts = {
   /** The helper's own session hears the mic; one is on its way. */
   session: boolean; starting: boolean
   /** The companion's box is open. */
@@ -18,7 +18,7 @@ export type TalkFacts = {
   offering: boolean
 }
 
-export type TalkState = {
+type TalkState = {
   listening: boolean
   starting: boolean
   box: boolean

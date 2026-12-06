@@ -19,7 +19,7 @@ export function pruneReports(dir = REPORTS, keep = KEEP) {
   for (const n of oldestFirst.slice(0, Math.max(0, oldestFirst.length - keep))) fs.rmSync(path.join(dir, n), { force: true })
 }
 
-export function writeReportNow(why: Why, dir = REPORTS) {
+function writeReportNow(why: Why, dir = REPORTS) {
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(dir, reportName(why))
   process.report.writeReport(file)

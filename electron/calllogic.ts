@@ -3,7 +3,7 @@
 
 /** A process with an audio device running, as screen.swift tells it: `app`/`appBundle` the app responsible for it (a
  *  browser for its helper), `chain` its parents' pids. */
-export type MicUser = { pid: number; bundle: string; app: string; appBundle: string; chain: number[]; input: boolean; output: boolean }
+type MicUser = { pid: number; bundle: string; app: string; appBundle: string; chain: number[]; input: boolean; output: boolean }
 /** The call: the app on it, since when, when its mic last ran. */
 export type Call = { app: string; bundle: string; since: number; heard: number }
 

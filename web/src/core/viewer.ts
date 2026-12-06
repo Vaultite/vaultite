@@ -2,7 +2,7 @@ import { closestOf } from "@/core/dom"
 import { openDetail } from "@/core/nav"
 import type { Size } from "@/core/panzoom"
 
-export type Viewed = { name: string; url: string } | { name: string; svg: SVGSVGElement; size: Size }
+type Viewed = { name: string; url: string } | { name: string; svg: SVGSVGElement; size: Size }
 
 const kept = new Map<string, Viewed>()
 let seq = 0

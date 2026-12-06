@@ -688,7 +688,7 @@ export function tileTint(id: string) {
   const own = tintOfPlugin(id)
   return own !== "var(--primary)" ? own : categoryTint(categoryOf(pluginById(id)?.category).id)
 }
-export const categoryTint = (category: string) => `var(--${CATEGORY_TINTS[category] ?? "gray"})`
+const categoryTint = (category: string) => `var(--${CATEGORY_TINTS[category] ?? "gray"})`
 
 export function detailFor(path: string, disabled: string[]) {
   const [kind, ...rest] = path.split("/")

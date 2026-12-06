@@ -16,6 +16,8 @@ import { official } from "./updates.ts"
 import { digestOf } from "./vaultplugins.ts"
 import { OpError } from "./ops.ts"
 import { HTTPError, type Plugin, ROOT, Text } from "./plugins.ts"
+import { optsIn, switchedOn } from "./pluginson.ts"
+import type { PluginsConfig } from "./contracts/plugins.ts"
 import { readSidebars, type Sidebars } from "./sidebars.ts"
 import { type Item, readText, removeTree, type Vault, writeAtomic } from "./vault.ts"
 import { isObj, messageOf } from "./values.ts"
@@ -233,7 +235,7 @@ export function problems(files: Files): string[] {
 function known(host: Host) {
   const out = new Map<string, { name: string; optIn: boolean; vault: boolean; settings: SettingDecls; ai?: boolean }>()
   for (const p of host.plugins()) {
-    out.set(p.id, { name: p.manifest.name ?? p.id, optIn: p.tier === "vault" || !!p.manifest.offByDefault, vault: p.tier === "vault", settings: settingsOf(p.manifest), ai: p.manifest.ai === true })
+    out.set(p.id, { name: p.manifest.name ?? p.id, optIn: optsIn(p.tier, p.manifest.offByDefault), vault: p.tier === "vault", settings: settingsOf(p.manifest), ai: p.manifest.ai === true })
   }
   for (const v of host.vaultPlugins()) {
     if (!out.has(v.id)) out.set(v.id, { name: String(v.name ?? v.id), optIn: true, vault: true, settings: settingsOf(v), ai: v.ai === true })
@@ -253,10 +255,6 @@ function pluginTargets(b: Bundle, host: Host): Map<string, boolean> | null {
   }
   for (const id of [...parts(b.files).code, ...installsOf(b.files, host).map((x) => x.id)]) out.set(id, !!enabled?.has(id))
   return out
-}
-
-function switchedOn(conf: Item, id: string, optIn: boolean) {
-  return optIn ? strs(conf.enabled).includes(id) : !strs(conf.disabled).includes(id)
 }
 
 const notOwn = (v: Vault) => list(v).filter((b) => b.source === "app" || !!jsonOr(b.files, "bundle.json")?.from)
@@ -348,19 +346,19 @@ export async function plan(b: Bundle, host: Host, n: number | null, { skip = new
   const codeInfo = allCode.filter((c) => c.kept || take({ id: `install:${c.id}`, part: "install", label: c.source ? `Install ${c.name} from ${c.source}${c.tag ? ` (${c.tag})` : ""}` : `Add the vault plugin ${c.name}` }))
     .map((c) => (c.kept ? c : { ...c, change: `install:${c.id}` }))
   const nameOf = (id: string) => kinds.get(id)?.name ?? allCode.find((c) => c.id === id)?.name ?? id
-  const conf = v.config("plugins")
+  const conf = v.pluginsConfig()
   const targets = pluginTargets(b, host)
   const on: string[] = [], off: string[] = []
-  const added = targets ? [...kinds].filter(([id, k]) => k.vault && !targets.has(id) && switchedOn(conf, id, true)).map(([id]) => id) : []
+  const added = targets ? [...kinds].filter(([id, k]) => k.vault && !targets.has(id) && switchedOn({ id, optIn: true }, conf)).map(([id]) => id) : []
   for (const [id, want] of [...targets ?? [], ...(offAdded ? added.map((id): [string, boolean] => [id, false]) : [])]) {
     if (allCode.some((c) => c.id === id && !c.kept) && !codeInfo.some((c) => c.id === id)) continue
     const k = kinds.get(id)
-    const now = k ? switchedOn(conf, id, k.optIn) : false
+    const now = k ? switchedOn({ id, optIn: k.optIn }, conf) : false
     if (want !== now && take({ id: `plugin:${id}`, part: "plugin", label: `${want ? "Turn on" : "Turn off"} ${nameOf(id)}` })) (want ? on : off).push(id)
   }
   if (!n && on.includes("workspaces")) n = landing ?? await firstWorkspace(host)
   const named = new Set([...strs(pj?.enabled), ...allCode.map((c) => c.id)])
-  if (conf.ai === false && [...targets ?? []].some(([id, want]) => want && named.has(id) && kinds.get(id)?.ai)) take({ id: "ai", part: "plugin", label: "Turn on AI, which its agents need" })
+  if (!conf.ai && [...targets ?? []].some(([id, want]) => want && named.has(id) && kinds.get(id)?.ai)) take({ id: "ai", part: "plugin", label: "Turn on AI, which its agents need" })
   const missing = [...new Set([...strs(pj?.disabled), ...strs(pj?.enabled)])].filter((id) => !kinds.has(id) && !code.includes(id) && !installs.some((x) => x.id === id))
   const set: Plan["settings"] = [], skipped: Plan["skipped"] = []
   for (const [id, rel] of settings) {
@@ -471,7 +469,7 @@ export type Previous = {
   tweaks?: Record<string, Tweaks | null>
 }
 type Applied = { bundle: string; name: string; at: string; skip: string[]; added?: Previous["added"]; guided?: string[] }
-export type Trial = { bundle: string; name: string; at: string }
+type Trial = { bundle: string; name: string; at: string }
 
 function readRecord<T>(v: Vault, rel: string, ok: (o: Item) => boolean): T | null {
   try { const o = JSON.parse(readText(v.abs(rel))); return isObj(o) && ok(o) ? o as T : null } catch { return null }
@@ -752,10 +750,10 @@ async function restore(host: Host) {
     fs.mkdirSync(path.dirname(v.abs(t.path)), { recursive: true })
     fs.renameSync(v.abs(t.trash), v.abs(t.path))
   }
-  const lock = readLock(v), conf = v.config("plugins")
+  const lock = readLock(v), conf = v.pluginsConfig()
   for (const id of prev.installed ?? []) {
     const dir = v.abs(`.vaultite/plugins/${id}`)
-    if (!lock[id] || strs(conf.enabled).includes(id) || !fs.existsSync(dir) || !asLocked(dir, lock[id])) continue
+    if (!lock[id] || conf.enabled.includes(id) || !fs.existsSync(dir) || !asLocked(dir, lock[id])) continue
     await host.uninstall(id)
     trashed.push(`.vaultite/plugins/${id}`)
   }
@@ -795,7 +793,7 @@ async function current(host: Host, o: SaveOptions, meta: Item | null = null): Pr
   const files: Files = {}
   const put = (rel: string, o: unknown) => { files[rel] = JSON.stringify(o, null, 2) + "\n" }
   put("bundle.json", meta ?? { name: o.name.trim(), ...(o.description?.trim() ? { description: o.description.trim() } : {}), icon: o.icon || "package", ...(o.tint ? { tint: o.tint } : {}) })
-  const conf = v.config("plugins")
+  const conf = v.pluginsConfig()
   await setupOf(host, o, files, put, conf, kinds)
   const pinned = pinnedOf(await slotOf(host, o.workspace ?? null), v)
   const look = v.config("appearance")
@@ -841,7 +839,7 @@ function asBundle(host: Host, p: string) {
 
 const pinnedOf = (slot: Item | null, v: Vault) => (slot && Array.isArray(slot.pinned) ? strs(slot.pinned) : strs(v.config("pages").pinned))
 
-async function setupOf(host: Host, o: SaveOptions, files: Files, put: (rel: string, o: unknown) => void, conf: Item, kinds: ReturnType<typeof known>) {
+async function setupOf(host: Host, o: SaveOptions, files: Files, put: (rel: string, o: unknown) => void, conf: PluginsConfig, kinds: ReturnType<typeof known>) {
   const v = host.vault
   const app = host.plugins().filter((p) => p.tier !== "vault")
   const lock = readLock(v), install: Item = {}, own: string[] = []
@@ -856,8 +854,8 @@ async function setupOf(host: Host, o: SaveOptions, files: Files, put: (rel: stri
   }
   const vaultOn = [...Object.keys(install), ...own]
   put("plugins.json", {
-    disabled: strs(conf.disabled).filter((id) => app.some((p) => p.id === id && !p.manifest.offByDefault && !p.manifest.alwaysOn)),
-    enabled: strs(conf.enabled).filter((id) => app.some((p) => p.id === id && p.manifest.offByDefault) || vaultOn.includes(id)),
+    disabled: conf.disabled.filter((id) => app.some((p) => p.id === id && !p.manifest.offByDefault && !p.manifest.alwaysOn)),
+    enabled: conf.enabled.filter((id) => app.some((p) => p.id === id && p.manifest.offByDefault) || vaultOn.includes(id)),
     ...(Object.keys(install).length ? { install } : {}),
   })
   for (const id of own) {
@@ -871,7 +869,7 @@ async function setupOf(host: Host, o: SaveOptions, files: Files, put: (rel: stri
       const d = k.settings[key], val = data[key] ?? d?.default
       if (d && !d.local && val !== undefined) keep[key] = val
     }
-    if (switchedOn(conf, id, k.optIn) && (!k.vault || vaultOn.includes(id))) {
+    if (switchedOn({ id, optIn: k.optIn }, conf) && (!k.vault || vaultOn.includes(id))) {
       for (const [key, val] of Object.entries(data)) { const d = k.settings[key]; if (d && !d.local && !same(val, d.default)) keep[key] = val }
     }
     if (Object.keys(keep).length) put(`plugins/${id}/data.json`, keep)
@@ -997,7 +995,7 @@ async function forkedFiles(host: Host, b: Bundle, skip: string[], n: number | nu
       put(rel, o)
     } else if (part === "plugin") {
       const pj = obj("plugins.json"), k = kinds.get(what), optIn = k?.optIn ?? true
-      put("plugins.json", { ...pj, ...switched({ disabled: strs(pj.disabled), enabled: strs(pj.enabled) }, what, k ? switchedOn(v.config("plugins"), what, optIn) : false, optIn) })
+      put("plugins.json", { ...pj, ...switched({ disabled: strs(pj.disabled), enabled: strs(pj.enabled) }, what, k ? switchedOn({ id: what, optIn }, v.pluginsConfig()) : false, optIn) })
     } else if (part === "install") {
       const pj = obj("plugins.json"), install = isObj(pj.install) ? { ...pj.install } : {}
       delete install[what]
@@ -1022,7 +1020,7 @@ async function forkedFiles(host: Host, b: Bundle, skip: string[], n: number | nu
   return files
 }
 
-export type Tweaks = { bundle: string; at: string; set: Record<string, Item>; drop: string[] }
+type Tweaks = { bundle: string; at: string; set: Record<string, Item>; drop: string[] }
 
 const readTweaks = (v: Vault, id: string) => readRecord<Tweaks>(v, `${TWEAKS}/${id}.json`, (o) => isObj(o.set))
 function writeTweaks(v: Vault, id: string, t: Tweaks | null) {

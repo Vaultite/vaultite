@@ -53,7 +53,7 @@ export const isChord = (k: string) => (CHORDS as readonly string[]).includes(k)
 export const keyCodes = (keys: readonly string[]) => keys.flatMap((k) => CODES[k] ?? [])
 
 /** How long a modifier must be alone before it counts: a chord's or a shortcut's key comes sooner, and starts nothing. */
-export const ALONE_MS = 200
+const ALONE_MS = 200
 
 /** `t`: when the key moved (ms since 1970), if its tap said; else it's when heard. */
 /** `double`: Control tapped twice, hands-free on (or off); `held`: Control's hold, long enough already. */
@@ -61,11 +61,11 @@ export type FnEvent = { down: boolean; t?: number; held?: boolean } | { other: S
 /** What the tap says: a watched key's press or release (`alone`: nothing else held), or that something else came. */
 export type ModEvent = { code?: number; on?: boolean; alone?: boolean; at?: number; other?: Stray; t?: number }
 /** `fn`: what it means as fn's events; `wait`: call `settled` in that many ms. */
-export type ModHeard = { fn: FnEvent[]; wait?: number }
+type ModHeard = { fn: FnEvent[]; wait?: number }
 
 /** Control is in every shortcut, so alone a tap of it is nothing: tapped twice (pressed within CONTROL_DOUBLE_MS, as
  *  Wispr Flow's) it's hands-free, and held alone past CONTROL_HOLD_MS it listens till let go. */
-export const CONTROL_DOUBLE_MS = 500, CONTROL_HOLD_MS = 500
+const CONTROL_DOUBLE_MS = 500, CONTROL_HOLD_MS = 500
 
 /** The modifiers picked (right Option, Control...), as fn's events: alone, it's fn itself, whatever comes once it counts
  *  told with it; with another key before, it's what it always was (an accent, Control+C). */

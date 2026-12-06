@@ -7,7 +7,7 @@ import { CONNECT_HEADER, ownerPathRefusal } from "../../../core/plugins.ts"
 
 export const SIGNED_HEADER = "x-vaultite-cloud"
 const ConnectClaims = z.looseObject({ handle: z.string(), role: z.string(), exp: z.number() })
-export type ConnectClaims = z.infer<typeof ConnectClaims>
+type ConnectClaims = z.infer<typeof ConnectClaims>
 
 export const MCP_PATHS = /^\/(mcp|register|token|authorize(\/status)?|\.well-known\/oauth-[a-z-]+(\/mcp)?|upload\/.*|icon\.svg|icon\.png|favicon\.ico)\/?$/
 const MARK = crypto.randomBytes(24).toString("base64url")

@@ -5,7 +5,7 @@ import { z } from "zod"
 
 export type Json = string | number | boolean | null | undefined | Json[] | { [k: string]: Json }
 export type Call = { op: string; [k: string]: Json }
-export type LineHelper = {
+type LineHelper = {
   ask: <S extends z.ZodType>(call: Call, answer: S, ms?: number) => Promise<z.output<S>>
   started: () => Promise<ChildProcess>
   running: () => boolean

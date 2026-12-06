@@ -78,7 +78,7 @@ export type Phase =
   | { kind: "closing"; was: Extract<Phase, { kind: "saving" }> }
   | { kind: "gone" }
 
-export type SaveEvent =
+type SaveEvent =
   | { type: "typed" } | { type: "due" } | { type: "save"; force?: boolean } | { type: "check"; known?: FileText }
   | { type: "read" }
   | { type: "saved"; again?: boolean } | { type: "failed"; retry: boolean }

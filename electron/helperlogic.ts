@@ -83,7 +83,7 @@ export function sceneFor(d: Display, s: Scene, pointer: Point, all: Display[]) {
   }
 }
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-export type DisplayScene = ReturnType<typeof sceneFor>
+type DisplayScene = ReturnType<typeof sceneFor>
 
 /** A display's scene as what it draws (`shape`, compared as text) and where (`at`): while only places change (the
  *  pointer, a window moved), only `at` goes to the window. */

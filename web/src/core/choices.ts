@@ -81,7 +81,7 @@ export const allChoices = (disabled = getPrefs().disabled) => [...CORE, ...plugi
 
 const said = (text: string, undo: () => void) => notify(text, { id: "switch", action: { label: "Undo", run: undo } })
 
-export function pickChoice(c: ChoiceDef) {
+function pickChoice(c: ChoiceDef) {
   const keep = (v: string) => Promise.resolve(c.set(v)).catch((e) => notifyError(e, "Couldn't change it"))
   choose(choicePicker({ ...c, set: keep }, said))
 }

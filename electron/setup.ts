@@ -152,7 +152,7 @@ export function shellPath(w: Where): string[] {
   } catch { return (process.env.PATH ?? "").split(":").filter(Boolean) }
 }
 
-export type VauStatus = { path: string | null; onPath: boolean; system: boolean
+type VauStatus = { path: string | null; onPath: boolean; system: boolean
   other: string | null }
 export function vauStatus(w: Where, dirs = shellPath(w)): VauStatus {
   if (platformOf(w) === "win32") {
@@ -195,13 +195,13 @@ const write = (p: string, text: string) => {
 }
 
 // Windows keeps the user's PATH in HKCU\Environment, unexpanded; a REG_EXPAND_SZ one has %VARS%.
-export type UserPath = { read(): { value: string; expand: boolean } | null; write(value: string, expand: boolean): void }
+type UserPath = { read(): { value: string; expand: boolean } | null; write(value: string, expand: boolean): void }
 
 const dirKey = (d: string) => d.replace(/[\\/]+/g, "/").replace(/\/$/, "").toLowerCase()
 const sameDir = (a: string, b: string) => dirKey(a) === dirKey(b)
 const hasDir = (dirs: string[], dir: string) => dirs.some((d) => sameDir(d, dir))
 // (Windows' variable names ignore case)
-export const expandVars = (s: string, env: Record<string, string | undefined> = process.env) =>
+const expandVars = (s: string, env: Record<string, string | undefined> = process.env) =>
   s.replace(/%([^%]+)%/g, (m, k: string) => Object.entries(env).find(([n]) => n.toLowerCase() === k.toLowerCase())?.[1] ?? m)
 
 export function addToPath(p: UserPath, dir: string, env: Record<string, string | undefined> = process.env): boolean {

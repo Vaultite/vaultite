@@ -2,7 +2,7 @@
 // Bluetooth headset's mic drops it to its call profile (24 kHz, both ways) and back ~2 s after: `auto` avoids it.
 
 /** An audio device as dictation.swift lists it: `transport` is Core Audio's code (bltn, blue, blea, usb...). */
-export type AudioDevice = { uid: string; name: string; transport: string; input: boolean; output: boolean }
+type AudioDevice = { uid: string; name: string; transport: string; input: boolean; output: boolean }
 /** The devices, and the system's default input and output (their uids). */
 export type Devices = { devices: AudioDevice[]; input: string; output: string }
 /** The mic to open (`uid` "": the system's input), why, and the ones to take should it go mid-capture, in order. */
@@ -11,7 +11,7 @@ export type MicPick = { uid: string; name: string; bluetooth: boolean; why: stri
 const BLUETOOTH = new Set(["blue", "blea"])
 /** Plugged in: a mic of its own, not the room's through a headset's link (virtual and aggregate devices aren't mics). */
 const WIRED = new Set(["usb", "1394", "thun", "pci", "hdmi", "dprt", "ccwd", "avb"])
-export const isBluetooth = (d?: AudioDevice | null) => !!d && BLUETOOTH.has(d.transport)
+const isBluetooth = (d?: AudioDevice | null) => !!d && BLUETOOTH.has(d.transport)
 
 /** `setting`: auto (the default), default (the system's input), builtin, or a device's name (or uid). */
 export function pickMic(setting: unknown, list: Devices | null): MicPick {

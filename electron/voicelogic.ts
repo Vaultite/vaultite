@@ -25,7 +25,7 @@ const BYTES_PER_S = RATE * 2
 type Slot = { p: Piece; say: string; state: "wait" | "making" | "made" | "done"; bufs: Buffer[]; fwd: number; sent: number; timed?: Timed; cancel?: () => void; timer?: ReturnType<typeof setTimeout>
   at?: number; told: number; secs?: number }
 
-export type VoiceOptions = {
+type VoiceOptions = {
   out: Out
   /** The cloud voices, the first tried first (none: this Mac's): asked once an answer, kept till its end. */
   clouds: () => Cloud[]

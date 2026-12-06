@@ -16,7 +16,7 @@ export function mailOf(feed: string): Mail[] {
   })).sort((a, b) => b.at - a.at)
 }
 
-export const fromSite = (from: string, site: string) => { const d = from.split("@").pop() ?? ""; return site.includes(".") && (d === site || d.endsWith(`.${site}`)) }
+const fromSite = (from: string, site: string) => { const d = from.split("@").pop() ?? ""; return site.includes(".") && (d === site || d.endsWith(`.${site}`)) }
 
 const NEAR = /\b(code|passcode|pin|otp|one[- ]time|verification|verify|confirm\w*|sign[- ]?in|log[- ]?in)\b/i
 export function codeIn(text: string): string | null {

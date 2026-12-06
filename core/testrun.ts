@@ -18,7 +18,7 @@ export const testRunId = (env: Env = process.env) => (env.VAULTITE_TEST_RUN ? pa
 const real = (p: string) => { try { return fs.realpathSync(p) } catch { return path.resolve(p) } }
 const inside = (dir: string, root: string) => dir === root || dir.startsWith(root + path.sep)
 
-export function ownVaults(env: Env = process.env): string[] {
+function ownVaults(env: Env = process.env): string[] {
   const home = env.VAULTITE_TEST_HOME || os.userInfo().homedir
   const support = process.platform === "darwin" ? path.join(home, "Library", "Application Support")
     : process.platform === "win32" ? (env.APPDATA || path.join(home, "AppData", "Roaming")) : path.join(home, ".config")

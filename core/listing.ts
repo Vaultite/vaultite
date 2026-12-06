@@ -4,7 +4,7 @@ import { ARCHIVE_DIR } from "./fileprops.ts"
 
 export type Stat = { ns: bigint; size: number; born: number }
 export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; linkedOut: boolean; seen: string }
-export type Evicted = (abs: string, st: fs.BigIntStats) => boolean
+type Evicted = (abs: string, st: fs.BigIntStats) => boolean
 export const CACHES = new Set(["node_modules", "__pycache__"])
 export const NOT_SETTINGS = new Set([".vaultite/artifacts", ".vaultite/cache", ".vaultite/generated"])
 
