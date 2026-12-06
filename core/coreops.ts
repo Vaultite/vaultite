@@ -32,7 +32,7 @@ import { topic, topics } from "./docs.ts"
 import { defineOp, type Op, OpError, quoted } from "./ops.ts"
 import { brief } from "./words.ts"
 import { isOutside } from "./fileprops.ts"
-import { allowPath } from "./outside.ts"
+import { allowPath, OUTSIDE_FILES } from "./outside.ts"
 
 export function coreOps(app: App): Op[] {
   return [...contextOps(app), ...fileOps(app), ...anchorOps(app), ...typeOps(app), ...propTypeOps(app), ...uploadOps(app), ...pluginOps(app), ...aiOps(app), ...installOps(app), ...bundleOps(app), ...panelOps(app), ...newTabOps(app), ...pageOps(app), ...settingsOps(app), ...paletteOps(app), ...keptOps(app), ...itemOps(app),
@@ -148,7 +148,7 @@ A pane or container nobody has is an error that lists the ones there are.
     },
     args: ["path"],
     run: async ({ path, split, newTab, in: into, container }, ctx) => {
-      const why = typeof path === "string" && path.startsWith("view:terminal/") ? await ctx.refusal?.("the terminal") : ""
+      const owners = path.startsWith("view:terminal/") ? "the terminal" : isOutside(path) || /^~(\/|$)/.test(path) ? OUTSIDE_FILES : "", why = owners && await ctx.refusal?.(owners)
       if (why) throw new OpError(why, 403)
       return Shown.parse(await ctx.ui({ action: "open", path: outsideOr(path), split: split ?? null, newTab: !!newTab, ...(into ? { in: into } : {}), ...(container ? { container } : {}) }).catch(noWindow))
     },

@@ -240,6 +240,12 @@ export default async ($: VaultTest) => {
       }
       // The desktop app's browser opening this machine or its network for an app on the internet (its own pages, a NAS).
       const { gateOf } = await import("../../../plugins/core/mcp/public.ts")
+      {
+        const to = (landed: string | null | undefined) => gateOf("file.write", "write", { path: "Inbox/plugins.json", text: "{}" }, undefined, () => landed)
+        check("public mcp: a write through a link is asked about by where it lands", to(".vaultite/plugins.json").includes("link") && to(".claude/settings.json").includes("link") &&
+          to(null).includes("outside the vault") && to(undefined) === "" && to("Notes/plugins.json") === "" &&
+          gateOf("file.read", "read", { path: "Inbox/plugins.json" }, undefined, () => null) === "", [to(".vaultite/plugins.json"), to(null)])
+      }
       check("public mcp: opening this machine or its network in the browser waits for the owner's yes, a public site doesn't",
         ["http://127.0.0.1:8793", "http://localhost:3000/x", "http://[::1]:8793", "http://192.168.1.20", "https://m1.tail1234.ts.net", "http://100.101.102.103"]
           .every((url) => gateOf("web-viewer.open", "write", { url }) !== "" && gateOf("web-viewer.navigate", "write", { tab: 3, to: url }) !== "")

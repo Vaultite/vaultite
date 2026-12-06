@@ -7,6 +7,7 @@ import path from "node:path"
 import { z } from "zod"
 import { accountCalled, accountNames, type Asking, findBin, HOME, Transcript, transcripts } from "../../../core/agents.ts"
 import { agentLines, logger, OpError, outliving, type Plugin, whenListening, type ServedSocket } from "../../../core/plugins.ts"
+import { writeAtomic } from "../../../core/vault.ts"
 import { byUser as asUser } from "../../../core/writegate.ts"
 import { merge, PAGE } from "./chatentries.ts"
 import { chatInbox } from "./chatinbox.ts"
@@ -173,7 +174,7 @@ function chatCore(plugin: Plugin, d: ChatDeps) {
     try { kept = { ...JSON.parse(fs.readFileSync(keptFile(), "utf8")), ...kept } } catch {}
   })
   let saving: ReturnType<typeof setTimeout> | null = null
-  const save = () => { saving ??= setTimeout(() => { saving = null; try { fs.writeFileSync(keptFile(), JSON.stringify(kept)) } catch (e) { log.error("keeping sessions", e) } }, 500) }
+  const save = () => { saving ??= setTimeout(() => { saving = null; try { writeAtomic(keptFile(), JSON.stringify(kept)) } catch (e) { log.error("keeping sessions", e) } }, 500) }
   const midTurn = (k: Kept) => k.state === "working" || k.state === "waiting" || k.state === "starting"
   function keep(s: Summary | null, id = s?.id ?? "") {
     if (!s) { if (kept[id]) kept[id] = { ...kept[id], state: "closed" } }

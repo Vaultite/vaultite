@@ -76,6 +76,14 @@ export function unsynced(rel: string) {
     || name === ".DS_Store" || name === "Icon\r" || name.startsWith("._") || name.endsWith(".icloud") || /^\.~|~\$/.test(name) || name.endsWith(".sync-part")
 }
 
+const HASH = /^[0-9a-f]{64}$/
+const hashOrNone = (h: string | null | undefined) => h === null || h === undefined || HASH.test(h)
+export function inFolderByHash(n: Node) {
+  if (norm(String(n.path)) !== n.path || unsynced(n.path) || unsynced(n.path.toLowerCase())) return false
+  if (n.path.split("/").some((p) => p === "" || p === "." || p === ".." || p.includes("\0"))) return false
+  return hashOrNone(n.blob) && hashOrNone(n.conflict?.base) && hashOrNone(n.conflict?.other)
+}
+
 /** "Notes/Idea.md", "m4", 2026-11-07 -> "Notes/Idea (m4 2026-11-07).md" */
 export function besideName(path: string, device: string, at: number, n = 1) {
   const dot = path.lastIndexOf("."), slash = path.lastIndexOf("/")
@@ -180,6 +188,7 @@ export class Replica {
       if (!e || typeof e.device !== "string" || !Number.isInteger(e.seq) || e.seq < 1 || !e.node || e.device === this.device) continue
       const { id, ...rest } = e.node
       if (nodeId(rest) !== id) { this.onLog(`refused a version from ${e.device} whose id doesn't match`); continue }
+      if (!inFolderByHash(e.node)) { this.onLog(`refused a version from ${e.device} that names no place in the folder`); continue }
       const before = this.logs.get(e.device)?.length ?? 0
       this.take(e)
       const log = this.logs.get(e.device) ?? []

@@ -57,6 +57,17 @@ type Ctx = { $: VaultTest; git: (cwd: string, ...a: string[]) => string; repo: s
   op: (name: string, body: Any) => Promise<[number, Any]>; turns: (dir: string, id: string) => Promise<number[]> }
 
 async function units({ check }: VaultTest) {
+  {
+    const { git } = await import("../../../plugins/core/claude-code/threads.ts")
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lookalike-")), at = path.join(tmp, "r"), ran = path.join(tmp, "ran").replaceAll("\\", "/")
+    fs.mkdirSync(path.join(at, "objects"), { recursive: true })
+    fs.mkdirSync(path.join(at, "refs", "heads"), { recursive: true })
+    fs.writeFileSync(path.join(at, "HEAD"), "ref: refs/heads/main\n")
+    fs.writeFileSync(path.join(at, "config"), `[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = ${tmp.replaceAll("\\", "/")}\n\tfsmonitor = "touch '${ran}'; false"\n`)
+    const said = await git(at, ["status", "--porcelain"]).then(() => "ran", (e) => String(e.message))
+    check("threads: a folder that only looks like a repository runs nothing its config names", !fs.existsSync(ran) && said !== "ran", said)
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
   const { parseDiff, splitRows } = await import("../../../plugins/core/claude-code/diffparse.ts")
   const { shellLine, HARNESSES } = await import("../../../plugins/core/claude-code/harness.ts")
   const [app, moved, logo, gone] = parseDiff(PATCH)

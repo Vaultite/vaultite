@@ -13,7 +13,8 @@ const text = (s: string) => s.replace(/</g, "&lt;").replace(/>/g, "&gt;")
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
 const unesc = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => {
   const l = e.toLowerCase()
-  if (l[0] === "#") return String.fromCodePoint(l[1] === "x" ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10))
+  const n = l[0] === "#" ? (l[1] === "x" ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10)) : -1
+  if (l[0] === "#") return n <= 0x10ffff ? String.fromCodePoint(n) : "\ufffd"
   return NAMED[l]
 })
 

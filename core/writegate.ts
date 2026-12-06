@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks"
 import path from "node:path"
+import { landing } from "./landing.ts"
 import { type Logger, logger } from "./log.ts"
 import { errnoOf, isObj, messageOf } from "./values.ts"
 
@@ -15,8 +16,12 @@ const actor = () => acting.getStore() ?? null
 /** Set while answering Vaultite Connect with owner tools off (plugins/core/mcp/connect.ts). */
 const connect = new AsyncLocalStorage<boolean>()
 export const overConnect = <T>(fn: () => T): T => connect.run(true, fn)
+export const underConnect = () => !!connect.getStore()
 /** What turns plugins on or steers this Mac's agents: only this Mac changes it (APFS ignores case). */
-const MACHINE_ONLY = /^\.vaultite(\/(plugins|plugins-lock|grants)\.json|\/agents\.md)?$/i
+const MACHINE_ONLY = /^\.vaultite(\/(plugins|plugins-lock|grants)\.json|\/agents\.md|\/plugins\/machines\/[^/]+\.json)?$/i
+const VAULT_PLUGIN_CODE = /^\.vaultite\/plugins\/[^/]+\/(.*\/)?([^/]*(?<!\.json)|manifest\.json|package\.json)$/i
+const otherAppsHidden = (rel: string) => rel.split("/").some((x, i) => x.startsWith(".") && !/^\.(vaultite|archive)$/i.test(x) && !(i === 0 && x === ".trash"))
+const ownersOnly = (rel: string) => MACHINE_ONLY.test(rel) || VAULT_PLUGIN_CODE.test(rel) || otherAppsHidden(rel)
 
 /** A write the gate refused: a 403 for the API. */
 export class WriteRefused extends Error {
@@ -70,7 +75,9 @@ export function guard(abs: string) {
   const full = path.resolve(abs)
   if (connect.getStore()) for (const root of gates.keys()) {
     const rel = inside(root, full)
-    if (rel !== null && MACHINE_ONLY.test(rel)) throw new WriteRefused("connect", rel, `${rel} is changed only on this Mac (or with owner tools on over Connect, in Connections)`)
+    if (rel === null) continue
+    const at = landing(root, rel)
+    if (at.rel === null || ownersOnly(rel) || ownersOnly(at.rel)) throw new WriteRefused("connect", rel, `${rel} is changed only on this Mac (or with owner tools on over Connect, in Connections)`)
   }
   const id = actor()
   if (!id || id === "core") return
