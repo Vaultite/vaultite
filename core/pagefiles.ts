@@ -3,7 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { OpError } from "./ops.ts"
 
-export const PAGE_UPLOAD_MAX = 50 << 20
+const PAGE_UPLOAD_MAX = 50 << 20
 
 export async function pageFiles(vaultOrMachinePaths: unknown, absInVault: (vaultPath: string) => string, refusal?: (what: string) => Promise<string>) {
   const list = (Array.isArray(vaultOrMachinePaths) ? vaultOrMachinePaths : [vaultOrMachinePaths]).map((f) => String(f ?? "").trim()).filter(Boolean)

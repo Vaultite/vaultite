@@ -12,7 +12,7 @@ import type { WebRect } from "./webwire.ts"
 setEngineHost({ windows: () => AppWindow.getAllWindows(), localUrl, logger, enclave: () => import("./enclave.ts").then((m) => m.enclave({ packaged: app.isPackaged, userData: app.getPath("userData") })) })
 
 /** `radius`: its corners' (CSS px), where it meets its pane's rounded card's (one radius: Electron rounds all four). */
-export type WebState = { url: string; title: string; back: boolean; forward: boolean; loading: boolean; error?: string; playing?: boolean; muted?: boolean
+type WebState = { url: string; title: string; back: boolean; forward: boolean; loading: boolean; error?: string; playing?: boolean; muted?: boolean
   paused?: boolean; player?: boolean; zoom?: number; unsafe?: boolean; crashed?: boolean; typed?: boolean; painted?: boolean }
 export type Page = Owned<AppWindow> & { view: WebContentsView; error?: string
   cert?: { url: string; host: string; fp: string }

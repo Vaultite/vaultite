@@ -13,7 +13,7 @@ import { logger } from "../core/log.ts"
 const log = logger("walk")
 
 /** What helper.ts lends it. */
-export type WalkHost = {
+type WalkHost = {
   /** Whether Vaultite may record the screen (asked of macOS without a prompt). */
   allowed: () => boolean
   /** What's at a point now, as an ask has it: the place, the things near it (screen points), its window's frame. */

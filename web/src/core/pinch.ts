@@ -6,7 +6,7 @@ const isGesture = (e: Event): e is Gesture => "scale" in e && isNumber(e.scale) 
 const gapOf = ([a, b]: Touch[]) => Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
 const midOf = ([a, b]: Touch[]): Pt => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 })
 
-export type Pinched = { zoom: (factor: number, at: Pt) => void; when?: (e: Event) => boolean; touches?: boolean; first?: boolean }
+type Pinched = { zoom: (factor: number, at: Pt) => void; when?: (e: Event) => boolean; touches?: boolean; first?: boolean }
 
 export const zoomWheel = (e: WheelEvent) => e.ctrlKey || e.metaKey
 

@@ -19,7 +19,7 @@ const METRICS: Record<Metric, { name: string; room: (v: number, flow: string) =>
 }
 const LATENCY_FLOWS = new Set(["cold", "warm", "open", "today", "phone-cold", "phone-resume", "phone-reopen", "update"])
 const Ceilings = z.object({ profile: z.string(), flows: z.record(z.string(), z.partialRecord(Metric, z.number())) })
-export type Ceilings = z.infer<typeof Ceilings>
+type Ceilings = z.infer<typeof Ceilings>
 
 const Count = z.number().nonnegative().lt(1e11)
 const Kinds = z.object({ js: Count, css: Count, api: Count, html: Count, media: Count, other: Count, socket: Count })

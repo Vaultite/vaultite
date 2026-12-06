@@ -1,4 +1,4 @@
-export type HangSample = { at: number; stack: string; cpuSeconds: number | null; cpuPercent: number | null; memoryMB: number | null; lateMs: number }
+type HangSample = { at: number; stack: string; cpuSeconds: number | null; cpuPercent: number | null; memoryMB: number | null; lateMs: number }
 import { z } from "zod"
 
 export const LONG_FRAME_LIST = z.array(z.object({ ms: z.number(), blockingMs: z.number(), scripts: z.array(z.object({ ms: z.number(), where: z.string() })) }))

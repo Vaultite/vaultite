@@ -47,7 +47,7 @@ export async function policyFor(server: string): Promise<Policy> {
   return { follows: "branch", recipe: appRecipe(), ci: async () => ({ ok: true, why: "not waited for: a standalone app" }) }
 }
 
-export const COMPILE_CACHE_ENTRIES = 20_000
+const COMPILE_CACHE_ENTRIES = 20_000
 export async function trimCompileCache(dir: string, most = COMPILE_CACHE_ENTRIES) {
   let n = 0
   for (const v of await fs.promises.readdir(dir).catch(() => [])) n += (await fs.promises.readdir(path.join(dir, v)).catch(() => [])).length

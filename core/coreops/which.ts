@@ -37,7 +37,7 @@ function vaultEntries(app: App): Entry[] {
 }
 
 function everything(app: App): Entry[] {
-  const plugins = pluginList(app), { on } = onOff(plugins, app.vault.config("plugins")), ids = new Set(plugins.map((p) => p.id))
+  const plugins = pluginList(app), { on } = onOff(plugins, app.vault.pluginsConfig()), ids = new Set(plugins.map((p) => p.id))
   const commands = commandList(plugins.filter((p) => p.tier === "vault")).map((c): Entry => {
     const plugin = c.id.split(":")[0]
     return { kind: "command", weight: 2, title: c.name, names: [c.id], plugin: null, pluginOff: ids.has(plugin) && !on(plugin), summary: null, panel: null, how: `vau command ${c.id}` }

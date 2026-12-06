@@ -3,7 +3,7 @@ import type { Citation } from "./cite.ts"
 import { authorsShort, type CslItem } from "./csl.ts"
 
 export type Style = { id: string; title: string; notes: boolean; xml: string; stamp: string }
-export type Locales = { get: (lang: string) => string | null; fallback: string }
+type Locales = { get: (lang: string) => string | null; fallback: string }
 export type Formatted = {
   citations: string[]
   entries: { key: string; html: string }[]

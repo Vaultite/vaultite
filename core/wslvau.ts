@@ -33,7 +33,7 @@ mkdir -p "$HOME/.local/bin"
 ln -sf "$t" "$f"
 echo "linked $f"`
 
-export type DistroResult = { distro: string; ok: boolean; did: string }
+type DistroResult = { distro: string; ok: boolean; did: string }
 
 const wsl = (args: string[]) => new Promise<{ code: number; out: string }>((ok) =>
   execFile("wsl.exe", args, { timeout: 120_000, windowsHide: true, encoding: "utf8" }, (e, out, err) =>

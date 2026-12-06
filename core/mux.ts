@@ -5,7 +5,7 @@ import { ABNORMAL, bytePieces, MAX_MESSAGE, NO_STATUS, readBinary, readText, tex
 
 type Sent = (e?: Error) => void
 type Sendable = string | Buffer | ArrayBuffer | ArrayBufferView
-export type SocketEvents = { message: [data: RawData, binary: boolean]; close: [code: number, reason: Buffer]; error: [e: Error]; pong: [] }
+type SocketEvents = { message: [data: RawData, binary: boolean]; close: [code: number, reason: Buffer]; error: [e: Error]; pong: [] }
 export interface ServedSocket {
   readonly readyState: 0 | 1 | 2 | 3
   readonly bufferedAmount: number
@@ -27,14 +27,14 @@ export interface ServedSocket {
 export type Serve = (path: string) => Promise<(ws: ServedSocket) => void>
 type Out = { frame: string | Uint8Array; size: number; sent?: Sent }
 
-export const MAX_CHANNELS = 256
+const MAX_CHANNELS = 256
 const IN_FLIGHT = 128 * 1024
 const HEARTBEAT_MS = 30_000
 
 const bytes = (data: RawData) => (Array.isArray(data) ? Buffer.concat(data) : Buffer.isBuffer(data) ? data : Buffer.from(data))
 const asBuffer = (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.byteLength)
 
-export class MuxChannel extends EventEmitter {
+class MuxChannel extends EventEmitter {
   readonly CONNECTING = 0
   readonly OPEN = 1
   readonly CLOSING = 2

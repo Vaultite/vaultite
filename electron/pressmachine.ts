@@ -4,7 +4,7 @@
 /** Held: listening (failed: nothing hears now); let go: sending, thinking (asked), working (its turn), answering (words,
  *  marks, voice coming), open (answered, a follow-up may come); missed (said so a moment); closed. */
 export type Phase = "listening" | "failed" | "sending" | "thinking" | "working" | "answering" | "open" | "missed" | "closed"
-export type PressEvent = "up" | "tap" | "fail" | "miss" | "sent" | "busy" | "arrived" | "done" | "shown" | "close" | "stuck"
+type PressEvent = "up" | "tap" | "fail" | "miss" | "sent" | "busy" | "arrived" | "done" | "shown" | "close" | "stuck"
 
 const NEXT: Record<Phase, Partial<Record<PressEvent, Phase>>> = {
   listening: { up: "sending", tap: "open", fail: "failed", miss: "missed", close: "closed", stuck: "closed" },

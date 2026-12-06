@@ -41,7 +41,7 @@ export const execIn: Exec = async (cmd, args, o) => {
   }
 }
 
-export type StepCtx = { root: string; store: string; helpers: string; node: string; env: NodeJS.ProcessEnv; exec: Exec }
+type StepCtx = { root: string; store: string; helpers: string; node: string; env: NodeJS.ProcessEnv; exec: Exec }
 export type Step = { name: string; run: (c: StepCtx) => Promise<void> }
 export type Recipe = { build: Step[]; keyFiles: string[]; preflight: Step[] }
 
@@ -113,7 +113,7 @@ export function serverRecipe(): Recipe {
   }
 }
 
-export type StoreOptions = {
+type StoreOptions = {
   dir: string
   url: string
   recipe?: Recipe

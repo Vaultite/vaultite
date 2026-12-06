@@ -17,7 +17,7 @@ import type { z } from "zod"
 type Point = { x: number; y: number }
 type Near = { id: string; role: string; label: string; frame: Rect }
 /** What helper.ts lends it: its socket to the server, the private apps, and what's near a point (its ids, as an ask's). */
-export type TakeoverHost = { reply: (m: object) => void; isPrivate: (a: { bundle: string; name: string }) => boolean; near: (p: Point) => Promise<Near[]>
+type TakeoverHost = { reply: (m: object) => void; isPrivate: (a: { bundle: string; name: string }) => boolean; near: (p: Point) => Promise<Near[]>
   /** Its cursor's caption changed (takeoverCaption): drawn again. */
   redraw: () => void }
 
@@ -127,7 +127,7 @@ function show(id: string, c: Card) {
   })
   void w.loadURL(offerPage(c.line, c.sub, c.yes, c.tint)).then(() => { if (shown.get(id) === w) appear(w) }, () => {})
 }
-export const offerPage = (line: string, sub: string, yes: string, tint: string) => page(`<style>:root { --tint: ${tintOf(tint)} }</style><div class="card"><div class="line">${esc(line)}</div>
+const offerPage = (line: string, sub: string, yes: string, tint: string) => page(`<style>:root { --tint: ${tintOf(tint)} }</style><div class="card"><div class="line">${esc(line)}</div>
 <div class="sub">${esc(sub)}</div>
 <div class="row"><a href="takeover:no">Not now</a><a class="yes" href="takeover:yes">${esc(yes)}</a></div></div>`)
 const driveSub = (name: string) => `${name} will use your mouse and keys while you watch. Using your mouse pauses it; a click or Esc stops it.`

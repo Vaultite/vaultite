@@ -5,7 +5,7 @@ export type PermissionState = "allowed" | "denied" | "not-asked" | "unknown"
 export type PermissionKind = "prompt" | "list" | "on-use"
 /** What the row's button does now: ask macOS (its prompt), open System Settings with the drag helper beside it, read a
  *  folder (macOS asks the first time), open System Settings (after a no), or nothing (macOS asks when it's used). */
-export type PermissionAction = "ask" | "drag" | "check" | "settings" | "none"
+type PermissionAction = "ask" | "drag" | "check" | "settings" | "none"
 
 export type PermissionDef = { id: string; name: string; use: string; kind: PermissionKind
   /** System Settings' anchor in Privacy & Security (paneUrl). */

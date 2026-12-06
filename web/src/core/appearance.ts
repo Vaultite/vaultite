@@ -86,7 +86,7 @@ export function onLook(fn: () => void): () => void {
   return () => { looks.delete(fn) }
 }
 
-export type LookPreview = Partial<Pick<Prefs, "theme" | "scheme" | "density" | "interfaceFont" | "textFont" | "monoFont" | "translucency" | "pageTranslucency">>
+type LookPreview = Partial<Pick<Prefs, "theme" | "scheme" | "density" | "interfaceFont" | "textFont" | "monoFont" | "translucency" | "pageTranslucency">>
 let previewing: LookPreview | null = null
 export function previewLook(look: LookPreview | null) {
   if (JSON.stringify(previewing) === JSON.stringify(look)) return

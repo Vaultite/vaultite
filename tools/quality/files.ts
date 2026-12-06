@@ -16,10 +16,12 @@ export function vendoredDirs(all: string[]) {
   return [...dirs, ...VENDORED_TESTS]
 }
 
+export const allFiles = (at: string | null) =>
+  (at ? git(["ls-tree", "-r", "--name-only", at]) : git(["ls-files", "--cached", "--others", "--exclude-standard"])).split("\n").filter(Boolean)
+
 /** The repository's own files at `at` (a commit), or in the worktree (tracked and untracked) when null. */
 export function sourceFiles(at: string | null): string[] {
-  const all = (at ? git(["ls-tree", "-r", "--name-only", at]) : git(["ls-files", "--cached", "--others", "--exclude-standard"]))
-    .split("\n").filter(Boolean)
+  const all = allFiles(at)
   const vendored = vendoredDirs(all)
   return all.filter((f) => !vendored.some((d) => f.startsWith(d)))
 }

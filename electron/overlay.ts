@@ -10,7 +10,7 @@ import { rectOf, spots } from "../core/desktop/screenmarks.ts"
 import { BOX, PEN, penShifted } from "./callwire.ts"
 
 /** What the user does to it: clicks a bubble (its conversation opens by its cursor, `at`: the screen's), stops dictating. */
-export type OverlayActs = { open: (name: string, at: Point) => void; stop: () => void
+type OverlayActs = { open: (name: string, at: Point) => void; stop: () => void
   /** Their box moved or resized (screen points), or one of its buttons pressed (record, stop, replay, close). */
   region?: (r: Rect) => void; regionAct?: (what: string) => void }
 /** What the user does in a cursor's conversation: asks (typed), the microphone, More (its menu), and it closed (`esc`:

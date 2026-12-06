@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from "react"
 import { rehit } from "@/core/drag"
 import { timing } from "@/core/animation"
 
-export type Axis = "x" | "y" | "wrap"
+type Axis = "x" | "y" | "wrap"
 /** The key of what comes in from elsewhere: a gap where it would land, drawn by its list (its `[data-slide]` element,
  *  absolutely placed or last in the list; sized like the list's own unless `data-slide-fixed`). */
 export const INCOMING = "incoming"

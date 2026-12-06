@@ -35,8 +35,8 @@ export function labelAt(target: Rect, size: Size, bounds: Rect, taken: Rect[] = 
   return tries.map((r) => clampInto(r, bounds)).sort((a, b) => cost(a) - cost(b))[0]
 }
 
-export const TAB_SIDES = ["above-left", "right-top", "below-left", "left-top", "above-right", "below-right"] as const
-export type TabSide = (typeof TAB_SIDES)[number]
+const TAB_SIDES = ["above-left", "right-top", "below-left", "left-top", "above-right", "below-right"] as const
+type TabSide = (typeof TAB_SIDES)[number]
 const TAB_GAP = 3
 export function tabAt(f: Rect, { w, h }: Size, side: TabSide): Rect {
   const left = f.x, right = f.x + f.w - w, above = f.y - h - TAB_GAP, below = f.y + f.h + TAB_GAP
@@ -45,7 +45,7 @@ export function tabAt(f: Rect, { w, h }: Size, side: TabSide): Rect {
     : side === "above-right" ? { x: right, y: above, w, h } : { x: right, y: below, w, h }
 }
 
-export function frameRect(r: Rect, frames: Rect[]): Rect {
+function frameRect(r: Rect, frames: Rect[]): Rect {
   let l = 6, t = 6, rt = 6, b = 6
   const pad = (gap: number) => Math.max(-8, (gap - 3) / 2)
   const apart = (a0: number, a1: number, b0: number, b1: number) => (b0 + b1 >= a0 + a1 ? b0 - a1 : a0 - b1)
@@ -75,7 +75,7 @@ export function calmSpot(size: Size, bounds: Rect, avoid: Rect[], near: Pt, marg
 }
 const gapOf = (a: Rect, b: Rect) => Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)))
 
-export function arrowPath(a: Rect, b: Rect, bounds: Rect) {
+function arrowPath(a: Rect, b: Rect, bounds: Rect) {
   const ca = centre(a), cb = centre(b)
   const p0 = edgeToward(a, cb, 6), p1 = edgeToward(b, ca, 8)
   const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy) || 1
@@ -84,14 +84,14 @@ export function arrowPath(a: Rect, b: Rect, bounds: Rect) {
   const c = { x: mid.x + nx * bend, y: mid.y + ny * bend }
   return { from: p0, to: p1, control: c, mid: { x: (p0.x + 2 * c.x + p1.x) / 4, y: (p0.y + 2 * c.y + p1.y) / 4 } }
 }
-export function edgeToward(r: Rect, p: Pt, gap = 0): Pt {
+function edgeToward(r: Rect, p: Pt, gap = 0): Pt {
   const c = centre(r), dx = p.x - c.x, dy = p.y - c.y
   if (!dx && !dy) return c
   const hw = r.w / 2 + gap, hh = r.h / 2 + gap, s = Math.min(dx ? hw / Math.abs(dx) : Infinity, dy ? hh / Math.abs(dy) : Infinity)
   return { x: c.x + dx * s, y: c.y + dy * s }
 }
 
-export function pointArrow(r: Rect, bounds: Rect, avoid: Rect[] = [], len = 64) {
+function pointArrow(r: Rect, bounds: Rect, avoid: Rect[] = [], len = 64) {
   const dirs = [[-1, 1], [1, 1], [-1, -1], [1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]] as const
   const tries = [1, 1.5].flatMap((k) => dirs.map(([sx, sy]) => {
     const tip = !r.w && !r.h ? { x: r.x + sx * 6, y: r.y + sy * 6 } : { x: sx < 0 ? r.x - 4 : sx > 0 ? r.x + r.w + 4 : r.x + r.w / 2, y: sy < 0 ? r.y - 4 : sy > 0 ? r.y + r.h + 4 : r.y + r.h / 2 }
@@ -119,15 +119,15 @@ export function mediaSize(m: Media, W: number, H: number, natural?: [number, num
   return { w: Math.round(Math.max(160, nw * k)), h: Math.round(Math.max(90, nh * k) + (m.caption ? CAPTION_H : 0)) }
 }
 
-export function areaRect(a: Area, size: Size, bounds: Rect, margin = 24): Rect {
+function areaRect(a: Area, size: Size, bounds: Rect, margin = 24): Rect {
   const l = bounds.x + margin, r = bounds.x + bounds.w - margin - size.w, t = bounds.y + margin, b = bounds.y + bounds.h - margin - size.h
   const cx = bounds.x + (bounds.w - size.w) / 2, cy = bounds.y + (bounds.h - size.h) / 2
   const x = /left/.test(a) ? l : /right/.test(a) ? r : cx, y = /^top/.test(a) ? t : /^bottom/.test(a) ? b : cy
   return clampInto({ x, y, ...size }, bounds)
 }
 
-export const CHOICE = { w: [240, 360] as const, pad: 12, head: 20, q: 14, row: 34, sub: 17, gap: 4 }
-export function choicesSize(question: string, answers: Extract<Mark, { type: "button" }>[], measure: (text: string, px: number, bold?: boolean) => number = rough, hint = ""): Size {
+const CHOICE = { w: [240, 360] as const, pad: 12, head: 20, q: 14, row: 34, sub: 17, gap: 4 }
+function choicesSize(question: string, answers: Extract<Mark, { type: "button" }>[], measure: (text: string, px: number, bold?: boolean) => number = rough, hint = ""): Size {
   const subs = answers.filter((a) => "ask" in a.do && a.do.ask !== a.label)
   const want = Math.max(measure(question, CHOICE.q, true) + CHOICE.pad * 2, ...answers.map((a) => measure(a.label, 13.5, true) + 60), ...subs.map((a) => measure("ask" in a.do ? a.do.ask : "", 12) + 60))
   const w = Math.round(Math.min(CHOICE.w[1], Math.max(CHOICE.w[0], want)))
@@ -241,7 +241,7 @@ export function place(d: Drawing, here: Here, labelSize: (m: Mark) => Size | nul
   return out
 }
 
-export function saysItsOwn(m: Mark, places: Record<string, Rect> = {}) {
+function saysItsOwn(m: Mark, places: Record<string, Rect> = {}) {
   if (!("label" in m) || !m.label || !("at" in m) || !m.at || !("el" in m.at)) return false
   const own = places[`el:${m.at.el}`]?.label, norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
   return !!own && norm(own) === norm(m.label)
@@ -249,7 +249,7 @@ export function saysItsOwn(m: Mark, places: Record<string, Rect> = {}) {
 
 export type RingShape = "ellipse" | "box"
 export const ringShape = (r: Rect): RingShape => { const a = r.w / Math.max(1, r.h); return a >= RING_WIDE || a <= 1 / RING_WIDE ? "box" : "ellipse" }
-export const RING_WIDE = 1.8
+const RING_WIDE = 1.8
 export function ringBox(m: Mark, r: Rect): Rect {
   if (m.type === "ring") return ringShape(r) === "box" ? inflate(r, 6 + Math.min(r.w, r.h) * 0.06) : inflate(r, 8 + Math.min(r.w, r.h) * 0.12)
   if (m.type === "frame" || m.type === "spotlight") return inflate(r, 6)

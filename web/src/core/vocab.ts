@@ -2,7 +2,7 @@ import { ranked, type QuerySuggestion, type QueryVocab } from "../../../core/sea
 import type { VaultFile } from "@/core/files"
 
 export type TagCount = { tag: string; count: number; only?: string }
-export type Vocab = QueryVocab & { tagFiles: TagCount[] }
+type Vocab = QueryVocab & { tagFiles: TagCount[] }
 
 const byCount = <T extends { count: number }>(a: T, b: T) => b.count - a.count
 

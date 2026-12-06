@@ -1,8 +1,8 @@
 import { LOOK } from "../../../core/look.ts"
 
-export type SchemeInfo = { id: string; name: string; only?: "light" | "dark"; note?: string }
+type SchemeInfo = { id: string; name: string; only?: "light" | "dark"; note?: string }
 
-export const DEFAULT_SCHEME = LOOK.scheme
+const DEFAULT_SCHEME = LOOK.scheme
 
 export const schemeId = (id: unknown) => (typeof id === "string" && id ? id : DEFAULT_SCHEME)
 
