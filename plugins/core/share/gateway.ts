@@ -12,7 +12,7 @@ const log = logger("share")
 export const ROLES = ["read", "comment", "edit"] as const
 export type Role = typeof ROLES[number]
 export const ShareSchema = z.object({ folder: z.string(), guest: z.string(), role: z.enum(ROLES), created: z.string(), expires: z.string(), token: z.string(),
-  used: z.string().optional(), via: z.string().optional(), room: z.object({ notes: z.number(), bytes: z.number() }).optional() })
+  used: z.string().optional(), via: z.string().optional(), room: z.object({ notes: z.number(), bytes: z.number() }).optional(), plugins: z.array(z.string()).optional() })
 export type Share = z.infer<typeof ShareSchema>
 const passed = z.unknown().optional()
 const GuestWrite = z.object({ path: passed, text: z.string().optional().catch(undefined),
@@ -25,7 +25,9 @@ const Tree = z.object({ files: z.array(Row), others: z.array(Row), folders: z.ar
 const Linked = z.object({ linked: z.array(Row) })
 const Found = z.looseObject({ results: z.array(Row), files: z.unknown(), lines: z.unknown() })
 const Stats = z.record(z.string(), z.number().nullable())
-const HostPlugins = z.array(z.looseObject({ id: z.string(), on: z.unknown(), loaded: z.unknown() }))
+export const HostPlugins = z.array(z.looseObject({ id: z.string(), on: z.unknown(), loaded: z.unknown(), name: z.string().optional(), guestSafe: z.boolean().optional(),
+  requires: z.array(z.string()).catch([]), problems: z.array(z.unknown()).catch([]) }))
+export type HostPlugin = z.infer<typeof HostPlugins>[number]
 const GuestPage = z.object({ page: z.string(), wrapper: z.custom<(rawPath: string) => string>((v) => v instanceof Function) })
 type Res = Writable & { headersSent: boolean; setHeader(k: string, v: OutgoingHttpHeader): void; removeHeader(k: string): void
   writeHead(status: number, h?: OutgoingHttpHeaders): void }
@@ -47,7 +49,14 @@ const PLUGIN_FIELDS = ["id", "name", "description", "requires", "enhances", "run
 const PAGE_CSP = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; " +
   "img-src data: blob:; font-src data:; media-src data: blob:; worker-src blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"
 const wrapCsp = (at: string) => `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src ${at}; base-uri 'none'; frame-ancestors 'self'`
-const GUEST_PLUGINS = ["share", "files", "editing", "folding", "outline", "find", "properties", "tags", "shortcodes", "page-preview", "backlinks", "search", "companion", "html", ...VIEWS]
+const GUEST_PLUGINS: string[] = ["share", "files", "editing", "folding", "outline", "find", "properties", "tags", "shortcodes", "page-preview", "backlinks", "search", "companion", "html", ...VIEWS]
+
+export function guestPluginsOf(rows: HostPlugin[], vault: string[], share: string[] = []) {
+  const chosen = new Set([...vault, ...share])
+  const ready = rows.filter((p) => p.on && p.loaded && !p.problems.length && (VIEWS.includes(p.id) || (p.guestSafe === true && chosen.has(p.id))))
+  const ids = new Set(ready.map((p) => p.id))
+  return ready.filter((p) => p.requires.every((r) => ids.has(r) || GUEST_PLUGINS.includes(r)))
+}
 
 export const sha = (s: string) => crypto.createHash("sha256").update(s).digest("base64url")
 const same = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
@@ -108,6 +117,7 @@ export class Gateway {
   keeper: (x: string) => Promise<Machine | null>
   passed = new WeakMap<IncomingMessage, string>()
   addresses: () => string[]
+  everyShare: () => string[] = () => []
 
   constructor(plugin: Plugin, shares: () => Record<string, Share>, used: (id: string) => void, keeper: (x: string) => Promise<Machine | null> = async () => null,
     addresses: () => string[] = () => []) {
@@ -138,7 +148,7 @@ export class Gateway {
       const rest = m[2] ?? ""
       if (rest === "") return this.redirect(res, `/s/${m[1]}/`), true
       if (rest.startsWith("/v/")) return this.artifact(req, res, m[1], rest.slice(3), url), true
-      if (!rest.startsWith("/api/")) return this.file(req, res, m[1], rest.slice(1)), true
+      if (!rest.startsWith("/api/")) return await this.file(req, res, m[1], rest.slice(1)), true
       g = this.guestOf(req, m[1])
       if (!g) return this.json(res, 401, { error: "this folder isn't shared with you any more" }), true
       await this.api(req, res, g, rest.slice(5), url)
@@ -279,7 +289,7 @@ export class Gateway {
     this.redirect(res, `/s/${id}/`)
   }
 
-  file(req: IncomingMessage, res: Res, id: string, rest: string) {
+  async file(req: IncomingMessage, res: Res, id: string, rest: string) {
     if (req.method !== "GET" && req.method !== "HEAD") return this.json(res, 405, { error: "not here" })
     let name: string
     try { name = decodeURIComponent(rest) } catch { return this.json(res, 400, { error: "bad address" }) }
@@ -288,7 +298,7 @@ export class Gateway {
       if (!g) return this.page(res, 403, "This folder isn't shared with you", "Open the link you were sent again; if it doesn't work, ask for a new one.")
       let html: string
       try { html = fs.readFileSync(path.join(DIST, "index.html"), "utf8") } catch { return this.json(res, 503, { error: "the app isn't built" }) }
-      const said = JSON.stringify(this.guestInfo(g)).replace(/</g, "\\u003c")
+      const said = JSON.stringify(await this.guestInfo(g)).replace(/</g, "\\u003c")
       const page = html.replace("<head>", () => `<head>\n    <script>window.vaultiteShare = ${said}</script>`)
       // CSP refuses an inline script it has no hash for, the import map's too
       const scripts = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`)
@@ -377,7 +387,7 @@ export class Gateway {
     if (key === "GET loading") return this.json(res, 200, { ready: true, downloading: [] })
     if (method === "GET" && ["ops", "vaults", "plugins", "blocks"].includes(route)) return this.json(res, 200, route === "vaults" ? { vaults: [] } : [])
     const code = method === "GET" && /^plugins\/([a-z0-9-]+)\/[^/]+\/[\w.-]+\.js$/.exec(route)
-    if (code && VIEWS.includes(code[1])) {
+    if (code && (await this.guestPlugins(g)).some((p) => p.id === code[1])) {
       const js = await this.plugin.host.api("GET", route)
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "private, max-age=31536000, immutable" })
       return res.end(String(js))
@@ -445,13 +455,17 @@ export class Gateway {
       vault: { path: g.share.folder.split("/").pop(), problems: [] },
       files: f.tree(Tree.parse(await this.plugin.host.api("GET", "files"))),
       config: { appearance: {}, plugins: { disabled: [], enabled: [] }, hotkeys: {}, sidebars: { left: ["files:files"], right: [], collapsed: [] } },
-      vaultPlugins: HostPlugins.parse(await this.plugin.host.api("GET", "plugins")).filter((p) => VIEWS.includes(p.id) && p.on && p.loaded)
-        .map((p) => ({ ...Object.fromEntries(PLUGIN_FIELDS.filter((k) => k in p).map((k) => [k, p[k]])), folder: "", problems: [], warnings: [] })),
+      vaultPlugins: (await this.guestPlugins(g)).map((p) => ({ ...Object.fromEntries(PLUGIN_FIELDS.filter((k) => k in p).map((k) => [k, p[k]])), folder: "", problems: [], warnings: [] })),
     }
   }
 
-  guestInfo(g: Guest) {
-    return { guest: g.share.guest, role: g.share.role, folder: g.share.folder.split("/").pop(), expires: g.share.expires, plugins: GUEST_PLUGINS }
+  async guestPlugins(g: Guest) {
+    return guestPluginsOf(HostPlugins.parse(await this.plugin.host.api("GET", "plugins")), this.everyShare(), g.share.plugins)
+  }
+
+  async guestInfo(g: Guest) {
+    const theirs = (await this.guestPlugins(g)).map((p) => p.id).filter((id) => !VIEWS.includes(id))
+    return { guest: g.share.guest, role: g.share.role, folder: g.share.folder.split("/").pop(), expires: g.share.expires, plugins: [...GUEST_PLUGINS, ...theirs] }
   }
 
   raw(req: IncomingMessage, res: Res, rel: string, download = false) {

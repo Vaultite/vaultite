@@ -6,7 +6,7 @@ a folder `.vaultite/plugins/<id>/`, the same shape as the app's plugins. `vau pl
 
 **`manifest.json`**: `{"id" (= the folder's name, not one the app has), "name", "description", "icon", "version": "1.0.0",
 "author", "repo": "owner/name", "fundingUrl", "disclosures", "requires": [plugin ids it can't work without],
-"enhances", "exports", "runsOnServer", "desktopApp", "ai", "tint": "green", "category": "life", "group", "apiVersion": 4,
+"enhances", "exports", "runsOnServer", "desktopApp", "guestSafe", "ai", "tint": "green", "category": "life", "group", "apiVersion": 4,
 "minAppVersion": "0.1.0", "forAgents", "blocks", "settings", "replaces", "userFiles", "marks", "writes"}`. A folder with
 only settings (`data.json`, `<name>.json`) is settings, not a plugin.
 - `exports`: modules in its folder that plugins requiring it may import (`["types", "lib/format"]`, without extension):
@@ -28,6 +28,14 @@ only settings (`data.json`, `<name>.json`) is settings, not a plugin.
   doesn't make it so.
 - `desktopApp`: it works only in the desktop app on a Mac (`appWindows`, `dockIcon`): its sheet says so, the web demo
   keeps it off.
+- `guestSafe`: `true` when a shared folder's guests may load it: it only draws (blocks, views of the folder's files) and
+  needs nothing a guest can't do. Its blocks then draw on a share's page once the owner turns it on for guests (every
+  share's or one's: `vau share plugins`); until both say yes, guests see "No plugin draws" in its place.
+  Its index.tsx runs in the guest's browser with only their access: the share's API (the folder's files, read; written
+  only by an edit guest, notes only), no ops, settings, routes of its own, other plugins' services or the network (the
+  page's CSP allows only its own address). So it draws from `ctx`, the file and the folder (`readFile`, `useFiles`), and
+  its settings' defaults: whatever else it asks for fails, and it should still draw. Its plugin.ts doesn't run for them.
+  Not for a plugin that writes on its own, shows what's outside the folder, or reads secrets: saying so is a promise.
 - `ai`: `true` for a plugin that's for AI (a coding agent, an AI chat, AI usage): off while the user's Use AI switch is
   (plugins.json `ai: false`), its own switch kept for when it's back on. Not for what only serves agents through ops.
 - `icon`: how it looks wherever it's listed, and in the directory before anyone installs it: a Lucide name
