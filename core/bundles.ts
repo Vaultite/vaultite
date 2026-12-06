@@ -497,6 +497,7 @@ export function markNew(v: Vault) {
 }
 
 export const offering = (v: Vault) => fs.existsSync(v.abs(ONBOARDING))
+export const pinnedIn = (v: Vault) => strs(v.config("pages").pinned)
 
 function doneOnboarding(v: Vault) {
   try { fs.unlinkSync(v.abs(ONBOARDING)) } catch {}

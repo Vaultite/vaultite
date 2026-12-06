@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- An Obsidian vault opened for the first time keeps its bookmarks as pinned pages, where setting the vault up
+  unpinned them a moment after they were read.
 - Plugins: Note dates' line says what it does (adds created and updated times), where it read "A note made in the
   app, by you or an agent".
 - `vau`: a flag written with dashes names a parameter written with underscores (`--duration-min`, as the help's

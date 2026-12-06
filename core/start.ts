@@ -89,9 +89,11 @@ A footnote goes after a word[^1]. ==Highlights==, ~~strikethrough~~ and \`%%comm
 `
 
 export async function setUpNew(host: B.Host) {
+  const bookmarked = B.pinnedIn(host.vault)
   // (a list of pins first: the pages of the plugins Standard turns on aren't all pinned, as a vault without one would be)
   await host.call("PATCH", "config/pages", { pinned: [] })
   await B.apply(B.find(host.vault, B.DEFAULT_BUNDLE), host, null, false, { remember: false })
+  for (const path of bookmarked) if (path.startsWith("view:") || fs.existsSync(host.vault.abs(path))) await host.call("POST", "pins", { path })
 }
 
 /** With `agent`: its page, Agent files' pointers, and the two notes rewritten while they're still as written. */
