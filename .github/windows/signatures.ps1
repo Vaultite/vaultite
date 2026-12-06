@@ -23,7 +23,7 @@ foreach ($f in $installers + $app) {
   }
 }
 
-$state = if ($signed) { "signed by $env:PUBLISHER" } else { "not signed (no Azure Artifact Signing set up)" }
+$state = if ($signed) { "signed by $env:PUBLISHER" } else { "not signed" }
 $summary = @("### Windows ($env:RUNNER_ARCH): $state", "", "| File | Signature | By | Timestamp |", "| --- | --- | --- | --- |") + $rows
 if ($env:GITHUB_STEP_SUMMARY) { $summary | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
 $counts = ($rows | ForEach-Object { ($_ -split "\|")[2].Trim() } | Group-Object | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ", "

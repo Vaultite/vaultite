@@ -4,11 +4,13 @@
 # Secrets: MAC_CERT_P12 (the Developer ID Application certificate and key, base64), NOTARY_KEY (an App Store Connect
 # API key's .p8, base64), SITE_DEPLOY_TOKEN (fine-grained: tkslucas/vaultite-site, Contents read and write), AUR_SSH_KEY
 # (the private key of the AUR account that maintains vaultite-bin); ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD
-# (android.yml). Windows' signing, Azure Artifact Signing (skipped while none is set, a release error while some are):
-# secrets AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET (an app registration with the Artifact Signing
-# Certificate Profile Signer role on the certificate profile; its secret expires, at most 2 years out), variables
-# AZURE_SIGN_ENDPOINT (the account's region URI), AZURE_SIGN_ACCOUNT, AZURE_SIGN_PROFILE and AZURE_SIGN_PUBLISHER (the
-# certificate's CN exactly: the app takes only updates signed by it, so changing it later strands installed apps).
+# (android.yml). Windows' signing, by which of these are set (none: unsigned, with a warning; a half set: a release error;
+# .github/windows/signing.sh): variable WIN_SIGN_PUBLISHER (the certificate's CN exactly: the app takes only updates signed
+# by it, so changing it later strands installed apps), and either Azure Artifact Signing's secrets AZURE_TENANT_ID,
+# AZURE_CLIENT_ID, AZURE_CLIENT_SECRET (an app registration with the Artifact Signing Certificate Profile Signer role on the
+# profile; its secret expires, 2 years out at most) and variables AZURE_SIGN_ENDPOINT (the account's region URI),
+# AZURE_SIGN_ACCOUNT, AZURE_SIGN_PROFILE; or SSL.com eSigner's secrets SSL_COM_USERNAME, SSL_COM_PASSWORD,
+# SSL_COM_CREDENTIAL_ID, SSL_COM_TOTP_SECRET (the certificate's automated signing secret), which sign releases only.
 name: Release
 on:
   push:
@@ -175,9 +177,7 @@ jobs:
       - run: npx playwright-core install chromium
       - if: env.STABLE != 'true'
         run: npm pkg set version=${{ needs.plan.outputs.version }}
-      # Signed when Azure Artifact Signing is set up (the top of this file): electron-builder signs the app's .exe, .dll and
-      # .node files, the installer and its uninstaller.
-      - name: Signing, when Azure Artifact Signing is set up
+      - name: Signing, when set up
         env:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -185,32 +185,27 @@ jobs:
           AZURE_SIGN_ENDPOINT: ${{ vars.AZURE_SIGN_ENDPOINT }}
           AZURE_SIGN_ACCOUNT: ${{ vars.AZURE_SIGN_ACCOUNT }}
           AZURE_SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE }}
-          AZURE_SIGN_PUBLISHER: ${{ vars.AZURE_SIGN_PUBLISHER }}
-        run: |
-          given=(); missing=()
-          for v in AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_SIGN_ENDPOINT AZURE_SIGN_ACCOUNT AZURE_SIGN_PROFILE AZURE_SIGN_PUBLISHER; do
-            if [ -n "${!v}" ]; then given+=("$v"); else missing+=("$v"); fi
-          done
-          if [ ${#given[@]} = 0 ]; then
-            echo "::warning::Windows' installer isn't signed (no Azure Artifact Signing: see the top of release.yml)"
-            echo "WIN_SIGNED=false" >> "$GITHUB_ENV"; exit 0
-          fi
-          [ ${#missing[@]} = 0 ] || { echo "::error::Azure Artifact Signing is half set up, missing ${missing[*]} (see the top of release.yml)"; exit 1; }
-          npm pkg set "build.win.azureSignOptions.endpoint=$AZURE_SIGN_ENDPOINT" "build.win.azureSignOptions.codeSigningAccountName=$AZURE_SIGN_ACCOUNT" \
-            "build.win.azureSignOptions.certificateProfileName=$AZURE_SIGN_PROFILE" "build.win.azureSignOptions.publisherName=$AZURE_SIGN_PUBLISHER"
-          npm pkg set --json 'build.win.signExts=[".dll", ".node"]'
-          echo "WIN_SIGNED=true" >> "$GITHUB_ENV"
+          SSL_COM_USERNAME: ${{ secrets.SSL_COM_USERNAME }}
+          SSL_COM_PASSWORD: ${{ secrets.SSL_COM_PASSWORD }}
+          SSL_COM_CREDENTIAL_ID: ${{ secrets.SSL_COM_CREDENTIAL_ID }}
+          SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
+          WIN_SIGN_PUBLISHER: ${{ vars.WIN_SIGN_PUBLISHER }}
+        run: bash .github/windows/signing.sh
       - run: npm run ${{ env.STABLE == 'true' && 'release:win' || 'release:win:nightly' }}
         env:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-      # Signed, the installer and every .exe must carry a timestamped signature by the publisher (an Artifact Signing
+          SSL_COM_USERNAME: ${{ secrets.SSL_COM_USERNAME }}
+          SSL_COM_PASSWORD: ${{ secrets.SSL_COM_PASSWORD }}
+          SSL_COM_CREDENTIAL_ID: ${{ secrets.SSL_COM_CREDENTIAL_ID }}
+          SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
+      # Signed, the installers and the app's .exe must carry a timestamped signature by the publisher (an Artifact Signing
       # certificate lasts 3 days, so one without a timestamp stops being valid then); unsigned, it lists what isn't.
       - name: Signatures checked
         shell: pwsh
         env:
-          PUBLISHER: ${{ vars.AZURE_SIGN_PUBLISHER }}
+          PUBLISHER: ${{ vars.WIN_SIGN_PUBLISHER }}
         run: ./.github/windows/signatures.ps1
       # (its update list names only its installer: kept under its arch, for publish to merge with the other's)
       - run: |
