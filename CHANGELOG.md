@@ -8,6 +8,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - The app loads 60 KB less code before it draws: the Files settings, the Dictations and Cloud sessions pages and the
   web viewer's Sites load when first opened.
+- Windows: a tab showing a file from outside the vault (`C:\Users\...`, a network share) is known as one: it gets the
+  outside file's menu (Copy to vault, Show in folder) and is no longer taken for a vault note (its rename, its file menu).
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

@@ -3,6 +3,7 @@ import { paneBoxes } from "@/core/panemotion"
 import { viewFor } from "@/core/plugins"
 import { getPrefs } from "@/core/prefs"
 import { activeTab, onWorkspaceChange, paneById } from "@/core/workspace"
+import { isViewTarget } from "../../../core/target.ts"
 
 export type Column = { pane: string; x: number; w: number; full: boolean }
 export type Columns = { cols: Column[]; focus: string | null; focused: string }
@@ -18,7 +19,7 @@ function columnsNow(): Columns {
   const foot = tiled.filter((b) => b.rect.y + b.rect.h > 1 - EDGE).sort((a, b) => a.rect.x - b.rect.x)
   const full = (id: string) => {
     const to = paneById(id)?.to ?? ""
-    return to.startsWith("view:") && !!viewFor(to, disabled)?.def.full
+    return isViewTarget(to) && !!viewFor(to, disabled)?.def.full
   }
   const f = boxes.find((b) => b.id === t.focus), mid = f ? f.rect.x + f.rect.w / 2 : -1
   const focus = foot.find((b) => b.id === t.focus) ?? foot.find((b) => b.rect.x - EDGE <= mid && mid <= b.rect.x + b.rect.w + EDGE)

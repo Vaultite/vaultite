@@ -2,7 +2,7 @@ import crypto from "node:crypto"
 import path from "node:path"
 import { z } from "zod"
 import { awaitsText, choiceOf, HOME, repoName } from "../../../core/agents.ts"
-import { byUser, defineOp, type Machine, MACHINE_CLIENT, NOT_THE_USER, type Op, type OpCtx, OpError, type Plugin, splitMachine, userSurface } from "../../../core/plugins.ts"
+import { byUser, defineOp, type Machine, MACHINE_CLIENT, NOT_THE_USER, type Op, type OpCtx, OpError, type Plugin, splitMachine, userSurface, viewTarget } from "../../../core/plugins.ts"
 import type { ChatCore } from "./chat.ts"
 import { entryText } from "./chatentries.ts"
 import { EFFORTS, modeOf, MODES } from "./chatprotocol.ts"
@@ -214,7 +214,7 @@ type Threads = Pick<ReturnType<typeof codeThreads>, "prepare" | "record">
 function startOp(plugin: Plugin, start: Needs["start"], threads: Threads) {
   const OWNER = "Claude Code's chat"
   async function show(ctx: OpCtx, id: string) {
-    const path = `view:claude-session/${id}`
+    const path = viewTarget("claude-session", id)
     try {
       if (byUser(ctx.who)) return void await ctx.ui({ action: "open", path, newTab: true })
       await ctx.ui({ action: "open", path, background: true })

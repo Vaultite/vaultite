@@ -186,7 +186,7 @@ function useFamily(id: string, state: string) {
 export function Kinfolk({ id, state }: { id: string; state: string }) {
   const f = useFamily(id, state)
   if (!f) return null
-  const go = (link: string | null) => { if (link) openView(link.replace(/^view:/, ""), { newTab: !isViewOpen(link.replace(/^view:/, "")) }) }
+  const go = (link: string | null) => { if (link) openView(link, { newTab: !isViewOpen(link) }) }
   return (
     <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground max-md:text-[15px]" data-family>
       {f.parent && <span>Delegated by <button type="button" data-family-parent data-opens className="cursor-pointer font-medium text-foreground/80 underline decoration-foreground/20 underline-offset-2 hover:decoration-foreground/60"

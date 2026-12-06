@@ -8,6 +8,7 @@ import { Captioned, HoverCard } from "@/components/HoverCard"
 import { TabPreview } from "@/components/TabPreview"
 import type { TabInfo } from "@/components/Tabs"
 import { cn } from "@/lib/utils"
+import { isFileTarget } from "../../../core/target.ts"
 
 function Face({ pane, shows, own }: { pane: Pane; shows: TabInfo; own: TabInfo }) {
   const { store } = useStore(), Icon = own.icon
@@ -16,7 +17,7 @@ function Face({ pane, shows, own }: { pane: Pane; shows: TabInfo; own: TabInfo }
       <Icon className={cn("size-3.5 shrink-0", !own.tint && "text-muted-foreground", own.iconClassName)} strokeWidth={2.25} style={own.tint ? { color: own.tint } : undefined} />
     </Badged>
   )
-  return <Captioned picture={store && <TabPreview store={store} pane={pane} info={shows} />} icon={icon} title={own.label} about={pane.to.startsWith("file:") ? tabMeta(pane.to) : null} />
+  return <Captioned picture={store && <TabPreview store={store} pane={pane} info={shows} />} icon={icon} title={own.label} about={isFileTarget(pane.to) ? tabMeta(pane.to) : null} />
 }
 
 export function TabCard({ shown, chip, tab, info, inSidebar = false }: { shown: HoverShown; chip: RefObject<HTMLElement | null>; tab: Tab; info: (t: Tab | Pane) => TabInfo

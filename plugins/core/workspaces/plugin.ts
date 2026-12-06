@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
-import { fileTree, HTTPError, type OpCtx, OpError, type Param, pathAsSaid, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars } from "../../../core/plugins.ts"
+import { fileTree, HTTPError, type OpCtx, OpError, type Param, pathAsSaid, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars, fileTarget, isFileTarget, isViewTarget, tabPath } from "../../../core/plugins.ts"
 import { ConfigError, type Item } from "../../../core/vault.ts"
 import { allPanes, blankList, WORKSPACES as MAX, clean, mapPlaces, newGroupId, newPaneId, newTabId, outsideGroups, panesOf, placesIn, placesOf, tabWith, tabWithout, withoutPanes, withoutTabs, type Group, type Pane, type Tab, type TabList, type Workspace } from "../../../core/layout.ts"
 import { blankLayout, isBlank } from "./blank.ts"
@@ -243,7 +243,7 @@ function follow(src: string, dst: string | null) {
     if (pins && pinned!.join("\n") !== pins.join("\n")) { changed = true; next.pinned = pinned }
     const l = layoutOf(d)
     if (l && dst !== null) {
-      const after = placesMapped(l, (to) => { if (!to.startsWith("file:")) return to; const m = moved(to.slice(5)); return m ? `file:${m}` : to })
+      const after = placesMapped(l, (to) => { const f = tabPath(to), m = f === null ? null : moved(f); return m ? fileTarget(m) : to })
       if (JSON.stringify(after) !== JSON.stringify(l)) { changed = true; next.layout = after }
     }
     return next
@@ -296,7 +296,7 @@ function withTabs(l: Workspace | null, tabs: Tab[], at?: number, group?: string)
 }
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null)
-const targetOf = (p: string) => { const x = p.replace(/^\/+/, ""); return x.startsWith("view:") || x.startsWith("file:") || x === "new" ? x : `file:${x}` }
+const targetOf = (p: string) => { const x = p.replace(/^\/+/, ""); return isViewTarget(x) || isFileTarget(x) || x === "new" ? x : fileTarget(x) }
 type Found = { tab: Tab; pane?: Pane }
 
 plugin.route("POST", "workspaces/move", (req) => {
@@ -318,8 +318,8 @@ plugin.route("POST", "workspaces/move", (req) => {
     const l = layoutOf(dest)
     const there = new Set(l ? allPanes(l).map((p) => localPlace(p.to)) : [])
     const want = [...new Set(open.map((x) => localPlace(targetOf(x))))].filter((t) => t !== "new" && !there.has(t))
-    for (const t of want) {
-      if (t.startsWith("file:") && !fs.existsSync(path.join(plugin.vault.path, t.slice(5)))) throw new HTTPError(404, `there's no ${t.slice(5)} in the vault`)
+    for (const f of want.flatMap((t) => tabPath(t) ?? [])) {
+      if (!fs.existsSync(path.join(plugin.vault.path, f))) throw new HTTPError(404, `there's no ${f} in the vault`)
     }
     if (!want.length) return { to: to + 1, tabs: [], workspaces: shown() }
     const put = withTabs(l, want.map((t) => tabWith({ id: newPaneId(), to: savedPlace(t) })))
@@ -463,7 +463,7 @@ plugin.route("POST", "workspaces/close", async (req) => {
     return l.tabs.flatMap((t) => (id === t.id ? placesIn(t) : placesIn(t).filter((p) => (id ? p.id === id : localPlace(p.to, self) === target))).map((p) => ({ id: p.id, tab: t.id, to: localPlace(p.to, self) })))
   })
   const where = closing.flatMap((tabs, i) => (tabs.length ? [i] : []))
-  const what = id ? `tab ${id}` : target!.replace(/^file:/, "")
+  const what = id ? `tab ${id}` : (tabPath(target!) ?? target!)
   if (!where.length) throw new HTTPError(404, `${what} isn't open in ${only !== null ? `workspace ${only + 1}` : "any workspace"}`)
   if (id && where.length > 1) throw new HTTPError(409, `${what} is open in workspaces ${where.map((i) => i + 1).join(" and ")}: say which with \`from\``)
   for (const i of where) list[i] = { ...list[i]!, layout: without(layoutOf(list[i])!, new Set(), new Set(closing[i].map((t) => t.id))) }
@@ -499,7 +499,7 @@ type TabRow = { id: string; active?: boolean; pinned?: boolean; name?: string; g
 function workspaceTabs(w: Item, n: number) {
   const l = layoutOf(w)
   const tabs: TabRow[] = (l?.tabs ?? []).map((t) => ({ id: t.id, ...(t.pinned ? { pinned: true } : {}), ...(t.name ? { name: t.name } : {}), ...(t.group ? { group: t.group } : {}),
-    panes: panesOf(t).flatMap((x) => placesOf(x).map((p) => ({ id: p.id, to: p.to, ...(p.to.startsWith("file:") ? { path: p.to.slice(5) } : {}),
+    panes: panesOf(t).flatMap((x) => placesOf(x).map((p) => ({ id: p.id, to: p.to, ...(isFileTarget(p.to) ? { path: tabPath(p.to) ?? "" } : {}),
       ...(p.id !== x.id ? { behind: x.id } : {}), ...(p.id === t.focus && panesOf(t).length > 1 ? { focused: true } : {}) }))) }))
   return { workspace: n, name: nameOf(w, n), tabs, groups: l?.groups ?? [], windows: (l?.windows ?? []).length }
 }
@@ -570,8 +570,8 @@ Closing a terminal's pane doesn't end its session (vau terminal end does both).
 
 async function tabNamed(ctx: OpCtx, what: string, ids: Set<string>) {
   if (ids.has(what)) return { id: what, target: null }
-  if (allPanesIn().some((p) => p.to === `file:${what}`)) return { id: null, target: what }
-  const target = what.startsWith("view:") || what === "new" ? what : pathAsSaid(await fileTree(ctx), what)
+  if (allPanesIn().some((p) => p.to === fileTarget(what))) return { id: null, target: what }
+  const target = isViewTarget(what) || what === "new" ? what : pathAsSaid(await fileTree(ctx), what)
   return { id: null, target }
 }
 
@@ -591,7 +591,7 @@ async function tabMoved(ctx: OpCtx, what: string, to: number, from: number | und
   const panes = allPanesIn()
   const ids = new Set([...panes.map((p) => p.id), ...panes.map((p) => p.tab)])
   const { id, target } = await tabNamed(ctx, what, ids)
-  const shows = target && (target.startsWith("view:") || target === "new" ? target : `file:${target}`)
+  const shows = target && (isViewTarget(target) || target === "new" ? target : fileTarget(target))
   const found = panes.filter((p) => (id ? p.id === id || p.tab === id : p.to === shows) && (!from || p.workspace === from))
   if (!found.length) throw new OpError(`${id ? id : target} isn't open${from ? ` in workspace ${from}` : " in any workspace"} (vau workspace tabs lists them)`, 404)
   const where = [...new Set(found.map((p) => p.workspace))]
@@ -753,6 +753,6 @@ plugin.op({
   text: (r) => {
     const closed = r.closed
     const at = [...new Set(closed.map((t) => t.workspace))].join(", ")
-    return `Closed ${closed.length === 1 ? closed[0].to.replace(/^file:/, "") : `${closed.length} panes of ${r.what}`} in workspace ${at}.`
+    return `Closed ${closed.length === 1 ? (tabPath(closed[0].to) ?? closed[0].to) : `${closed.length} panes of ${r.what}`} in workspace ${at}.`
   },
 })

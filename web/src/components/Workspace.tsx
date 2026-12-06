@@ -8,7 +8,8 @@ import { dropAt, dropOn, foldedGroupAt, intoFolded, PANES, springGroup, springOv
 import { evenOut, placeFloat, resize, type Zone } from "@/core/splits"
 import { paneBoxes, paneGap, usePaneMotion } from "@/core/panemotion"
 import { setGroupNamer, setPaneLabeler } from "@/core/tabgroups"
-import { layout, panesOf, placesIn, shownTab, tabOfPane, tabPath, type Divider as DividerAt, type Pane, type Rect, type Side, type Tab, type TabList } from "../../../core/layout.ts"
+import { layout, panesOf, placesIn, shownTab, tabOfPane, type Divider as DividerAt, type Pane, type Rect, type Side, type Tab, type TabList } from "../../../core/layout.ts"
+import { isViewTarget, tabPath, viewName, viewSaid, viewTarget } from "../../../core/target.ts"
 import { PaneContext } from "@/core/pane"
 import { VaultLoading } from "@/components/VaultLoading"
 import { isPage } from "@/core/pages"
@@ -46,8 +47,8 @@ setOpener((to) => { const v = viewFor(to, getPrefs().disabled); return (v?.on &&
 setOwnHistory((p, dir) => { const v = viewFor(p.to, getPrefs().disabled); return (v?.on && v.def.history?.(v.arg, p.id, dir)) || null })
 setPageTest((path) => isPage(path))
 setArchivable((p) => {
-  if (p.to.startsWith("file:")) return !unsavedIn(p.to.slice(5))
-  if (!p.to.startsWith("view:")) return true
+  const file = tabPath(p.to)
+  if (file !== null || !isViewTarget(p.to)) return file === null || !unsavedIn(file)
   const v = viewFor(p.to, getPrefs().disabled), a = v?.def.archives
   if (!v?.on) return false
   try { return typeof a === "function" ? a(v.arg, p.id) : a ?? !(v.def.keepsTab || v.def.onClose || v.def.confirmClose) } catch { return false }
@@ -273,7 +274,7 @@ function PlaceBody({ pane, tab, shown, focused, ...p }: Props & { pane: Pane; ta
   const { disabled } = usePrefs()
   usePluginsVersion()
   const to = pane.to, id = pane.id
-  const view = to.startsWith("view:") ? viewFor(to, disabled) : null
+  const view = isViewTarget(to) ? viewFor(to, disabled) : null
   const file = tabPath(to)
   const fullPage = !view && !file && !!p.page(to)?.full
   const full = view ? !!view.on && !!view.def.full : file ? fillsPane(file, disabled) : fullPage
@@ -333,11 +334,11 @@ const PageHeading = memo(function PageHeading({ label }: { label: string }) {
 
 export function viewBody(store: Store, pane: Pane, to: string, view: ReturnType<typeof viewFor>, focused: boolean):
   { title: string; drawn: ReactNode; note: string | null; bar?: { title?: ReactNode; right?: ReactNode } } {
-  if (!view) return { title: to.slice(5), drawn: null, note: codeArriving() ? null : "No plugin draws this tab." }
+  if (!view) return { title: viewSaid(to), drawn: null, note: codeArriving() ? null : "No plugin draws this tab." }
   const title = view.def.title(view.arg)
   if (!view.on) return { title, drawn: null, note: `${offText(view.plugin)}.${switchedOn(view.plugin) ? "" : " Turn it on in Plugins to open this tab."}` }
-  const name = to.slice(5).split("/")[0]
-  const ctx = { store, arg: view.arg, focused, close: () => closePane(pane.id, true), setArg: (arg: string) => replaceTabTarget(pane.id, `view:${name}${arg ? `/${arg}` : ""}`) }
+  const name = viewName(to) ?? ""
+  const ctx = { store, arg: view.arg, focused, close: () => closePane(pane.id, true), setArg: (arg: string) => replaceTabTarget(pane.id, viewTarget(name, arg || null)) }
   return { title, drawn: <Drawn draw={() => view.def.render(ctx)} />, note: null, bar: view.def.bar?.(ctx) }
 }
 
@@ -356,7 +357,7 @@ const PlaceContent = memo(function PlaceContent({ pane, to, view, file, full, fo
   let body: ReactNode = null
   if (!p.store) body = padded(false, null, <VaultLoading error={p.error} />)
   else if (file) body = full ? <div className="absolute inset-0"><FileView store={p.store} path={file} pane /></div> : padded(true, null, <FileView store={p.store} path={file} pane />)
-  else if (to.startsWith("view:")) {
+  else if (isViewTarget(to)) {
     const v = viewBody(p.store, pane, to, view, focused)
     body = v.drawn && full ? <div className="absolute inset-0">{v.drawn}</div>
       : padded(!!view?.def.wide, <ViewBar right={v.bar?.right}>{v.bar?.title ?? v.title}</ViewBar>, v.drawn ? <HeldView to={to} view={view}>{v.drawn}</HeldView> : <p data-placeholder className="mt-6 text-[15px] text-muted-foreground">{v.note}</p>)

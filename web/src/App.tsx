@@ -22,12 +22,13 @@ import { keepPlaceAcrossWidths } from "@/core/anchor"
 import { phoneApp, phoneOs, takeLinks } from "@/core/phoneapp"
 import { GrantAsker } from "@/components/GrantAsker"
 import { isProtected, inVault, isReadOnly, openFile, stem } from "@/core/files"
-import { activeTab, askRename, canClosePane, closePane, closeTab, closeTabs, closeWholePane, currentFile, cycleTab, placesHere, fillFirstTab, onWorkspaceChange, followHash, go, hashOf, tabsHere, navigate, selectTabAt, togglePinTab, activePane, isPopout, popOut, reopenWindows, targetOf, useWorkspace } from "@/core/workspace"
+import { activeTab, askRename, canClosePane, closePane, closeTab, closeTabs, closeWholePane, currentFile, cycleTab, placesHere, fillFirstTab, onWorkspaceChange, followHash, go, tabsHere, navigate, selectTabAt, togglePinTab, activePane, isPopout, popOut, reopenWindows, useWorkspace } from "@/core/workspace"
 import { barsHidden, closedTabs, hideBars, reopenClosed, restTab, setClosedTogether, tabsInWorkspace, useBarsHidden } from "@/core/workspace"
 import { canNudge, evenOutAll, focusByOrder, focusLastPane, hasLastPane, hasNeighbour, severalPanes, movePane, moveTabBy, nudgePane, paneToTab, splitPane, splitToFit, canFloat, canZoom, isFloating, isZoomed, toggleFloat, zoomPane } from "@/core/splits"
 import { Maximize2, PictureInPicture2 } from "lucide-react"
 import { hasMainWindow, moveToMain } from "@/core/windows"
-import { vaultPath, type Pane, type Tab } from "../../core/layout.ts"
+import type { Pane, Tab } from "../../core/layout.ts"
+import { fileTarget, hashOf, targetOf, vaultPath } from "../../core/target.ts"
 import { backDetail, closeDetail, openDetail, replaceHash, route, setDetailRedirect, takeScroll } from "@/core/nav"
 import { keepScroll, restoreScroll, scrollOf } from "@/core/viewstate"
 import { currentWorkspace, noteOpened, subscribeScoped, useWorkspacesOn } from "@/core/scope"
@@ -366,7 +367,7 @@ export default function App() {
     if (kind !== "file") return
     let f: string | null = null
     try { f = decodeURIComponent(arg ?? "") } catch { f = null }
-    if (f) { history.replaceState(null, "", `#${hashOf(activePane().to)}`); go(`file:${f}`, false, false) }
+    if (f) { history.replaceState(null, "", `#${hashOf(activePane().to)}`); go(fileTarget(f), false, false) }
   }, [desktop, store, detail])
   const pageInfo = (id: string) => { const p = pageShownAt(hashOf(id)); return p ? { label: p.label, icon: p.icon, tint: p.tint } : null }
   const tabInfo = useTabInfo(store, pageInfo)

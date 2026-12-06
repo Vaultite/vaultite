@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react"
-import { agentNamed, agentOfTerminal, agentsOn, announceAgent, closeView, confirmDialog, notify, notifyError, onReconnect, op, openView, parseTerminal, type Agent, type AgentPhase, type AgentRun, type Dot, openSocket, type Socket } from "@vaultite"
+import { agentNamed, agentOfTerminal, agentsOn, announceAgent, closeView, confirmDialog, notify, notifyError, onReconnect, op, openView, parseTerminal, type Agent, type AgentPhase, type AgentRun, type Dot, openSocket, type Socket, viewTarget } from "@vaultite"
 import { agentTint } from "../../../core/agenttint.ts"
 import { type Awaits, awaitsLine, hasNews, waitsOnUser } from "../../../core/attention.ts"
 import { resumeTerminalId } from "../../../core/terminalids.ts"
@@ -118,7 +118,7 @@ export async function endForGood(id: string) {
     const resume = pinOfTerminal(id)
     endSession(id)
     closeView(`terminal/${id}`)
-    notify(`Ended ${labelOf(s, a)}`, resume ? { action: { label: "Resume", run: () => openView(`view:terminal/${resume}`, { newTab: true }) } } : undefined)
+    notify(`Ended ${labelOf(s, a)}`, resume ? { action: { label: "Resume", run: () => openView(viewTarget("terminal", resume), { newTab: true }) } } : undefined)
     return
   }
   const ask = await confirmEnd([id])
@@ -165,7 +165,7 @@ export function runOf(s: Session, a = agentIn(s)): AgentRun | null {
     id: `terminal:${s.id}`, kind: "terminal", title: labelOf(s, a), step: stepOf(s),
     state: needs ? "needs" : s.state === "working" || s.starting ? "working" : awaiting(s) ? "waiting" : "done", failed: s.state === "error", unread: !needs && hasNews(s),
     machine: s.machine, where: s.machineLabel, agent: a.label, ...(s.project ? { project: s.project } : {}), tint: `var(--${agentTint(s.id)})`, session: s.session, at: s.started, started: true,
-    ...(resting(s) && !s.starting && s.since ? { since: s.since } : {}), to: `view:terminal/${s.id}`,
+    ...(resting(s) && !s.starting && s.since ? { since: s.since } : {}), to: viewTarget("terminal", s.id),
   }
 }
 

@@ -2,15 +2,15 @@ import { backDetail, hashChanged, historyEntry, route } from "@/core/nav"
 import { isDesktop, isMac } from "@/core/platform"
 import {
   HISTORY, allPanes, beside, blankList, clean, cleanLayout, fixGroups, focusedPane, foldedAway, inGroup, isBlank, isBlankTab, isSplit, mapPane, mapPanes, mapPlaces, mapTab, mapTabs, migrate, moveOn,
-  newPaneId, newTabId, panesOf, paneWith, placesIn, placesOf, putBack, settledTab, showingPlace, shownTab, spilled, spotOf, tabOf, tabOfPane, tabWith, tabWithout, vaultPath, withPlace, withoutTabs,
+  newPaneId, newTabId, panesOf, paneWith, placesIn, placesOf, putBack, settledTab, showingPlace, shownTab, spilled, spotOf, tabOf, tabOfPane, tabWith, tabWithout, withPlace, withoutTabs,
   type Group, type Pane, type Spot, type Tab, type TabList, type Window, type Workspace,
 } from "../../../core/layout.ts"
+import { fileTarget, hashOf, isFileTarget, isViewTarget, tabPath, targetOf, vaultPath, viewName, viewTarget } from "../../../core/target.ts"
 import { signal } from "@/core/signal"
 import { tabsChanged } from "@/core/tabevents"
 import { trackSoon } from "@/core/unsaved"
 import { isNumber, isObj, isText } from "../../../core/values.ts"
 
-const enc = encodeURIComponent
 const POPOUT = new URLSearchParams(location.search).get("popout")
 export const isPopout = () => !!POPOUT
 export const popoutId = () => POPOUT
@@ -69,9 +69,9 @@ function withList(w: Workspace, l: TabList): Workspace {
 export type FocusedFile = { path: string; pane: string }
 let lastFile: FocusedFile = { path: "", pane: "" }
 function noteFile() {
-  const p = activePane(), to = p?.to ?? ""
-  if (to.startsWith("file:") && (to.slice(5) !== lastFile.path || p!.id !== lastFile.pane)) lastFile = { path: to.slice(5), pane: p!.id }
-  else if (lastFile.path && !allPanes(here()).some((x) => x.id === lastFile.pane && x.to === `file:${lastFile.path}`)) lastFile = { path: "", pane: "" }
+  const p = activePane(), file = tabPath(p?.to ?? "")
+  if (file !== null && (file !== lastFile.path || p!.id !== lastFile.pane)) lastFile = { path: file, pane: p!.id }
+  else if (lastFile.path && !allPanes(here()).some((x) => x.id === lastFile.pane && x.to === fileTarget(lastFile.path))) lastFile = { path: "", pane: "" }
 }
 let state = load()
 const changed = signal()
@@ -201,7 +201,7 @@ export function fillFirstTab(to: string) {
 }
 
 export const useFocusedFile = () => changed.use(() => lastFile)
-export const useFileTab = () => changed.use(() => !!activePane()?.to.startsWith("file:"))
+export const useFileTab = () => changed.use(() => isFileTarget(activePane()?.to ?? ""))
 /** The tab on screen in this window. */
 export function activeTab(): Tab { return shownTab(here()) ?? here().tabs[0] }
 /** The pane focused in the tab on screen: where the address, the commands and what's opened go. */
@@ -219,15 +219,6 @@ export const currentFile = () => vaultPath(activePane()?.to ?? "") ?? ""
 export const withPane = (id: string, fn: (p: Pane) => Pane): TabList => mapPane(here(), id, fn)
 export const withTab = (id: string, fn: (t: Tab) => Tab, extra: Partial<TabList> = {}): TabList => ({ ...mapTab(here(), id, fn), ...extra })
 
-/** The hash for a target: "file/Notes%2FIdea.md", "view/terminal%2Fabc", "new". */
-export const hashOf = (to: string) => (to.startsWith("file:") ? `file/${enc(to.slice(5))}` : to.startsWith("view:") ? `view/${enc(to.slice(5))}` : to)
-export function targetOf(tab: string) {
-  for (const k of ["file", "view"]) {
-    if (tab.startsWith(`${k}/`)) { try { return `${k}:${decodeURIComponent(tab.slice(5))}` } catch { return `${k}:${tab.slice(5)}` } }
-  }
-  return tab
-}
-const isFile = (to: string) => to.startsWith("file:")
 
 /** Back (-1) or forward (1) in the focused pane's history. Back closes an open sheet first; Back from the first place
  *  of a pane opened for something (`from`) closes it and shows that one again, like a browser tab opened from a link. */
@@ -281,8 +272,9 @@ addEventListener("hashchange", () => { if (targetOf(route().tab) === activePane(
 export const showActive = () => show(activePane().to, false)
 
 function sortOf(to: string) {
-  if (to.startsWith("view:")) return keeps(to) ? to : `view:${to.slice(5).split("/")[0]}`
-  return isFile(to) && !isPage(to.slice(5)) ? "file" : "page"
+  const view = viewName(to), file = tabPath(to)
+  if (view !== null) return keeps(to) ? to : viewTarget(view)
+  return file !== null && !isPage(file) ? "file" : "page"
 }
 let keeps: (to: string) => boolean = () => false
 export const setTabKeeper = (fn: (to: string) => boolean) => { keeps = fn }
@@ -601,7 +593,7 @@ onWorkspaceChange(() => {
 
 export function takeOut(ids: string[]) {
   const going = here().tabs.filter((t) => ids.includes(t.id))
-  for (const t of going) for (const p of placesIn(t)) if (p.to.startsWith("view:")) onClosed?.(p.to, p.id, false, true)
+  for (const t of going) for (const p of placesIn(t)) if (isViewTarget(p.to)) onClosed?.(p.to, p.id, false, true)
   leave(withoutTabs(here(), new Set(going.map((t) => t.id))))
 }
 
@@ -622,7 +614,7 @@ export function restTab(id: string) {
   const t = tabById(id)
   if (!t) return
   const root = mapPanes(t.root, (p) => {
-    const ended = p.to.startsWith("view:") && !!onClosed?.(p.to, p.id, false, false)
+    const ended = isViewTarget(p.to) && !!onClosed?.(p.to, p.id, false, false)
     return ended ? { id: newPaneId(), to: p.home ?? p.to, ...(p.home ? { home: p.home } : {}), ...(p.float ? { float: p.float } : {}),
       ...(p.stack ? { stack: p.stack, ...(p.stackAt ? { stackAt: p.stackAt } : {}) } : {}) } : p
   })
@@ -663,13 +655,13 @@ export const setOpenElsewhere = (fn: (to: string) => boolean) => { elsewhere = f
 function lastOf(going: Pane[]) {
   const ids = new Set(going.map((p) => p.id))
   const left = new Set(allPanes(state).concat((state.windows ?? []).flatMap(allPanes)).filter((p) => !ids.has(p.id)).map((p) => p.to))
-  return [...new Set(going.map((p) => p.to))].filter((to) => to.startsWith("view:") && !left.has(to) && !elsewhere(to))
+  return [...new Set(going.map((p) => p.to))].filter((to) => isViewTarget(to) && !left.has(to) && !elsewhere(to))
 }
 /** Panes leaving every tab list for good (Workspaces turned off): their web pages end, their terminals go on. */
-export function panesClosed(panes: Pane[]) { for (const p of panes) if (p.to.startsWith("view:")) onClosed?.(p.to, p.id, false, false) }
+export function panesClosed(panes: Pane[]) { for (const p of panes) if (isViewTarget(p.to)) onClosed?.(p.to, p.id, false, false) }
 function heard(going: Pane[]) {
   const last = new Set(lastOf(going))
-  going.forEach((p, i) => { if (p.to.startsWith("view:")) onClosed?.(p.to, p.id, last.has(p.to) && !going.slice(i + 1).some((x) => x.to === p.to), false) })
+  going.forEach((p, i) => { if (isViewTarget(p.to)) onClosed?.(p.to, p.id, last.has(p.to) && !going.slice(i + 1).some((x) => x.to === p.to), false) })
 }
 
 export type ClosedTab = { tab: Tab; at: number }
@@ -1007,11 +999,11 @@ export function retarget(from: string, to: string) {
   const map = (p: string) => (p === from ? to : p.startsWith(`${from}/`) ? to + p.slice(from.length) : null)
   let moved = false
   const one = (to: string) => {
-    const view = !isFile(to) && to.includes("/") && pathView(to) ? to.slice(0, to.indexOf("/") + 1) : ""
-    const m = isFile(to) ? map(to.slice(5)) : view ? map(to.slice(view.length)) : null
+    const file = tabPath(to), view = file === null && to.includes("/") && pathView(to) ? to.slice(0, to.indexOf("/") + 1) : ""
+    const m = file !== null ? map(file) : view ? map(to.slice(view.length)) : null
     if (m === null) return to
     moved = true
-    return view ? view + m : `file:${m}`
+    return view ? view + m : fileTarget(m)
   }
   const follow = (p: Pane) => ({ ...p, to: one(p.to), back: p.back?.map(one), fwd: p.fwd?.map(one) })
   const next = everyPane(follow)
@@ -1021,11 +1013,11 @@ export function retarget(from: string, to: string) {
   if (!didMove) return
   set(next)
   const cur = activePane()
-  if (isFile(cur.to) || pathView(cur.to)) history.replaceState(history.state, "", `#${hashOf(cur.to)}`)
+  if (isFileTarget(cur.to) || pathView(cur.to)) history.replaceState(history.state, "", `#${hashOf(cur.to)}`)
   hashChanged()
 }
 
-const showing = (path: string) => (to: string) => isFile(to) && (to.slice(5) === path || to.slice(5).startsWith(`${path}/`))
+const showing = (path: string) => (to: string) => { const f = tabPath(to); return f !== null && (f === path || f.startsWith(`${path}/`)) }
 
 export function closeFileTabs(path: string) {
   const ids = allPanes(here()).filter((p) => showing(path)(p.to)).map((p) => p.id)

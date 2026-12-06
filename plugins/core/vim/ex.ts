@@ -1,4 +1,4 @@
-import { notify, openFile, openInSplit, resolver, runCommandById, runCommandNamed, type Store } from "@vaultite"
+import { notify, openFile, openInSplit, resolver, runCommandById, runCommandNamed, type Store, fileTarget } from "@vaultite"
 import { showHelp } from "./app"
 import { openVimrc } from "./vimrc"
 
@@ -20,7 +20,7 @@ function open(name: string, how: "here" | "tab" | "right" | "down") {
   }
   const file = fileNamed(name)
   if (!file) return notify(`No file named ${name}`, { kind: "error" })
-  if (how === "right" || how === "down") return openInSplit(`file:${file}`, how === "down" ? "bottom" : "right")
+  if (how === "right" || how === "down") return openInSplit(fileTarget(file), how === "down" ? "bottom" : "right")
   openFile(file, { newTab: how === "tab" })
 }
 

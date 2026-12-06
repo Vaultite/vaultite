@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Bot, Box, Copy, LayoutPanelLeft, Palette, Pencil, P
 import {
   askText, cell, colorItems, runCommandById, colorVar, del, devicePref, dotIcon, isColor, mergeTabsSeen, pickIcon, tabsSeenSince, webContainers, getStore, getTabLayout, isViewOpen, notify, notifyError, openPluginSettings, openView, placePin, post, put, readSidebars,
   sameSidebars, WORKSPACES as MAX, DEVICE, get, plural, viewInfo, savedSidebars, setDefaultSidebars, setTabLayout, sidebarsChanged, startedFresh, workspaceChanged, type MenuItem,
-  allPanes, cleanTabLayout as clean, focusedPane, placesIn as placesOfTab, selectTab, shownTab, withMyTabs, withoutPanes, withoutTabs, type Sidebars, type Tab, type TabLayout, type TabList, type WorkspaceHost, type WorkspaceInfo,
+  allPanes, cleanTabLayout as clean, focusedPane, placesIn as placesOfTab, selectTab, shownTab, withMyTabs, withoutPanes, withoutTabs, type Sidebars, type Tab, type TabLayout, type TabList, type WorkspaceHost, type WorkspaceInfo, isViewTarget
 } from "@vaultite"
 import { arrive, settled, keepingOpenedTabs } from "./arrival"
 import { blankLayout, isBlank, isObj, type Obj } from "./blank"
@@ -396,7 +396,7 @@ export function showTab(n: number, id: string) {
   selectTab(id)
 }
 export function markOf(n: number) {
-  for (const p of tabsOf(n).flatMap(placesOfTab)) { const m = p.to.startsWith("view:") ? viewInfo(p.to, undefined, p.id).mark : undefined; if (m) return m }
+  for (const p of tabsOf(n).flatMap(placesOfTab)) { const m = isViewTarget(p.to) ? viewInfo(p.to, undefined, p.id).mark : undefined; if (m) return m }
   return null
 }
 export function othersOnly() {

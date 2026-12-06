@@ -1,6 +1,8 @@
 // Where the companion points, for the server and the window alike (no Node, no DOM): a pane (a tab today) and an anchor
 // in it, the app's own UI, or (the helper's) an app window and a point on the screen.
 
+import { parseTarget } from "../target.ts"
+
 /** A place: a note's line or text (`find`) or a drawing's point; a pane's terminal `row` or page element (`el`, a ref);
  *  the app's UI (`ui`); the helper's app, window, screen point (sx, sy on `display`; `frame`: an `--ax` element's). */
 export type Target = { path?: string; line?: number; find?: string; x?: number; y?: number
@@ -19,11 +21,12 @@ export type Pane = { id: string; to: string; title: string; tab?: string; group?
 
 /** A pane's kind and what it names: the file, the terminal, the address, the coding thread. */
 export function paneSource(to: string): PaneSource {
-  if (to.startsWith("file:") && !to.startsWith("file:/")) return { kind: "note", path: to.slice(5) }
-  if (to.startsWith("view:terminal/")) return { kind: "terminal", terminal: to.slice(14) }
-  if (to.startsWith("view:web/")) return { kind: "site", url: to.slice(9) }
-  if (to.startsWith("view:claude-session/") && to !== "view:claude-session/new") return { kind: "chat", chat: to.slice(20) }
-  if (to.startsWith("view:diff/")) return { kind: "chat", chat: to.slice(10) }
+  const t = parseTarget(to)
+  if (t.kind === "file") return { kind: "note", path: t.path }
+  if (t.kind !== "view" || t.arg === undefined) return { kind: "view" }
+  if (t.name === "terminal") return { kind: "terminal", terminal: t.arg }
+  if (t.name === "web") return { kind: "site", url: t.arg }
+  if (t.name === "diff" || (t.name === "claude-session" && t.arg !== "new")) return { kind: "chat", chat: t.arg }
   return { kind: "view" }
 }
 

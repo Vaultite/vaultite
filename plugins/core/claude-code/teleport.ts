@@ -2,7 +2,7 @@ import { execFile } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
-import { byUser, type OpCtx, OpError, type Plugin } from "../../../core/plugins.ts"
+import { byUser, type OpCtx, OpError, type Plugin, viewTarget } from "../../../core/plugins.ts"
 import { resumeTerminalId } from "../../../core/agents.ts"
 import { gitEnv } from "../../../core/gitenv.ts"
 
@@ -116,7 +116,7 @@ cwd instead names the folder. title names the terminal.
       await ctx.api("POST", `terminals/${encodeURIComponent(id)}`, cwd ? { cwd } : undefined)
       const title = String(p.title ?? "").trim().slice(0, 80)
       if (title) await ctx.api("POST", `terminals/${encodeURIComponent(id)}/name`, { name: title }).catch(() => {})
-      const to = `view:terminal/${id}`
+      const to = viewTarget("terminal", id)
       try {
         if (byUser(ctx.who)) await ctx.ui({ action: "open", path: to, newTab: true })
         else {
