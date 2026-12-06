@@ -3,12 +3,13 @@ import { APP } from "./ipcapp.ts"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
 import { VAULTS } from "./ipcvaults.ts"
+import { APPS, APPS_REOPEN } from "./ipcapps.ts"
 import { SETUP } from "./ipcsetup.ts"
 import { BOOT } from "./ipcboot.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP }
+export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -59,6 +60,8 @@ export const BRIDGE = {
   microphone: maybeMissing("media:microphone"),
   syncMenu: maybeMissing("menu:sync"),
   dock: maybeMissing({ set: "dock:set", custom: "dock:custom", pick: "dock:pick" }),
+  apps: maybeMissing({ list: "apps:list", trusted: "apps:trusted", show: "apps:show", open: maybeMissing("apps:open"), release: "apps:release",
+    close: maybeMissing("apps:close"), icons: maybeMissing("apps:icons"), focus: "apps:focus", through: "apps:through", reopen: maybeMissing("apps:reopen") }),
   login: maybeMissing({ get: "app:login", set: "app:login-set" }),
 } satisfies Bridge
 

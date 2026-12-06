@@ -6,6 +6,7 @@ import type { Lights, LightsFrame, Translucency } from "../../../core/desktop/ip
 export type { Lights, LightsFrame, Translucency }
 export type { UpdateMode } from "../../../core/desktop/ipcupdates.ts"
 export type { MenuSnapshot } from "../../../core/desktop/ipcapp.ts"
+export type { AppInfo, AppProblem } from "../../../core/desktop/ipcapps.ts"
 
 export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
@@ -13,7 +14,7 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   pathOf: (file: File) => string
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
   web?: WebPages
-  apps?: AppWindows
+  apps?: { on: (fn: (msg: AppEvent) => void) => () => void }
   interfaceSize?: { on: (fn: (zoom: number) => void) => void }
   translucent?: { on: (fn: (t: Translucency) => void) => void }
   dictation?: DictationSource
@@ -204,44 +205,9 @@ export type WebSite = { site: string
   /** No page of it was opened in these logins: its cookies came with other sites' pages (trackers). */
   other?: boolean }
 
-/** A Mac app, by its bundle id. */
-export type AppInfo = { bundle: string; name: string; path?: string; pid?: number
-  /** A running app's windows on this Space, by number (the main one first). */
-  windows?: { wid: number; title: string }[] }
-/** Why an app's window couldn't be shown: no Accessibility permission, no such app, no window came, the helper failed,
- *  the window is on another desktop (Space), the app is Vaultite itself. */
-export type AppProblem = "trust" | "missing" | "window" | "helper" | "reopen" | "space" | "self"
 /** Other Mac apps' windows in the desktop app's tabs (see electron/apps.ts): kept right behind the window, under a
  *  part of the page left see-through. Rects are the page's CSS pixels. */
-export type AppWindows = {
-  /** Apps running (with a Dock icon) and installed. */
-  list: () => Promise<{ running: AppInfo[]; installed: AppInfo[] }>
-  /** Whether this app may move other apps' windows (Accessibility); `prompt` asks macOS to ask. */
-  trusted: (prompt?: boolean) => Promise<{ trusted: boolean }>
-  /** An app's window over `rect` (opening the app if needed), or out of sight (null): `wid` if it's still there, else
-   *  one not in a tab (0: any). Answers the window it shows, once it's there. */
-  show: (bundle: string, wid: number, rect: WebRect | null) => Promise<{ ok: boolean; why?: AppProblem; wid?: number; title?: string
-    /** false: the window is on another desktop (Space), left there. */
-    here?: boolean }>
-  /** A web address opened in the app (a browser: in the window it last used, or a new one), answering that window for
-   *  a tab to show (`view:app/<bundle>:<wid>`). Older builds don't have it. */
-  open?: (bundle: string, url: string) => Promise<{ ok: boolean; why?: AppProblem; wid?: number; title?: string }>
-  /** Its tab closed: the window goes back where it was (one the app made for the tab is closed, unless `keep`). */
-  release: (wid: number, keep?: boolean) => Promise<unknown>
-  /** Close the window as its close button does (the app may ask first); the tab no longer holds it. Older builds don't
-   *  have it. */
-  close?: (wid: number) => Promise<{ ok: boolean }>
-  /** Apps' icons as PNG data URLs, by bundle id ("" for none). Older builds don't have it. */
-  icons?: (bundles: string[]) => Promise<{ icons: Record<string, string> }>
-  /** The app in front, with the keyboard, that window first; `go` even on another desktop (macOS goes there; the app's
-   *  `bundle` when no tab holds the window). */
-  focus: (wid: number, go?: boolean, bundle?: string) => Promise<unknown>
-  /** Let the pointer through the window to the app behind (over a tab) or not. */
-  through: (on: boolean) => Promise<unknown>
-  /** Close this vault's window and open it again (App windows turned on since it opened). Older builds don't have it. */
-  reopen?: () => Promise<unknown>
-  on: (fn: (msg: AppEvent) => void) => () => void
-}
+export type AppWindows = NonNullable<DesktopApi["apps"]>
 /** A shown window closed (or its app quit), was retitled or changed desktop; or an app in a tab made a new window. */
 export type AppEvent = { type: "gone"; wid: number } | { type: "title"; wid: number; title: string }
   /** A shown window left the desktop (Space) on screen, or came back. */

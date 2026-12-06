@@ -13,4 +13,8 @@ export function argsUpToRow<R extends Row>(row: R, given: unknown[]): z.output<R
   return z.parse<R["args"]>(row.args, row.args.def.rest ? given : given.slice(0, row.args.def.items.length))
 }
 
+export function resultOf<R extends Row>(row: R, said: unknown): z.output<R["result"]> {
+  return z.parse<R["result"]>(row.result, said)
+}
+
 export const channelsOf = <F extends Rows>(rows: F) => Object.keys(rows).filter((k): k is keyof F & string => k in rows)

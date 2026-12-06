@@ -18,7 +18,7 @@ export function mainChannels() {
     const own = new Set(["setupHandle", ...[...text.matchAll(/import \{([^}]*)\} from "\.\/handle\.ts"/g)].flatMap((m) => m[1]!.split(",").map((s) => s.trim())), ...(name === "handle.ts" ? ["handle"] : [])])
     for (const m of text.matchAll(/\b(\w+)\(\s*"([^"]+)"/g)) if (own.has(m[1]!) && m[1] !== "str" && m[1] !== "folderName") got.add(m[2]!)
     for (const m of text.matchAll(/\b(?:ipcMain\.(?:handle|on)|hear\(ipcMain,)\(?\s*"([^"]+)"/g)) got.add(m[1]!)
-    if (/Handlers: Record<string|\bserve\w*\([A-Z]+, \{/.test(text)) for (const m of text.matchAll(/^\s*"([a-z]+:[\w-]+)":\s*(?:async\s*)?\(/gm)) got.add(m[1]!)
+    if (/Handlers: (Record<string|Served<)|\bserve\w*\([A-Z_]+, \{/.test(text)) for (const m of text.matchAll(/^\s*"([a-z]+:[\w-]+)":\s*(?:async\s*)?\(/gm)) got.add(m[1]!)
   }
   for (const c of got) if (OTHER_PAGES.test(c)) got.delete(c)
   return got
