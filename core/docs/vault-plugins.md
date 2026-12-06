@@ -143,7 +143,8 @@ title="...">...</Panel> }, files, details, search, links, commands, sidebar, hea
 whenever notes change, for a route that reads them), `openFile`, `Markdown`, `Loading`,
 `notify`, `SidebarRow`, `SidebarHeading`, `SettingRow`, `SettingField`, `usePluginSettings(id)` for its data.json, live
 and written...), plus the npm packages the app gives plugins (`react`, `lucide-react`, CodeMirror's: the editor's own; a package's
-stylesheet too: `import "pkg/index.css"`), its own folder and the modules plugins it `requires` export
+stylesheet too: `import "pkg/index.css"`, added to the page when the file importing it first runs, so one a lazy part
+imports costs nothing at start), its own folder and the modules plugins it `requires` export
 (`@plugins/logs/types` has `Log`, `logsOf`). `import()` a big package where it's used: it loads then, not at every start.
 Drag with `startDrag` and take drops with `useDropTarget`; in a tab, an element marked `data-drops` takes files dropped
 on it before the pane does (else they open there). Style with Tailwind and the app's colours (`text-muted-foreground`, `bg-card`, `text-[var(--green)]`), never hex; no

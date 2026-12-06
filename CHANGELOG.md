@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugins: a stylesheet a vault plugin imports loads with the part that imports it, not at every start: with
+  Excalidraw on, the app's start loads 248 KB less (its start bundle 248.8 KB before, 0.5 KB now).
 - Plugins: Cursor, Hermes, OpenClaw and OpenCode read usage and conversations again (their released versions
   crashed since 0.15.0, when the agents API's `parseJson` began requiring a schema; a call without one works again).
 - The app loads 60 KB less code before it draws: the Files settings, the Dictations and Cloud sessions pages and the

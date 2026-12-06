@@ -150,6 +150,8 @@ export default async ($: VaultTest) => {
   check("vault plugins: what it imports when needed is a chunk of its own, beside its bundle", !!chunk && !bundle.includes("calm seas") &&
     (await api("GET", `plugins/lighthouse/${lh.bundle}/${chunk}`))[1]?.includes?.("calm seas") && (await api("GET", `plugins/lighthouse/0/${chunk}`))[0] === 404, bundle.slice(-300))
   const book = chunk ? String((await api("GET", `plugins/lighthouse/${lh.bundle}/${chunk}`))[1]) : ""
+  check("vault plugins: a stylesheet arrives with the code that imports it, never at the start for a part not yet asked for", !entry.includes("lighthouse-lamp") &&
+    !bundle.includes("small-caps") && bundle.includes("__vaultite?.style(`lighthouse:lamp.css`") && /__vaultite\?\.style\(`lighthouse:logbook\.css`,`\.lighthouse-logbook/.test(book), [entry.slice(0, 200), book.slice(0, 300)])
   const tallied = /import\(["`']\.\/(tally-[\w-]+\.js)["`']\)/.exec(book)?.[1], reached = tallied ? await reach(tallied) : new Map<string, string>()
   check("vault plugins: a chunk that runs as a worker too reaches none of the page's modules", reached.size > 1 && [...reached.values()].some((c) => c.includes("The beam was"))
     && ![...reached.values()].some((c) => c.includes("__vaultite")), [...reached.keys()])
