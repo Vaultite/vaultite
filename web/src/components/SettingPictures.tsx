@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 import { FileText, Folder, MousePointer2 } from "lucide-react"
-import { moves, PACES } from "@/core/animation"
+import { PACES, reduced } from "@/core/animation"
 import { setPrefs, usePrefs, type Animation, type FileBarFade } from "@/core/prefs"
 import { PROPERTIES_SHOWN, setEditor, type PropertiesShown } from "@/core/editorPrefs"
 import { choicePreview, switchPreview, type Preview } from "@/components/SettingPreview"
@@ -11,7 +11,7 @@ function Moving({ frames, ms, className, style, children }: { frames: Keyframe[]
   const el = useRef<HTMLDivElement>(null)
   const { animation } = usePrefs()
   useEffect(() => {
-    if (!el.current || !moves()) return
+    if (!el.current || reduced()) return
     const a = el.current.animate(frames, { duration: ms, iterations: Infinity })
     return () => a.cancel()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- frames are new each draw; restart only when animation is toggled

@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
+  reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the
   field came up empty.
 - Tabs: with many tabs open, a change to the vault (an agent writing) redraws only the tabs it changes, where every
