@@ -1,7 +1,7 @@
 import type { Any, VaultTest } from "./harness.ts"
 
 export default async ($: VaultTest) => {
-  const { api, check, vault, write } = $
+  const { api, check, sleep, write } = $
   // Live answers (plugins/core/genui): DIL read into a tree, run as the sandbox runs it, its values kept in the fence,
   // a ChatGPT answer fenced, and both fences as text for agents.
   const dil = await import("../../../plugins/core/genui/dil.ts")
@@ -104,8 +104,8 @@ export default async ($: VaultTest) => {
   check("genui: chart rows into categories and number series", c.cats.join() === "Jan,Feb" && c.series.map((s: Any) => s.key).join() === "a,b" && c.series[1].values[0] === 2, c)
   check("genui: Chart.js data works too", chartData({ labels: ["x", "y"], datasets: [{ label: "S", data: [1, 2] }] }).series[0].values.join() === "1,2")
   write("Notes/Live answer.md", `# Live answer\n\n\`\`\`genui\n${kept}\n\`\`\`\n\n\`\`\`chart\ntype: bar\ndata:\n  - {m: Jan, a: 1}\n\`\`\`\n`)
-  await vault.sync()
-  const [code, out] = await api("GET", "render?path=Notes/Live answer.md")
+  let [code, out] = await api("GET", "render?path=Notes/Live answer.md")
+  for (const t0 = Date.now(); code === 404 && Date.now() - t0 < 5000; [code, out] = await api("GET", "render?path=Notes/Live answer.md")) await sleep(50)
   check("genui: render shows a genui's prose and labels and a chart's table, not their source", code === 200 && out.includes("Pick a size.") && out.includes("[Add one]") &&
     out.includes("| Jan | 1 |") && !out.includes("useState") && !out.includes("@state"), out)
   check("genui: chart text names an unreadable spec", chartText("type: [").includes("couldn't be read"))
