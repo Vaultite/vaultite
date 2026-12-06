@@ -87,7 +87,7 @@ const origin = new URL(B).origin
   check("tree menu: no other New items at the top level", !tree.some((x) => /^New (canvas|database|base)$/.test(x)), tree)
   await shot("tree-menu")
   const kinds = await (await subOf(menu.locator(":scope > button", { hasText: /^New note$/ }))).locator("button").allInnerTexts()
-  check("New note ▸: a note, then the other kinds of file, by what they make", kinds[0] === "Note" && ["Canvas", "Database", "Base"].every((k) => kinds.includes(k)), kinds)
+  check("New note ▸: a note, then the other kinds of file, by what they make", kinds.join() === "Note,Canvas,Base", kinds)
   await shot("tree-menu-new")
   await ui.menu.close()
   await ui.menu.context(row("Qa menu/Alpha.md"))

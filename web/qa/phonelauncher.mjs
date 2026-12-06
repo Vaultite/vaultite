@@ -2,11 +2,11 @@
 // last server, or lists them to pick, add or remove; files kept on the phone have their menu; and it loads only its own
 // code, not the app's. WRITES: nothing.
 //   node web/qa/phonelauncher.mjs <base url>
-import { qa, until, wait } from "./lib/qa.mjs"
+import { qa, until } from "./lib/qa.mjs"
 const { args: [B0], browser, check, watch, done } = await qa(import.meta.url)
 const B = B0.endsWith("/") ? B0 : `${B0}/`
 
-/** Capacitor's bridge, as the iPhone app injects it: each call to the Shell plugin kept in `__shell`. */
+/** Capacitor's bridge, as the iPhone app injects it (its methods: ShellPlugin.swift's): each call kept in `__shell`. */
 const SHELL = `(() => {
   const calls = window.__shell = []
   const answers = {
@@ -15,7 +15,7 @@ const SHELL = `(() => {
     probe: { ok: true },
   }
   window.Capacitor = {
-    isNativePlatform: () => true, isPluginAvailable: (n) => n === "Shell", PluginHeaders: [{ name: "Shell", methods: [] }],
+    isNativePlatform: () => true, isPluginAvailable: (n) => n === "Shell", PluginHeaders: [{ name: "Shell", methods: ["servers", "setServers", "probe", "open", "launcher", "download", "downloads", "removeDownload"].map((name) => ({ name })) }],
     nativePromise: (plugin, method, options) => { calls.push({ method, options }); return Promise.resolve(answers[method]) },
   }
 })()`
@@ -48,7 +48,7 @@ check("...from the list", await until(async () => !(await page.getByText("mini",
 await page.getByRole("button", { name: "More for Talk" }).click()
 check("a kept file's menu has Remove from this iPhone", await page.getByRole("menuitem", { name: "Remove from this iPhone" }).isVisible())
 await page.keyboard.press("Escape")
-await wait(300)
+check("...which Escape closes", await until(async () => !(await page.getByRole("menu").count()), 3000))
 
 // Adding one: https unless typed otherwise, checked, then opened.
 await page.getByLabel("Server address").fill("laptop.example.ts.net:8447")
