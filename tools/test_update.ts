@@ -300,6 +300,12 @@ await section("the app's updates as one machine: each event's move and effects (
   check("a timer's check while off or after a recent build: nothing; by hand: it goes", play([{ ...timer, off: true }]).s === START && play([{ ...timer, recent: true }]).s === START
     && step(START, { ...byHand, off: true, recent: true }).to.look.kind === "pinning")
   check("its servers' commit not had: back to idle, the next check builds", step(step(START, byHand).to, { type: "pin-failed" }).to.look.kind === "idle")
+  check("...by hand, said why; on the timer, nothing said", fxOf(step(START, byHand).to, { type: "pin-failed" }).some((d) => d.kind === "failed" && d.tell === "dialog")
+    && fxOf(step(START, timer).to, { type: "pin-failed" }).length === 0)
+  const joined = play([{ ...timer, via: "release" }, { ...byHand, via: "release" }, { type: "release-looked", outcome: { kind: "current" }, quitting: false }])
+  check("a check by hand while the timer's runs: that one becomes by hand, its end said", joined.fx === "menu release-look status current status menu" && joined.ignored.length === 0, joined.fx)
+  check("...while it builds: Checking for updates…, then up to date", statusOf(play([timer, { type: "pinned", want: "" }, byHand]).s, "L")?.text === "Checking for updates…"
+    && play([timer, { type: "pinned", want: "" }, byHand, built(3)]).fx.includes("current"))
   check("nothing to look through (not updatable): nothing", play([{ ...byHand, via: null }]).s === START)
   check("one look at a time: a check while one runs is ignored", step(asked, byHand).ignored === true && step(step(START, byHand).to, timer).ignored === true)
 
@@ -319,6 +325,8 @@ await section("the app's updates as one machine: each event's move and effects (
   check("...an update offered while it looked: no up-to-date dialog", mid.s.offer?.how === "relaunch" && !mid.fx.includes("current"), mid.fx)
   check("...failed: why said, not while quitting", fxOf(store.to, { type: "looked", state: "failed", why: "no network", quitting: false }).some((d) => d.kind === "failed" && d.why === "No network.")
     && !fxOf(store.to, { type: "looked", state: "failed", why: "x", quitting: true }).some((d) => d.kind === "failed"))
+  const waits = fxOf(store.to, { type: "looked", state: "waiting", why: "waiting for CI", quitting: false })
+  check("...nothing to install yet (waiting on CI): said, not as up to date", waits.some((d) => d.kind === "current" && d.current.via === "store" && !d.current.newest && d.current.why === "waiting for CI"))
   check("...on the timer: no toast at its start nor its end", play([{ ...timer, via: "store" }, { type: "looked", state: "current", why: "", quitting: false }]).fx === "menu store-look menu")
 
   const release = play([{ ...timer, via: "release" }, { type: "release-found", version: "1.2.3" }])
@@ -449,6 +457,11 @@ await section("updates that keep failing are told by one vault's server (electro
     && a.body === JSON.stringify({ text: "Lighthouse hasn't updated", error: true, actionOpen: "/logs/update.log" })), asked)
   check("...none did: false, so it's told at the next failure, and the log says both", !await tell([down]) && !await tell([]) && logged.length === 3 && logged[0].includes("told the user"), logged)
   for (const s of servers) { s.closeAllConnections(); s.close() }
+})
+
+await section("a release's updaters are there as updates.ts imports them (electron-updater, by import())", async () => {
+  const updater = await import("electron-updater")
+  check("Mac, Windows, AppImage and deb: each a named export", ["MacUpdater", "NsisUpdater", "AppImageUpdater", "DebUpdater"].every((name) => name in updater))
 })
 
 await section("a Linux package the feed doesn't serve is its package manager's to update (electron/updatelogic.ts)", async () => {

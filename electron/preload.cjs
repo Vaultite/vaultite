@@ -104,7 +104,7 @@ contextBridge.exposeInMainWorld("vaultite", {
   ready: call("app:ready"),
   drawn: call("app:drawn"),
   restartToUpdate: call("app:update-restart"),
-  updates: { get: call("app:updates"), set: call("app:updates-set"), safe: call("app:update-safe") },
+  updates: { get: call("app:updates"), set: call("app:updates-set"), safe: call("app:update-safe"), check: call("app:update-check") },
   login: MAC || WIN ? { get: call("app:login"), set: call("app:login-set") } : undefined,
   printToPDF: call("print:pdf"),
   revealPdf: call("print:reveal"),

@@ -50,7 +50,7 @@ export const BRIDGE = {
   lookUp: maybeMissing("text:look-up"),
   learnWord: maybeMissing("text:learn"),
   restartToUpdate: "app:update-restart",
-  updates: maybeMissing({ get: "app:updates", set: "app:updates-set", safe: "app:update-safe" }),
+  updates: maybeMissing({ get: "app:updates", set: "app:updates-set", safe: "app:update-safe", check: maybeMissing("app:update-check") }),
   ready: "app:ready",
   drawn: maybeMissing("app:drawn"),
   notify: maybeMissing("app:notify"),
