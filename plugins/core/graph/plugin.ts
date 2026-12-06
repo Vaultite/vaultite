@@ -41,9 +41,9 @@ const NO_LINKS: string[] = []
 
 const otherLinks = new WeakMap<Vault, Map<string, { ns: bigint; read: unknown; links: string[]; file?: GraphFile }>>()
 
-type Kept = { vault: Vault; version: string; plugins: unknown[]; graph: Graph; built: Built; entries: Entry[]; seen: Seen[]; others: GraphFile[]
+type Kept = { version: string; plugins: unknown[]; graph: Graph; built: Built; entries: Entry[]; seen: Seen[]; others: GraphFile[]
   resolve: (t: string, from?: string) => string | null; links: [string, string | null][][]; inbound: Map<string, number> }
-let cached: Kept | null = null
+const keptOf = new WeakMap<Vault, Kept>()
 
 const resolveAll = (f: GraphFile, resolve: Kept["resolve"]): [string, string | null][] =>
   [...f.links.map((t): [string, string | null] => [BODY, resolve(t, f.path)]), ...(f.props ?? []).map(([k, t]): [string, string | null] => [k, resolve(t, f.path)])]
@@ -51,11 +51,11 @@ const count = (inbound: Map<string, number>, links: [string, string | null][], b
   for (const [, p] of links) if (p) inbound.set(p, (inbound.get(p) ?? 0) + by)
 }
 
-function vaultGraph(vault: Vault): Graph {
+export function vaultGraph(vault: Vault): Graph {
   const version = `${vault.version}:${vault.settingsVersion}:${[...vault.switchedOff()].join(",")}`
-  const same = cached?.vault === vault && cached.plugins.length === LOADED.length && LOADED.every((p, i) => p === cached!.plugins[i])
-  if (same && cached!.version === version) return cached!.graph
-  const was = same ? cached : null
+  const last = keptOf.get(vault)
+  const was = last && last.plugins.length === LOADED.length && LOADED.every((p, i) => p === last.plugins[i]) ? last : null
+  if (was?.version === version) return was.graph
 
   const entries: Entry[] = [], seens: Seen[] = []
   let at = 0, changed: number[] | null = was ? [] : null
@@ -100,7 +100,7 @@ function vaultGraph(vault: Vault): Graph {
   const files = all.slice(0, n), kept = links.slice(0, n)
   for (let i = n; i < all.length; i++) if (all[i].links.length || inbound.get(all[i].path)) { files.push(all[i]); kept.push(links[i]) }
   const built = buildGraph(files, kept, was?.built)
-  cached = { vault, version, plugins: [...LOADED], graph: Object.freeze(built.graph), built, entries, seen: seens, others, resolve, links, inbound }
+  keptOf.set(vault, { version, plugins: [...LOADED], graph: Object.freeze(built.graph), built, entries, seen: seens, others, resolve, links, inbound })
   return built.graph
 }
 
