@@ -11,30 +11,31 @@ import { isDesktop } from "@/core/platform"
 import { isEnabled, PLUGINS } from "@/core/plugins"
 import { pluginSettings, settingDefault, settingsShown } from "@/core/pluginSettings"
 import { getPrefs, setPrefs, type Animation, type Density, type FileBarFade, type FileSort, type Theme } from "@/core/prefs"
-import { placeOf } from "@/core/switches"
+import { camelId, placeOf } from "@/core/switches"
+import { t, tOr } from "@/core/i18n"
 import type { UpdatePolicy } from "../../../core/updates.ts"
 
 export type { ChoiceDef }
 
-type Options<V extends string> = { value: V; label: string }[]
-export const THEMES: Options<Theme> = [{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]
-export const DENSITIES: Options<Density> = [{ value: "compact", label: "Compact" }, { value: "comfortable", label: "Comfortable" }]
-export const ANIMATIONS: Options<Animation> = [{ value: "natural", label: "Natural" }, { value: "snappy", label: "Snappy" }, { value: "off", label: "Off" }]
-export const BAR_FADES: Options<FileBarFade> = [{ value: "off", label: "Never" }, { value: "typing", label: "While typing" }, { value: "always", label: "Always" }]
+type Options<V extends string> = () => { value: V; label: string }[]
+export const THEMES: Options<Theme> = () => [{ value: "system", label: t("choices.themeSystem") }, { value: "light", label: t("choices.themeLight") }, { value: "dark", label: t("choices.themeDark") }]
+export const DENSITIES: Options<Density> = () => [{ value: "compact", label: t("choices.densityCompact") }, { value: "comfortable", label: t("choices.densityComfortable") }]
+export const ANIMATIONS: Options<Animation> = () => [{ value: "natural", label: t("choices.animationNatural") }, { value: "snappy", label: t("choices.animationSnappy") }, { value: "off", label: t("choices.animationOff") }]
+export const BAR_FADES: Options<FileBarFade> = () => [{ value: "off", label: t("choices.fileBarFadeNever") }, { value: "typing", label: t("choices.fileBarFadeTyping") }, { value: "always", label: t("choices.fileBarFadeAlways") }]
 export const barFadeOf = (v: unknown): FileBarFade => (v === "typing" || v === "always" ? v : "off")
 export type Indent = "tab" | `${number}`
-export const INDENTS: Options<Indent> = [{ value: "tab", label: "Tab" }, { value: "2", label: "2 spaces" }, { value: "4", label: "4 spaces" }]
-export const PLUGIN_UPDATE_POLICIES: Options<UpdatePolicy> = [{ value: "vaultite", label: "Vaultite's" }, { value: "all", label: "All" }, { value: "off", label: "None" }]
+export const INDENTS: Options<Indent> = () => [{ value: "tab", label: t("choices.indentTab") }, { value: "2", label: t("choices.indentTwo") }, { value: "4", label: t("choices.indentFour") }]
+export const PLUGIN_UPDATE_POLICIES: Options<UpdatePolicy> = () => [{ value: "vaultite", label: t("choices.pluginUpdatesVaultite") }, { value: "all", label: t("choices.pluginUpdatesAll") }, { value: "off", label: t("choices.pluginUpdatesNone") }]
 export const indentOf = (e: { useTab: boolean; tabSize: number }): Indent => (e.useTab ? "tab" : `${e.tabSize}`)
 
 const list = (o: ChoiceOption[]) => () => o
 type Typed<V extends string> = Omit<ChoiceDef, "options" | "get" | "set" | "preview"> &
   { options: Options<V>; get: () => V; set: (v: V) => unknown; preview?: (v: V | null) => void }
 function typed<V extends string>(c: Typed<V>): ChoiceDef {
-  const of = (id: string) => c.options.find((o) => o.value === id)?.value
+  const of = (id: string) => c.options().find((o) => o.value === id)?.value
   const { preview } = c
   return {
-    ...c, options: () => c.options, set: (id) => { const v = of(id); return v === undefined ? undefined : c.set(v) },
+    ...c, set: (id) => { const v = of(id); return v === undefined ? undefined : c.set(v) },
     preview: preview && ((id) => preview(id === null ? null : of(id) ?? null)),
   }
 }
@@ -52,7 +53,7 @@ const CORE: ChoiceDef[] = [
   typed<Animation>({ id: "setting:animation", name: "Animations", section: "appearance", icon: Sparkles, words: "motion reduce speed spring", options: ANIMATIONS,
     get: () => getPrefs().animation, set: (animation) => setPrefs({ animation }) }),
   typed<FileBarFade>({ id: "setting:file-bar-fade", name: "Fade the file bar", section: "appearance", icon: PanelTopDashed, words: "hide path breadcrumb focus zen writing reading distraction typing hover auto-hide",
-    sub: () => ({ off: "", typing: "While typing, back when the pointer moves", always: "Back while the pointer is over it" })[barFadeOf(getPrefs().fileBarFade)],
+    sub: () => ({ off: "", typing: t("choices.fileBarFadeTypingSub"), always: t("choices.fileBarFadeAlwaysSub") })[barFadeOf(getPrefs().fileBarFade)],
     options: BAR_FADES, get: () => barFadeOf(getPrefs().fileBarFade), set: (fileBarFade) => setPrefs({ fileBarFade }) }),
   { id: "setting:new-tabs", name: "New tabs open", section: "appearance", icon: AppWindow, words: "new tab launcher start blank",
     options: () => opensChoices().map((c) => ({ value: c.value ?? "", label: c.label })),
@@ -61,16 +62,17 @@ const CORE: ChoiceDef[] = [
     ...editorValue("defaultView"), get: () => editorSettings().defaultView ?? (isDesktop() ? "editing" : "reading") },
   { id: "setting:editing-mode", name: "Default editing mode", icon: PencilLine, words: "source mode live preview markdown", options: list(EDITING_MODES), ...editorValue("editingMode") },
   { id: "setting:properties-in-document", name: "Properties in document", icon: Tags, words: "frontmatter yaml metadata show hide", options: list(PROPERTIES_SHOWN), ...editorValue("propertiesInDocument") },
-  { id: "setting:indent", name: "Indent", section: "editor", icon: IndentIncrease, words: "tabs spaces tab size", options: list(INDENTS),
+  { id: "setting:indent", name: "Indent", section: "editor", icon: IndentIncrease, words: "tabs spaces tab size", options: INDENTS,
     get: () => indentOf(editorSettings()), set: (v) => setEditor(v === "tab" ? { useTab: true } : { useTab: false, tabSize: Number(v) }) },
   typed<UpdatePolicy>({ id: "setting:plugin-updates", name: "Plugin updates", section: "plugins", icon: RefreshCw, words: "update automatically plugins", options: PLUGIN_UPDATE_POLICIES,
-    sub: () => "Which plugins update on their own", get: () => getPrefs().updates, set: (updates) => setPrefs({ updates }) }),
+    sub: () => t("settings.pluginUpdatesWhich"), get: () => getPrefs().updates, set: (updates) => setPrefs({ updates }) }),
   typed<FileSort>({ id: "setting:file-sort", name: "Sort order", plugin: { id: "files", key: "fileSort" }, icon: ArrowDownWideNarrow, words: "file explorer tree sort by name modified created",
-    sub: () => "Of the file tree; folders stay first, by name", options: SORTS.flat(), when: () => isEnabled("files", getPrefs().disabled),
+    sub: () => t("choices.fileSortSub"), options: () => SORTS.flat(), when: () => isEnabled("files", getPrefs().disabled),
     get: () => getPrefs().fileSort, set: (fileSort) => setPrefs({ fileSort }) }),
 ]
 
 export const coreChoice = (id: string) => CORE.find((c) => c.id === id)!
+export const choiceName = (c: Pick<ChoiceDef, "id" | "name">) => tOr(`choices.${camelId(c.id)}`, c.name)
 
 function pluginChoices(disabled: string[]): ChoiceDef[] {
   return PLUGINS.filter((p) => settingsShown(p, disabled)).flatMap((p) => Object.entries(p.settingsDecls ?? {}).flatMap(([key, d]) =>
@@ -79,10 +81,10 @@ function pluginChoices(disabled: string[]): ChoiceDef[] {
 
 export const allChoices = (disabled = getPrefs().disabled) => [...CORE, ...pluginChoices(disabled)]
 
-const said = (text: string, undo: () => void) => notify(text, { id: "switch", action: { label: "Undo", run: undo } })
+const said = (text: string, undo: () => void) => notify(text, { id: "switch", action: { label: t("settings.undo"), run: undo } })
 
 export function pickChoice(c: ChoiceDef) {
-  const keep = (v: string) => Promise.resolve(c.set(v)).catch((e) => notifyError(e, "Couldn't change it"))
+  const keep = (v: string) => Promise.resolve(c.set(v)).catch((e) => notifyError(e, t("settings.couldntChange")))
   choose(choicePicker({ ...c, set: keep }, said))
 }
 

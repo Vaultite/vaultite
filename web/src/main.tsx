@@ -14,6 +14,8 @@ import { isMd, prefetchShown, watchOpeningSoon } from "./core/files"
 import { preloadEditor } from "./editor/lazy"
 import { noteAppError, recoverFromStaleBuild, startAppErrors } from "./core/errors"
 import { caughtError, recoveredError } from "./core/roots"
+import { startLanguage } from "./core/i18n"
+import { Localized } from "./components/Localized"
 
 document.body.dataset.arriving = ""
 startStore()
@@ -38,8 +40,9 @@ const stopped = (error: unknown, info?: { componentStack?: string }) => {
   noteAppError("stopped", error, { component: info?.componentStack, fatal: true })
   void recoverFromStaleBuild(error).then((reloading) => { if (!reloading) window.showBootError?.(error, "Vaultite stopped", { fresh: true, again: stoppedEarly() }) })
 }
-createRoot(document.getElementById("root")!, { onUncaughtError: stopped, onCaughtError: caughtError, onRecoverableError: recoveredError }).render(
+const draw = () => createRoot(document.getElementById("root")!, { onUncaughtError: stopped, onCaughtError: caughtError, onRecoverableError: recoveredError }).render(
   <StrictMode>
-    <App />
+    <Localized><App /></Localized>
   </StrictMode>,
 )
+void startLanguage().then(draw, draw)

@@ -13,6 +13,7 @@ import { grantsOf, setGrant } from "@/core/grants"
 import { usePrefs } from "@/core/prefs"
 import { capitalize } from "@/lib/utils"
 import { brief } from "@/core/brief"
+import { t } from "@/core/i18n"
 import { Group, Loading, Section, SettingRow, SheetHead } from "@/components/kit"
 import { Switch } from "@/components/Switch"
 import { Button } from "@/components/Button"
@@ -21,7 +22,7 @@ import { Catch } from "@/components/Guard"
 import { Field } from "@/components/SettingField"
 import { SettingsForm } from "@/components/SettingsForm"
 
-const panelFailed = () => <p className="text-[15px] text-muted-foreground">Its settings couldn't be drawn: Edit as JSON, below, still opens them.</p>
+const panelFailed = () => <p className="text-[15px] text-muted-foreground">{t("plugins.panelFailed")}</p>
 
 type Data = Record<string, unknown>
 
@@ -42,9 +43,9 @@ export function PluginSettings({ store, plugin, embedded = false }: { store: Sto
       {!embedded && <SheetHead icon={plugin.icon} tint={tileTint(plugin.id)} title={plugin.name} sub={brief(plugin.description)} />}
       {!on && (
         <div className="mb-5 flex min-h-11 items-center gap-3 rounded-card bg-muted px-3.5">
-          <span className="flex-1 text-[15px] text-muted-foreground" data-plugin-off-why>{held ? capitalize(offText(plugin, disabled).slice(plugin.name.length + 1)) : blocked.length ? `Off: it needs ${names(blocked)}` : "Off"}</span>
-          {held ? <Button onClick={() => openDetail(`plugin/${plugin.id}`)} data-plugin-off-review={plugin.id}>Review</Button>
-            : <Switch on={false} onChange={() => setSwitch(plugin, true)} label={`${plugin.name} plugin`} why={blocked.length ? `Turn on ${names(blocked)} to use ${plugin.name}` : undefined} />}
+          <span className="flex-1 text-[15px] text-muted-foreground" data-plugin-off-why>{held ? capitalize(offText(plugin, disabled).slice(plugin.name.length + 1)) : blocked.length ? t("plugins.offNeeds", { names: names(blocked) }) : t("settings.off")}</span>
+          {held ? <Button onClick={() => openDetail(`plugin/${plugin.id}`)} data-plugin-off-review={plugin.id}>{t("plugins.review")}</Button>
+            : <Switch on={false} onChange={() => setSwitch(plugin, true)} label={t("plugins.namedPlugin", { name: plugin.name })} why={blocked.length ? t("plugins.turnOnToUse", { names: names(blocked), name: plugin.name }) : undefined} />}
         </div>
       )}
       <div className="space-y-5" data-settings-body><SheetBody store={store} plugin={plugin} on={on} embedded={embedded} /></div>
@@ -66,10 +67,10 @@ function SheetBody({ store, plugin, on, embedded }: { store: Store; plugin: Plug
       {panel && plugin.settingsPanelFirst && panel}
       {declared ? <SettingsForm id={plugin.id} decls={decls} offers={plugin.settingChoices} lead={home} /> : home && <Group>{home}</Group>}
       {panel && !plugin.settingsPanelFirst && panel}
-      {homes.length > 1 && <Section title="Folders"><Group>{homes.map((h) => <Home key={h.key} home={h} />)}</Group></Section>}
+      {homes.length > 1 && <Section title={t("plugins.folders")}><Group>{homes.map((h) => <Home key={h.key} home={h} />)}</Group></Section>}
       <Writes store={store} plugin={plugin.id} />
       {bare && hasFile && <SettingsJson path={settingsFile(plugin.id)} />}
-      {bare && !hasFile && !embedded && !homes.length && <p className="text-[15px] text-muted-foreground">Nothing set yet.</p>}
+      {bare && !hasFile && !embedded && !homes.length && <p className="text-[15px] text-muted-foreground">{t("plugins.nothingSet")}</p>}
       {!embedded && (declared || drawn.length > 0 || hasFile) && <EditJson path={settingsFile(plugin.id)} has={hasFile} />}
     </>
   )
@@ -77,12 +78,12 @@ function SheetBody({ store, plugin, on, embedded }: { store: Store; plugin: Plug
 
 function EditJson({ path, has }: { path: string; has: boolean }) {
   const open = async () => {
-    try { if (!has) await put("file", { path, text: "{}\n" }) } catch (e) { return notifyError(e, "Couldn't make its settings file") }
+    try { if (!has) await put("file", { path, text: "{}\n" }) } catch (e) { return notifyError(e, t("plugins.couldntMakeFile")) }
     afterSheets(() => openFile(path))
   }
   return (
     <Button look="quiet" size="small" className="-ml-1.5 gap-1.5 px-1.5" data-tip={path} data-settings-edit-json onClick={() => void open()}>
-      <FileJson className="size-3.5" strokeWidth={2} />Edit as JSON
+      <FileJson className="size-3.5" strokeWidth={2} />{t("plugins.editJson")}
     </Button>
   )
 }
@@ -90,11 +91,11 @@ function EditJson({ path, has }: { path: string; has: boolean }) {
 type HomeOf = NonNullable<Store["filing"]>["homes"][number]
 function Home({ home: h, only = false }: { home: HomeOf; only?: boolean }) {
   const save = (v: unknown) =>
-    patch("config/folders", { [h.key]: v || null }).catch((e) => notifyError(e, "Couldn't save it"))
+    patch("config/folders", { [h.key]: v || null }).catch((e) => notifyError(e, t("settings.couldntSave")))
   return (
     <Field k={`folder-${h.key}`} value={h.set ? h.folder : undefined} set={(v) => void save(v)}
-      d={{ type: "string", folder: true, default: h.folder, label: only ? "Folder" : `${h.label} folder`,
-        description: only ? "where its new files go" : `where new ${h.type} files go` }} />
+      d={{ type: "string", folder: true, default: h.folder, label: only ? t("plugins.folder") : t("plugins.folderOf", { name: h.label }),
+        description: only ? t("plugins.folderAbout") : t("plugins.folderOfAbout", { type: h.type }) }} />
   )
 }
 
@@ -102,11 +103,11 @@ function Writes({ store, plugin }: { store: Store; plugin: string }) {
   const list = grantsOf(plugin, store)
   if (!list.length) return null
   return (
-    <Section title="Writes on its own">
+    <Section title={t("plugins.writes")}>
       <Group>
         {list.map((g) => (
           <SettingRow key={g.place} label={`${g.at}${g.folder ? "/" : ""}`} sub={capitalize(g.why)} data-grant={g.place}>
-            <Switch on={g.answer === "allowed"} onChange={(v) => void setGrant(g, v)} label={`Let ${g.name} write ${g.place}`} />
+            <Switch on={g.answer === "allowed"} onChange={(v) => void setGrant(g, v)} label={t("plugins.letWrite", { name: g.name, place: g.place })} />
           </SettingRow>
         ))}
       </Group>
@@ -122,7 +123,7 @@ export function Where({ path, lead, icon: Icon = FileJson, open }: { path: strin
       {open && (
         <button type="button" onClick={() => afterSheets(open)} data-settings-open
           className="h-7 shrink-0 cursor-pointer rounded-control border-[0.5px] border-border bg-card px-2.5 text-[13px] text-foreground hover:bg-foreground/[0.05]">
-          Open
+          {t("plugins.open")}
         </button>
       )}
     </div>
@@ -138,7 +139,7 @@ function SettingsJson({ path }: { path: string }) {
   const change = (text: string) => {
     const base = file.text
     setFile({ text })
-    put("file", { path, text, base }).catch((e) => { read(); notifyError(e, "Couldn't save it") })
+    put("file", { path, text, base }).catch((e) => { read(); notifyError(e, t("settings.couldntSave")) })
   }
   return <div className="rounded-card bg-foreground/[0.04] px-3 py-2" data-settings-json><JsonView text={file.text} editable onChange={change} /></div>
 }

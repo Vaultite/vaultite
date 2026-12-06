@@ -16,6 +16,7 @@ import { quickTextSizeSub } from "@/core/textsize"
 import { isDesktop, isMac, keysText } from "@/core/platform"
 import { openSettings } from "@/core/apppages"
 import { capitalize } from "@/lib/utils"
+import { t, tOr } from "@/core/i18n"
 
 export type SwitchDef = {
   id: string
@@ -39,36 +40,36 @@ const editor = (k: EditorFlag) => ({
   section: "editor", get: () => editorSettings()[k], set: (on: boolean) => setEditor({ [k]: on }),
   reset: { shown: () => editorSet(k), run: () => setEditor({ [k]: null }) },
 })
-const files = (k: "showHidden" | "showArchived" | "autoReveal", sub: string) => ({ plugin: { id: "files", key: k }, sub: () => sub, ...pref(k) })
+const files = (k: "showHidden" | "showArchived" | "autoReveal", sub: () => string) => ({ plugin: { id: "files", key: k }, sub, ...pref(k) })
 
-const quietHeadingsSub = () => keysText("Panels' names show when you point at the space above one, or hold ⌥")
+const quietHeadingsSub = () => keysText(t("switches.quietPanelHeadingsSub"))
 
 function translucentSub() {
   const { why } = getTranslucency()
-  if (!canTranslucent || why === "system") return "In the desktop app on a Mac or Windows 11: the desktop shows through the sidebars and bars"
-  if (why === "reduced") return isMac ? "Solid while Reduce transparency is on in System Settings" : "Solid while transparency effects are off in Windows' settings"
-  if (why === "apps") return "Solid while a tab shows another app's window"
-  if (why === "reopen") return "Shows once this window is opened again"
-  return "The desktop shows through the sidebars and bars, blurred; pages stay solid"
+  if (!canTranslucent || why === "system") return t("switches.translucentSystem")
+  if (why === "reduced") return isMac ? t("switches.translucentReducedMac") : t("switches.translucentReducedWindows")
+  if (why === "apps") return t("switches.translucentApps")
+  if (why === "reopen") return t("switches.translucentReopen")
+  return t("switches.translucentSub")
 }
 
 // `id` and `name` first, literal: core/appsource.ts lists commands from the source.
 const CORE: SwitchDef[] = [
-  { id: "setting:ai", name: "Use AI", section: "ai", icon: Sparkles, sub: () => "Agents, the companion and AI apps",
+  { id: "setting:ai", name: "Use AI", section: "ai", icon: Sparkles, sub: () => t("switches.aiSub"),
     words: "artificial intelligence agents claude codex companion chatgpt llm no ai", get: () => getPrefs().ai, set: setAi },
   { id: "setting:file-icons", name: "File icons", section: "appearance", icon: Shapes, ...pref("fileIcons") },
   { id: "setting:tab-bar", name: "Tab bar", section: "appearance", icon: PanelTop, words: "tabs", ...pref("tabBar") },
-  { id: "setting:pane-tab-bars", name: "Pane tab bars", section: "appearance", icon: LayoutPanelTop, sub: () => "Each pane of a split shows its own tabs above it", words: "tab bar title strip split zen", ...pref("paneTabBars") },
-  { id: "setting:dim-panes", name: "Dim inactive panes", section: "appearance", icon: SunDim, sub: () => "With the window split, the panes you're not in fade a little", words: "fade focus splits active", ...pref("dimPanes") },
-  { id: "setting:pane-cards", name: "Panes as cards", section: "appearance", icon: LayoutPanelLeft, sub: () => "Each pane an inset, rounded card, with room between them", words: "rounded corners gaps inset tiles splits floating", ...pref("paneCards") },
-  { id: "setting:rails", name: "Sidebar rails", section: "sidebars", icon: PanelLeftDashed, sub: () => "Off, a hidden sidebar slides in when the pointer reaches the window's edge", words: "rail icons compact zen hover edge sidebars", ...pref("rails") },
-  { id: "setting:peek-shade", name: "Dim the page behind a sidebar", section: "sidebars", icon: SunDim, sub: () => "With rails off, while a hidden sidebar is slid in", words: "darken shade focus zen backdrop", ...pref("peekShade") },
+  { id: "setting:pane-tab-bars", name: "Pane tab bars", section: "appearance", icon: LayoutPanelTop, sub: () => t("switches.paneTabBarsSub"), words: "tab bar title strip split zen", ...pref("paneTabBars") },
+  { id: "setting:dim-panes", name: "Dim inactive panes", section: "appearance", icon: SunDim, sub: () => t("switches.dimPanesSub"), words: "fade focus splits active", ...pref("dimPanes") },
+  { id: "setting:pane-cards", name: "Panes as cards", section: "appearance", icon: LayoutPanelLeft, sub: () => t("switches.paneCardsSub"), words: "rounded corners gaps inset tiles splits floating", ...pref("paneCards") },
+  { id: "setting:rails", name: "Sidebar rails", section: "sidebars", icon: PanelLeftDashed, sub: () => t("switches.railsSub"), words: "rail icons compact zen hover edge sidebars", ...pref("rails") },
+  { id: "setting:peek-shade", name: "Dim the page behind a sidebar", section: "sidebars", icon: SunDim, sub: () => t("switches.peekShadeSub"), words: "darken shade focus zen backdrop", ...pref("peekShade") },
   { id: "setting:translucent", name: "Translucent window", section: "appearance", icon: Blend, sub: translucentSub, words: "transparent transparency vibrancy blur glass frosted mica see-through desktop", ...pref("translucent") },
-  { id: "setting:translucent-pages", name: "Translucent pages", section: "appearance", icon: Layers2, sub: () => "Notes and terminals too, more lightly; web pages and media stay solid", words: "transparent transparency glass full notes terminal editor see-through",
+  { id: "setting:translucent-pages", name: "Translucent pages", section: "appearance", icon: Layers2, sub: () => t("switches.translucentPagesSub"), words: "transparent transparency glass full notes terminal editor see-through",
     get: () => getPrefs().translucentPages, set: (on: boolean) => setPrefs(on ? { translucentPages: true, translucent: true } : { translucentPages: false }) },
   { id: "setting:line-numbers", name: "Line numbers", section: "appearance", icon: ListOrdered, words: "gutter", ...pref("lineNumbers") },
-  { id: "setting:icon-picker-emoji", name: "Emoji in the icon picker", section: "appearance", icon: Smile, sub: () => "Off, type a colon first to find one (:ninja)", words: "emoji smiley icons picker workspace", ...pref("iconPickerEmoji") },
-  { id: "setting:sidebar-buttons", name: "Sidebar buttons on phones", section: "sidebars", icon: PanelLeft, sub: () => "In the top bar; off, swipe in from the screen's edge. A phone's browser always shows them", words: "drawer swipe edge top bar header mobile iphone", ...pref("sidebarButtons") },
+  { id: "setting:icon-picker-emoji", name: "Emoji in the icon picker", section: "appearance", icon: Smile, sub: () => t("switches.iconPickerEmojiSub"), words: "emoji smiley icons picker workspace", ...pref("iconPickerEmoji") },
+  { id: "setting:sidebar-buttons", name: "Sidebar buttons on phones", section: "sidebars", icon: PanelLeft, sub: () => t("switches.sidebarButtonsSub"), words: "drawer swipe edge top bar header mobile iphone", ...pref("sidebarButtons") },
   { id: "setting:sidebar-scroll", name: "Scroll sidebar panels separately", section: "sidebars", icon: ArrowDownUp, words: "sidebars",
     get: () => getPrefs().sidebarScroll !== "sidebar", set: (on) => setPrefs({ sidebarScroll: on ? "panels" : "sidebar" }) },
   { id: "setting:panel-dividers", name: "Lines between sidebar panels", section: "sidebars", icon: SeparatorHorizontal, words: "dividers sidebars", ...pref("panelDividers") },
@@ -81,20 +82,23 @@ const CORE: SwitchDef[] = [
   { id: "setting:show-inline-title", name: "Show inline title", icon: Heading, words: "title", ...editor("showInlineTitle") },
   { id: "setting:spellcheck", name: "Spellcheck", icon: SpellCheck, words: "spelling spell check", ...editor("spellcheck") },
   { id: "setting:auto-pair-brackets", name: "Auto-pair brackets", icon: Brackets, words: "close brackets quotes autopair", ...editor("autoPairBrackets") },
-  { id: "setting:auto-pair-markdown", name: "Auto-pair Markdown", icon: BookOpenText, sub: () => "Typing * _ ~ = or ` over a selection wraps it", words: "wrap selection bold italic autopair", ...editor("autoPairMarkdown") },
+  { id: "setting:auto-pair-markdown", name: "Auto-pair Markdown", icon: BookOpenText, sub: () => t("switches.autoPairMarkdownSub"), words: "wrap selection bold italic autopair", ...editor("autoPairMarkdown") },
   { id: "setting:show-hidden", name: "Show hidden files", icon: Eye, words: "dotfiles trash",
-    ...files("showHidden", "Adds .vaultite (the app's settings, as files) and .trash (deleted files, which you can restore) to the file list"),
+    ...files("showHidden", () => t("switches.showHiddenSub")),
     set: (on) => setPrefs({ showHidden: on }).then(reload) },
   { id: "setting:show-archived", name: "Show archived files", icon: Archive,
-    ...files("showArchived", "Adds the .archive folders archived files move into, dimmed (hidden files or not); without it, an archived file shows only while it's open") },
+    ...files("showArchived", () => t("switches.showArchivedSub")) },
   { id: "setting:auto-reveal", name: "Reveal the open file", icon: ListTree, words: "auto-reveal current file tree",
-    ...files("autoReveal", "Opens its folders in the tree and scrolls to it") },
+    ...files("autoReveal", () => t("switches.autoRevealSub")) },
   { id: "setting:wikilinks", name: "Use wikilinks", icon: Link2, words: "links markdown [[ ]] link format", plugin: { id: "files", key: "wikilinks" },
-    sub: () => "New links are written [[Note]]; off, as Markdown links: [Note](Note.md)",
+    sub: () => t("switches.wikilinksSub"),
     get: () => linkStyle(getStore()).wikilinks, set: (on) => setWikilinks(on) },
 ]
 
 export const coreSwitch = (id: string) => CORE.find((s) => s.id === id)!
+export const camelId = (id: string) => id.replace(/^setting:/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+export const switchName = (s: Pick<SwitchDef, "id" | "name">) => tOr(`switches.${camelId(s.id)}`, s.name)
+const sectionName = (section: string) => tOr(`settings.${section}`, SECTIONS[section] ?? capitalize(section))
 
 function pluginSwitches(disabled: string[]): SwitchDef[] {
   return PLUGINS.filter((p) => settingsShown(p, disabled)).flatMap((p) => Object.entries(p.settingsDecls ?? {}).flatMap(([key, d]) => {
@@ -128,7 +132,7 @@ export function placeOf(s: Pick<SwitchDef, "id" | "section" | "plugin">) {
     return { name: p?.name ?? id, open: () => (isDesktop() ? openSettings(`plugin:${id}`, row) : openPluginSettings(id, key)) }
   }
   const section = s.section ?? "appearance", row = `[data-settings-row="${s.id.replace(/^setting:/, "")}"]`
-  return { name: SECTIONS[section] ?? capitalize(section), open: () => {
+  return { get name() { return sectionName(section) }, open: () => {
     if (section !== "sidebars") return openSettings(section, row)
     openDetail("sidebars")
     revealRow(row)
@@ -137,9 +141,10 @@ export function placeOf(s: Pick<SwitchDef, "id" | "section" | "plugin">) {
 
 function flip(s: SwitchDef) {
   const on = !s.get()
-  const set = (v: boolean) => Promise.resolve(s.set(v)).catch((e) => notifyError(e, "Couldn't change it"))
+  const set = (v: boolean) => Promise.resolve(s.set(v)).catch((e) => notifyError(e, t("settings.couldntChange")))
   void set(on)
-  notify(`${s.name}: ${on ? "on" : "off"}`, { id: "switch", action: { label: "Undo", run: () => set(!on) } })
+  const name = switchName(s)
+  notify(on ? t("switches.turnedOn", { name }) : t("switches.turnedOff", { name }), { id: "switch", action: { label: t("settings.undo"), run: () => set(!on) } })
 }
 
 export const switchCommand = (s: SwitchDef): Command => ({

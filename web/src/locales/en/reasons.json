@@ -1,0 +1,23 @@
+{
+  "eacces": "Vaultite isn't allowed to open it",
+  "eaddrinuse": "another app is using its port",
+  "eai_again": "the network isn't reachable",
+  "ebusy": "another app is using it",
+  "econnrefused": "the server didn't answer",
+  "econnreset": "the connection dropped",
+  "edquot": "the disk is full",
+  "eexist": "something with that name is already there",
+  "eisdir": "it's a folder",
+  "emfile": "too many files are open; try again in a moment",
+  "enametoolong": "the name is too long",
+  "enetunreach": "the network isn't reachable",
+  "enoent": "it isn't there anymore",
+  "enospc": "the disk is full",
+  "enotdir": "it isn't a folder",
+  "enotempty": "the folder isn't empty",
+  "enotfound": "that address wasn't found; check the network",
+  "eperm": "macOS didn't allow it",
+  "erofs": "it's on a disk that can't be written",
+  "etimedout": "the server didn't answer in time",
+  "network": "the server didn't answer"
+}

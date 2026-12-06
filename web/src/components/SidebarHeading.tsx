@@ -8,6 +8,7 @@ import { headingsPeek } from "@/core/headingpeek"
 import type { HeadingMode } from "@/core/plugins"
 import { cn } from "@/lib/utils"
 import { closestOf } from "@/core/dom"
+import { t } from "@/core/i18n"
 
 /** The panel a heading is in (SidebarPanels provides it, in the open sidebar): whether it's folded to its heading, and
  *  how to fold or open it. None (a heading outside the sidebar, the rail): the heading is only a label. */
@@ -17,7 +18,7 @@ export const PanelHeading = createContext<HeadingMode>("shown")
 
 export const PanelAlone = createContext<(() => void) | null>(null)
 
-const LeaveMode = ({ leave }: { leave: () => void }) => <HeadingButton icon={X} label="Show panels" data-leave-mode onClick={leave} className="ml-0.5" />
+const LeaveMode = ({ leave }: { leave: () => void }) => <HeadingButton icon={X} label={t("sidebar.showPanels")} data-leave-mode onClick={leave} className="ml-0.5" />
 
 /** A panel's heading: label left, hover buttons right (touch: swiped to), then … for its menu (touch: held), then `aside`
  *  (always shown: a picker of what it shows); click folds the panel, drag moves it (`data-panel-handle`). Nothing in the rail. */
@@ -54,7 +55,7 @@ export function SidebarHeading({ title, open, children, aside, className }: {
           {label}
           <span className="flex-1" />
           {children}
-          {f && <HeadingButton icon={Ellipsis} label={`More for ${title}`} tip="More" data-heading-more onClick={rightClickBelow} />}
+          {f && <HeadingButton icon={Ellipsis} label={t("sidebar.moreFor", { name: title })} tip={t("sidebar.more")} data-heading-more onClick={rightClickBelow} />}
           {aside}
         </div>
       </div>
@@ -71,7 +72,7 @@ export function SidebarHeading({ title, open, children, aside, className }: {
       <span className="flex-1" />
       <span className="flex gap-0.5 opacity-0 transition-opacity group-hover/head:opacity-100 focus-within:opacity-100">
         {children}
-        {f && <HeadingButton icon={Ellipsis} label={`More for ${title}`} tip="More" data-heading-more onClick={rightClickBelow} />}
+        {f && <HeadingButton icon={Ellipsis} label={t("sidebar.moreFor", { name: title })} tip={t("sidebar.more")} data-heading-more onClick={rightClickBelow} />}
       </span>
       {aside}
       {alone && <LeaveMode leave={alone} />}

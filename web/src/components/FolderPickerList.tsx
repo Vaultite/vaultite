@@ -4,6 +4,7 @@ import { cleanName, isHidden } from "@/core/files"
 import { fuzzy } from "@/core/fuzzy"
 import { marked, NoMatches, Palette } from "@/components/Palette"
 import type { FolderPick } from "@/components/FolderPicker"
+import { t } from "@/core/i18n"
 
 type Item = { id: string; path: string; label: string; marks: number[]; create: boolean }
 
@@ -28,15 +29,16 @@ export function Picker({ p, onClose }: { p: FolderPick; onClose: () => void }) {
         const h = shift ? items.find((x) => x.create) : it
         if (h) pick(h)
       }}
-      empty={<NoMatches what="No folder matches" query={q} />}
-      hints={[["ArrowUp ArrowDown", "to navigate"], ["Enter", `to ${p.verb}`], ["Shift+Enter", "to make the folder"], ["Escape", "to dismiss"]]}
+      empty={<NoMatches text={t("palette.noFolderMatches", { query: q.trim() })} />}
+      hints={[["ArrowUp ArrowDown", t("palette.hintNavigate")], ["Enter", p.verb === "move" ? t("palette.hintMove") : t("palette.hintChoose")],
+        ["Shift+Enter", t("palette.hintMakeFolder")], ["Escape", t("palette.hintDismiss")]]}
       row={(h) => (
         <>
           {h.create
             ? <FolderPlus className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} />
             : <Folder className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} />}
           <span className="min-w-0 flex-1 truncate text-[15px] leading-[21px] text-foreground/90">{marked(h.label, h.marks)}</span>
-          {(h.create || !h.path) && <span className="shrink-0 text-[13px] text-muted-foreground">{h.create ? "New folder" : "Vault root"}</span>}
+          {(h.create || !h.path) && <span className="shrink-0 text-[13px] text-muted-foreground">{h.create ? t("palette.newFolder") : t("palette.vaultRoot")}</span>}
         </>
       )} />
   )

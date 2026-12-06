@@ -10,14 +10,15 @@ import { copyText } from "@/core/richmd"
 import { Button } from "@/components/Button"
 import { Group, Section, SettingRow } from "@/components/kit"
 import { capitalize } from "@/lib/utils"
-import type { AppUpdates, VersionHere } from "../../../core/contracts/version.ts"
+import { t } from "@/core/i18n"
+import type { AppUpdates, UpdateState, VersionHere } from "../../../core/contracts/version.ts"
 
-const FROM: Record<string, string> = { current: "from its code store", good: "from its code store (the last that started)", bundle: "its own bundle", checkout: "this checkout", dev: "a worktree" }
+const FROM = (): Record<string, string> => ({ current: t("settings.runningFromCurrent"), good: t("settings.runningFromGood"), bundle: t("settings.runningFromBundle"), checkout: t("settings.runningFromCheckout"), dev: t("settings.runningFromDev") })
 
 const short = (sha: string) => sha.slice(0, 7)
-const STATE = { current: "Up to date", waiting: "Waiting", updating: "Updating", failed: "Failed", off: "Off" } as const
-const copy = (sha: string) => copyText(sha).then((ok) => { if (ok) notify("Copied the commit", { id: "copied" }); else notify("Couldn't copy it", { kind: "error" }) })
-const here = desktopApp ? "This window" : phoneApp ? "This app" : "This page"
+const STATE = (): Record<UpdateState, string> => ({ current: t("settings.runningUpToDate"), waiting: t("settings.runningWaiting"), updating: t("settings.runningUpdating"), failed: t("settings.runningFailed"), off: t("settings.off") })
+const copy = (sha: string) => copyText(sha).then((ok) => { if (ok) notify(t("settings.runningCopied"), { id: "copied" }); else notify(t("settings.runningCouldntCopy"), { kind: "error" }) })
+const here = () => (desktopApp ? t("settings.runningThisWindow") : phoneApp ? t("settings.runningThisApp") : t("settings.runningThisPage"))
 
 const Hash = ({ sha }: { sha: string }) => <span className="font-mono tabular-nums">{short(sha)}</span>
 
@@ -36,7 +37,16 @@ function useVersion() {
 }
 
 const noneReady = ({ failed, mode }: AppUpdates) =>
-  failed ? `${failed.times > 1 ? `The last ${failed.times} updates` : "The last update"} failed: ${failed.why}` : mode === "off" ? "Updates off" : "No update waiting"
+  failed ? t("settings.runningLastFailed", { count: failed.times, why: failed.why }) : mode === "off" ? t("settings.runningUpdatesOff") : t("settings.runningNoUpdate")
+
+const readyText = (commit: string, relaunch: boolean) => (relaunch ? t("settings.runningReadyRelaunch", { commit }) : t("settings.runningReadyRestart", { commit }))
+const olderText = (what: string, relaunch: boolean) => (relaunch ? t("settings.runningOlderChangedRelaunch", { what }) : t("settings.runningOlderChanged", { what }))
+
+function fromText(from: string, fellBack?: { commit: string | null; why: string }) {
+  const where = FROM()[from] ?? from
+  if (!fellBack) return where
+  return t("settings.runningFellBack", { from: where, commit: fellBack.commit ? short(fellBack.commit) : t("settings.runningTheNewest"), why: fellBack.why })
+}
 
 export function Running() {
   const v = useVersion()
@@ -45,39 +55,41 @@ export function Running() {
   const u = v.updates, app = v.app && v.app !== "unknown" && desktopApp ? v.app : null
   const behind = !!BUILD && !!served && served !== BUILD
   const mine = PAGE_STAMP?.commit
-  const last = u.last ? `last update ${fmtAgo(u.last.at)}${u.last.elsewhere?.length ? ` (CI red on it elsewhere: ${u.last.elsewhere.join(", ")})` : ""}` : ""
+  const last = !u.last ? "" : u.last.elsewhere?.length ? t("settings.runningLastUpdateRed", { ago: fmtAgo(u.last.at), where: u.last.elsewhere.join(", ") })
+    : t("settings.runningLastUpdate", { ago: fmtAgo(u.last.at) })
   return (
-    <Section title="Running" className="mt-6">
+    <Section title={t("settings.runningTitle")} className="mt-6">
       <Group>
-        <SettingRow label="Server" value={<Hash sha={v.commit} />} onClick={() => void copy(v.commit!)} chevron={Copy} data-settings-row="running"
+        <SettingRow label={t("settings.runningServer")} value={<Hash sha={v.commit} />} onClick={() => void copy(v.commit!)} chevron={Copy} data-settings-row="running"
           sub={[v.subject, v.at && fmtAgo(v.at)].filter(Boolean).join(" · ") || undefined} />
         {BUILD && served && (
-          <SettingRow label={here} data-settings-row="running-here" value={behind ? undefined : "Up to date"}
-            sub={behind ? `An older build${mine ? ` (${short(mine)})` : ""}: it updates by itself while you're away` : undefined}>
-            {behind && <Button size="small" onClick={() => location.reload()}>Reload</Button>}
+          <SettingRow label={here()} data-settings-row="running-here" value={behind ? undefined : t("settings.runningUpToDate")}
+            sub={!behind ? undefined : mine ? t("settings.runningOlderBuildOf", { commit: short(mine) }) : t("settings.runningOlderBuild")}>
+            {behind && <Button size="small" onClick={() => location.reload()}>{t("settings.runningReload")}</Button>}
           </SettingRow>
         )}
         {u.branch && (
-          <SettingRow label="Server updates" data-settings-row="running-updates" value={<span className={u.state === "failed" ? "text-[var(--red)]" : undefined}>{STATE[u.state]}</span>}
+          <SettingRow label={t("settings.runningServerUpdates")} data-settings-row="running-updates" value={<span className={u.state === "failed" ? "text-[var(--red)]" : undefined}>{STATE()[u.state]}</span>}
             sub={[capitalize(u.state === "failed" && u.error ? u.error.message : u.why), u.state !== "failed" && last].filter(Boolean).join(" · ")} />
         )}
         {app && (app.commit || app.doing || app.ready) && (
-          <SettingRow label="App" data-settings-row="running-app" value={app.commit ? <Hash sha={app.commit} /> : undefined}
+          <SettingRow label={t("settings.runningApp")} data-settings-row="running-app" value={app.commit ? <Hash sha={app.commit} /> : undefined}
             onClick={app.commit ? () => void copy(app.commit!) : undefined} chevron={app.commit ? Copy : null}
-            sub={app.worktree ? [`${app.worktree.branch} in ${app.worktree.worktree}`, app.worktree.dirty && "uncommitted changes", app.ready && `${app.ready}: relaunch to run them`].filter(Boolean).join(" · ")
-              : app.doing ?? (app.ready ? `${short(app.ready)} is ready: ${app.how === "relaunch" ? "relaunch to run it, a couple of seconds" : "restart to update"}` : noneReady(app))} />
+            sub={app.worktree ? [t("settings.runningBranchIn", { branch: app.worktree.branch, worktree: app.worktree.worktree }), app.worktree.dirty && t("settings.runningUncommitted"),
+              app.ready && t("settings.runningReadyThem", { commit: app.ready })].filter(Boolean).join(" · ")
+              : app.doing ?? (app.ready ? readyText(short(app.ready), app.how === "relaunch") : noneReady(app))} />
         )}
         {app?.root && app.store && (
-          <SettingRow label="App's code" data-settings-row="running-root" value={app.root.commit ? <Hash sha={app.root.commit} /> : undefined}
-            sub={capitalize(FROM[app.root.from] ?? app.root.from) + (app.root.fellBack ? `: ${app.root.fellBack.commit ? short(app.root.fellBack.commit) : "the newest"} didn't start (${app.root.fellBack.why})` : "")} />
+          <SettingRow label={t("settings.runningAppsCode")} data-settings-row="running-root" value={app.root.commit ? <Hash sha={app.root.commit} /> : undefined}
+            sub={capitalize(fromText(app.root.from, app.root.fellBack))} />
         )}
         {(v.processes ?? []).filter((p) => p.id !== "server" || p.stale).map((p) => {
           const behind = (p.id === "desktop" || p.id === "helper") && app?.behind
           const stale = behind ? true : p.stale
           return (
             <SettingRow key={p.id} label={p.label} data-settings-row={`running-process-${p.id}`}
-              value={stale === null ? "Can't say" : stale ? <span className="text-[var(--orange)]">Older code</span> : "Current"}
-              sub={behind ? `Runs older code: ${behind}, so a relaunch runs it` : stale ? `Runs older code: ${p.first} changed${p.id === "desktop" || p.id === "helper" ? ", so a relaunch runs it" : ""}`
+              value={stale === null ? t("settings.runningCantSay") : stale ? <span className="text-[var(--orange)]">{t("settings.runningOlderCode")}</span> : t("settings.runningCurrent")}
+              sub={behind ? t("settings.runningOlderRelaunch", { what: behind }) : stale ? olderText(p.first ?? "", p.id === "desktop" || p.id === "helper")
                 : stale === null ? capitalize(p.why ?? "") : undefined} />
           )
         })}

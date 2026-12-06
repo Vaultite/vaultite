@@ -8,6 +8,7 @@ import { usePrefs } from "@/core/prefs"
 import { pickIcon, type IconAsk } from "@/core/iconask"
 import { capitalize, cn } from "@/lib/utils"
 import { Keys, NoMatches, PaletteFrame } from "@/components/Palette"
+import { t } from "@/core/i18n"
 import { GlyphGrid, GlyphMark } from "@/components/GlyphGrid"
 
 export default function IconPicker({ a }: { a: IconAsk }) {
@@ -89,7 +90,7 @@ function useLayout(a: IconAsk, q: string, list: RefObject<HTMLDivElement | null>
   const sections = useMemo(() => (c ? sectionsFor(c, q, { emoji, current: a.current, recent, none }) : []), [c, q, emoji, a.current, recent, none])
   const cols = useColumns(list)
   const l = useMemo(() => layout(sections, cols), [sections, cols])
-  const empty = c ? <NoMatches what={emoji || q.trim().startsWith(":") ? "No icon or emoji matches" : "No icon matches"} query={q} /> : <Skeleton />
+  const empty = c ? <NoMatches text={emoji || q.trim().startsWith(":") ? t("palette.noIconOrEmojiMatches", { query: q.trim() }) : t("palette.noIconMatches", { query: q.trim() })} /> : <Skeleton />
   return { l, emoji, empty }
 }
 

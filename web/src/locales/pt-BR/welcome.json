@@ -1,0 +1,58 @@
+{
+  "allSet": "Tudo pronto",
+  "allow": "Permitir…",
+  "allowed": "Permitido",
+  "alsoHere": {
+    "one": "{names} também está aqui: Ajustes > IA pode adicioná-lo.",
+    "other": "{names} também estão aqui: Ajustes > IA pode adicioná-los."
+  },
+  "changeLater": "Você pode mudar isso nos Ajustes.",
+  "chooseLayout": "Escolha um layout",
+  "chooseLayoutSub": "Ele muda atrás deste cartão enquanto você escolhe. Também está em Ajustes > Aparência.",
+  "connectLater": "Você pode conectar o app Claude ou ChatGPT, ou um agente de programação, a qualquer momento nos Ajustes.",
+  "couldntComputerUse": "Não foi possível ativar o uso do computador",
+  "couldntOpenSystemSettings": "Não foi possível abrir os Ajustes do Sistema",
+  "couldntSetUp": "Não foi possível configurar o cofre",
+  "couldntTurnOnAgents": "Não foi possível ativar os agentes",
+  "dark": "Escuro",
+  "findsAnyNote": "Ele encontra qualquer nota num instante.",
+  "found": {
+    "one": "{names} está neste computador",
+    "other": "{names} estão neste computador"
+  },
+  "foundMac": {
+    "one": "{names} está neste Mac",
+    "other": "{names} estão neste Mac"
+  },
+  "light": "Claro",
+  "notAdded": {
+    "one": "{names} está neste computador: em Ajustes > IA você pode adicioná-lo e conectar o app Claude ou ChatGPT.",
+    "other": "{names} estão neste computador: em Ajustes > IA você pode adicioná-los e conectar o app Claude ou ChatGPT."
+  },
+  "notAddedMac": {
+    "one": "{names} está neste Mac: em Ajustes > IA você pode adicioná-lo e conectar o app Claude ou ChatGPT.",
+    "other": "{names} estão neste Mac: em Ajustes > IA você pode adicioná-los e conectar o app Claude ou ChatGPT."
+  },
+  "pageOf": "Página {page} de {count}",
+  "permissionsSub": "Opcional. Com isso, os agentes podem ver sua tela e usar seus apps, só quando você pedir.",
+  "permissionsTitle": "Deixe os agentes usarem seu Mac",
+  "plugins": "Plugins",
+  "pressToFind": "Pressione {keys} para encontrar qualquer nota.",
+  "settings": "Ajustes",
+  "system": "Sistema",
+  "thatsTheOne": "É esse mesmo",
+  "theme": "Tema",
+  "use": {
+    "one": "Usar",
+    "other": "Usar"
+  },
+  "useInVaultite": {
+    "one": "Usar no Vaultite? Ele trabalha nos terminais e nas suas notas, quando você pedir.",
+    "other": "Usar no Vaultite? Eles trabalham nos terminais e nas suas notas, quando você pedir."
+  },
+  "vaultReady": "Seu cofre está pronto.",
+  "whereToChange": "Mude o layout em {settings} e adicione recursos em {plugins}.",
+  "whyAccessibility": "Para clicar e digitar nos seus apps",
+  "whyScreen": "Para ver o que está na sua tela",
+  "withoutAi": "O Vaultite funciona totalmente sem IA"
+}

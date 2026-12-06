@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Vaultite speaks your language: Settings > Appearance > Language follows your system's and falls back to English.
+  German, Brazilian Portuguese and Turkish start with the sidebar, tabs, the palette, settings, file menus, dialogs and
+  empty states, machine-translated and marked as needing review; plugins ship their own (`messages` in `@vaultite`).
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

@@ -62,6 +62,34 @@ Three hard rules:
 The rest of the rules are in [CLAUDE.md](CLAUDE.md) and the `CLAUDE.md` of each folder you touch. They're written for
 AI agents and work for people too, but how a branch lands there is for maintainers.
 
+## Translations
+
+Vaultite's UI text goes through `t()` (`web/src/core/i18n.ts`), from catalogs in `web/src/locales/<language>/`, one
+file per area of the app (`settings.json`, `sidebar.json`…), and each plugin's own in `plugins/core/<id>/locales/`.
+English is the source: a key missing from a language shows in English. `node tools/i18n.ts --files` says how far the
+app has come and which files still have text of their own.
+
+**Add a language.** Copy `web/src/locales/en/` (the `.json` files) to `web/src/locales/<id>/`, with `<id>` a BCP 47 tag
+(`fr`, `pt-BR`), add it to `web/src/locales/languages.json` with its name in itself (`{ "id": "fr", "name":
+"Français" }`), and translate each file, then the plugins' `locales/en.json` beside them as `<id>.json`. Leave a key
+out rather than copy the English. A right-to-left language sets the page's direction by itself.
+
+**Add a key.** Put the English in `web/src/locales/en/<area>.json` (a new area: a file there and a line in
+`en/index.ts`), then call `t("<area>.<key>", { name })` where the text is drawn, never as a module loads. A plugin:
+`const t = messages("<id>")` from `@vaultite`, and its keys in `plugins/core/<id>/locales/en.json`.
+- Whole sentences, with placeholders (`"Delete {name}?"`), never pieces joined in code: word order differs.
+- Plurals give their forms: `{ "one": "{count} file", "other": "{count} files" }`, with `count` a number.
+- Add the key to the other languages when you can; when you can't, English shows there until someone does.
+- A file whose text is all through `t()` is listed in `web/src/locales/converted.json`, and `node tools/test_web.ts
+  i18n` fails on new hardcoded text in it. The same test checks every translation's keys, plural forms and
+  placeholders against English.
+
+**Review a machine translation.** German, Brazilian Portuguese and Turkish started as machine translations, marked
+`"review": "machine"` in `languages.json` (Settings shows them as needing review). Read each file of a language in the
+app as you go (Settings > Appearance > Language), fix what's wrong or unnatural in its JSON, keep the placeholders as
+they are, and keep the words consistent: a vault, a note, a pane are the same word everywhere (`GLOSSARY.md` says what
+each means). German uses "du", Portuguese "você". When a whole language has been read through, remove its `review`.
+
 ## License of contributions
 
 Vaultite is under the [Apache License 2.0](LICENSE). By submitting a contribution you agree that it's under the same

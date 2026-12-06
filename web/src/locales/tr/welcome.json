@@ -1,0 +1,51 @@
+{
+  "allSet": "Her şey hazır",
+  "allow": "İzin ver…",
+  "allowed": "İzin verildi",
+  "alsoHere": {
+    "other": "{names} da burada: Ayarlar > Yapay zekâ bölümünden eklenebilir."
+  },
+  "changeLater": "Bunu Ayarlar'dan değiştirebilirsiniz.",
+  "chooseLayout": "Bir yerleşim seçin",
+  "chooseLayoutSub": "Seçtikçe bu kartın arkasında değişir. Ayarlar > Görünüm'de de bulunur.",
+  "connectLater": "Claude veya ChatGPT uygulamasını ya da bir kodlama ajanını istediğiniz zaman Ayarlar'dan bağlayabilirsiniz.",
+  "couldntComputerUse": "Bilgisayar kullanımı açılamadı",
+  "couldntOpenSystemSettings": "Sistem Ayarları açılamadı",
+  "couldntSetUp": "Kasa ayarlanamadı",
+  "couldntTurnOnAgents": "Ajanlar açılamadı",
+  "dark": "Koyu",
+  "findsAnyNote": "Her notu bir anda bulur.",
+  "found": {
+    "other": "{names} bu bilgisayarda"
+  },
+  "foundMac": {
+    "other": "{names} bu Mac'te"
+  },
+  "light": "Açık",
+  "notAdded": {
+    "other": "{names} bu bilgisayarda: Ayarlar > Yapay zekâ bölümünden eklenebilir, Claude veya ChatGPT uygulaması da bağlanabilir."
+  },
+  "notAddedMac": {
+    "other": "{names} bu Mac'te: Ayarlar > Yapay zekâ bölümünden eklenebilir, Claude veya ChatGPT uygulaması da bağlanabilir."
+  },
+  "pageOf": "Sayfa {page}/{count}",
+  "permissionsSub": "İsteğe bağlı. Bunlarla ajanlar, yalnızca siz istediğinizde ekranınızı görebilir ve uygulamalarınızı kullanabilir.",
+  "permissionsTitle": "Ajanların Mac'inizi kullanmasına izin verin",
+  "plugins": "Eklentiler",
+  "pressToFind": "Herhangi bir notu bulmak için {keys} tuşlarına basın.",
+  "settings": "Ayarlar",
+  "system": "Sistem",
+  "thatsTheOne": "İşte bu",
+  "theme": "Tema",
+  "use": {
+    "other": "Kullan"
+  },
+  "useInVaultite": {
+    "other": "Vaultite'te kullanılsın mı? İstediğinizde terminallerde ve notlarınızda çalışır."
+  },
+  "vaultReady": "Kasanız hazır.",
+  "whereToChange": "Yerleşimi {settings} bölümünden değiştirin, {plugins} bölümünden özellik ekleyin.",
+  "whyAccessibility": "Uygulamalarınızda tıklamak ve yazmak için",
+  "whyScreen": "Ekranınızda ne olduğunu görmek için",
+  "withoutAi": "Vaultite yapay zekâ olmadan da tümüyle çalışır"
+}

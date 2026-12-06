@@ -16,13 +16,14 @@ import { coreSwitch } from "@/core/switches"
 import { panelIcon } from "@/components/Sidebar"
 import { cn } from "@/lib/utils"
 import { htmlOf } from "@/core/dom"
+import { t } from "@/core/i18n"
 
 type Where = Side | null
 type Drop = { before: string | null; order?: string[] }
 
 const byTitle = new Intl.Collator(undefined, { sensitivity: "base" })
 const other = (side: Side): Side => (side === "left" ? "right" : "left")
-const named = (side: Side) => (side === "left" ? "Left sidebar" : "Right sidebar")
+const named = (side: Side) => (side === "left" ? t("appearance.leftSidebar") : t("appearance.rightSidebar"))
 const carried = (item: DragItem) => (item.from === "row" && item.drawn && item.panel) || null
 
 export function SidebarsSheet() {
@@ -52,22 +53,22 @@ export function SidebarsSheet() {
   }, () => {}, { end: edge.stop })
   return (
     <div ref={root} data-customize-sidebars>
-      <SheetHead icon={SlidersHorizontal} tint="var(--primary)" title="Sidebars"
-        sub="How they show, and their panels: drag a panel between them or down to hide it. Right-click one for more." />
+      <SheetHead icon={SlidersHorizontal} tint="var(--primary)" title={t("appearance.sidebars")}
+        sub={t("appearance.sidebarsSheetSub")} />
       <div className="hairline mb-4">
         {[...(desktop ? [] : ["sidebar-buttons"]), "rails", ...(rails ? [] : ["peek-shade"]), "sidebar-scroll", "panel-dividers", "quiet-panel-headings"].map((k) => <SwitchRow key={k} s={coreSwitch(`setting:${k}`)} />)}
       </div>
-      <FilterField value={query} onChange={setQuery} placeholder="Filter panels" className="mb-3" autoFocus />
+      <FilterField value={query} onChange={setQuery} placeholder={t("appearance.filterPanels")} className="mb-3" autoFocus />
       <div className="grid grid-cols-2 gap-3">
         {(["left", "right"] as const).map((side) => (
           <PanelList key={side} where={side} title={named(side)} panels={lists[side]} shows={shows} filtered={!!query} />
         ))}
       </div>
-      <PanelList where={null} title="Hidden" panels={lists.hidden} shows={shows} filtered={!!query} className="mt-4" />
+      <PanelList where={null} title={t("appearance.hiddenPanels")} panels={lists.hidden} shows={shows} filtered={!!query} className="mt-4" />
       <div className="mt-4 flex justify-end">
         <button type="button" data-restore-sidebars disabled={!undo && stock} onClick={() => { if (undo) { undo.run(); setUndo(null) } else restore() }}
           className="h-8 cursor-pointer rounded-[7px] px-3 text-[14px] text-primary hover:bg-primary/10 disabled:cursor-default disabled:text-tertiary disabled:hover:bg-transparent">
-          {undo ? "Undo restore" : "Restore defaults"}
+          {undo ? t("appearance.undoRestore") : t("appearance.restoreDefaults")}
         </button>
       </div>
       <Lifted within={root} />
@@ -91,7 +92,7 @@ function PanelList({ where, title, panels, shows, filtered, className }: {
         {seen.map((p) => <PanelRow key={p.key} p={p} where={where} list={panels} />)}
         {!seen.length && (
           <div className="grid flex-1 place-items-center px-3 py-4 text-center text-[13px] text-muted-foreground">
-            {filtered ? "No panel matches" : where ? "Drag panels here" : "Every panel is in a sidebar"}
+            {filtered ? t("appearance.noPanelMatches") : where ? t("appearance.dragPanelsHere") : t("appearance.everyPanelShown")}
           </div>
         )}
         {hit?.order?.includes(INCOMING) && seen.length > 0 && <div aria-hidden data-slide={INCOMING} className="h-8 shrink-0" />}
@@ -123,14 +124,14 @@ function PanelRow({ p, where, list }: { p: PanelOf; where: Where; list: PanelOf[
   const item = useDrag((d) => d?.item)
   const menu = (): MenuItem[] => {
     if (!where) return (["left", "right"] as const).map((side) => ({
-      label: `Show in ${named(side).toLowerCase()}`, icon: side === "left" ? PanelLeft : PanelRight, run: () => dockPanel(p.key, { side, before: null }),
+      label: side === "left" ? t("appearance.showInLeft") : t("appearance.showInRight"), icon: side === "left" ? PanelLeft : PanelRight, run: () => dockPanel(p.key, { side, before: null }),
     }))
     const i = list.findIndex((x) => x.key === p.key), there = other(where)
     return [
-      ...(i > 0 ? [{ label: "Move up", icon: ArrowUp, run: () => dockPanel(p.key, { side: where, before: list[i - 1].key }) }] : []),
-      ...(i < list.length - 1 ? [{ label: "Move down", icon: ArrowDown, run: () => dockPanel(p.key, { side: where, before: list[i + 2]?.key ?? null }) }] : []),
-      { label: `Move to ${there} sidebar`, icon: there === "left" ? PanelLeft : PanelRight, sep: list.length > 1, run: () => dockPanel(p.key, { side: there, before: null }) },
-      { label: "Hide", icon: EyeOff, run: () => hidePanel(p.key) },
+      ...(i > 0 ? [{ label: t("appearance.moveUp"), icon: ArrowUp, run: () => dockPanel(p.key, { side: where, before: list[i - 1].key }) }] : []),
+      ...(i < list.length - 1 ? [{ label: t("appearance.moveDown"), icon: ArrowDown, run: () => dockPanel(p.key, { side: where, before: list[i + 2]?.key ?? null }) }] : []),
+      { label: there === "left" ? t("appearance.moveToLeft") : t("appearance.moveToRight"), icon: there === "left" ? PanelLeft : PanelRight, sep: list.length > 1, run: () => dockPanel(p.key, { side: there, before: null }) },
+      { label: t("appearance.hide"), icon: EyeOff, run: () => hidePanel(p.key) },
     ]
   }
   return (
@@ -140,7 +141,7 @@ function PanelRow({ p, where, list }: { p: PanelOf; where: Where; list: PanelOf[
         item && carried(item) === p.key && "opacity-50")}>
       <Icon className="size-5 shrink-0 text-muted-foreground md:size-4" strokeWidth={1.75} />
       <span className="min-w-0 flex-1 truncate">{p.panel.title}</span>
-      <button type="button" data-no-drag aria-label={`More for ${p.panel.title}`} data-tip="More" onClick={rightClickBelow}
+      <button type="button" data-no-drag aria-label={t("appearance.moreFor", { name: p.panel.title })} data-tip={t("appearance.more")} onClick={rightClickBelow}
         className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground md:size-6 md:opacity-0 md:group-hover/row:opacity-100 md:focus-visible:opacity-100">
         <Ellipsis className="size-4 md:size-3.5" strokeWidth={2.25} />
       </button>
@@ -153,7 +154,7 @@ function Lifted({ within }: { within: RefObject<HTMLDivElement | null> }) {
   const host = d && carried(d.item) ? within.current?.closest("dialog") : null
   if (!d || !host) return null
   const r = host.getBoundingClientRect()
-  const hint = d.hit?.target === "customize:hidden" ? "Hide" : undefined
+  const hint = d.hit?.target === "customize:hidden" ? t("appearance.hide") : undefined
   return createPortal(
     <div aria-hidden className="glass-strong pointer-events-none absolute z-50 flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px] shadow-lg"
       style={{ left: d.x - r.left + 12, top: d.y - r.top + (d.finger ? -44 : 10) }}>

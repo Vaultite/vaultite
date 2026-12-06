@@ -1,0 +1,56 @@
+{
+  "changeIcon": "Change icon",
+  "changeSortOrder": "Change sort order",
+  "collapseAll": "Collapse all",
+  "couldntAddFiles": "Couldn't add the files",
+  "couldntMakeIt": "Couldn't make it",
+  "couldntMove": "Couldn't move",
+  "couldntRename": "Couldn't rename",
+  "couldntRestore": "Couldn't restore",
+  "delete": "Delete",
+  "deletePermanently": "Delete permanently",
+  "emptyTrash": "Empty trash",
+  "expandAll": "Expand all",
+  "files": "Files",
+  "hideArchivedFiles": "Hide archived files",
+  "itemCount": {
+    "one": "{count} item",
+    "other": "{count} items"
+  },
+  "move": "Move",
+  "moveFileTo": "Move file to…",
+  "moveFolderTo": "Move folder to…",
+  "moveItemsTo": {
+    "one": "Move {count} item to…",
+    "other": "Move {count} items to…"
+  },
+  "moveNamedTo": "Move \"{name}\" to…",
+  "moveToFolder": "Move to folder",
+  "movedTo": {
+    "one": "Moved it to {folder}",
+    "other": "Moved {count} items to {folder}"
+  },
+  "movedToTop": {
+    "one": "Moved it to the top of the vault",
+    "other": "Moved {count} items to the top of the vault"
+  },
+  "newFolder": "New folder",
+  "newName": "New name",
+  "newNote": "New note",
+  "noFilesYet": "No files yet.",
+  "note": "Note",
+  "openInNewTab": "Open in new tab",
+  "restore": "Restore",
+  "showLess": "Show less",
+  "showMore": {
+    "one": "Show {count} more",
+    "other": "Show {count} more"
+  },
+  "sortCreatedNew": "Created time (new to old)",
+  "sortCreatedOld": "Created time (old to new)",
+  "sortModifiedNew": "Modified time (new to old)",
+  "sortModifiedOld": "Modified time (old to new)",
+  "sortNameAsc": "File name (A to Z)",
+  "sortNameDesc": "File name (Z to A)",
+  "undo": "Undo"
+}

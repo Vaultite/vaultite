@@ -24,15 +24,18 @@ import { cn } from "@/lib/utils"
 import { Catch, Drawn, Guard } from "@/components/Guard"
 import { HeadingButton } from "@/components/Button"
 import { closestOf } from "@/core/dom"
+import { t } from "@/core/i18n"
 
 type Section = SectionInfo & { heading?: string | false; render?: NewTabSection["render"]; sidebar?: SidebarPanel }
 
 function allSections(disabled: string[]): Section[] {
   return withPanels<Section, Section>(
-    [...CORE_SECTIONS, ...newTabSections(disabled).map(({ key, section: s }) => ({ key, title: s.title, sort: s.sort, hidden: s.hidden, only: s.only, heading: s.heading, render: s.render }))],
+    [...CORE_SECTIONS.map((s) => ({ ...s, title: coreTitle(s.key) ?? s.title })), ...newTabSections(disabled).map(({ key, section: s }) => ({ key, title: s.title, sort: s.sort, hidden: s.hidden, only: s.only, heading: s.heading, render: s.render }))],
     sidebarPanels(disabled).map(({ key, panel }) => ({ key, title: panel.title, heading: panel.heading ?? panel.title, sidebar: panel })),
   )
 }
+
+const coreTitle = (key: string) => ({ "core:actions": t("newTab.buttons"), "core:opened": t("newTab.recentlyOpenedHere"), "core:changed": t("newTab.recentlyChanged") })[key]
 
 const fits = (s: Section, phone: boolean) => !s.only || s.only === (phone ? "phone" : "desktop")
 
@@ -80,13 +83,13 @@ export function NewTab({ store, phone }: { store: Store; phone?: boolean }) {
               startDrag(e, { from: "newtab", newtab: { list: "sections", key: s.key }, label: s.title }, { touch: !!phone })
             }}>
             {heading && <SidebarHeading title={heading} open>{s.key === "core:actions" ? <AddButton /> : s.sidebar?.actions && <Catch fallback={() => null}><Drawn draw={() => s.sidebar!.actions!({ store, open: true, file: "", tab: "", phone: !!phone })} /></Catch>}</SidebarHeading>}
-            <Guard what="This section">{el}</Guard>
+            <Guard what={t("newTab.thisSection")}>{el}</Guard>
           </section>
         )
       })}
       {!drawn.length && !phone && (
         <p className="flex h-7 items-center gap-2 pl-1.5 text-[13px] text-muted-foreground">
-          <MousePointerClick className="size-4" strokeWidth={2} />Right-click to choose what a new tab shows
+          <MousePointerClick className="size-4" strokeWidth={2} />{t("newTab.rightClickToChoose")}
         </p>
       )}
     </div>
@@ -154,7 +157,7 @@ export function ActionButtons({ phone, open = true, panel, dock }: { phone?: boo
         )
       })}
       {!cmds.length && (
-        <button type="button" aria-label="Add a button" onClick={() => addButton()} className="grid size-11 cursor-pointer place-items-center rounded-[10px] text-muted-foreground active:bg-foreground/[0.06]">
+        <button type="button" aria-label={t("newTab.addButton")} onClick={() => addButton()} className="grid size-11 cursor-pointer place-items-center rounded-[10px] text-muted-foreground active:bg-foreground/[0.06]">
           <Plus className="size-[21px]" strokeWidth={2} />
         </button>
       )}
@@ -170,7 +173,7 @@ export function ActionButtons({ phone, open = true, panel, dock }: { phone?: boo
           <div key={c.id} data-slide={c.id} onPointerDown={(e) => startDrag(e, { from: "newtab", newtab: { list: "actions", key: c.id }, label: labelOf(c) }, { touch: !!phone })}
             onContextMenu={panel ? menuFor(() => menu(c.id)) : undefined} className={cn(dragged === c.id && "opacity-50")}>
             <SidebarRow data-newtab-action={c.id} icon={Icon} tint="var(--primary)" label={labelOf(c)} open={open} className="text-primary" onClick={() => runCommand(c)}>
-              {keys && !phone && <span data-rebind={c.id} data-tip="Change shortcut" className="mr-0.5 shrink-0 px-1 text-[11px] text-tertiary">{keyHint(keys)}</span>}
+              {keys && !phone && <span data-rebind={c.id} data-tip={t("sidebar.changeShortcut")} className="mr-0.5 shrink-0 px-1 text-[11px] text-tertiary">{keyHint(keys)}</span>}
             </SidebarRow>
           </div>
         )
@@ -181,7 +184,7 @@ export function ActionButtons({ phone, open = true, panel, dock }: { phone?: boo
 
 export function AddButton() {
   return (
-    <HeadingButton icon={Plus} label="Add a button" onClick={() => addButton()} />
+    <HeadingButton icon={Plus} label={t("newTab.addButton")} onClick={() => addButton()} />
   )
 }
 
@@ -194,9 +197,9 @@ export function chooseNewTabPage() {
   const name = (f: { path: string; title: string }) => f.title || stem(f.path)
   const files = store.files.files.filter((f) => f.type === "dashboard").sort((a, b) => name(a).localeCompare(name(b)))
   choose({
-    title: "New tab's page", placeholder: "A dashboard for new tabs…", current: page ?? undefined,
+    title: t("newTab.newTabsPage"), placeholder: t("newTab.dashboardForNewTabs"), current: page ?? undefined,
     items: files.map((f) => ({ id: f.path, label: name(f), detail: folderOf(f.path) || undefined, icon: LayoutDashboard })),
-    empty: <p className="px-3 py-6 text-center text-[15px] text-muted-foreground">No dashboards yet.</p>,
+    empty: <p className="px-3 py-6 text-center text-[15px] text-muted-foreground">{t("newTab.noDashboards")}</p>,
     onPick: (it) => { void setNewTab({ page: it.id }) },
   })
 }
@@ -205,7 +208,7 @@ export function showNewTabSections() {
   const was = getPrefs().newTab.page
   if (!was) return
   void setNewTab({ page: null })
-  notify("New tabs show their sections", { action: { label: "Undo", run: () => setNewTab({ page: was }) } })
+  notify(t("newTab.showSectionsDone"), { action: { label: t("newTab.undo"), run: () => setNewTab({ page: was }) } })
 }
 const sectionsNow = () => { const { disabled, newTab } = getPrefs(); return shownSections(newTab, allSections(disabled)) }
 const moved = (list: string[], key: string, where: "up" | "down") => placeKey(list, key, anchorFor(list, key, where) ?? null)
@@ -222,12 +225,12 @@ function customizeMenu(phone: boolean, hit: { action?: string; section?: string 
   else if (hit.section && shown.includes(hit.section)) {
     const key = hit.section, i = shown.indexOf(key), title = all.find((s) => s.key === key)?.title ?? key
     out.push(
-      { label: "Move up", icon: ArrowUp, disabled: i === 0, run: () => setNewTab({ sections: moved(shown, key, "up") }) },
-      { label: "Move down", icon: ArrowDown, disabled: i === shown.length - 1, run: () => setNewTab({ sections: moved(shown, key, "down") }) },
-      { label: `Hide ${title}`, icon: EyeOff, run: () => setNewTab({ sections: shown.filter((k) => k !== key) }) },
+      { label: t("newTab.moveUp"), icon: ArrowUp, disabled: i === 0, run: () => setNewTab({ sections: moved(shown, key, "up") }) },
+      { label: t("newTab.moveDown"), icon: ArrowDown, disabled: i === shown.length - 1, run: () => setNewTab({ sections: moved(shown, key, "down") }) },
+      { label: t("newTab.hideNamed", { name: title }), icon: EyeOff, run: () => setNewTab({ sections: shown.filter((k) => k !== key) }) },
     )
   }
-  const choice = (s: SectionInfo): CheckItem => ({ key: s.key, label: s.title, hint: s.panel ? "Panel" : fits(s, phone) ? undefined : s.only === "phone" ? "Phones" : "Computers" })
+  const choice = (s: SectionInfo): CheckItem => ({ key: s.key, label: s.title, hint: s.panel ? t("newTab.panel") : fits(s, phone) ? undefined : s.only === "phone" ? t("newTab.phones") : t("newTab.computers") })
   const hidden = all.filter((s) => !shown.includes(s.key))
   const sections = checklist("newtab:sections", {
     on: shown.flatMap((k) => all.find((s) => s.key === k) ?? []).map(choice),
@@ -240,17 +243,17 @@ function customizeMenu(phone: boolean, hit: { action?: string; section?: string 
         on: buttons.map((id) => ({ key: id, label: name(id) })),
         set: (id, on, before) => { const now = shownActions(getPrefs().newTab); setNewTab({ actions: on ? placeKey(now, id, before) : now.filter((k) => k !== id) }) },
       }),
-      { label: "Add a button…", icon: Plus, sep: !!buttons.length, run: () => addButton() },
+      { label: t("newTab.addButtonEllipsis"), icon: Plus, sep: !!buttons.length, run: () => addButton() },
     ]
-    out.push({ label: "Buttons", icon: MousePointerClick, sep: true, run: () => {}, items: buttonItems })
+    out.push({ label: t("newTab.buttons"), icon: MousePointerClick, sep: true, run: () => {}, items: buttonItems })
   }
-  out.push({ label: "Sections", icon: Layers, sep: !!out.length, run: () => {}, items: sections })
-  out.push({ label: "Show a page instead…", icon: LayoutDashboard, run: () => chooseNewTabPage() })
-  out.push({ label: "New tabs open", icon: SquarePlus, run: () => {}, items: opensChoices().map((c) => ({ label: c.label, checked: c.value === newTab.opens, run: () => setOpens(c.value) })) })
-  if (newTab.sections || newTab.actions || newTab.icons) out.push({ label: "Reset new tab", icon: RotateCcw, sep: true, run: () => {
+  out.push({ label: t("newTab.sections"), icon: Layers, sep: !!out.length, run: () => {}, items: sections })
+  out.push({ label: t("newTab.showPageInstead"), icon: LayoutDashboard, run: () => chooseNewTabPage() })
+  out.push({ label: t("newTab.newTabsOpen"), icon: SquarePlus, run: () => {}, items: opensChoices().map((c) => ({ label: c.label, checked: c.value === newTab.opens, run: () => setOpens(c.value) })) })
+  if (newTab.sections || newTab.actions || newTab.icons) out.push({ label: t("newTab.resetNewTab"), icon: RotateCcw, sep: true, run: () => {
     const was = getPrefs().newTab
     void setNewTab({ sections: null, actions: null, icons: null, page: null })
-    notify("New tab reset", { action: { label: "Undo", run: () => setNewTab(was) } })
+    notify(t("newTab.newTabReset"), { action: { label: t("newTab.undo"), run: () => setNewTab(was) } })
   } })
   return out
 }
@@ -260,20 +263,20 @@ function buttonItems(id: string, across = false): MenuItem[] {
   const buttons = shownActions(newTab), i = buttons.indexOf(id), own = newTab.icons?.[id]
   const c = commandList().find((x) => x.id === id)
   return [
-    { label: across ? "Move left" : "Move up", icon: across ? ArrowLeft : ArrowUp, disabled: i === 0, run: () => setNewTab({ actions: moved(buttons, id, "up") }) },
-    { label: across ? "Move right" : "Move down", icon: across ? ArrowRight : ArrowDown, disabled: i === buttons.length - 1, run: () => setNewTab({ actions: moved(buttons, id, "down") }) },
-    { label: "Change icon", icon: Smile, sep: true, run: () => changeIcon(id) },
-    ...(own ? [{ label: "Use the command's icon", icon: RotateCcw, run: () => setNewTab({ icons: withIcon(getPrefs().newTab.icons, id, "") }) }] : []),
-    { label: `Remove ${c ? labelOf(c) : id}`, icon: Trash2, sep: true, run: () => setNewTab({ actions: buttons.filter((k) => k !== id) }) },
+    { label: across ? t("newTab.moveLeft") : t("newTab.moveUp"), icon: across ? ArrowLeft : ArrowUp, disabled: i === 0, run: () => setNewTab({ actions: moved(buttons, id, "up") }) },
+    { label: across ? t("newTab.moveRight") : t("newTab.moveDown"), icon: across ? ArrowRight : ArrowDown, disabled: i === buttons.length - 1, run: () => setNewTab({ actions: moved(buttons, id, "down") }) },
+    { label: t("newTab.changeIcon"), icon: Smile, sep: true, run: () => changeIcon(id) },
+    ...(own ? [{ label: t("newTab.useCommandIcon"), icon: RotateCcw, run: () => setNewTab({ icons: withIcon(getPrefs().newTab.icons, id, "") }) }] : []),
+    { label: t("newTab.removeNamed", { name: c ? labelOf(c) : id }), icon: Trash2, sep: true, run: () => setNewTab({ actions: buttons.filter((k) => k !== id) }) },
   ]
 }
 
-const buttonMenu = (id: string, across = false): MenuItem[] => [...buttonItems(id, across), { label: "Add a button…", icon: Plus, sep: true, run: () => addButton() }]
+const buttonMenu = (id: string, across = false): MenuItem[] => [...buttonItems(id, across), { label: t("newTab.addButtonEllipsis"), icon: Plus, sep: true, run: () => addButton() }]
 
 function changeIcon(id: string) {
   const c = commandList().find((x) => x.id === id)
   const current = getPrefs().newTab.icons?.[id] ?? (typeof c?.icon === "string" ? c.icon : undefined)
-  pickIcon({ title: `${c ? labelOf(c) : id}'s icon`, current, onPick: (n) => setNewTab({ icons: withIcon(getPrefs().newTab.icons, id, n) }) })
+  pickIcon({ title: t("newTab.iconOf", { name: c ? labelOf(c) : id }), current, onPick: (n) => setNewTab({ icons: withIcon(getPrefs().newTab.icons, id, n) }) })
 }
 
 function addButton() {
@@ -281,7 +284,7 @@ function addButton() {
   const items = available(commandList()).filter((c) => !have.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name))
     .map((c) => ({ id: c.id, label: c.name }))
   choose({
-    title: "Add a button", placeholder: "A command to add as a button…", items,
+    title: t("newTab.addButton"), placeholder: t("newTab.commandToAdd"), items,
     onPick: (it) => setNewTab({ actions: [...shownActions(getPrefs().newTab).filter((k) => k !== it.id), it.id] }),
   })
 }

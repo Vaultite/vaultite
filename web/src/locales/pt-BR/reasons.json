@@ -1,0 +1,23 @@
+{
+  "eacces": "o Vaultite não tem permissão para abrir",
+  "eaddrinuse": "outro app está usando a porta",
+  "eai_again": "a rede não está acessível",
+  "ebusy": "outro app está usando",
+  "econnrefused": "o servidor não respondeu",
+  "econnreset": "a conexão caiu",
+  "edquot": "o disco está cheio",
+  "eexist": "já existe algo com esse nome",
+  "eisdir": "é uma pasta",
+  "emfile": "há arquivos demais abertos; tente de novo daqui a pouco",
+  "enametoolong": "o nome é longo demais",
+  "enetunreach": "a rede não está acessível",
+  "enoent": "não está mais lá",
+  "enospc": "o disco está cheio",
+  "enotdir": "não é uma pasta",
+  "enotempty": "a pasta não está vazia",
+  "enotfound": "o endereço não foi encontrado; verifique a rede",
+  "eperm": "o macOS não permitiu",
+  "erofs": "está em um disco que não aceita gravação",
+  "etimedout": "o servidor não respondeu a tempo",
+  "network": "o servidor não respondeu"
+}

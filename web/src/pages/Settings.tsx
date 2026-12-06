@@ -11,9 +11,10 @@ import { PluginPreview } from "@/components/PluginPreview"
 import { OpenPlugin } from "@/pages/Plugins"
 import { PluginsPane } from "@/pages/Setup"
 import { setPrefs, usePrefs, type Prefs } from "@/core/prefs"
-import { useSwitches } from "@/core/switches"
+import { switchName, useSwitches } from "@/core/switches"
 import { PLUGIN_UPDATE_POLICIES } from "@/core/choices"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 import { fewOf } from "@/core/bundlenames"
 import { HotkeysSheet } from "@/pages/Hotkeys"
 import { DenseRows, Group, IconTile, Logo, Panel, Section, Segmented, SettingRow, SheetHead } from "@/components/kit"
@@ -33,37 +34,37 @@ import { policyOf, type UpdatePolicy } from "../../../core/updates.ts"
 
 const byName = new Intl.Collator(undefined, { sensitivity: "base" })
 
-const UPDATES: Record<UpdateMode, string> = {
-  automatic: "Downloaded, then the app restarts into it while you're away, with nothing unsaved",
-  notify: "Downloaded, then Restart to update when you're ready",
-  off: "Only when you choose Check for updates in the menu",
-}
+const UPDATES = (): Record<UpdateMode, string> => ({
+  automatic: t("settings.updatesAutomaticSub"),
+  notify: t("settings.updatesNotifySub"),
+  off: t("settings.updatesOffSub"),
+})
 
 function UpdatesRow() {
   const [mode, setMode] = useState<UpdateMode | null>(null)
   useEffect(() => { void desktopApp?.updates?.get().then((u) => { if (u.available) setMode(u.mode) }, () => {}) }, [])
   if (!mode) return null
-  const choose = (m: UpdateMode) => { setMode(m); desktopApp!.updates!.set(m).catch((e) => notifyError(e, "Couldn't change it")) }
+  const choose = (m: UpdateMode) => { setMode(m); desktopApp!.updates!.set(m).catch((e) => notifyError(e, t("settings.couldntChange"))) }
   return (
-    <SettingRow stack label="Updates" sub={UPDATES[mode]} data-settings-row="updates">
-      <Segmented<UpdateMode> label="Updates" value={mode} onChange={choose} className="w-full shrink-0 sm:w-[260px]"
-        options={[{ value: "automatic", label: "Automatic" }, { value: "notify", label: "Notify" }, { value: "off", label: "Off" }]} />
+    <SettingRow stack label={t("settings.updates")} sub={UPDATES()[mode]} data-settings-row="updates">
+      <Segmented<UpdateMode> label={t("settings.updates")} value={mode} onChange={choose} className="w-full shrink-0 sm:w-[260px]"
+        options={[{ value: "automatic", label: t("settings.updatesAutomatic") }, { value: "notify", label: t("settings.updatesNotify") }, { value: "off", label: t("settings.off") }]} />
     </SettingRow>
   )
 }
 
-const PLUGIN_UPDATES: Record<UpdatePolicy, string> = {
-  vaultite: "Vaultite's update by themselves",
-  all: "Every installed plugin updates by itself",
-  off: "Update each from its page",
-}
+const PLUGIN_UPDATES = (): Record<UpdatePolicy, string> => ({
+  vaultite: t("settings.pluginUpdatesVaultite"),
+  all: t("settings.pluginUpdatesAll"),
+  off: t("settings.pluginUpdatesOff"),
+})
 
 function PluginUpdatesRow() {
   const policy = policyOf(usePrefs())
   return (
-    <SettingRow stack label="Plugin updates" sub={PLUGIN_UPDATES[policy]} data-settings-row="plugin-updates">
-      <Segmented<UpdatePolicy> label="Which plugins update on their own" value={policy} onChange={(v) => void setPrefs({ updates: v })} className="w-full shrink-0 sm:w-[260px]"
-        options={PLUGIN_UPDATE_POLICIES} />
+    <SettingRow stack label={t("settings.pluginUpdates")} sub={PLUGIN_UPDATES()[policy]} data-settings-row="plugin-updates">
+      <Segmented<UpdatePolicy> label={t("settings.pluginUpdatesWhich")} value={policy} onChange={(v) => void setPrefs({ updates: v })} className="w-full shrink-0 sm:w-[260px]"
+        options={PLUGIN_UPDATE_POLICIES()} />
     </SettingRow>
   )
 }
@@ -72,10 +73,10 @@ function LoginRow() {
   const [on, setOn] = useState<boolean | null>(null)
   useEffect(() => { void desktopApp?.login?.get().then((r) => setOn(r.on), () => {}) }, [])
   if (on === null) return null
-  const set = (v: boolean) => { setOn(v); desktopApp!.login!.set(v).catch((e) => { setOn(!v); notifyError(e, "Couldn't change it") }) }
+  const set = (v: boolean) => { setOn(v); desktopApp!.login!.set(v).catch((e) => { setOn(!v); notifyError(e, t("settings.couldntChange")) }) }
   return (
-    <SettingRow label="Open at login" sub="On this computer" data-settings-row="login">
-      <Switch on={on} onChange={set} label="Open at login" />
+    <SettingRow label={t("settings.openAtLogin")} sub={t("settings.onThisComputer")} data-settings-row="login">
+      <Switch on={on} onChange={set} label={t("settings.openAtLogin")} />
     </SettingRow>
   )
 }
@@ -87,7 +88,7 @@ function Updates() {
         <Logo className="size-9 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="text-[15px] leading-[20px] font-semibold md:text-[13px] md:leading-[18px]">Vaultite</div>
-          <div className="text-[13px] leading-[18px] text-muted-foreground tabular-nums md:text-[12px] md:leading-[16px]">Version {APP_VERSION}</div>
+          <div className="text-[13px] leading-[18px] text-muted-foreground tabular-nums md:text-[12px] md:leading-[16px]">{t("settings.version", { version: APP_VERSION })}</div>
         </div>
       </div>
       <UpdatesRow />
@@ -102,17 +103,17 @@ type Sec = { id: string; label: string; icon: LucideIcon; tint?: string; render:
 const headed = (id: string, label: string, icon: LucideIcon, tint: string, body: (store: Store) => ReactNode, sub?: string): Sec =>
   ({ id, label, icon, tint, render: (store) => <><SheetHead icon={icon} tint={tint} title={label} sub={sub} />{body(store)}<Members store={store} section={id} /></> })
 const pickSetup = (to: "plugins" | "get") => (settingsSection.get() === to ? undefined : openSetup(to))
-const CORE: Sec[] = [
-  headed("appearance", "Appearance", Palette, "var(--blue)", () => <AppearancePanel />, "Layout, colours, text and motion"),
-  headed("editor", "Editor", PenLine, "var(--orange)", (store) => <EditorPanel store={store} />, "Writing and reading notes"),
-  headed("files", "Files", FolderOpen, "var(--teal)", () => null, "Properties, the file list, file history and where new files go"),
-  { id: "hotkeys", label: "Hotkeys", icon: Keyboard, tint: "var(--gray)", render: () => <HotkeysSheet /> },
-  headed("terminal", "Terminal", SquareTerminal, "var(--gray)", () => null, "Its shell, its cursor and who may open one"),
-  ...(desktopApp?.permission ? [headed("permissions", "Permissions", ShieldCheck, "var(--blue)", () => <PermissionsPanel />, "What macOS lets Vaultite do on this Mac")] : []),
-  headed("about", "About", Info, "var(--gray)", () => <About />, "Version, updates and errors"),
-  headed("ai", "AI", Bot, "var(--purple)", (store) => <AiPanel store={store} />, "Agents and the AI apps you connect"),
-  { id: "plugins", label: "Plugins", icon: Puzzle, tint: "var(--blue)", render: (store) => <PluginsPane store={store} tab="plugins" pick={pickSetup} top={<PluginUpdates />} /> },
-  { id: "get", label: "Get plugins", icon: StoreIcon, tint: "var(--blue)", render: (store) => <PluginsPane store={store} tab="get" pick={pickSetup} /> },
+const core = (): Sec[] => [
+  headed("appearance", t("settings.appearance"), Palette, "var(--blue)", () => <AppearancePanel />, t("settings.appearanceSub")),
+  headed("editor", t("settings.editor"), PenLine, "var(--orange)", (store) => <EditorPanel store={store} />, t("settings.editorSub")),
+  headed("files", t("settings.files"), FolderOpen, "var(--teal)", () => null, t("settings.filesSub")),
+  { id: "hotkeys", label: t("settings.hotkeys"), icon: Keyboard, tint: "var(--gray)", render: () => <HotkeysSheet /> },
+  headed("terminal", t("settings.terminal"), SquareTerminal, "var(--gray)", () => null, t("settings.terminalSub")),
+  ...(desktopApp?.permission ? [headed("permissions", t("settings.permissions"), ShieldCheck, "var(--blue)", () => <PermissionsPanel />, t("settings.permissionsSub"))] : []),
+  headed("about", t("settings.about"), Info, "var(--gray)", () => <About />, t("settings.aboutSub")),
+  headed("ai", t("settings.ai"), Bot, "var(--purple)", (store) => <AiPanel store={store} />, t("settings.aiSub")),
+  { id: "plugins", label: t("settings.plugins"), icon: Puzzle, tint: "var(--blue)", render: (store) => <PluginsPane store={store} tab="plugins" pick={pickSetup} top={<PluginUpdates />} /> },
+  { id: "get", label: t("settings.getPlugins"), icon: StoreIcon, tint: "var(--blue)", render: (store) => <PluginsPane store={store} tab="get" pick={pickSetup} /> },
 ]
 const AI_GROUP = ["ai"], PLUGINS_GROUP = ["plugins", "get"]
 
@@ -131,7 +132,7 @@ function Members({ store, section }: { store: Store; section: string }) {
   const shown = list.filter((p) => !settingsFolded(p)), folded = list.filter(settingsFolded)
   return (
     <div className="mt-6 flex flex-col gap-6" data-settings-members={section}>
-      {shown.map((p) => <Member key={p.id} store={store} plugin={p} title={shown.length === 1 && p.name === CORE.find((s) => s.id === section)?.label ? null : p.name} />)}
+      {shown.map((p) => <Member key={p.id} store={store} plugin={p} title={shown.length === 1 && p.name === core().find((s) => s.id === section)?.label ? null : p.name} />)}
       {!!folded.length && <Advanced store={store} section={section} list={folded} />}
     </div>
   )
@@ -141,7 +142,7 @@ function Member({ store, plugin: p, title }: { store: Store; plugin: Plugin; tit
   return (
     <section aria-label={p.name} data-settings-member={p.id} className="has-[[data-settings-body]:empty]:hidden">
       <Section title={title}>
-        <Catch fallback={() => <p className="text-[13px] text-muted-foreground">Its settings couldn't be drawn.</p>}>
+        <Catch fallback={() => <p className="text-[13px] text-muted-foreground">{t("settings.itsSettingsCouldntDraw")}</p>}>
           <PluginSettings store={store} plugin={p} embedded />
         </Catch>
       </Section>
@@ -156,15 +157,15 @@ function Advanced({ store, section, list }: { store: Store; section: string; lis
   return (
     <div className="flex flex-col gap-6" data-settings-advanced={open ? "open" : "closed"}>
       <Group>
-        <SettingRow label="Advanced" sub={open ? undefined : fewOf(list.map((p) => p.name))} onClick={() => setAdvanced(section, !open)}
+        <SettingRow label={t("settings.advanced")} sub={open ? undefined : fewOf(list.map((p) => p.name))} onClick={() => setAdvanced(section, !open)}
           chevron={open ? ChevronDown : ChevronRight} aria-expanded={open} data-settings-advanced-row="" />
       </Group>
       {open && drawn.map((p) => <Member key={p.id} store={store} plugin={p} title={p.name} />)}
       {open && !!apart.length && (
-        <Section title="More">
+        <Section title={t("settings.more")}>
           <Group>
             {apart.map((p) => (
-              <SettingRow key={p.id} data-settings-member={p.id} onClick={() => openPlugin(p.id)} sub={`${Object.keys(p.settingsDecls ?? {}).length} settings`}
+              <SettingRow key={p.id} data-settings-member={p.id} onClick={() => openPlugin(p.id)} sub={t("settings.settingsCount", { count: Object.keys(p.settingsDecls ?? {}).length })}
                 label={<span className="flex items-center gap-2"><IconTile icon={p.icon} tint={tileTint(p.id)} className="size-5 rounded-[5px]" iconClassName="size-3" />{p.name}</span>} />
             ))}
           </Group>
@@ -186,7 +187,7 @@ const pluginSec = (id: string): Sec | null => {
 
 function Crumb({ plugin }: { plugin: Plugin }) {
   const to = settingsLit(`plugin:${plugin.id}`)
-  return <Back label={CORE.find((s) => s.id === to)?.label ?? "Plugins"} onClick={() => settingsSection.set(to)} data-settings-crumb={to} />
+  return <Back label={core().find((s) => s.id === to)?.label ?? t("settings.plugins")} onClick={() => settingsSection.set(to)} data-settings-crumb={to} />
 }
 
 function Back({ label, onClick, ...attrs }: { label: string; onClick: () => void } & Record<`data-${string}`, string>) {
@@ -200,14 +201,14 @@ function Back({ label, onClick, ...attrs }: { label: string; onClick: () => void
 
 function sectionOf(id: string, disabled: string[]): Sec | null {
   if (id.startsWith("plugin:")) return pluginSec(id.slice(7))
-  return CORE.find((s) => s.id === id) ?? pluginPages(disabled).find((s) => s.id === id) ?? null
+  return core().find((s) => s.id === id) ?? pluginPages(disabled).find((s) => s.id === id) ?? null
 }
 
 export function SettingsSection({ store, id }: { store: Store; id: string }) {
   const { disabled } = usePrefs()
   const s = sectionOf(id, disabled)
-  if (!s) return <SheetHead icon={SlidersHorizontal} tint="var(--muted-foreground)" title="Not found" />
-  return <Catch fallback={() => <p className="text-[15px] text-muted-foreground">This section couldn't be drawn.</p>}>{s.render(store)}</Catch>
+  if (!s) return <SheetHead icon={SlidersHorizontal} tint="var(--muted-foreground)" title={t("settings.notFound")} />
+  return <Catch fallback={() => <p className="text-[15px] text-muted-foreground">{t("settings.sectionCouldntDraw")}</p>}>{s.render(store)}</Catch>
 }
 
 const ownPage = (p: Plugin) => !!p.alwaysOn || !!p.essential
@@ -220,26 +221,28 @@ function menu(prefs: Prefs): RailItem[] {
   const grouped = [...AI_GROUP, ...PLUGINS_GROUP]
   const setupAttrs = (id: string) => ({ "data-settings-nav": id, "data-setup-nav": id, "data-setup-tab": id, "data-settings-setup": "", [id === "get" ? "data-plugins-get" : "data-plugins-installed"]: "" })
   return [
-    ...CORE.filter((s) => !grouped.includes(s.id)).map((s) => item(s)),
-    ...[...CORE.filter((s) => AI_GROUP.includes(s.id)), ...pages.filter((s) => ownPage(s.plugin))].map((s, i) => item(s, { gap: i === 0 })),
-    ...CORE.filter((s) => PLUGINS_GROUP.includes(s.id)).map((s, i) => item(s, { gap: i === 0, value: s.id === "plugins" ? `${on} on` : undefined, attrs: setupAttrs(s.id) })),
+    ...core().filter((s) => !grouped.includes(s.id)).map((s) => item(s)),
+    ...[...core().filter((s) => AI_GROUP.includes(s.id)), ...pages.filter((s) => ownPage(s.plugin))].map((s, i) => item(s, { gap: i === 0 })),
+    ...core().filter((s) => PLUGINS_GROUP.includes(s.id)).map((s, i) => item(s, { gap: i === 0, value: s.id === "plugins" ? t("settings.pluginsOn", { count: on }) : undefined, attrs: setupAttrs(s.id) })),
     ...pages.filter((s) => !ownPage(s.plugin)).sort((a, b) => byName.compare(a.label, b.label)).map((s) => item(s)),
   ]
 }
 
+const labelOf = (f: Found) => (f.switch ? switchName(f.switch) : f.label)
+
 function Results({ found, query, picked, choose }: { found: Found[]; query: string; picked: string | null; choose: (f: Found) => void }) {
   useSwitches()
-  if (!found.length) return <p className="px-1.5 py-2 text-[13px] text-muted-foreground" data-settings-results>No settings match “{query}”</p>
+  if (!found.length) return <p className="px-1.5 py-2 text-[13px] text-muted-foreground" data-settings-results>{t("settings.noMatch", { query })}</p>
   return (
-    <div className="flex flex-col gap-px" role="listbox" aria-label="Settings found" data-settings-results>
+    <div className="flex flex-col gap-px" role="listbox" aria-label={t("settings.found")} data-settings-results>
       {found.map((f) => (
         <div key={f.id} role="option" aria-selected={picked === f.id} data-settings-result={f.id}
           className={cn("flex items-center gap-2 rounded-[6px] pr-1.5", picked === f.id ? "bg-foreground/[0.08]" : "hover:bg-foreground/[0.04]")}>
           <button type="button" onClick={() => choose(f)} className="flex min-w-0 flex-1 cursor-pointer flex-col py-1 pl-1.5 text-left">
-            <span className="truncate text-[13px] leading-[18px] font-medium">{f.label}</span>
+            <span className="truncate text-[13px] leading-[18px] font-medium">{labelOf(f)}</span>
             <span className="truncate text-[12px] leading-[16px] text-muted-foreground">{f.where}</span>
           </button>
-          {f.switch && <Switch on={f.switch.get()} onChange={(on) => void f.switch!.set(on)} label={f.label} />}
+          {f.switch && <Switch on={f.switch.get()} onChange={(on) => void f.switch!.set(on)} label={labelOf(f)} />}
         </div>
       ))}
     </div>
@@ -256,18 +259,18 @@ function FoundList({ found, query }: { found: Found[]; query: string }) {
             <div key={f.id} className="flex min-h-12 items-center gap-3 py-2" data-settings-result={f.id}>
               <button type="button" onClick={f.run} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] leading-[20px]">{f.label}</span>
+                  <span className="block text-[15px] leading-[20px]">{labelOf(f)}</span>
                   {f.sub && <span className="block text-[13px] leading-[18px] text-muted-foreground">{f.sub}</span>}
                 </span>
                 <span className="max-w-[40%] shrink-0 truncate text-right text-[14px] text-muted-foreground">{f.where}</span>
               </button>
-              <Switch on={f.switch.get()} onChange={(on) => void f.switch!.set(on)} label={f.label} />
+              <Switch on={f.switch.get()} onChange={(on) => void f.switch!.set(on)} label={labelOf(f)} />
             </div>
           ) : (
             <SettingRow key={f.id} label={f.label} sub={f.sub || undefined} value={f.where} onClick={f.run} data-settings-result={f.id} />
           ))}
         </div>
-      ) : <p className="py-2 text-[15px] text-muted-foreground">No settings match “{query}”</p>}
+      ) : <p className="py-2 text-[15px] text-muted-foreground">{t("settings.noMatch", { query })}</p>}
     </Panel>
   )
 }
@@ -280,7 +283,7 @@ export function Settings({ store }: { store: Store }) {
   const rail = useRail(), wide = rail[1]
   const { pane: own } = usePane()
   const current = settingsSection.use(), open = settingsSectionOpen.use()
-  const sec = sectionOf(current, disabled) ?? CORE[0]
+  const sec = sectionOf(current, disabled) ?? core()[0]
   const inPlace = !wide && !!own && open
   const show: Show = (to, selector) => {
     if (!own && (to === "plugins" || to === "get")) return openSetup(to)
@@ -314,24 +317,24 @@ export function Settings({ store }: { store: Store }) {
   }
   const typed = (v: string) => { setQuery(v); setPicked(null) }
   const items = menu(prefs)
-  const menuOf = (active: string | null) => <RailMenu label="Settings" tiles chevrons={!wide} items={items} active={active} pick={(id) => show(id)} data-settings-list="" />
+  const menuOf = (active: string | null) => <RailMenu label={t("settings.title")} tiles chevrons={!wide} items={items} active={active} pick={(id) => show(id)} data-settings-list="" />
   const section = (
     <DenseRows.Provider value>
       <OpenPlugin.Provider value={(id) => show(`plugin:${id}`)}>
         <div data-settings-section={sec.id}>
-          <Catch key={sec.id} fallback={() => <p className="text-[15px] text-muted-foreground">This section couldn't be drawn.</p>}>{sec.render(store)}</Catch>
+          <Catch key={sec.id} fallback={() => <p className="text-[15px] text-muted-foreground">{t("settings.sectionCouldntDraw")}</p>}>{sec.render(store)}</Catch>
         </div>
       </OpenPlugin.Provider>
     </DenseRows.Provider>
   )
   return (
     <div data-settings>
-      <RailLayout rail={rail} page={wide || inPlace ? sec.id : ""} title={inPlace ? undefined : "Settings"}
+      <RailLayout rail={rail} page={wide || inPlace ? sec.id : ""} title={inPlace ? undefined : t("settings.title")}
         side={q ? <Results found={found} query={q} picked={picked} choose={choose} /> : menuOf(settingsLit(sec.id))}
-        search={inPlace ? undefined : { value: query, onChange: typed, placeholder: "Search settings", attrs: { "data-settings-search": "" },
+        search={inPlace ? undefined : { value: query, onChange: typed, placeholder: t("settings.search"), attrs: { "data-settings-search": "" },
           onSubmit: () => { const f = lit ?? found[0]; if (!f) return; if (wide) choose(f); else f.run() }, onMove: wide ? move : undefined }}>
         {wide ? section
-          : inPlace ? <>{!sec.id.startsWith("plugin:") && <Back label="Settings" onClick={() => settingsSectionOpen.set(false)} data-settings-back="" />}{section}</>
+          : inPlace ? <>{!sec.id.startsWith("plugin:") && <Back label={t("settings.title")} onClick={() => settingsSectionOpen.set(false)} data-settings-back="" />}{section}</>
           : q ? <FoundList found={found} query={q} />
           : <div className="size-up-bleed"><div data-size-up>{menuOf(null)}</div></div>}
       </RailLayout>

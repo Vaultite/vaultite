@@ -13,6 +13,7 @@ import { useStore } from "@/core/data"
 import { selectPane } from "@/core/workspace"
 import { phoneApp } from "@/core/phoneapp"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 const edgesOurs = typeof navigator !== "undefined" && (!!phoneApp
   || (/iPhone|iPad|iPod/.test(navigator.userAgent) && (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)))
@@ -36,7 +37,7 @@ export function PhoneHeader({ title, tab }: { title: string; tab: Tab }) {
         <div className="flex min-w-(--side) items-center">
           <div data-side className="flex w-max items-center">
             {left && (
-              <button type="button" aria-label="Open sidebar" onClick={() => openDrawer("left")} className={NAV_BUTTON}>
+              <button type="button" aria-label={t("phone.openSidebar")} onClick={() => openDrawer("left")} className={NAV_BUTTON}>
                 <PanelLeft className="size-[22px]" strokeWidth={1.9} />
               </button>
             )}
@@ -56,11 +57,11 @@ export function PhoneHeader({ title, tab }: { title: string; tab: Tab }) {
           <div data-side className="flex w-max items-center">
             <div id="phone-actions" className="flex items-center empty:hidden" />
             {right && (
-              <button type="button" aria-label="Open right sidebar" onClick={() => openDrawer("right")} className={NAV_BUTTON}>
+              <button type="button" aria-label={t("phone.openRightSidebar")} onClick={() => openDrawer("right")} className={NAV_BUTTON}>
                 <PanelRight className="size-[22px]" strokeWidth={1.9} />
               </button>
             )}
-            <button type="button" aria-label="More" aria-haspopup="menu" onClick={(e) => menuBelow(e, phoneTabMenu(tab))} className={cn(NAV_BUTTON, "-mr-0.5")}>
+            <button type="button" aria-label={t("common.more")} aria-haspopup="menu" onClick={(e) => menuBelow(e, phoneTabMenu(tab))} className={cn(NAV_BUTTON, "-mr-0.5")}>
               <Ellipsis className="size-[22px]" strokeWidth={2} />
             </button>
           </div>
@@ -96,9 +97,9 @@ function PaneDots({ ids, at, tabs, alone }: { ids: string[]; at: number; tabs: b
   const n = ids.length, k = Math.max(16 / 44, 1 - 19 / ((n - 1) * 22))
   const lit = (i: number) => (i === at ? `calc${COME[0]}` : i === at + 1 ? COME[1] : i === at - 1 ? COME[-1] : "0")
   return (
-    <div data-pane-dots role="group" aria-label="Panes" className={cn("absolute inset-y-0 left-1/2 flex -translate-x-1/2 transition-transform duration-(--motion-fast)", alone && "-translate-y-3")} style={tabs ? { opacity: `calc${COME[0]}` } : undefined}>
+    <div data-pane-dots role="group" aria-label={t("phone.panes")} className={cn("absolute inset-y-0 left-1/2 flex -translate-x-1/2 transition-transform duration-(--motion-fast)", alone && "-translate-y-3")} style={tabs ? { opacity: `calc${COME[0]}` } : undefined}>
       {ids.map((id, i) => (
-        <button key={id} type="button" aria-label={`Pane ${i + 1} of ${n}`} aria-current={i === at || undefined} onClick={() => selectPane(id)}
+        <button key={id} type="button" aria-label={t("phone.paneOf", { pane: i + 1, count: n })} aria-current={i === at || undefined} onClick={() => selectPane(id)}
           className="relative w-11 cursor-pointer">
           <span aria-hidden data-dot-lit={i === at || undefined} className="absolute bottom-[7px] left-1/2 size-1.5 rounded-full"
             style={{ transform: `translateX(calc(-50% + ${-(i - (n - 1) / 2) * 44 * (1 - k)}px))`, background: `color-mix(in srgb, var(--foreground) calc(20% + 50% * ${lit(i)}), transparent)` }} />

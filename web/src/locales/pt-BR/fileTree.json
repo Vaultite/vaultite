@@ -1,0 +1,56 @@
+{
+  "changeIcon": "Alterar ícone",
+  "changeSortOrder": "Alterar ordem",
+  "collapseAll": "Recolher tudo",
+  "couldntAddFiles": "Não foi possível adicionar os arquivos",
+  "couldntMakeIt": "Não foi possível criar",
+  "couldntMove": "Não foi possível mover",
+  "couldntRename": "Não foi possível renomear",
+  "couldntRestore": "Não foi possível restaurar",
+  "delete": "Apagar",
+  "deletePermanently": "Apagar permanentemente",
+  "emptyTrash": "Esvaziar lixeira",
+  "expandAll": "Expandir tudo",
+  "files": "Arquivos",
+  "hideArchivedFiles": "Ocultar arquivos arquivados",
+  "itemCount": {
+    "one": "{count} item",
+    "other": "{count} itens"
+  },
+  "move": "Mover",
+  "moveFileTo": "Mover arquivo para…",
+  "moveFolderTo": "Mover pasta para…",
+  "moveItemsTo": {
+    "one": "Mover {count} item para…",
+    "other": "Mover {count} itens para…"
+  },
+  "moveNamedTo": "Mover \"{name}\" para…",
+  "moveToFolder": "Mover para pasta",
+  "movedTo": {
+    "one": "Movido para {folder}",
+    "other": "{count} itens movidos para {folder}"
+  },
+  "movedToTop": {
+    "one": "Movido para o topo do cofre",
+    "other": "{count} itens movidos para o topo do cofre"
+  },
+  "newFolder": "Nova pasta",
+  "newName": "Novo nome",
+  "newNote": "Nova nota",
+  "noFilesYet": "Nenhum arquivo ainda.",
+  "note": "Nota",
+  "openInNewTab": "Abrir em nova aba",
+  "restore": "Restaurar",
+  "showLess": "Mostrar menos",
+  "showMore": {
+    "one": "Mostrar mais {count}",
+    "other": "Mostrar mais {count}"
+  },
+  "sortCreatedNew": "Data de criação (mais nova primeiro)",
+  "sortCreatedOld": "Data de criação (mais antiga primeiro)",
+  "sortModifiedNew": "Data de modificação (mais nova primeiro)",
+  "sortModifiedOld": "Data de modificação (mais antiga primeiro)",
+  "sortNameAsc": "Nome do arquivo (A a Z)",
+  "sortNameDesc": "Nome do arquivo (Z a A)",
+  "undo": "Desfazer"
+}

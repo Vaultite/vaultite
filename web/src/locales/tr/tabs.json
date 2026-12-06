@@ -1,0 +1,119 @@
+{
+  "addToGroup": {
+    "one": "Sekmeyi gruba ekle",
+    "other": "{count} sekmeyi gruba ekle"
+  },
+  "addToGroupHint": "Gruba ekle",
+  "addToNewGroup": {
+    "one": "Sekmeyi yeni gruba ekle",
+    "other": "{count} sekmeyi yeni gruba ekle"
+  },
+  "allTabs": "Tüm sekmeler",
+  "andMore": {
+    "other": "{name} ve {count} tane daha"
+  },
+  "archivedTabs": "Arşivlenmiş sekmeler",
+  "cancel": "Vazgeç",
+  "close": "Kapat",
+  "closeAll": "Tümünü kapat",
+  "closeAllCount": {
+    "other": "{count} sekmenin tümünü kapat"
+  },
+  "closeAllTabs": "Tüm sekmeleri kapat",
+  "closeGroup": "Grubu kapat",
+  "closeNamed": "{name} öğesini kapat",
+  "closeOtherTabs": "Diğer sekmeleri kapat",
+  "closeOtherTabsInPane": "Bölmedeki diğer sekmeleri kapat",
+  "closeOthers": "Diğerlerini kapat",
+  "closePane": "Bölmeyi kapat",
+  "closeTab": "Sekmeyi kapat",
+  "closeTabs": {
+    "one": "Sekmeyi kapat",
+    "other": "{count} sekmeyi kapat"
+  },
+  "closeTabsToRight": "Sağdaki sekmeleri kapat",
+  "collapseNamed": "{name} grubunu daralt",
+  "copyPaths": {
+    "one": "Yolu kopyala",
+    "other": "Yolları kopyala"
+  },
+  "currentTab": "Geçerli sekme",
+  "dockPane": "Bölmeyi yerleştir",
+  "dragToMovePane": "Bu bölmeyi taşımak için sürükleyin",
+  "expandNamed": "{name} grubunu genişlet",
+  "floatPane": "Bölmeyi yüzdür",
+  "group": "Grupla",
+  "groupColour": "Grup rengi",
+  "groupName": "Grup adı",
+  "groupWithCount": {
+    "other": "{name}, {count} sekme"
+  },
+  "hideTabBar": "Sekme çubuğunu gizle",
+  "hintCloseTab": "sekmeyi kapatmak için",
+  "hintDismiss": "kapatmak için",
+  "hintNavigate": "gezinmek için",
+  "hintOpen": "açmak için",
+  "inOtherWorkspaces": "Diğer çalışma alanlarında",
+  "more": "Diğer",
+  "moreInPane": {
+    "other": "Bu bölmede {count} tane daha"
+  },
+  "moveAllToMainWindow": "Tümünü ana pencereye taşı",
+  "moveThisPane": "Bu bölmeyi taşı",
+  "moveToMainWindow": "Ana pencereye taşı",
+  "moveToNewTab": "Yeni sekmeye taşı",
+  "moveToNewWindow": "Yeni pencereye taşı",
+  "nameThisGroup": "Bu gruba ad verin",
+  "newGroup": "Yeni grup",
+  "newPane": "Yeni bölme",
+  "newTab": "Yeni sekme",
+  "newTabInGroup": "Grupta yeni sekme",
+  "noTabsMatchQuery": "“{query}” ile eşleşen sekme yok",
+  "openInNewWindow": "Yeni pencerede aç",
+  "openInSplit": "Bölünmüş görünümde aç",
+  "openInSplitDown": "Aşağıda bölerek aç",
+  "openInSplitRight": "Sağda bölerek aç",
+  "openTabs": "Açık sekmeler",
+  "pane": "Bölme",
+  "paneNamed": "{name} bölmesi",
+  "pinTab": "Sekmeyi sabitle",
+  "pinTabs": {
+    "one": "Sekmeyi sabitle",
+    "other": "{count} sekmeyi sabitle"
+  },
+  "pinned": "Sabitlenmiş",
+  "pinnedStayOpen": "Sabitlenmiş sekmeler açık kalır: kapatmak için sabitlemeyi kaldırın",
+  "recentlyClosed": "Son kapatılanlar",
+  "removeFromGroup": "Gruptan çıkar",
+  "renameNamed": "{name} grubunu yeniden adlandır",
+  "renameTab": "Sekmeyi yeniden adlandır…",
+  "searchTabs": "Sekmelerde ara",
+  "searchTabsEllipsis": "Sekmelerde ara…",
+  "selectTabs": "Sekmeleri seç",
+  "separatePanes": "Bölmeleri ayır",
+  "showPanes": "Bölmeleri göster",
+  "showPanesCount": {
+    "other": "{count} bölmeyi göster"
+  },
+  "showTabBar": "Sekme çubuğunu göster",
+  "splitDown": "Aşağı böl",
+  "splitRight": "Sağa böl",
+  "swap": "Yer değiştir",
+  "swapPanes": "Bölmelerin yerini değiştir",
+  "tabCount": {
+    "other": "{count} sekme"
+  },
+  "tabs": "Sekmeler",
+  "tabsInPane": "Bu bölmedeki sekmeler",
+  "ungroup": "Grubu çöz",
+  "unpinNamed": "{name} sabitlemesini kaldır",
+  "unpinTab": "Sekmenin sabitlemesini kaldır",
+  "unpinTabs": {
+    "one": "Sekmenin sabitlemesini kaldır",
+    "other": "{count} sekmenin sabitlemesini kaldır"
+  },
+  "unzoomPane": "Bölme yakınlaştırmasını kapat",
+  "window": "Pencere",
+  "workspace": "Çalışma alanı",
+  "zoomPane": "Bölmeyi yakınlaştır"
+}

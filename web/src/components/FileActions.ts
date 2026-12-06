@@ -11,7 +11,7 @@ import { newLink } from "@/core/links"
 import type { NewLink } from "../../../core/linkformat.ts"
 import { PLUGINS, isEnabled } from "@/core/plugins"
 import { getPrefs } from "@/core/prefs"
-import { isDesktop, isLinux, isMac, isWindows, revealLabel } from "@/core/platform"
+import { isDesktop, isLinux, isMac, isWindows } from "@/core/platform"
 import { openInSplit } from "@/core/splits"
 import type { MenuItem } from "@/components/ContextMenu"
 import { choose } from "@/components/Chooser"
@@ -19,7 +19,7 @@ import { confirmDialog } from "@/components/ConfirmDialog"
 import { pickIcon } from "@/core/iconask"
 import { askMove, askMoveMany, newNote, revealInTree } from "@/components/FileTree"
 import { notify, notifyError } from "@/core/notify"
-import { plural } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 /** Put text on the clipboard: the Clipboard API (https and localhost), else a hidden text field and copy. */
 export async function copyText(text: string) {
@@ -40,7 +40,11 @@ export async function copyText(text: string) {
   if (!ok) throw new Error("Couldn't copy to the clipboard")
 }
 
-export const copied = (text: string, what: string) => copyText(text).then(() => { notify(`Copied the ${what}`, { id: "copied" }) }, (e) => notifyError(e))
+const COPIED = {
+  path: () => t("menus.copiedPath"), paths: () => t("menus.copiedPaths"), link: () => t("menus.copiedLink"), links: () => t("menus.copiedLinks"),
+  tag: () => t("menus.copiedTag"), text: () => t("menus.copiedText"), "email address": () => t("menus.copiedEmail"),
+}
+export const copied = (text: string, what: keyof typeof COPIED) => copyText(text).then(() => { notify(COPIED[what](), { id: "copied" }) }, (e) => notifyError(e))
 export const copyPath = (path: string) => copied(path, "path")
 export const copyLink = (path: string) => copied(linkTo(path), "link")
 
@@ -54,29 +58,29 @@ const vaultRoot = () => getStore()?.vault.path.replace(/\/+$/, "") ?? ""
 
 export function copyPathItem(path: string, opts: { folder?: boolean; sep?: boolean } = {}): MenuItem {
   const items: MenuItem[] = [
-    { label: "From vault folder", run: () => copyPath(path) },
-    ...(vaultRoot() ? [{ label: "From system root", run: () => copied(`${vaultRoot()}/${path}`, "path") }] : []),
+    { label: t("menus.fromVaultFolder"), run: () => copyPath(path) },
+    ...(vaultRoot() ? [{ label: t("menus.fromSystemRoot"), run: () => copied(`${vaultRoot()}/${path}`, "path") }] : []),
   ]
-  if (!opts.folder) items.push({ label: "Copy link", icon: Link, sep: true, run: () => copyLink(path) })
-  return { label: "Copy path", icon: Copy, sep: opts.sep, run: () => copyPath(path), items, split: true }
+  if (!opts.folder) items.push({ label: t("menus.copyLink"), icon: Link, sep: true, run: () => copyLink(path) })
+  return { label: t("menus.copyPath"), icon: Copy, sep: opts.sep, run: () => copyPath(path), items, split: true }
 }
 
 /** "Open in new tab", with Open to the right in its submenu where there are splits (desktop). */
 export function openItem(newTab: () => void, right?: () => void): MenuItem {
-  const tab: MenuItem = { label: "Open in new tab", icon: SquareArrowOutUpRight, run: newTab }
-  return right ? { ...tab, split: true, items: [tab, { label: "Open to the right", icon: Columns2, run: right }] } : tab
+  const tab: MenuItem = { label: t("menus.openInNewTab"), icon: SquareArrowOutUpRight, run: newTab }
+  return right ? { ...tab, split: true, items: [tab, { label: t("menus.openToRight"), icon: Columns2, run: right }] } : tab
 }
 
 export function openFolderItem(folder: string, opts: { pane?: string } = {}): MenuItem {
-  const open: MenuItem = { label: "Open", icon: FolderOpen, run: () => openFolder(folder, { pane: opts.pane }) }
+  const open: MenuItem = { label: t("menus.open"), icon: FolderOpen, run: () => openFolder(folder, { pane: opts.pane }) }
   return { ...open, split: true, items: [open,
-    { label: "Open in new tab", icon: SquareArrowOutUpRight, run: () => openFolder(folder, { newTab: true, pane: opts.pane }) },
-    ...(isDesktop() ? [{ label: "Open to the right", icon: Columns2, run: () => openInSplit(folderTarget(folder), "right") }] : []),
+    { label: t("menus.openInNewTab"), icon: SquareArrowOutUpRight, run: () => openFolder(folder, { newTab: true, pane: opts.pane }) },
+    ...(isDesktop() ? [{ label: t("menus.openToRight"), icon: Columns2, run: () => openInSplit(folderTarget(folder), "right") }] : []),
   ] }
 }
 
 export function renameItem(path: string, rename: () => void): MenuItem {
-  const it: MenuItem = { label: "Rename", icon: Pencil, run: rename }
+  const it: MenuItem = { label: t("menus.rename"), icon: Pencil, run: rename }
   const icon = iconItem(path)
   return icon.length ? { ...it, split: true, items: [it, ...icon] } : it
 }
@@ -88,10 +92,10 @@ export const openOnComputer = (path: string, reveal?: boolean) =>
 export const revealInFinder = (path: string) => openOnComputer(path, true)
 
 export const revealItem = (path: string, sep = false): MenuItem[] =>
-  canReveal() ? [{ label: revealLabel, icon: FolderSearch, sep, run: () => revealInFinder(path) }] : []
+  canReveal() ? [{ label: isMac ? t("menus.revealInFinder") : isWindows ? t("menus.showInExplorer") : t("menus.showInFolder"), icon: FolderSearch, sep, run: () => revealInFinder(path) }] : []
 
 export const openFolderHereItem = (folder: string): MenuItem[] =>
-  canReveal() ? [{ label: isMac ? "Open in Finder" : isWindows ? "Open in Explorer" : "Open in file manager", icon: FolderSearch, run: () => openOnComputer(folder) }] : []
+  canReveal() ? [{ label: isMac ? t("menus.openInFinder") : isWindows ? t("menus.openInExplorer") : t("menus.openInFileManager"), icon: FolderSearch, run: () => openOnComputer(folder) }] : []
 
 export async function copyToVault(abs: string) {
   const s = getStore()
@@ -102,10 +106,10 @@ export async function copyToVault(abs: string) {
     if (!r.ok) throw new Error(`couldn't read ${name}`)
     const [path] = await saveAttachments(s, "", [new File([await r.blob()], name)], isMd(abs) ? newNoteFolder(s) : undefined)
     openFile(path)
-  } catch (e) { notifyError(e, "Couldn't copy it into the vault") }
+  } catch (e) { notifyError(e, t("menus.couldntCopyToVault")) }
 }
 export const copyToVaultItem = (abs: string, before?: () => void): MenuItem =>
-  ({ label: "Copy to vault", icon: FolderInput, run: () => { before?.(); copyToVault(abs) } })
+  ({ label: t("menus.copyToVault"), icon: FolderInput, run: () => { before?.(); copyToVault(abs) } })
 
 export const canOpenHere = () =>
   document.documentElement.dataset.electron !== undefined && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
@@ -117,14 +121,14 @@ export async function duplicate(path: string) {
     openNew(to)
   } catch (e) { notifyError(e) }
 }
-export const duplicateItem = (path: string, sep = false): MenuItem => ({ label: "Duplicate", icon: FileSymlink, sep, run: () => duplicate(path) })
+export const duplicateItem = (path: string, sep = false): MenuItem => ({ label: t("menus.duplicate"), icon: FileSymlink, sep, run: () => duplicate(path) })
 
 export function changeIcon(path: string, set: (n: string) => unknown = (n) => setProperty(path, "icon", n), onClose?: () => void) {
   const s = getStore()
-  pickIcon({ title: "Change icon", current: (s && fileOf(s, path)?.icon) || undefined, onPick: (n) => { Promise.resolve(set(n)).catch((e) => notifyError(e)) }, onClose })
+  pickIcon({ title: t("menus.changeIcon"), current: (s && fileOf(s, path)?.icon) || undefined, onPick: (n) => { Promise.resolve(set(n)).catch((e) => notifyError(e)) }, onClose })
 }
 export const iconChangeable = (path: string) => isMd(path) && !isHidden(path) && !inTrash(path)
-const iconItem = (path: string): MenuItem[] => iconChangeable(path) ? [{ label: "Change icon", icon: Smile, run: () => changeIcon(path) }] : []
+const iconItem = (path: string): MenuItem[] => iconChangeable(path) ? [{ label: t("menus.changeIcon"), icon: Smile, run: () => changeIcon(path) }] : []
 
 const nameOf = (path: string) => {
   const name = shownName(path)
@@ -138,8 +142,8 @@ async function trash(path: string) {
 async function deleteForGood(path: string) {
   const all = path === ".trash"
   const ok = await confirmDialog(all
-    ? { title: "Empty the trash?", body: "Everything in it is deleted for good. This can't be undone.", confirm: "Empty trash", danger: true }
-    : { title: `Delete "${nameOf(path)}" permanently?`, body: "It's deleted for good. This can't be undone.", confirm: "Delete", danger: true })
+    ? { title: t("dialogs.emptyTrashTitle"), body: t("dialogs.emptyTrashBody"), confirm: t("dialogs.emptyTrash"), danger: true }
+    : { title: t("dialogs.deleteTitle", { name: nameOf(path) }), body: t("dialogs.deleteForGood"), confirm: t("dialogs.delete"), danger: true })
   if (!ok) return
   try { await deleteFile(path) } catch (e) { notifyError(e) }
 }
@@ -170,7 +174,7 @@ export function pluginFileGroups(path: string, skip?: string, folder = false): P
 }
 
 export const moreItem = (items: MenuItem[]): MenuItem[] =>
-  items.length > 1 ? [{ label: "More", icon: Ellipsis, run: () => {}, items: [...items].sort((x, y) => x.label.localeCompare(y.label)) }] : items
+  items.length > 1 ? [{ label: t("menus.more"), icon: Ellipsis, run: () => {}, items: [...items].sort((x, y) => x.label.localeCompare(y.label)) }] : items
 
 /** A vault file's menu wherever it's shown: `top` (what's about where it is), change it, the plugins' groups, its path,
  *  Archive and Delete. `inside`: shown in something else (an embed, a card), so no Duplicate and Delete names what goes. */
@@ -178,14 +182,15 @@ export function fileMenu(file: string, opts: { rename?: () => void; phone?: bool
   const ro = isReadOnly(file), locked = ro || isProtected(file)
   const plug = pluginFileGroups(file)
   const rename = renameItem(file, opts.rename ?? (() => { openFile(file, { newTab: opts.inside }); askRename(file) }))
-  const reveal: MenuItem[] = isPopout() ? [] : [{ label: "Reveal in file tree", icon: FolderTree, run: () => revealInTree(file, { scroll: true, flash: true }) }]
-  const noun = !opts.inside || ro ? "" : kindOf(file) === "image" ? " image" : isMd(file) ? " note" : " file"
-  const del: MenuItem[] = !isProtected(file) ? [{ label: ro ? "Delete permanently" : `Delete${noun}`, icon: Trash2, danger: true, run: () => remove(file) }] : []
-  const change: MenuItem[] = locked ? [] : [{ label: "Move file to…", icon: FileInput, run: () => askMove(file) }, ...(opts.inside ? [] : [duplicateItem(file)])]
+  const reveal: MenuItem[] = isPopout() ? [] : [{ label: t("menus.revealInTree"), icon: FolderTree, run: () => revealInTree(file, { scroll: true, flash: true }) }]
+  const delLabel = ro ? t("menus.deletePermanently") : !opts.inside ? t("menus.delete")
+    : kindOf(file) === "image" ? t("menus.deleteImage") : isMd(file) ? t("menus.deleteNote") : t("menus.deleteFile")
+  const del: MenuItem[] = !isProtected(file) ? [{ label: delLabel, icon: Trash2, danger: true, run: () => remove(file) }] : []
+  const change: MenuItem[] = locked ? [] : [{ label: t("menus.moveFileTo"), icon: FileInput, run: () => askMove(file) }, ...(opts.inside ? [] : [duplicateItem(file)])]
   if (opts.short) {
     const more = grouped([change, plug.navigate, ...plug.rest, plug.more, [...plug.away, ...del]])
     return grouped([...(opts.top ?? []), plug.share, [...(locked ? [] : [rename]), copyPathItem(file), ...reveal, ...revealItem(file),
-      ...(more.length ? [{ label: "More file actions", icon: Ellipsis, run: () => {}, items: more }] : [])]])
+      ...(more.length ? [{ label: t("menus.moreFileActions"), icon: Ellipsis, run: () => {}, items: more }] : [])]])
   }
   return grouped([
     ...(opts.top ?? []),
@@ -208,26 +213,26 @@ export function folderMenu(folder: string, opts: { skip?: string; open?: boolean
   const locked = isProtected(folder) || inTrash(folder)
   const plug = pluginFileGroups(folder, opts.skip, true)
   const computer = opts.inside ? openFolderHereItem(folder) : revealItem(folder)
-  const del: MenuItem[] = locked ? [] : [{ label: "Delete", icon: Trash2, danger: true, run: () => remove(folder) }]
+  const del: MenuItem[] = locked ? [] : [{ label: t("menus.delete"), icon: Trash2, danger: true, run: () => remove(folder) }]
   if (opts.short) {
-    const more = grouped([locked ? [] : [{ label: "Move folder to…", icon: FolderInput, run: () => askMove(folder) }], plug.navigate, ...plug.rest, plug.more, [...plug.away, ...del]])
+    const more = grouped([locked ? [] : [{ label: t("menus.moveFolderTo"), icon: FolderInput, run: () => askMove(folder) }], plug.navigate, ...plug.rest, plug.more, [...plug.away, ...del]])
     return grouped([
-      locked ? [] : [{ label: "New note", icon: FilePlus, run: () => newNote(folder) }, ...(opts.newFolder ? [{ label: "New folder", icon: FolderPlus, run: opts.newFolder }] : [])],
+      locked ? [] : [{ label: t("menus.newNote"), icon: FilePlus, run: () => newNote(folder) }, ...(opts.newFolder ? [{ label: t("menus.newFolder"), icon: FolderPlus, run: opts.newFolder }] : [])],
       plug.share,
-      [copyPathItem(folder, { folder: true }), ...(isPopout() ? [] : [{ label: "Reveal in file tree", icon: FolderTree, run: () => revealInTree(folder, { scroll: true, flash: true, open: true }) }]), ...computer,
-        ...(more.length ? [{ label: "More folder actions", icon: Ellipsis, run: () => {}, items: more }] : [])],
+      [copyPathItem(folder, { folder: true }), ...(isPopout() ? [] : [{ label: t("menus.revealInTree"), icon: FolderTree, run: () => revealInTree(folder, { scroll: true, flash: true, open: true }) }]), ...computer,
+        ...(more.length ? [{ label: t("menus.moreFolderActions"), icon: Ellipsis, run: () => {}, items: more }] : [])],
     ])
   }
   return grouped([
     opts.open === false || inTrash(folder) ? [] : [openFolderItem(folder, { pane: opts.pane })],
-    locked ? [] : [{ label: "New note", icon: FilePlus, run: () => newNote(folder) }, ...(opts.newFolder ? [{ label: "New folder", icon: FolderPlus, run: opts.newFolder }] : [])],
-    locked ? [] : [...(opts.rename ? [renameItem(folder, opts.rename)] : []), { label: "Move folder to…", icon: FolderInput, run: () => askMove(folder) }],
+    locked ? [] : [{ label: t("menus.newNote"), icon: FilePlus, run: () => newNote(folder) }, ...(opts.newFolder ? [{ label: t("menus.newFolder"), icon: FolderPlus, run: opts.newFolder }] : [])],
+    locked ? [] : [...(opts.rename ? [renameItem(folder, opts.rename)] : []), { label: t("menus.moveFolderTo"), icon: FolderInput, run: () => askMove(folder) }],
     plug.navigate,
     plug.share,
     ...plug.rest,
     [
       copyPathItem(folder, { folder: true }),
-      { label: "Reveal in file tree", icon: FolderTree, run: () => revealInTree(folder, { scroll: true, flash: true, open: true }) },
+      { label: t("menus.revealInTree"), icon: FolderTree, run: () => revealInTree(folder, { scroll: true, flash: true, open: true }) },
       ...computer,
       ...moreItem(plug.more),
     ],
@@ -245,12 +250,12 @@ export const topmost = (paths: string[]) => paths.filter((p) => !paths.some((q) 
 async function trashMany(paths: string[]) {
   const back: string[] = []
   for (const p of topmost(paths)) {
-    try { const t = await deleteFile(p, { quiet: true }); if (t) back.push(t) } catch (e) { notifyError(e) }
+    try { const to = await deleteFile(p, { quiet: true }); if (to) back.push(to) } catch (e) { notifyError(e) }
   }
-  if (back.length) notify(`Moved ${plural(back.length, "item")} to trash`, { action: { label: "Undo", run: async () => { for (const t of back) await restoreFile(t) } } })
+  if (back.length) notify(t("menus.movedToTrash", { count: back.length }), { action: { label: t("menus.undo"), run: async () => { for (const to of back) await restoreFile(to) } } })
 }
 async function deleteManyForGood(paths: string[]) {
-  const ok = await confirmDialog({ title: `Delete ${plural(paths.length, "item")} permanently?`, body: "They're deleted for good. This can't be undone.", confirm: "Delete", danger: true })
+  const ok = await confirmDialog({ title: t("dialogs.deleteManyTitle", { count: paths.length }), body: t("dialogs.deleteManyForGood"), confirm: t("dialogs.delete"), danger: true })
   if (!ok) return
   for (const p of topmost(paths)) { try { await deleteFile(p) } catch (e) { notifyError(e) } }
 }
@@ -261,7 +266,7 @@ export function removeMany(paths: string[]) {
   return trashMany(roots)
 }
 async function restoreMany(paths: string[]) {
-  for (const p of topmost(paths)) { try { await restoreFile(p) } catch (e) { notifyError(e, "Couldn't restore") } }
+  for (const p of topmost(paths)) { try { await restoreFile(p) } catch (e) { notifyError(e, t("menus.couldntRestore")) } }
 }
 
 function pluginManyItems(paths: string[], folders: Set<string>): { items: MenuItem[]; away: MenuItem[] } {
@@ -291,20 +296,20 @@ export function filesMenu(paths: string[], opts: { newTab?: (path: string) => vo
   const files = roots.filter((p) => !folders.has(p))
   if (roots.every(inTrash)) {
     return [
-      { label: "Restore", icon: RotateCcw, run: () => restoreMany(roots) },
-      { label: "Delete permanently", icon: Trash2, danger: true, sep: true, run: () => deleteManyForGood(roots) },
+      { label: t("menus.restore"), icon: RotateCcw, run: () => restoreMany(roots) },
+      { label: t("menus.deletePermanently"), icon: Trash2, danger: true, sep: true, run: () => deleteManyForGood(roots) },
     ]
   }
   const locked = roots.some((p) => p === ".trash" || inTrash(p) || isProtected(p))
   const open = opts.newTab ?? ((p: string) => openFile(p, { newTab: true }))
   const plug = pluginManyItems(roots, folders)
   return grouped([
-    files.length ? [{ label: files.length === 1 ? "Open in new tab" : `Open ${files.length} in new tabs`, icon: SquareArrowOutUpRight, run: () => files.forEach(open) }] : [],
-    locked ? [] : [{ label: "Move to…", icon: files.length === roots.length ? FileInput : FolderInput, run: () => askMoveMany(roots) }],
+    files.length ? [{ label: files.length === 1 ? t("menus.openInNewTab") : t("menus.openInNewTabs", { count: files.length }), icon: SquareArrowOutUpRight, run: () => files.forEach(open) }] : [],
+    locked ? [] : [{ label: t("menus.moveTo"), icon: files.length === roots.length ? FileInput : FolderInput, run: () => askMoveMany(roots) }],
     plug.items,
-    [{ label: "Copy paths", icon: Copy, run: () => copied(roots.join("\n"), "paths") },
-      ...(files.length === roots.length ? [{ label: "Copy links", icon: Link, run: () => copied(files.map((f) => linkTo(f)).join("\n"), "links") }] : [])],
-    [...plug.away, ...(locked ? [] : [{ label: "Delete", icon: Trash2, danger: true, run: () => trashMany(roots) }])],
+    [{ label: t("menus.copyPaths"), icon: Copy, run: () => copied(roots.join("\n"), "paths") },
+      ...(files.length === roots.length ? [{ label: t("menus.copyLinks"), icon: Link, run: () => copied(files.map((f) => linkTo(f)).join("\n"), "links") }] : [])],
+    [...plug.away, ...(locked ? [] : [{ label: t("menus.delete"), icon: Trash2, danger: true, run: () => trashMany(roots) }])],
   ])
 }
 
@@ -312,5 +317,5 @@ export function chooseAction(path: string) {
   const g = pluginFileGroups(path)
   const flat = (its: MenuItem[], pre = ""): MenuItem[] => its.flatMap((it) => (it.items ? flat(it.items, `${pre}${it.label}: `) : it.disabled ? [] : [{ ...it, label: pre + it.label }]))
   const items = flat([...g.rest.flat(), ...g.navigate, ...g.more, ...g.away]).map((it, i) => ({ id: String(i), label: it.label, icon: it.icon, run: it.run }))
-  choose({ title: "Actions", heading: stem(path), placeholder: "Do what with it…", items, onPick: (it) => it.run() })
+  choose({ title: t("menus.actions"), heading: stem(path), placeholder: t("menus.doWhat"), items, onPick: (it) => it.run() })
 }

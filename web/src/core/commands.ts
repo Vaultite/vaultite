@@ -8,6 +8,7 @@ import { trackSoon } from "@/core/unsaved"
 import { guestCommand } from "@/core/share"
 import { confirmDialog } from "@/components/ConfirmDialog"
 import { isText } from "../../../core/values.ts"
+import { tOr } from "@/core/i18n"
 
 export type Command = {
   id: string
@@ -49,7 +50,9 @@ export type Command = {
 
 export const isSetting = (c: Pick<Command, "on" | "nameWhenOn">) => !!c.on && !c.nameWhenOn
 export const isOn = (c: Pick<Command, "on">) => { try { return !!c.on?.() } catch { return false } }
-export const commandName = (c: Pick<Command, "name" | "on" | "nameWhenOn">) => (c.nameWhenOn && isOn(c) ? c.nameWhenOn : c.name)
+type Named = Pick<Command, "id" | "name" | "on" | "nameWhenOn">
+export const englishName = (c: Pick<Command, "name" | "on" | "nameWhenOn">) => (c.nameWhenOn && isOn(c) ? c.nameWhenOn : c.name)
+export const commandName = (c: Named) => (c.nameWhenOn && isOn(c) ? tOr(`commands.${c.id}.whenOn`, c.nameWhenOn) : tOr(`commands.${c.id}`, c.name))
 
 const reg = new Map<string, Command>()
 type Known = { id: string; name: string; keys?: string[]; nameWhenOn?: string; where?: string; icon?: Command["icon"]; contextual?: boolean }
@@ -98,7 +101,7 @@ export function runOrSay(run: () => unknown, name: string): Promise<void> {
 export function runCommandById(id: string) {
   const c = reg.get(id)
   if (!c || !available([c]).length) return false
-  runOrSay(c.run, commandName(c))
+  runOrSay(c.run, englishName(c))
   return true
 }
 
@@ -369,7 +372,7 @@ addEventListener("keydown", (e) => { if (pending) runShortcut(e) }, true)
 addEventListener("keydown", (e) => { runShortcut(e) })
 addEventListener("pointerdown", () => cancelKeys(), true)
 
-const ran = (c: Command) => { if (!QUIET.has(c.id) && !standIns.has(c)) noteActivity("command", `Ran ${commandName(c)}`) }
+const ran = (c: Command) => { if (!QUIET.has(c.id) && !standIns.has(c)) noteActivity("command", `Ran ${englishName(c)}`) }
 const QUIET = new Set(["palette:open", "switcher:open", "tab:search"])
 
 const RECENT = "vaultite.recentCommands"
@@ -379,29 +382,29 @@ export function recentCommands(): string[] {
 export function runCommand(c: Command) {
   try { localStorage.setItem(RECENT, JSON.stringify([c.id, ...recentCommands().filter((x) => x !== c.id)].slice(0, 5))) } catch { /* private mode */ }
   ran(c)
-  runOrSay(c.run, commandName(c))
+  runOrSay(c.run, englishName(c))
 }
 
 export async function runCommandAsked(id: string, ms = 1500): Promise<false | { notices: Notice[] }> {
   const c = available(list).find((x) => x.id === id)
   if (!c) return false
   const from = Date.now()
-  await Promise.race([runOrSay(c.run, commandName(c)), new Promise((done) => setTimeout(done, ms))])
+  await Promise.race([runOrSay(c.run, englishName(c)), new Promise((done) => setTimeout(done, ms))])
   await new Promise((done) => setTimeout(done, 150))
   return { notices: noticesSince(from) }
 }
 
 export function runCommandId(id: string) {
   const c = available(list).find((x) => x.id === id)
-  if (c) runOrSay(c.run, commandName(c))
+  if (c) runOrSay(c.run, englishName(c))
   return !!c
 }
 
 export function runCommandLink(id: string) {
   const c = available(list).find((x) => x.id === id)
   if (!c) return false
-  const name = commandName(c)
+  const name = englishName(c)
   if (c.fromLink) runOrSay(c.run, name)
-  else void confirmDialog({ title: `${name.replace(/…$/, "")}?`, body: "A link asks to run this command.", confirm: "Run" }).then((ok) => { if (ok) runOrSay(c.run, name) })
+  else void confirmDialog({ title: `${commandName(c).replace(/…$/, "")}?`, body: "A link asks to run this command.", confirm: "Run" }).then((ok) => { if (ok) runOrSay(c.run, name) })
   return true
 }

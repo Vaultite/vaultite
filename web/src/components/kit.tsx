@@ -11,6 +11,7 @@ import { useDraft } from "@/core/statefor"
 import { trackSoon } from "@/core/unsaved"
 import { Described, usePreview, type Preview } from "@/components/SettingPreview"
 import { closestOf } from "@/core/dom"
+import { t } from "@/core/i18n"
 import type { IconType } from "@/core/icons"
 
 /** The element with id `id` (a bar left for a portal: #sheet-bar), found as it renders so the portal is there in the
@@ -78,6 +79,8 @@ export function Badged({ on, tag, children }: { on?: Dot; tag?: string; children
 
 export const Logo = ({ className }: { className?: string; strokeWidth?: number }) => <img src="icon.svg" alt="" className={className} />
 
+const urlOf = (id: string) => `url(#${id})`
+
 export function Stone({ className }: { className?: string; strokeWidth?: number }) {
   // (React's ids carry : or «», which a url(#…) may not take)
   const id = `stone${useId().replace(/[^\w-]/g, "")}`
@@ -91,7 +94,7 @@ export function Stone({ className }: { className?: string; strokeWidth?: number 
           <polyline points="182.5,346.1 222.8,434.5" /><polyline points="142.9,181.1 120.0,147.6" />
         </g>
       </mask>
-      <rect x="100" y="90" width="350" height="350" fill="currentColor" mask={`url(#${id})`} />
+      <rect x="100" y="90" width="350" height="350" fill="currentColor" mask={urlOf(id)} />
     </svg>
   )
 }
@@ -189,8 +192,8 @@ export function ErrorDetails({ text, className }: { text: string; className?: st
   return (
     <div className={className} data-error-details>
       <div className="-ml-2 flex gap-1">
-        <button type="button" className={link} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide details" : "Show details"}</button>
-        <button type="button" className={link} onClick={() => void copyText(text).then((ok) => setCopied(ok))}>{copied ? "Copied" : "Copy details"}</button>
+        <button type="button" className={link} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? t("settings.hideDetails") : t("settings.showDetails")}</button>
+        <button type="button" className={link} onClick={() => void copyText(text).then((ok) => setCopied(ok))}>{copied ? t("settings.copied") : t("settings.copyDetails")}</button>
       </div>
       {open && <pre className="mt-1 max-h-[40vh] overflow-auto rounded-[6px] border border-border px-3 py-2 font-mono text-[12px] leading-normal break-words whitespace-pre-wrap select-text">{text}</pre>}
     </div>
@@ -201,7 +204,7 @@ export function ErrorDetails({ text, className }: { text: string; className?: st
  *  with Try again given `retry`. The core draws the same while a block's code loads; a list draws `LoadingRows` instead. */
 export function Loading({ error, retry, className }: { error?: ReactNode; retry?: () => void; className?: string }) {
   if (error) return <div role="alert" data-loading-failed><p className={cn("text-[15px] leading-[20px] text-muted-foreground select-text", className)}>{error}</p>{retry && <TryAgain onClick={retry} />}</div>
-  return <p className={cn("loading-in text-[15px] leading-[20px] text-muted-foreground", className)} aria-busy><span className="shimmer">Loading…</span></p>
+  return <p className={cn("loading-in text-[15px] leading-[20px] text-muted-foreground", className)} aria-busy><span className="shimmer">{t("settings.loading")}</span></p>
 }
 
 /** Suspense's fallback for code on its way (`className`: the room it keeps): React shows what came up to 300 ms after it does. */
@@ -419,7 +422,7 @@ export function Foldable({ title, count, big, keep, dflt = true, children, ...re
 
 export function ResetButton({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
-    <button type="button" aria-label={label} data-tip={on ? "Restore default" : undefined} data-reset-default={on || undefined}
+    <button type="button" aria-label={label} data-tip={on ? t("settings.restoreDefault") : undefined} data-reset-default={on || undefined}
       aria-hidden={!on || undefined} tabIndex={on ? undefined : -1} onClick={(e) => { e.stopPropagation(); onClick() }}
       className={cn("-my-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-[7px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground", !on && "invisible")}>
       <RotateCcw className="size-3.5" strokeWidth={2} />
@@ -493,13 +496,13 @@ export function Editable({ value, set, placeholder, className, children }: {
     )
   }
   const look = cn("-mx-1 cursor-text rounded-[6px] px-1 hover:bg-foreground/[0.04] max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2", !value && "text-tertiary", className)
-  const change = `Change ${placeholder.replace(/^Add /, "")}`
+  const change = t("settings.changeNamed", { name: placeholder.replace(/^Add /, "") })
   // Links can't sit inside a button: the keyboard's way in is a button of its own.
   if (value && children) return (
     <span data-no-edit data-tip={change} onClick={(e) => { if (!closestOf(e.target, "a, button")) setEditing(true) }} className={look}>
       {children}
       <button type="button" aria-label={change} onClick={() => setEditing(true)}
-        className="sr-only focus-visible:not-sr-only focus-visible:ml-1 focus-visible:rounded-[4px] focus-visible:px-1 focus-visible:text-[12px] focus-visible:text-muted-foreground">Change</button>
+        className="sr-only focus-visible:not-sr-only focus-visible:ml-1 focus-visible:rounded-[4px] focus-visible:px-1 focus-visible:text-[12px] focus-visible:text-muted-foreground">{t("settings.change")}</button>
     </span>
   )
   return (
@@ -533,7 +536,7 @@ export function FilterField({ value, onChange, placeholder, className, autoFocus
         onKeyDown={(e) => { if (e.key === "Escape" && value) { e.stopPropagation(); onChange("") } }}
         className="h-11 w-full rounded-[10px] border-[0.5px] border-border bg-card pr-8 pl-8 text-[17px] outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/40 md:h-7.5 md:rounded-[8px] md:text-[13px] [&::-webkit-search-cancel-button]:hidden" />
       {value && (
-        <button type="button" onClick={() => onChange("")} aria-label="Clear" data-tip="Clear"
+        <button type="button" onClick={() => onChange("")} aria-label={t("settings.clear")} data-tip={t("settings.clear")}
           className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground max-md:after:absolute max-md:after:-inset-3">
           <X className="size-3.5" strokeWidth={2.25} />
         </button>

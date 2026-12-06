@@ -1,0 +1,37 @@
+{
+  "bar": "Status bar",
+  "barFocusedPane": "Status bar, focused pane",
+  "barLeft": "Status bar, left",
+  "cells": {
+    "one": "{count} cell",
+    "other": "{count} cells"
+  },
+  "changeView": "{view}. Change view",
+  "characters": {
+    "one": "{count} character",
+    "other": "{count} characters"
+  },
+  "focusItsPane": "{word}, {name}. Focus its pane",
+  "hideNamed": "Hide {name}",
+  "lines": {
+    "one": "{count} line",
+    "other": "{count} lines"
+  },
+  "moreItems": "More status items",
+  "moveLeft": "Move left",
+  "moveRight": "Move right",
+  "moveToLeftSidebar": "Move to left sidebar",
+  "moveToRightSidebar": "Move to right sidebar",
+  "navigateBack": "Navigate back",
+  "navigateForward": "Navigate forward",
+  "openAFile": "Open a file to see it.",
+  "showAll": "Show all",
+  "toTopBar": "To the top bar",
+  "viewNowLive": "Current view: live preview",
+  "viewNowRead": "Current view: reading view",
+  "viewNowSource": "Current view: source mode",
+  "words": {
+    "one": "{count} word",
+    "other": "{count} words"
+  }
+}

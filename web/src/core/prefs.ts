@@ -26,6 +26,7 @@ const GROUPINGS = ["none", "kind", "modified"] as const
 export type FolderGroup = (typeof GROUPINGS)[number]
 const POLICIES = ["vaultite", "all", "off"] as const satisfies readonly UpdatePolicy[]
 export type Prefs = {
+  language: string
   theme: Theme; scheme: Scheme; sidebar: boolean; disabled: string[]
   density: Density
   animation: Animation
@@ -94,7 +95,7 @@ const finite = (v: unknown): v is number => isNumber(v) && Number.isFinite(v)
 const texts = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
 const textsOrNull = (v: unknown): v is string[] | null => v === null || texts(v)
 const FITS: { [K in Plain]: Fits<Prefs[K]> } = {
-  theme: oneOf(THEMES), scheme: isText, sidebar: bool, disabled: texts, density: oneOf(DENSITIES), animation: oneOf(ANIMATIONS), sidebarScroll: oneOf(SCROLLS),
+  language: isText, theme: oneOf(THEMES), scheme: isText, sidebar: bool, disabled: texts, density: oneOf(DENSITIES), animation: oneOf(ANIMATIONS), sidebarScroll: oneOf(SCROLLS),
   panelDividers: bool, panelHeadings: oneOf(HEADINGS), quickTextSize: bool, interfaceFont: isText, textFont: isText, monoFont: isText, snippets: texts,
   enabled: texts, ai: bool, sidebarWidth: finite, rightSidebar: bool, rightSidebarWidth: finite, fileIcons: bool, tabBar: bool, paneTabBars: bool,
   dimPanes: bool, paneCards: bool, rails: bool, peekShade: bool, sidebarButtons: bool, fileBarFade: oneOf(FADES), translucent: bool, translucentPages: bool,

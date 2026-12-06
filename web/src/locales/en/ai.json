@@ -1,0 +1,12 @@
+{
+  "allCompanionSettings": "All companion settings",
+  "alsoWorksWith": "Also works with {agents}.",
+  "codingAgents": "Coding agents",
+  "companion": "Companion",
+  "couldntLook": "Couldn't look for them on this computer.",
+  "effort": "Effort",
+  "get": "Get",
+  "modelEffort": "{model} · {effort} effort",
+  "noAgent": "No coding agent on this computer.",
+  "talkKeyModel": "Talk key model"
+}

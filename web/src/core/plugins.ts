@@ -32,6 +32,8 @@ import { parseTerminal } from "../../../core/terminalids.ts"
 import { drawnBy, type SettingDecls } from "../../../core/blocks.ts"
 import { placeKey } from "../../../core/slots.ts"
 import { forgetUnfinishedStart, lastStartUnfinished } from "@/core/firstscreen"
+import { addCatalogs, currentLanguage, pluginOr } from "@/core/i18n"
+import { readCatalog } from "@/core/i18nformat"
 
 export type { Place, Side, Sidebars } from "../../../core/sidebars.ts"
 export { readSidebars, sameSidebars } from "../../../core/sidebars.ts"
@@ -40,6 +42,11 @@ export type { DetailDef, FileCtx, FileFormat, FileView, FormatCtx, HeaderItem, P
 const manifests = { ...import.meta.glob<Manifest>("../../../plugins/core/*/manifest.json", { eager: true, import: "default" }), ...official.manifests }
 const modules = { ...import.meta.glob<PluginDef>("../../../plugins/core/*/index.tsx", { eager: true, import: "default" }), ...official.modules }
 const pages = { ...import.meta.glob<string>("../../../plugins/core/*/pages/*.md", { eager: true, query: "?raw", import: "default" }), ...official.pages }
+const pluginOf = (file: string) => file.split("/").slice(-3)[0]
+for (const [file, c] of Object.entries(import.meta.glob("../../../plugins/core/*/locales/en.json", { eager: true, import: "default" }))) addCatalogs(pluginOf(file), { [file]: readCatalog(c) })
+for (const [file, load] of Object.entries(import.meta.glob(["../../../plugins/core/*/locales/*.json", "!../../../plugins/core/*/locales/en.json"], { import: "default" }))) {
+  addCatalogs(pluginOf(file), { [file]: () => load().then(readCatalog) })
+}
 
 const folder = (path: string) => path.split("/").slice(-3, -1).join("/")
 
@@ -384,12 +391,22 @@ export function useReadBlock(disabled: string[]): ReadBlock | null {
   return out
 }
 
+const translated = new WeakMap<SidebarPanel, { lang: string; panel: SidebarPanel }>()
+function inLanguage(plugin: string, name: string, panel: SidebarPanel): SidebarPanel {
+  const lang = currentLanguage(), had = translated.get(panel)
+  if (had?.lang === lang) return had.panel
+  const heading = panel.heading ? pluginOr(plugin, `sidebar.${name}.heading`, panel.heading) : panel.heading
+  const out = lang === "en" ? panel : { ...panel, title: pluginOr(plugin, `sidebar.${name}.title`, panel.title), heading }
+  translated.set(panel, { lang, panel: out })
+  return out
+}
+
 export type PanelOf = { key: string; plugin: Plugin; panel: SidebarPanel }
 
 export function sidebarPanels(disabled: string[]): PanelOf[] {
   const named = [...sidebars().left, ...sidebars().right], ai = getPrefs().ai
   return active(disabled)
-    .flatMap((p) => [...Object.entries(p.sidebar ?? {}).filter(([, panel]) => ai || !panel.ai).map(([name, panel]) => ({ key: `${p.id}:${name}`, plugin: p, panel })),
+    .flatMap((p) => [...Object.entries(p.sidebar ?? {}).filter(([, panel]) => ai || !panel.ai).map(([name, panel]) => ({ key: `${p.id}:${name}`, plugin: p, panel: inLanguage(p.id, name, panel) })),
       ...Object.entries(p.sidebarFor ?? {}).flatMap(([name, make]) => named.filter((k) => k.startsWith(`${p.id}:${name}/`)).map((key) => ({ key, plugin: p, panel: panelFor(key, name, p, make) }))),
       ...Object.entries(p.fileBar ?? {}).map(([name, item]) => ({ key: `${p.id}:${name}`, plugin: p, panel: barPanel(`${p.id}:${name}`, p, item) })),
       ...Object.entries(p.header ?? {}).filter(([name]) => !p.sidebar?.[name]).map(([name, item]) => ({ key: `${p.id}:${name}`, plugin: p, panel: itemPanel(p, item) }))])

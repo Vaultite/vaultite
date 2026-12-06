@@ -1,9 +1,10 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 export function Dots({ count, at }: { count: number; at: number }) {
   return (
-    <span role="img" aria-label={`Page ${at + 1} of ${count}`} data-dots={`${at + 1}/${count}`} className="flex items-center gap-1.5">
+    <span role="img" aria-label={t("welcome.pageOf", { page: at + 1, count })} data-dots={`${at + 1}/${count}`} className="flex items-center gap-1.5">
       {Array.from({ length: count }, (_, i) => (
         <span key={i} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out",
           i === at ? "w-4 bg-foreground/75" : "w-1.5 bg-foreground/20")} />

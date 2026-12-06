@@ -1,0 +1,27 @@
+{
+  "aSecret": "Bir gizli bilgi",
+  "cancel": "Vazgeç",
+  "chooseFile": "Bir dosya seçin…",
+  "delete": "Sil",
+  "deleteForGood": "Kalıcı olarak silinir. Bu işlem geri alınamaz.",
+  "deleteManyForGood": "Kalıcı olarak silinirler. Bu işlem geri alınamaz.",
+  "deleteManyTitle": {
+    "other": "{count} öğe kalıcı olarak silinsin mi?"
+  },
+  "deleteTitle": "“{name}” kalıcı olarak silinsin mi?",
+  "emptyTrash": "Çöp kutusunu boşalt",
+  "emptyTrashBody": "İçindeki her şey kalıcı olarak silinir. Bu işlem geri alınamaz.",
+  "emptyTrashTitle": "Çöp kutusu boşaltılsın mı?",
+  "fromPasswords": "Parolalarınızdan…",
+  "keepInPasswords": "Parolalarınızda sakla",
+  "noneFound": "Hiçbiri bulunamadı",
+  "notAKeyFile": "1 MB'tan büyük: anahtar dosyası değil",
+  "ok": "Tamam",
+  "passwordsLocked": "Parolalarınız kilitli: Parolalar'da kilidini açın veya yazın",
+  "searchPasswords": "Parolalarınızda arayın",
+  "secretAsk": "{from} bunu istiyor. Yalnızca o makineye gider, asla kasaya girmez.",
+  "secretAskAgent": "Bir ajan bunu istiyor. Yalnızca o makineye gider, asla kasaya girmez.",
+  "send": "Gönder",
+  "touchIdDeclined": "Verilmedi: bu Mac'teki Touch ID onaylar. Bunun yerine yazın",
+  "untitled": "(adsız)"
+}

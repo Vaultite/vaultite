@@ -4,7 +4,8 @@ import { allowPlugin, byCategory, hostOf, isEnabled, names, offWithAi, pluginByI
 import { confirmDialog } from "@/components/ConfirmDialog"
 import { disclosed } from "../../../core/pluginmeta.ts"
 import { official } from "../../../core/updates.ts"
-import { capitalize, cn, plural } from "@/lib/utils"
+import { capitalize, cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 import { brief } from "@/core/brief"
 import { usePrefs } from "@/core/prefs"
 import type { Store } from "@/core/data"
@@ -27,16 +28,16 @@ const byName = new Intl.Collator(undefined, { sensitivity: "base" })
 const certified = (p: Plugin) => p.tier === "core" || (p.tier === "vault" && !!p.meta?.source && official(p.meta.source.source))
 
 type Source = "built-in" | "installed" | "vault"
-const SOURCES: Record<Source, string> = { "built-in": "Built in", installed: "Installed", vault: "In this vault" }
-const isSource = (s: string): s is Source => Object.hasOwn(SOURCES, s)
+const SOURCES: Source[] = ["built-in", "installed", "vault"]
+const sourceName = (s: Source) => ({ "built-in": t("plugins.builtIn"), installed: t("plugins.installed"), vault: t("plugins.inThisVault") })[s]
 const sourceOf = (p: Plugin): Source => (p.tier === "core" ? "built-in" : p.tier === "hosted" || p.meta?.source ? "installed" : "vault")
 
 function bylineOf(p: Plugin): { text: string; tip?: string } | null {
   const source = sourceOf(p)
   if (source === "built-in") return null
-  const from = SOURCES[source]
+  const from = sourceName(source)
   if (p.tier === "hosted") { const h = hostOf(p); return h ? { text: `${from} · ${h.title}`, tip: h.intro } : { text: from } }
-  if (p.tier === "vault" && !certified(p) && p.meta?.author && source === "installed") return { text: `${from} · by ${p.meta.author}` }
+  if (p.tier === "vault" && !certified(p) && p.meta?.author && source === "installed") return { text: t("plugins.fromBy", { from, author: p.meta.author }) }
   return { text: from }
 }
 
@@ -69,13 +70,14 @@ export function PluginRow({ p: own, on: ownOn, blocked: ownBlocked, original }: 
     if (v || !original) return setSwitch(own, v)
     return Promise.all([own, original].flatMap((q) => (switchedOn(q) ? [setSwitch(q, false)] : []))).then(() => {})
   }
-  const mine = own.tier === "core" || own.meta?.author === "Vaultite" ? "Vaultite's" : own.name
-  const kind = original ? `the ${hostOf(original)?.kind ?? "original"}` : ""
+  const mine = own.tier === "core" || own.meta?.author === "Vaultite" ? t("plugins.vaultites") : own.name
+  const hostKind = original && hostOf(original)?.kind
+  const kind = !original ? "" : hostKind ? t("plugins.theKind", { kind: hostKind }) : t("plugins.theOriginal")
   const by = bylineOf(p)
   const line = "text-[13px] leading-[18px] max-md:line-clamp-2 md:truncate md:text-[12px] md:leading-[16px]"
   return (
     <div className="group/prow relative isolate flex min-h-15 items-center gap-3 py-2 md:min-h-12 md:py-1.5">
-      <button type="button" onClick={() => open(p.id)} aria-label={`${p.name}: details and settings`} data-plugin-row={own.id}
+      <button type="button" onClick={() => open(p.id)} aria-label={t("plugins.detailsAndSettings", { name: p.name })} data-plugin-row={own.id}
         className="absolute inset-y-0 -inset-x-2 -z-10 cursor-pointer rounded-[8px] transition-colors group-hover/prow:bg-foreground/[0.04] active:bg-foreground/[0.07]" />
       <IconTile icon={p.icon} tint={tileTint(p.id)} className={cn("pointer-events-none size-9 rounded-[9px] transition-opacity md:size-8 md:rounded-[8px]", !live && "opacity-50 grayscale")}
         iconClassName="size-[20px] md:size-[18px]" />
@@ -87,32 +89,32 @@ export function PluginRow({ p: own, on: ownOn, blocked: ownBlocked, original }: 
           {!!blocked.length && (
             <button type="button" onClick={(e) => { e.stopPropagation(); reveal(blocked[0]) }} data-plugin-needs={own.id}
               className="pointer-events-auto ml-1.5 cursor-pointer text-[13px] font-normal text-muted-foreground dashed-under hover:text-foreground md:text-[12px]"
-              data-tip={`Turn on ${names(blocked)} to use this`}>needs {names(blocked)}</button>
+              data-tip={t("plugins.turnOnToUseThis", { names: names(blocked) })}>{t("plugins.needs", { names: names(blocked) })}</button>
           )}
         </div>
-        {problem ? <div className={cn(line, "text-ink-(--red)")}>Couldn't start</div>
+        {problem ? <div className={cn(line, "text-ink-(--red)")}>{t("plugins.couldntStart")}</div>
           : waiting ? <div className={cn(line, "text-muted-foreground")} data-plugin-waiting={p.id}>
-            {p.meta!.approval!.state === "changed" ? "Changed: waiting for you to allow it again" : "Waiting for you to allow it on this machine"}</div>
+            {p.meta!.approval!.state === "changed" ? t("plugins.changedWaiting") : t("plugins.waiting")}</div>
           : original ? (
             <div className={cn(line, "text-muted-foreground")} data-plugin-pair={own.id}>
               {theirs ? capitalize(kind) : mine}{" · "}
               <button type="button" onClick={(e) => { e.stopPropagation(); setSwitch(theirs ? own : original, true, true) }} data-plugin-swap={own.id}
                 className="pointer-events-auto cursor-pointer underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-current">
-                use {theirs ? mine : kind} instead</button>
+                {t("plugins.useInstead", { name: theirs ? mine : kind })}</button>
             </div>
           ) : p.description && <div className={cn(line, "text-muted-foreground")} data-plugin-blurb>{brief(p.description)}</div>}
       </div>
       {waiting && (
         <button type="button" onClick={() => open(p.id)} data-plugin-review={p.id}
-          className="h-8 shrink-0 cursor-pointer rounded-[8px] bg-foreground/[0.06] px-3 text-[13px] font-medium hover:bg-foreground/[0.1] max-md:h-9 max-md:text-[15px]">Review</button>
+          className="h-8 shrink-0 cursor-pointer rounded-[8px] bg-foreground/[0.06] px-3 text-[13px] font-medium hover:bg-foreground/[0.1] max-md:h-9 max-md:text-[15px]">{t("plugins.review")}</button>
       )}
-      <Switch on={on && !blocked.length} onChange={toggle} label={`${p.name} plugin`} why={blocked.length ? `Turn on ${names(blocked)} to use ${p.name}` : undefined} />
+      <Switch on={on && !blocked.length} onChange={toggle} label={t("plugins.namedPlugin", { name: p.name })} why={blocked.length ? t("plugins.turnOnToUse", { names: names(blocked), name: p.name }) : undefined} />
       <ChevronRight className="pointer-events-none -ml-1 size-4 shrink-0 text-tertiary" strokeWidth={2.5} />
     </div>
   )
 }
 
-const FOLDER = ".vaultite/plugins"
+const FOLDER = ".vaultite/plugins", SLOT = "\u0000"
 
 function Waiting({ list }: { list: Plugin[] }) {
   const [busy, setBusy] = useState(false)
@@ -124,15 +126,15 @@ function Waiting({ list }: { list: Plugin[] }) {
     return (
       <div className="mb-4 flex items-center gap-3 rounded-[10px] bg-muted px-3.5 py-2.5" data-plugins-waiting>
         <span className={text}>
-          {p.name} {p.meta?.approval?.state === "changed" ? "changed and waits for you to allow it again" : "waits for you to allow it on this machine"}
+          {p.meta?.approval?.state === "changed" ? t("plugins.oneChangedWaits", { name: p.name }) : t("plugins.oneWaits", { name: p.name })}
         </span>
-        <button type="button" onClick={() => openDetail(`plugin/${p.id}`)} data-plugins-review={p.id} className={button}>Review</button>
+        <button type="button" onClick={() => openDetail(`plugin/${p.id}`)} data-plugins-review={p.id} className={button}>{t("plugins.review")}</button>
       </div>
     )
   }
   const allowAll = async () => {
-    const says = list.map((p) => { const d = disclosed(p.meta?.disclosures ?? {}); return `${p.name}: ${d.length ? d.join("; ") : "nothing beyond the vault"}` })
-    if (!await confirmDialog({ title: `Allow ${list.length} plugins on this machine?`, body: `They run code here. What each says it does:\n${says.join("\n")}`, confirm: "Allow all" })) return
+    const says = list.map((p) => { const d = disclosed(p.meta?.disclosures ?? {}); return `${p.name}: ${d.length ? d.join("; ") : t("plugins.nothingBeyondVault")}` })
+    if (!await confirmDialog({ title: t("plugins.allowCount", { count: list.length }), body: t("plugins.allowBody", { list: says.join("\n") }), confirm: t("plugins.allowAll") })) return
     setBusy(true)
     for (const p of list) if (!await allowPlugin(p)) break
     setBusy(false)
@@ -140,10 +142,10 @@ function Waiting({ list }: { list: Plugin[] }) {
   return (
     <div className="mb-4 flex items-center gap-3 rounded-[10px] bg-muted px-3.5 py-2.5" data-plugins-waiting>
       <span className={text}>
-        {list.length} plugins wait for you to allow them on this machine: {list.map((p) => p.name).join(", ")}
+        {t("plugins.manyWait", { count: list.length, names: list.map((p) => p.name).join(", ") })}
       </span>
       <button type="button" disabled={busy} onClick={() => void allowAll()} data-plugins-allow-all className={button}>
-        {busy ? "Allowing…" : "Allow all"}
+        {busy ? t("plugins.allowing") : t("plugins.allowAll")}
       </button>
     </div>
   )
@@ -165,23 +167,23 @@ export function Rows({ list, originals, grouped = true }: { list: Plugin[]; orig
 type Status = "all" | "on" | "off"
 type Filters = { status: Status; source: Source | "any"; cat: string }
 const NONE: Filters = { status: "all", source: "any", cat: "" }
-const STATUSES: Record<Status, string> = { all: "All", on: "On", off: "Off" }
-const isStatus = (s: string): s is Status => Object.hasOwn(STATUSES, s)
+const STATUSES: Status[] = ["all", "on", "off"]
+const statusName = (s: Status) => ({ all: t("plugins.all"), on: t("plugins.on"), off: t("settings.off") })[s]
 const isShow = (s: string): s is GetShow => Object.hasOwn(SHOWS, s)
 
 function ActiveFilters<K extends string>({ chips, count, remove, clear }: { chips: { id: K; label: string }[]; count: number | null; remove: (id: K) => void; clear: () => void }) {
   if (!chips.length) return null
   return (
-    <div className="-mt-1.5 mb-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filters" data-plugins-active>
+    <div className="-mt-1.5 mb-4 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("plugins.filters")} data-plugins-active>
       {chips.map((c) => (
-        <button key={c.id} type="button" onClick={() => remove(c.id)} aria-label={`Remove filter: ${c.label}`} data-plugins-chip={c.id === "cat" ? "category" : c.id}
+        <button key={c.id} type="button" onClick={() => remove(c.id)} aria-label={t("plugins.removeFilter", { name: c.label })} data-plugins-chip={c.id === "cat" ? "category" : c.id}
           className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-muted pr-2 pl-3 text-[15px] whitespace-nowrap hover:bg-foreground/[0.1] md:h-6.5 md:pr-1.5 md:pl-2.5 md:text-[13px]">
           {c.label}<X className="size-3.5 text-muted-foreground" strokeWidth={2.5} />
         </button>
       ))}
       <span className="ml-auto flex shrink-0 items-center gap-3 pl-2 text-[15px] text-muted-foreground md:text-[13px]">
-        {count !== null && <span className="tabular-nums" data-plugins-count>{plural(count, "plugin")}</span>}
-        <button type="button" onClick={clear} data-plugins-clear className="cursor-pointer font-medium text-primary hover:opacity-80">Clear all</button>
+        {count !== null && <span className="tabular-nums" data-plugins-count>{t("plugins.count", { count })}</span>}
+        <button type="button" onClick={clear} data-plugins-clear className="cursor-pointer font-medium text-primary hover:opacity-80">{t("plugins.clearAll")}</button>
       </span>
     </div>
   )
@@ -246,13 +248,13 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
     const pick = (g: Partial<Filters>) => () => setFilters({ ...latest.current, ...g })
     const picked = sections.find((s) => s.id === f.cat)
     return [
-      { label: "Status", caption: true, run: () => {} },
-      ...Object.keys(STATUSES).filter(isStatus).map((s) => ({ label: STATUSES[s], checked: f.status === s, keep: true, hint: count({ status: s }), run: pick({ status: s }) })),
-      { label: "Source", caption: true, sep: true, run: () => {} },
-      { label: "Any", checked: f.source === "any", keep: true, hint: count({ source: "any" }), run: pick({ source: "any" }) },
-      ...Object.keys(SOURCES).filter(isSource).map((s) => ({ label: SOURCES[s], checked: f.source === s, keep: true, hint: count({ source: s }), run: pick({ source: s }) })),
-      { label: "Category", sep: true, hint: picked?.label ?? "All", run: () => {}, items: [
-        { label: "All", checked: !picked, keep: true, hint: count({ cat: "" }), run: pick({ cat: "" }) },
+      { label: t("plugins.status"), caption: true, run: () => {} },
+      ...STATUSES.map((s) => ({ label: statusName(s), checked: f.status === s, keep: true, hint: count({ status: s }), run: pick({ status: s }) })),
+      { label: t("plugins.source"), caption: true, sep: true, run: () => {} },
+      { label: t("plugins.any"), checked: f.source === "any", keep: true, hint: count({ source: "any" }), run: pick({ source: "any" }) },
+      ...SOURCES.map((s) => ({ label: sourceName(s), checked: f.source === s, keep: true, hint: count({ source: s }), run: pick({ source: s }) })),
+      { label: t("plugins.category"), sep: true, hint: picked?.label ?? t("plugins.all"), run: () => {}, items: [
+        { label: t("plugins.all"), checked: !picked, keep: true, hint: count({ cat: "" }), run: pick({ cat: "" }) },
         ...sections.map((s) => ({ label: s.label, checked: picked === s, keep: true, hint: count({ cat: s.id }), run: pick({ cat: s.id }) })),
       ] },
     ]
@@ -264,16 +266,16 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
     const sort = sortOf(f), sources = getSources(), cats = categoriesIn(l)
     const picked = cats.find((c) => c.id === f.cat)
     return [
-      { label: "Sort by", caption: true, run: () => {} },
+      { label: t("plugins.sortBy"), caption: true, run: () => {} },
       ...sortsOf(f.source).map((s) => ({ label: s.label, checked: sort === s.value, keep: true, run: pick({ sort: s.value }) })),
       ...(sources.length > 1 ? [
-        { label: "Source", caption: true, sep: true, run: () => {} },
+        { label: t("plugins.source"), caption: true, sep: true, run: () => {} },
         ...sources.map((s) => ({ label: s.label, checked: f.source === s.value, keep: true, run: () => { if (gotRef.current.source !== s.value) { setListed(null); pick({ source: s.value, sort: "", cat: "" })() } } })),
       ] : []),
-      { label: "Show", caption: true, sep: true, run: () => {} },
+      { label: t("plugins.show"), caption: true, sep: true, run: () => {} },
       ...Object.keys(SHOWS).filter(isShow).map((s) => ({ label: SHOWS[s], checked: f.show === s, keep: true, hint: count({ show: s }), run: pick({ show: s }) })),
-      ...(!f.source && cats.length ? [{ label: "Category", sep: true, hint: picked?.label ?? "All", run: () => {}, items: [
-        { label: "All", checked: !picked, keep: true, hint: count({ cat: "" }), run: pick({ cat: "" }) },
+      ...(!f.source && cats.length ? [{ label: t("plugins.category"), sep: true, hint: picked?.label ?? t("plugins.all"), run: () => {}, items: [
+        { label: t("plugins.all"), checked: !picked, keep: true, hint: count({ cat: "" }), run: pick({ cat: "" }) },
         ...cats.map((c) => ({ label: c.label, checked: picked === c, keep: true, hint: count({ cat: c.id }), run: pick({ cat: c.id }) })),
       ] }] : []),
     ]
@@ -283,20 +285,21 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
     openMenu({ x: r.left, y: r.bottom + 4, flip: r.top - 4 }, items(), false, items)
   }
   const chips: { id: keyof Filters; label: string }[] = [
-    ...(filters.status !== "all" ? [{ id: "status" as const, label: STATUSES[filters.status] }] : []),
-    ...(filters.source !== "any" ? [{ id: "source" as const, label: SOURCES[filters.source] }] : []),
+    ...(filters.status !== "all" ? [{ id: "status" as const, label: statusName(filters.status) }] : []),
+    ...(filters.source !== "any" ? [{ id: "source" as const, label: sourceName(filters.source) }] : []),
     ...(cat ? [{ id: "cat" as const, label: cat.label }] : []),
   ]
 
   const sortLabel = sortsOf(got.source).find((s) => s.value === sortOf(got))
   const getChips: { id: keyof GetFilters; label: string }[] = [
     ...(got.source ? [{ id: "source" as const, label: getSources().find((s) => s.value === got.source)?.label ?? got.source }] : []),
-    ...(sortLabel && sortLabel !== sortsOf(got.source)[0] ? [{ id: "sort" as const, label: `Sort: ${sortLabel.label}` }] : []),
+    ...(sortLabel && sortLabel !== sortsOf(got.source)[0] ? [{ id: "sort" as const, label: t("plugins.sortNamed", { name: sortLabel.label }) }] : []),
     ...(got.show !== "all" ? [{ id: "show" as const, label: SHOWS[got.show] }] : []),
     ...(got.cat ? [{ id: "cat" as const, label: categoryOf(got.cat).label }] : []),
   ]
   const filtered = tab === "get" ? getChips.length : chips.length
 
+  const [before = "", after = ""] = t("plugins.ownLiveIn", { folder: SLOT }).split(SLOT), ownLive = { before, after }
   let list: ReactNode
   if (tab === "get") list = <>
     <ActiveFilters chips={getChips} count={listed ? listed.filter((e) => passesGet(e, got)).length : null}
@@ -311,7 +314,7 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
       <Waiting list={waiting} />
       {!shown.length ? (
         <p className="py-4 text-[15px] text-muted-foreground md:text-[13px]" data-plugins-empty>
-          {q ? `No installed plugin matches "${query.trim()}"${chips.length ? " with these filters" : ""}.` : chips.length ? "No plugins match these filters." : "No plugins here."}
+          {q ? (chips.length ? t("plugins.noMatchFiltered", { query: query.trim() }) : t("plugins.noMatch", { query: query.trim() })) : chips.length ? t("plugins.noneMatchFilters") : t("plugins.noneHere")}
         </p>
       ) : !cat && !q ? (
         byCategory(shown).filter((s) => s.plugins.length).map((s) => (
@@ -328,15 +331,15 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
           className="mt-3 flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-foreground/[0.04]">
           <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-muted text-muted-foreground md:size-8 md:rounded-[8px]"><Search className="size-[18px]" strokeWidth={2} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-medium md:text-[14px]">Search everywhere for "{query.trim()}"</span>
-            <span className="block text-[13px] text-muted-foreground md:text-[12px]">Get, with every source</span>
+            <span className="block truncate text-[15px] font-medium md:text-[14px]">{t("plugins.searchEverywhere", { query: query.trim() })}</span>
+            <span className="block text-[13px] text-muted-foreground md:text-[12px]">{t("plugins.everySource")}</span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-tertiary" strokeWidth={2.5} />
         </button>
       )}
       <p className="mt-4 px-1 text-[13px] leading-[18px] text-muted-foreground md:text-[12px] md:leading-[16px]">
-        Your own plugins live in <button type="button" onClick={() => showInTree(FOLDER)} data-tip="Show the folder in the file tree"
-          className="cursor-pointer text-foreground/80 underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-current">{FOLDER}</button>.
+        {ownLive.before}<button type="button" onClick={() => showInTree(FOLDER)} data-tip={t("plugins.showFolder")}
+          className="cursor-pointer text-foreground/80 underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-current">{FOLDER}</button>{ownLive.after}
       </p>
     </>
   }
@@ -344,15 +347,15 @@ export function Plugins({ view, onView, above }: { store: Store; view?: Tab; onV
   return (
     <div data-plugins>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {!view && <Segmented<Tab> label="Plugins" value={tab} onChange={setTab} className="shrink-0"
-          options={[{ value: "installed", label: "Your plugins", attrs: { "data-plugins-installed": "" } }, { value: "get", label: "Get plugins", attrs: { "data-plugins-get": "" } }]} />}
+        {!view && <Segmented<Tab> label={t("settings.plugins")} value={tab} onChange={setTab} className="shrink-0"
+          options={[{ value: "installed", label: t("plugins.yourPlugins"), attrs: { "data-plugins-installed": "" } }, { value: "get", label: t("settings.getPlugins"), attrs: { "data-plugins-get": "" } }]} />}
         <div className="flex min-w-[200px] flex-1 items-center gap-2">
-          <form role="search" aria-label="Search plugins" className="flex min-w-0 flex-1" onSubmit={(e) => e.preventDefault()} data-plugins-search>
-            <FilterField value={query} onChange={setQuery} placeholder={tab === "get" ? (above ? "Search plugins and layouts" : "Search all plugins") : "Search your plugins"} />
+          <form role="search" aria-label={t("plugins.search")} className="flex min-w-0 flex-1" onSubmit={(e) => e.preventDefault()} data-plugins-search>
+            <FilterField value={query} onChange={setQuery} placeholder={tab === "get" ? (above ? t("plugins.searchWithLayouts") : t("plugins.searchAll")) : t("plugins.searchYours")} />
           </form>
           <Button onClick={openFilter} aria-haspopup="menu" data-plugins-filter={filtered}
             className={cn("px-3 md:h-7.5 md:px-2.5", filtered && "bg-primary/10 text-primary hover:bg-primary/15")}>
-            <ListFilter className="size-4" strokeWidth={2.25} />Filter
+            <ListFilter className="size-4" strokeWidth={2.25} />{t("plugins.filter")}
           </Button>
         </div>
       </div>
@@ -365,7 +368,7 @@ export function PluginGroupSheet({ id }: { store: Store; id: string }) {
   const members = groupMembers(id, usePlugins())
   return (
     <>
-      <SheetHead icon={groupIcon(id)} tint="var(--primary)" title={groupOf(id)?.label ?? id} sub="Each one on or off on its own" />
+      <SheetHead icon={groupIcon(id)} tint="var(--primary)" title={groupOf(id)?.label ?? id} sub={t("plugins.groupSub")} />
       <Rows list={members} originals={new Map()} grouped={false} />
     </>
   )

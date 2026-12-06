@@ -3,7 +3,8 @@ import { Check, Copy, Info, MoreHorizontal, RefreshCw, RotateCcw, Share, Trash2 
 import {
   applyBundle, bundlesNow, isLayout, saveNameNow, openImport, previewOf, refreshBundles, removeBundle, runsCode, saveBundle, useBundles, type ApplyOptions, type BundleInfo, type Plan,
 } from "@/core/bundles"
-import { AND, changeName, fewOf } from "@/core/bundlenames"
+import { changeName, fewOf } from "@/core/bundlenames"
+import { currentLanguage, t } from "@/core/i18n"
 import { official } from "../../../core/updates.ts"
 import { openDetail } from "@/core/nav"
 import { notify, notifyError } from "@/core/notify"
@@ -15,14 +16,16 @@ import { askText } from "@/components/Chooser"
 import { LayoutDrawing } from "@/components/LayoutDrawings"
 import { cn } from "@/lib/utils"
 
+const and = (names: string[]) => new Intl.ListFormat(currentLanguage(), { type: "conjunction" }).format(names)
+
 export const askToRun = (b: BundleInfo, plan: Plan, trial = false) => plan.code.every((c) => c.source && official(c.source)) ? confirmDialog({
-  title: `Install ${AND.format(plan.code.map((c) => c.name))}?`,
-  body: `${b.name} installs Vaultite's own plugins from its plugin directory. Like any plugin, they run on the machine that serves this app, with your files.`,
-  confirm: trial ? "Install and try" : "Install and apply",
+  title: t("appearance.layoutInstall", { plugins: and(plan.code.map((c) => c.name)) }),
+  body: t("appearance.layoutInstallBody", { layout: b.name }),
+  confirm: trial ? t("appearance.layoutInstallTry") : t("appearance.layoutInstallApply"),
 }) : confirmDialog({
-  title: `Run code from ${b.name}?`,
-  body: `It brings vault plugins (${plan.code.map((c) => c.source && !c.kept ? `${c.name}, from ${c.source}` : c.name).join("; ")}). They run on the machine that serves this app, with your files and permissions. Apply bundles that run code only from people you trust.`,
-  confirm: trial ? "Try and run them" : "Apply and run them", danger: true,
+  title: t("appearance.layoutRunCode", { layout: b.name }),
+  body: t("appearance.layoutRunCodeBody", { plugins: plan.code.map((c) => c.source && !c.kept ? t("appearance.layoutPluginFrom", { plugin: c.name, source: c.source }) : c.name).join("; ") }),
+  confirm: trial ? t("appearance.layoutRunTry") : t("appearance.layoutRunApply"), danger: true,
 })
 
 export async function pickLayout(b: BundleInfo, o: Pick<ApplyOptions, "open" | "fresh" | "silent"> = {}) {
@@ -41,18 +44,18 @@ export function useLayouts() {
 }
 
 const changedOf = (b: BundleInfo, current: boolean) =>
-  current && b.modified ? `Changed since you picked it: ${fewOf(b.differs?.map(changeName) ?? [])}` : b.tweaked ? "Your changes to it come back when you pick it" : null
+  current && b.modified ? t("appearance.layoutChangedSince", { changes: fewOf(b.differs?.map(changeName) ?? []) }) : b.tweaked ? t("appearance.layoutTweaked") : null
 
 export function saveAsNew(from: BundleInfo | null) {
   const names = new Set(bundlesNow().map((b) => b.name.toLowerCase()))
   let typed = saveNameNow() ?? (from ? `My ${from.name.replace(/^My /, "")}` : "My layout")
   for (let n = 2; names.has(typed.toLowerCase()); n++) typed = `${typed.replace(/ \d+$/, "")} ${n}`
   askText({
-    title: "Save as new layout", heading: "Name the new layout", placeholder: "Its name…", typed, icon: Copy,
-    hint: "Its sidebars, pages, plugins and what they're set to", label: (t) => `Save as “${t}”`,
+    title: t("appearance.layoutSaveAsNew"), heading: t("appearance.layoutNameIt"), placeholder: t("appearance.layoutItsName"), typed, icon: Copy,
+    hint: t("appearance.layoutSaveHint"), label: (name) => t("appearance.layoutSaveAs", { name }),
     onText: (name) => {
-      saveBundle({ name, replace: false }).then((b) => notify(`Saved ${b.name}`, { action: { label: "Share", run: () => openDetail(`bundle-share/${b.id}`) } }),
-        (e) => notifyError(e, "Couldn't save it"))
+      saveBundle({ name, replace: false }).then((b) => notify(t("appearance.layoutSaved", { name: b.name }), { action: { label: t("appearance.layoutShare"), run: () => openDetail(`bundle-share/${b.id}`) } }),
+        (e) => notifyError(e, t("settings.couldntSave")))
     },
   })
 }
@@ -62,13 +65,13 @@ const place = (from: string) => from.replace(/@[0-9a-f]{40}$/, "")
 function menuOf(b: BundleInfo, current: boolean, open: ApplyOptions["open"]): MenuItem[] {
   const changed = !!changedOf(b, current)
   return [
-    { label: "Details…", icon: Info, run: () => openDetail(`bundle/${b.id}`) },
-    ...(changed ? [{ label: "Reset", icon: RotateCcw, run: () => { pickLayout(b, { fresh: true, open: open === "front" ? "none" : open }).catch((e) => notifyError(e, `Couldn't reset ${b.name}`)) } }] : []),
-    ...(current ? [{ label: "Save as new…", icon: Copy, run: () => saveAsNew(b) }] : []),
+    { label: t("appearance.layoutDetails"), icon: Info, run: () => openDetail(`bundle/${b.id}`) },
+    ...(changed ? [{ label: t("appearance.layoutReset"), icon: RotateCcw, run: () => { pickLayout(b, { fresh: true, open: open === "front" ? "none" : open }).catch((e) => notifyError(e, t("appearance.layoutCouldntReset", { name: b.name }))) } }] : []),
+    ...(current ? [{ label: t("appearance.layoutSaveAsNewMenu"), icon: Copy, run: () => saveAsNew(b) }] : []),
     ...(b.source === "vault" ? [
-      { label: "Share…", icon: Share, run: () => openDetail(`bundle-share/${b.id}`) },
-      ...(b.from ? [{ label: "Check for updates…", icon: RefreshCw, run: () => openImport(place(b.from!)) }] : []),
-      { label: "Delete", icon: Trash2, danger: true, sep: true, run: () => removeBundle(b) },
+      { label: t("appearance.layoutShareMenu"), icon: Share, run: () => openDetail(`bundle-share/${b.id}`) },
+      ...(b.from ? [{ label: t("appearance.layoutCheckUpdates"), icon: RefreshCw, run: () => openImport(place(b.from!)) }] : []),
+      { label: t("appearance.layoutDelete"), icon: Trash2, danger: true, sep: true, run: () => removeBundle(b) },
     ] : []),
   ]
 }
@@ -88,7 +91,7 @@ function Tile({ b, on, changed, onPick, menu, fit }: { b: BundleInfo; on: boolea
           {changed && (
             <span data-tip={changed} data-layout-changed
               className="absolute bottom-1 left-1 rounded-[4px] bg-background/90 px-1 text-[10px] leading-[14px] font-medium text-muted-foreground shadow-[0_0_0_0.5px_var(--border)] backdrop-blur-sm">
-              Changed
+              {t("appearance.layoutChanged")}
             </span>
           )}
         </span>
@@ -98,7 +101,7 @@ function Tile({ b, on, changed, onPick, menu, fit }: { b: BundleInfo; on: boolea
         </span>
       </button>
       {menu && (
-        <button type="button" aria-label={`${b.name}: more`} data-tip="More" data-layout-more={b.id} onClick={(e) => menuBelow(e, menu())}
+        <button type="button" aria-label={t("appearance.moreFor", { name: b.name })} data-tip={t("appearance.more")} data-layout-more={b.id} onClick={(e) => menuBelow(e, menu())}
           className="absolute right-0 bottom-0 grid h-4 w-5.5 cursor-pointer place-items-center rounded-[5px] text-muted-foreground opacity-0 transition-opacity group-hover/tile:opacity-100 hover:bg-foreground/[0.07] hover:text-foreground focus-visible:opacity-100 [@media(hover:none)]:opacity-100 max-md:h-5 max-md:w-7 max-md:after:absolute max-md:after:-inset-2.5">
           <MoreHorizontal className="size-4" strokeWidth={2.25} />
         </button>
@@ -142,12 +145,12 @@ export function LayoutPicker({ menus = true, open = "behind", builtInOnly, silen
   }
   const about = shownList.find((b) => b.id === shown)?.description
   const tiles = (
-    <div ref={group} role="radiogroup" aria-label="Layout" onKeyDown={keys} data-layout-picker className={cn("flex gap-x-3 gap-y-3.5 py-[5px] pl-[5px] max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-4 max-md:pl-0", fit ? "flex-nowrap" : "flex-wrap", className)}>
+    <div ref={group} role="radiogroup" aria-label={t("appearance.layout")} onKeyDown={keys} data-layout-picker className={cn("flex gap-x-3 gap-y-3.5 py-[5px] pl-[5px] max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-4 max-md:pl-0", fit ? "flex-nowrap" : "flex-wrap", className)}>
       {!loaded ? [0, 1, 2].map((i) => <Placeholder key={i} fit={fit} />) : shownList.map((b) => {
         const on = b.id === shown
         return (
           <Tile key={b.id} b={b} on={on} changed={menus ? changedOf(b, b.id === current) : null} menu={menus ? () => menuOf(b, b.id === current, open) : null} fit={fit}
-            onPick={() => choose(b.id, async () => { if (await pickLayout(b, { open, silent })) onPicked?.(b) }, `Couldn't switch to ${b.name}`)} />
+            onPick={() => choose(b.id, async () => { if (await pickLayout(b, { open, silent })) onPicked?.(b) }, t("appearance.layoutCouldntSwitch", { name: b.name }))} />
         )
       })}
     </div>

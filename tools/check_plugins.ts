@@ -88,7 +88,7 @@ for (const [name, [tier, d]] of found) {
   for (const b of drawsOf(m)) drawers.set(b, [...drawers.get(b) ?? [], name])
 }
 
-const AT_LOAD = new Set(["agentPlugin", "cell", "definePlugin", "devicePref", "pluginSettings", "removals"])
+const AT_LOAD = new Set(["agentPlugin", "cell", "definePlugin", "devicePref", "messages", "pluginSettings", "removals"])
 const INSIDE = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression", "ClassBody"])
 const isAstNode = (v: unknown): v is ESTree.Node => isObj(v) && typeof v.type === "string" && typeof v.start === "number"
 const calleeName = (callee: ESTree.Node) => {

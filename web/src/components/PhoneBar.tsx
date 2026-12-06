@@ -11,6 +11,7 @@ import { newPhoneTab, openSwitcher } from "@/core/phoneTabs"
 import { shootTab } from "@/core/tabShots"
 import { hrefOf, openAppPage, type AppPage } from "@/core/apppages"
 import { cn } from "@/lib/utils"
+import { t } from "@/core/i18n"
 
 export const NAV_BUTTON = "grid size-11 shrink-0 cursor-pointer place-items-center text-primary active:opacity-50"
 export const BOTTOM_BAR = "fixed inset-x-3 bottom-(--phone-bar-gap) mx-auto max-w-md rounded-full p-0.5"
@@ -36,13 +37,13 @@ const historyMenu = (dir: -1 | 1) => (e: React.MouseEvent) => {
 }
 
 const tabsMenu = (n: number, button: Element | null) => {
-  const t = activeTab()
+  const tab = activeTab()
   return [
-    { label: "New tab", icon: Plus, run: () => { void newPhoneTab(button) } },
-    ...(t ? [
-      { label: "Close tab", icon: X, sep: true, run: () => closeTab(t.id) },
-      { label: "Close other tabs", run: () => closeTabs("others", t.id), disabled: n < 2 },
-      { label: "Close all tabs", danger: true, run: () => closeTabs("all", t.id) },
+    { label: t("phone.newTab"), icon: Plus, run: () => { void newPhoneTab(button) } },
+    ...(tab ? [
+      { label: t("common.closeTab"), icon: X, sep: true, run: () => closeTab(tab.id) },
+      { label: t("phone.closeOtherTabs"), run: () => closeTabs("others", tab.id), disabled: n < 2 },
+      { label: t("phone.closeAllTabs"), danger: true, run: () => closeTabs("all", tab.id) },
     ] : []),
   ]
 }
@@ -50,7 +51,7 @@ const tabsMenu = (n: number, button: Element | null) => {
 function TabsButton({ listOpen }: { listOpen: boolean }) {
   const n = tabCount(useWorkspace())
   return (
-    <button type="button" data-tabs-button onClick={() => { void openSwitcher() }} aria-label={`Open tabs: ${n}`} aria-expanded={listOpen}
+    <button type="button" data-tabs-button onClick={() => { void openSwitcher() }} aria-label={t("phone.openTabs", { count: n })} aria-expanded={listOpen}
       onContextMenu={(e) => menuAbove(e, tabsMenu(n, e.currentTarget))}
       className={cn(BAR_SLOT, listOpen && lit)}>
       <span className="num grid h-[22px] min-w-[22px] place-items-center rounded-control border-[1.75px] border-current px-[3px] text-[12px] font-semibold">
@@ -84,25 +85,25 @@ export function PhoneBar({ system, active, listOpen, onSearch, onCommands, onNew
   const button = (it: Item) => {
     switch (it) {
       case "back": return (
-        <button key={it} type="button" data-bar="back" aria-label="Back" disabled={!back} onClick={() => go(-1)} onContextMenu={historyMenu(-1)}
+        <button key={it} type="button" data-bar="back" aria-label={t("common.back")} disabled={!back} onClick={() => go(-1)} onContextMenu={historyMenu(-1)}
           className={cn(BAR_SLOT, !back && off)}>
           <ChevronLeft className="size-7" strokeWidth={1.5} />
         </button>
       )
       case "forward": return (
-        <button key={it} type="button" data-bar="forward" aria-label="Forward" disabled={!forward} onClick={() => go(1)} onContextMenu={historyMenu(1)}
+        <button key={it} type="button" data-bar="forward" aria-label={t("phone.forward")} disabled={!forward} onClick={() => go(1)} onContextMenu={historyMenu(1)}
           className={cn(BAR_SLOT, !forward && off)}>
           <ChevronRight className="size-7" strokeWidth={1.5} />
         </button>
       )
       case "new": return (
-        <button key={it} type="button" data-bar="new" aria-label="New tab" onClick={(e) => newPhoneTab(e.currentTarget)} className={BAR_SLOT}>
+        <button key={it} type="button" data-bar="new" aria-label={t("phone.newTab")} onClick={(e) => newPhoneTab(e.currentTarget)} className={BAR_SLOT}>
           {BAR_PLUS}
         </button>
       )
       case "tabs": return <TabsButton key={it} listOpen={listOpen} />
       case "menu": return (
-        <button key={it} type="button" data-bar="menu" aria-label="Menu" aria-haspopup="menu" aria-expanded={menu} aria-controls="bar-menu"
+        <button key={it} type="button" data-bar="menu" aria-label={t("phone.menu")} aria-haspopup="menu" aria-expanded={menu} aria-controls="bar-menu"
           onClick={() => setMenuAt(menu ? null : here)} className={cn(BAR_SLOT, (menu || inMenu) && lit)}>
           <Menu className="size-6" strokeWidth={1.75} />
         </button>
@@ -113,24 +114,24 @@ export function PhoneBar({ system, active, listOpen, onSearch, onCommands, onNew
     <>
       {menu && (
         <>
-          <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-[60] cursor-default md:hidden" onClick={() => setMenuAt(null)} />
+          <button type="button" aria-label={t("phone.closeMenu")} tabIndex={-1} className="fixed inset-0 z-[60] cursor-default md:hidden" onClick={() => setMenuAt(null)} />
           <div className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--phone-bar)+0.5rem)] z-[61] mx-auto flex max-w-md justify-end md:hidden">
             <div id="bar-menu" role="menu" ref={fadeAwayOnUnmount} className="glass-strong pointer-events-auto w-56 rounded-[12px] p-1 animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-(--motion-fast)">
               <div>
                 <button type="button" role="menuitem" onClick={() => { setMenuAt(null); onNewNote() }} className={item}>
-                  <FilePlus className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">New note</span>
+                  <FilePlus className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">{t("phone.newNote")}</span>
                 </button>
                 <button type="button" role="menuitem" data-bar-menu="search" onClick={() => { setMenuAt(null); onSearch() }} className={item}>
-                  <Search className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">Search</span>
+                  <Search className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">{t("phone.search")}</span>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setMenuAt(null); onCommands() }} className={item}>
-                  <Command className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">Commands</span>
+                  <Command className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">{t("phone.commands")}</span>
                 </button>
-                {system.map((t) => (
-                  <a key={t.id} href={hrefOf(t)} role="menuitem" data-bar-menu={t.id} onClick={(e) => { e.preventDefault(); setMenuAt(null); openAppPage(t) }} className={item}>
-                    <t.icon className="size-[20px] text-primary" strokeWidth={2} />
-                    <span className="flex-1">{t.label}</span>
-                    {t.id === active?.id && <Check className="size-[18px] text-primary" strokeWidth={2.5} />}
+                {system.map((p) => (
+                  <a key={p.id} href={hrefOf(p)} role="menuitem" data-bar-menu={p.id} onClick={(e) => { e.preventDefault(); setMenuAt(null); openAppPage(p) }} className={item}>
+                    <p.icon className="size-[20px] text-primary" strokeWidth={2} />
+                    <span className="flex-1">{p.label}</span>
+                    {p.id === active?.id && <Check className="size-[18px] text-primary" strokeWidth={2.5} />}
                   </a>
                 ))}
               </div>
@@ -138,7 +139,7 @@ export function PhoneBar({ system, active, listOpen, onSearch, onCommands, onNew
           </div>
         </>
       )}
-      <nav ref={nav} data-phone-bar aria-label="Navigation" style={{ viewTransitionName: listOpen ? undefined : "phone-bar", touchAction: "none" }}
+      <nav ref={nav} data-phone-bar aria-label={t("phone.navigation")} style={{ viewTransitionName: listOpen ? undefined : "phone-bar", touchAction: "none" }}
         className={cn("sight-foot glass-strong z-30 md:hidden", BOTTOM_BAR)}>
         <div className="grid grid-cols-5 gap-0.5">{BAR.map(button)}</div>
       </nav>

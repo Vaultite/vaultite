@@ -1,0 +1,22 @@
+{
+  "app": "App",
+  "closeAllTabs": "Fechar todas as abas",
+  "closeMenu": "Fechar menu",
+  "closeOtherTabs": "Fechar outras abas",
+  "commands": "Comandos",
+  "dock": "Dock",
+  "forward": "Avançar",
+  "menu": "Menu",
+  "navigation": "Navegação",
+  "newNote": "Nova nota",
+  "newTab": "Nova aba",
+  "openRightSidebar": "Abrir barra lateral direita",
+  "openSidebar": "Abrir barra lateral",
+  "openTabs": "Abas abertas: {count}",
+  "paneOf": "Painel {pane} de {count}",
+  "panes": "Painéis",
+  "rightSidebar": "Barra lateral direita",
+  "search": "Buscar",
+  "sidebar": "Barra lateral",
+  "thePanel": "O painel {name}"
+}

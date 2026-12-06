@@ -5,6 +5,7 @@ import { answerUi } from "@/core/askers"
 import { fuzzy } from "@/core/fuzzy"
 import { marked, NoMatches, Palette, type Pick as How } from "@/components/Palette"
 import { signal } from "@/core/signal"
+import { t } from "@/core/i18n"
 import { isObj } from "../../../core/values.ts"
 
 export type Choice = { id: string; label: string; detail?: string
@@ -58,7 +59,7 @@ export function askText(o: Pick<Choose, "title" | "heading" | "placeholder" | "t
   hint: ReactNode; label: (text: string) => string; icon?: Choice["icon"]; onText: (text: string) => void }) {
   const { hint, label, icon, onText, ...rest } = o
   choose({ ...rest, items: [], empty: <p className="px-3 py-6 text-center text-[15px] text-muted-foreground">{hint}</p>,
-    other: (t) => (t.trim() ? { id: t.trim(), label: label(t.trim()), icon } : null), onPick: (it) => onText(it.id) })
+    other: (text) => (text.trim() ? { id: text.trim(), label: label(text.trim()), icon } : null), onPick: (it) => onText(it.id) })
 }
 
 export const Chooser = memo(function Chooser() {
@@ -75,14 +76,14 @@ answerUi("choose", (m, ended) => new Promise((done) => {
   const end = (answer: unknown) => { clearTimeout(timer); done(answer) }
   const prompt = str(m.prompt)
   c = {
-    title: prompt ?? "Pick one", heading: prompt, placeholder: items.length ? "Type to filter…" : "Type your answer…",
+    title: prompt ?? t("palette.pickOne"), heading: prompt, placeholder: items.length ? t("palette.typeToFilter") : t("palette.typeAnswer"),
     empty: items.length ? undefined : <span />,
     items: items.map((it, i) => {
       const name = str(it.icon), icon = name && anyIcon(name)
       return { id: String(i), label: str(it.label) ?? String(i + 1), detail: str(it.detail), ...(icon ? { icon } : {}) }
     }),
     current: typeof m.current === "number" ? String(m.current) : undefined,
-    other: m.other ? (t) => { typed = t; return { id: TYPED, label: `Use "${t}"` } } : undefined,
+    other: m.other ? (text) => { typed = text; return { id: TYPED, label: t("palette.useTyped", { text }) } } : undefined,
     onPick: (it) => end(it.id === TYPED ? { typed } : { index: Number(it.id) }),
     onDismiss: () => end(null),
   }
@@ -108,8 +109,9 @@ function Picker<C extends Choice>({ c, onClose }: { c: Choose<C>; onClose: () =>
       onPick={(it, how) => {
         if (it) { show(null); c.onPick(it, how) } else if (!q.trim() && c.onBlank) { show(null); c.onBlank() }
       }} heading={c.heading}
-      empty={c.empty ?? <NoMatches what="Nothing matches" query={q} />}
-      hints={field ? [["Enter", "to confirm"], ["Escape", "to cancel"]] : [["ArrowUp ArrowDown", "to navigate"], ["Enter", "to pick"], ...(c.modHint ? [["Mod+Enter", c.modHint] satisfies [string, string]] : []), ["Escape", "to dismiss"]]}
+      empty={c.empty ?? <NoMatches text={t("palette.nothingMatches", { query: q.trim() })} />}
+      hints={field ? [["Enter", t("palette.hintConfirm")], ["Escape", t("palette.hintCancel")]]
+        : [["ArrowUp ArrowDown", t("palette.hintNavigate")], ["Enter", t("palette.hintPick")], ...(c.modHint ? [["Mod+Enter", c.modHint] satisfies [string, string]] : []), ["Escape", t("palette.hintDismiss")]]}
       row={(h) => (
         <>
           {h.icon && <span className="flex size-5 shrink-0 items-center justify-center">{iconOf(h.icon)}</span>}

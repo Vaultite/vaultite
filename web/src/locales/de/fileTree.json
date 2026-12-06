@@ -1,0 +1,56 @@
+{
+  "changeIcon": "Symbol ändern",
+  "changeSortOrder": "Sortierung ändern",
+  "collapseAll": "Alle einklappen",
+  "couldntAddFiles": "Die Dateien konnten nicht hinzugefügt werden",
+  "couldntMakeIt": "Konnte nicht erstellt werden",
+  "couldntMove": "Konnte nicht bewegt werden",
+  "couldntRename": "Konnte nicht umbenannt werden",
+  "couldntRestore": "Konnte nicht wiederhergestellt werden",
+  "delete": "Löschen",
+  "deletePermanently": "Endgültig löschen",
+  "emptyTrash": "Papierkorb leeren",
+  "expandAll": "Alle ausklappen",
+  "files": "Dateien",
+  "hideArchivedFiles": "Archivierte Dateien ausblenden",
+  "itemCount": {
+    "one": "{count} Element",
+    "other": "{count} Elemente"
+  },
+  "move": "Bewegen",
+  "moveFileTo": "Datei bewegen nach …",
+  "moveFolderTo": "Ordner bewegen nach …",
+  "moveItemsTo": {
+    "one": "{count} Element bewegen nach …",
+    "other": "{count} Elemente bewegen nach …"
+  },
+  "moveNamedTo": "„{name}“ bewegen nach …",
+  "moveToFolder": "In Ordner bewegen",
+  "movedTo": {
+    "one": "Nach {folder} bewegt",
+    "other": "{count} Elemente nach {folder} bewegt"
+  },
+  "movedToTop": {
+    "one": "Auf die oberste Ebene des Tresors bewegt",
+    "other": "{count} Elemente auf die oberste Ebene des Tresors bewegt"
+  },
+  "newFolder": "Neuer Ordner",
+  "newName": "Neuer Name",
+  "newNote": "Neue Notiz",
+  "noFilesYet": "Noch keine Dateien.",
+  "note": "Notiz",
+  "openInNewTab": "In neuem Tab öffnen",
+  "restore": "Wiederherstellen",
+  "showLess": "Weniger anzeigen",
+  "showMore": {
+    "one": "{count} weiteren anzeigen",
+    "other": "{count} weitere anzeigen"
+  },
+  "sortCreatedNew": "Erstellt (neu nach alt)",
+  "sortCreatedOld": "Erstellt (alt nach neu)",
+  "sortModifiedNew": "Geändert (neu nach alt)",
+  "sortModifiedOld": "Geändert (alt nach neu)",
+  "sortNameAsc": "Dateiname (A bis Z)",
+  "sortNameDesc": "Dateiname (Z bis A)",
+  "undo": "Widerrufen"
+}

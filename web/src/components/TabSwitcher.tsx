@@ -30,11 +30,12 @@ import { TabPreview } from "@/components/TabPreview"
 import { spring, unmark, useLingeringSheet } from "@/core/motion"
 import { fling, glide, shownAt, stopFor, within } from "@/core/pager"
 import { moves, paced } from "@/core/animation"
-import { cn, plural } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { hasWords } from "@/core/fuzzy"
 import { Drawn, Guard } from "@/components/Guard"
 import { HeldView, viewBody } from "@/components/Workspace"
 import { closestOf } from "@/core/dom"
+import { t } from "@/core/i18n"
 
 const GLIDE = spring(0.32, 0.86)
 const CLOSE_UP = spring(0.3, 1)
@@ -226,7 +227,7 @@ function TabCard({ store, tab, info, current, into, lifted, onPick, menu, pane, 
         onPointerCancel={() => { const d = drag.current; drag.current = null; d?.quit?.(); if (d?.axis === "x") slide(0, true) }}>
         <Ground className={picked || into ? "ring-[3px] ring-[var(--primary)]" : current ? "ring-2 ring-[var(--primary)]" : "ring-[0.5px] ring-border"} />
         <CardFace store={store} tab={tab} info={info} current={current} panes={panes} />
-        <CardButtons label={info.label} closeLabel={pane ? `${info.label} pane` : info.label} current={current} tap={pane ? undefined : { "aria-pressed": picked || undefined, ...selectedAttr(picked) }}
+        <CardButtons label={info.label} closeLabel={pane ? t("tabs.paneNamed", { name: info.label }) : info.label} current={current} tap={pane ? undefined : { "aria-pressed": picked || undefined, ...selectedAttr(picked) }}
           onOpen={(e) => { if (!swiped.current && (pane || !selectClick(e, TABS, tab.id))) onPick(e) }} onClose={() => close()}
           panes={onPanes && panesOf(tab).length > 1 ? { n: panesOf(tab).length, open: onPanes } : undefined} middleCloses />
       </div>
@@ -256,12 +257,12 @@ function CardButtons({ label, closeLabel = label, current, tap, onOpen, onClose,
       onAuxClick={middleCloses ? (e) => { if (e.button === 1) { e.preventDefault(); onClose() } } : undefined}
       className="absolute inset-0 cursor-pointer rounded-[14px] active:bg-foreground/[0.06]" />
     {panes && (
-      <button type="button" data-card-panes={panes.n} onClick={panes.open} onPointerDown={(e) => e.stopPropagation()} data-no-drag aria-label={`Show ${panes.n} panes`}
+      <button type="button" data-card-panes={panes.n} onClick={panes.open} onPointerDown={(e) => e.stopPropagation()} data-no-drag aria-label={t("tabs.showPanesCount", { count: panes.n })}
         className="absolute top-0 right-9 grid size-11 cursor-pointer place-items-center text-muted-foreground active:opacity-50">
         <Columns2 className="size-4" strokeWidth={2} />
       </button>
     )}
-    <button type="button" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} data-no-drag aria-label={`Close ${closeLabel}`}
+    <button type="button" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} data-no-drag aria-label={t("tabs.closeNamed", { name: closeLabel })}
       className="absolute top-0 right-0 grid size-11 cursor-pointer place-items-center text-muted-foreground active:opacity-50">
       <X className="size-[17px]" strokeWidth={2.25} />
     </button>
@@ -288,7 +289,7 @@ function GroupCard({ store, group: g, tabs, info, current, lit, onOpen }: { stor
           ))}
           {n > 4 && <span className="grid place-items-center rounded-[8px] bg-background text-[15px] font-semibold text-muted-foreground">+{n - 3}</span>}
         </span>
-        <CardButtons label={`${name}, ${plural(n, "tab")}`} closeLabel={name} onOpen={onOpen} onClose={() => closeGroup(g.id)} />
+        <CardButtons label={t("tabs.groupWithCount", { name, count: n })} closeLabel={name} onOpen={onOpen} onClose={() => closeGroup(g.id)} />
       </div>
     </div>
   )
@@ -469,12 +470,12 @@ function TabsSearch({ query, setQuery }: { query: string; setQuery: (q: string |
     <TabsBar className="gap-3 px-4 md:mr-11">
       <label className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-[10px] bg-foreground/[0.06] px-2">
         <Search className="size-[17px] shrink-0 text-muted-foreground" strokeWidth={2} />
-        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tabs" aria-label="Search tabs" data-tabs-query
+        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tabs.searchTabs")} aria-label={t("tabs.searchTabs")} data-tabs-query
           enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
           onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setQuery(null) } }}
           className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-tertiary" />
       </label>
-      <button type="button" onClick={() => setQuery(null)} className="h-11 shrink-0 cursor-pointer text-[17px] text-primary active:opacity-50">Cancel</button>
+      <button type="button" onClick={() => setQuery(null)} className="h-11 shrink-0 cursor-pointer text-[17px] text-primary active:opacity-50">{t("tabs.cancel")}</button>
     </TabsBar>
   )
 }
@@ -489,7 +490,7 @@ function TabsHeader({ title, count, pages, at, menu, more, query, setQuery, item
   return (
     <TabsBar className="grid grid-cols-[1fr_minmax(0,auto)_1fr] px-1 md:mr-8">
       <div className="flex items-center">
-        <button type="button" aria-label="Search tabs" data-tabs-search onClick={() => setQuery("")} className={NAV_BUTTON}>
+        <button type="button" aria-label={t("tabs.searchTabs")} data-tabs-search onClick={() => setQuery("")} className={NAV_BUTTON}>
           <Search className="size-[22px]" strokeWidth={1.9} />
         </button>
       </div>
@@ -497,7 +498,7 @@ function TabsHeader({ title, count, pages, at, menu, more, query, setQuery, item
         className={cn("flex min-w-0 cursor-pointer items-center justify-center self-stretch px-1 active:opacity-50 disabled:cursor-default", dots && "pb-2.5")}>
         {Mark && <Mark data-tabs-workspace-icon className="mr-1.5 size-[18px] shrink-0" strokeWidth={2} style={here?.tint ? { color: colorVar(here.tint) } : undefined} />}
         <h2 data-tabs-title className="min-w-0 truncate text-[17px] leading-[22px] font-semibold">{title}</h2>
-        <span data-tabs-count className="ml-1.5 shrink-0 text-[17px] leading-[22px] text-muted-foreground tabular-nums" aria-label={plural(count, "tab")}>{count}</span>
+        <span data-tabs-count className="ml-1.5 shrink-0 text-[17px] leading-[22px] text-muted-foreground tabular-nums" aria-label={t("tabs.tabCount", { count })}>{count}</span>
         {menu && <ChevronDown className="ml-1 size-4 shrink-0 text-muted-foreground" strokeWidth={2.25} />}
       </button>
       {dots && (
@@ -508,7 +509,7 @@ function TabsHeader({ title, count, pages, at, menu, more, query, setQuery, item
       )}
       <div className="flex items-center justify-end">
         {items}
-        <button type="button" aria-label="More" aria-haspopup="menu" data-tabs-more onClick={(e) => menuBelow(e, more())} className={cn(NAV_BUTTON, "-mr-0.5")}>
+        <button type="button" aria-label={t("tabs.more")} aria-haspopup="menu" data-tabs-more onClick={(e) => menuBelow(e, more())} className={cn(NAV_BUTTON, "-mr-0.5")}>
           <Ellipsis className="size-[22px]" strokeWidth={2} />
         </button>
       </div>
@@ -634,7 +635,7 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
     else placeTabBy(id, h.kind, h.tab, open?.g.id ?? null)
     keepShown(shown)
   }, {
-    hint: (h) => (h.kind === "into" ? "Group" : h.kind === "join" ? "Add to group" : h.kind === "out" && h.via !== "here" ? "Remove from group" : undefined),
+    hint: (h) => (h.kind === "into" ? t("tabs.group") : h.kind === "join" ? t("tabs.addToGroupHint") : h.kind === "out" && h.via !== "here" ? t("tabs.removeFromGroup") : undefined),
     end: () => {
       scroller.current.stop()
       carry.current = null
@@ -659,7 +660,7 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
     if (h.kind === "swap") paneIntoPane(item.pane!, h.pane, "center"); else paneToTab(item.pane!)
     keepShown(shown)
   }, {
-    hint: (h) => (h.kind === "swap" ? "Swap" : "Move to new tab"),
+    hint: (h) => (h.kind === "swap" ? t("tabs.swap") : t("tabs.moveToNewTab")),
     end: () => {
       const at = paneAt.current, g = grab
       if (at && g) landing = { id: g.id, x: at.x - g.dx, y: at.y - g.dy }
@@ -704,22 +705,22 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
   const curTo = focusedPane(cur).to
   const ctx = { store, open: true, phone: true, file: tabPath(curTo) ?? "", tab: curTo }
   const draw = (items: typeof header) => items.map(({ key, item }) => (
-    <div key={key} data-header-item={key} className="flex min-w-0 items-center"><Guard what="This item"><Drawn draw={() => item.render(ctx)} /></Guard></div>
+    <div key={key} data-header-item={key} className="flex min-w-0 items-center"><Guard what={t("sidebar.thisItem")}><Drawn draw={() => item.render(ctx)} /></Guard></div>
   ))
   const count = open ? open.tabs.length : tabCount(ws)
   const host = workspaces()
   const pages = host?.list() ?? []
   const at = host ? pages.findIndex((w) => w.n === host.current()) : -1
   const q = query?.trim().toLowerCase() ?? ""
-  const found = q ? all.filter((t) => hasWords(q, `${info(t).label}\n${placesIn(t).map((p) => p.to).join("\n")}`)) : null
+  const found = q ? all.filter((x) => hasWords(q, `${info(x).label}\n${placesIn(x).map((p) => p.to).join("\n")}`)) : null
   const recentlyClosed = (): MenuItem[] => closedTabs().slice(0, 10).map((e) =>
-    ({ label: closedName(e, (t) => info(t).label), icon: info(e.tabs[0]).icon, hint: closedMeta(e), run: () => reopenClosed(e.id) }))
+    ({ label: closedName(e, (x) => info(x).label), icon: info(e.tabs[0]).icon, hint: closedMeta(e), run: () => reopenClosed(e.id) }))
   const more = (): MenuItem[] => [
-    { label: "Select tabs", icon: CheckSquare, run: () => startSelecting(TABS) },
+    { label: t("tabs.selectTabs"), icon: CheckSquare, run: () => startSelecting(TABS) },
     ...commandItems("tabs:organize", "tabs:organize-undo"),
-    ...[recentlyClosed()].filter((x) => x.length).map((items) => ({ label: "Recently closed", icon: RotateCcw, run: () => {}, items })),
-    { label: "Close other tabs", icon: X, sep: true, disabled: all.length < 2, run: () => closeTabIds(all.filter((t) => t.id !== cur.id).map((t) => t.id)) },
-    { label: all.length === 1 ? "Close tab" : `Close all ${all.length} tabs`, danger: true, run: () => closeTabIds(all.map((t) => t.id)) },
+    ...[recentlyClosed()].filter((x) => x.length).map((items) => ({ label: t("tabs.recentlyClosed"), icon: RotateCcw, run: () => {}, items })),
+    { label: t("tabs.closeOtherTabs"), icon: X, sep: true, disabled: all.length < 2, run: () => closeTabIds(all.filter((x) => x.id !== cur.id).map((x) => x.id)) },
+    { label: all.length === 1 ? t("tabs.closeTab") : t("tabs.closeAllCount", { count: all.length }), danger: true, run: () => closeTabIds(all.map((x) => x.id)) },
   ]
   const peek = (w: WorkspaceInfo) => (
     <div className={grid}>
@@ -733,14 +734,14 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
     <>
       <Pager pages={pages} at={open || openSplit || found ? -1 : at} go={(n) => host?.switchTo(n)} peek={peek}
         head={<>
-          <TabsHeader title={host ? pages[at]?.label ?? "Workspace" : "Tabs"} count={found ? found.length : count} pages={pages} at={at}
+          <TabsHeader title={host ? pages[at]?.label ?? t("tabs.workspace") : t("tabs.tabs")} count={found ? found.length : count} pages={pages} at={at}
             menu={host ? host.menu : null} more={more} query={query} setQuery={setQuery} items={draw(header.filter((h) => !h.item.phoneBar))} />
           {openSplit && !found && (
             <div data-group-head data-split-head={openSplit.id} className={cn("-mx-2 mb-3 flex items-center rounded-[12px] px-2 transition-colors duration-(--motion-fast)",
               paneHit?.kind === "out" && "bg-primary/15 ring-2 ring-[var(--primary)]")}>
               <button type="button" data-group-back onClick={() => setSplit(null)}
                 className="-ml-2 flex h-11 min-w-0 cursor-pointer items-center pr-2 text-[17px] text-primary active:opacity-50">
-                <ChevronLeft className="size-[24px] shrink-0" strokeWidth={2} /><span className="truncate">{open ? groupName(open.g) : "All tabs"}</span>
+                <ChevronLeft className="size-[24px] shrink-0" strokeWidth={2} /><span className="truncate">{open ? groupName(open.g) : t("tabs.allTabs")}</span>
               </button>
               <span className="ml-auto flex h-11 min-w-0 items-center gap-2 pl-4 text-[15px] font-semibold text-muted-foreground">
                 <Columns2 aria-hidden className="size-4 shrink-0" strokeWidth={2} /><span className="truncate">{info(openSplit).label}</span>
@@ -752,7 +753,7 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
               hit?.kind === "out" && hit.via === "head" && "bg-primary/15 ring-2 ring-[var(--primary)]")}>
               <button type="button" data-group-back onClick={() => setOpened(null)}
                 className="-ml-2 flex h-11 cursor-pointer items-center pr-2 text-[17px] text-primary active:opacity-50">
-                <ChevronLeft className="size-[24px]" strokeWidth={2} />All tabs
+                <ChevronLeft className="size-[24px]" strokeWidth={2} />{t("tabs.allTabs")}
               </button>
               <GroupTitle key={open.g.id} group={open.g} />
             </div>
@@ -762,7 +763,7 @@ export function TabSwitcher({ store, info }: { store: Store; info: Info }) {
           <div className={grid} data-select-list={TABS}>
             {found ? found.map(card) : openSplit ? placesIn(openSplit).map((p) => paneCard(openSplit, p)) : open ? inOrder(open.tabs).map(card) : cards(inOrder(all))}
           </div>
-          {found && !found.length && <p className="py-10 text-center text-[17px] text-muted-foreground">No tabs match “{query?.trim()}”</p>}
+          {found && !found.length && <p className="py-10 text-center text-[17px] text-muted-foreground">{t("tabs.noTabsMatchQuery", { query: query?.trim() ?? "" })}</p>}
         </div>
       </Pager>
       <SheetBar left={draw(header.filter((h) => h.item.phoneBar))} group={open?.g.id} lit={hit?.kind === "out" && hit.via === "bar"}
@@ -784,7 +785,7 @@ function GroupTitle({ group: g }: { group: Group }) {
   if (editing) return (
     <label className="ml-auto flex h-11 min-w-0 flex-1 items-center justify-end gap-2 pl-4">
       {dot}
-      <input ref={field} defaultValue={g.name} placeholder={groupName({ ...g, name: "" })} aria-label="Group name" spellCheck={false} autoComplete="off" enterKeyHint="done"
+      <input ref={field} defaultValue={g.name} placeholder={groupName({ ...g, name: "" })} aria-label={t("tabs.groupName")} spellCheck={false} autoComplete="off" enterKeyHint="done"
         onBlur={() => done(true)}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
@@ -795,7 +796,7 @@ function GroupTitle({ group: g }: { group: Group }) {
     </label>
   )
   return (
-    <button type="button" data-group-title aria-label={`Rename ${groupName(g)}`} onContextMenu={menuFor(() => groupMenu(g.id, "phone"))}
+    <button type="button" data-group-title aria-label={t("tabs.renameNamed", { name: groupName(g) })} onContextMenu={menuFor(() => groupMenu(g.id, "phone"))}
       // (focused within the tap, or iOS keeps the keyboard down)
       onClick={() => { flushSync(() => setEditing(true)); field.current?.focus(); field.current?.select() }}
       className="ml-auto flex h-11 min-w-0 cursor-pointer items-center gap-2 pl-4 text-[15px] font-semibold text-muted-foreground active:opacity-50">
@@ -811,7 +812,7 @@ function SheetBar({ left, group, lit, add }: { left: ReactNode; group?: string; 
   return createPortal(
     <>
       <div className="col-span-2 flex min-w-0 items-center">{left}</div>
-      <button type="button" aria-label={add ? "New pane" : "New tab"} data-tabs-new onClick={(e) => (add ? add() : newPhoneTab(e.currentTarget, group))}
+      <button type="button" aria-label={add ? t("tabs.newPane") : t("tabs.newTab")} data-tabs-new onClick={(e) => (add ? add() : newPhoneTab(e.currentTarget, group))}
         className={cn(BAR_SLOT, lit && "bg-primary/15 ring-2 ring-[var(--primary)]")}>
         {BAR_PLUS}
       </button>

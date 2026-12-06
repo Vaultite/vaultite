@@ -1,0 +1,58 @@
+{
+  "allSet": "You're all set",
+  "allow": "Allow…",
+  "allowed": "Allowed",
+  "alsoHere": {
+    "one": "{names} is here too: Settings > AI can add it.",
+    "other": "{names} are here too: Settings > AI can add them."
+  },
+  "changeLater": "You can change this in Settings.",
+  "chooseLayout": "Choose a layout",
+  "chooseLayoutSub": "It changes behind this card as you pick. Settings > Appearance has it too.",
+  "connectLater": "You can connect the Claude or ChatGPT app, or a coding agent, any time in Settings.",
+  "couldntComputerUse": "Couldn't turn on computer use",
+  "couldntOpenSystemSettings": "Couldn't open System Settings",
+  "couldntSetUp": "Couldn't set up the vault",
+  "couldntTurnOnAgents": "Couldn't turn on the agents",
+  "dark": "Dark",
+  "findsAnyNote": "It finds any note in a moment.",
+  "found": {
+    "one": "{names} is on this computer",
+    "other": "{names} are on this computer"
+  },
+  "foundMac": {
+    "one": "{names} is on this Mac",
+    "other": "{names} are on this Mac"
+  },
+  "light": "Light",
+  "notAdded": {
+    "one": "{names} is on this computer: Settings > AI can add it, and connect the Claude or ChatGPT app.",
+    "other": "{names} are on this computer: Settings > AI can add them, and connect the Claude or ChatGPT app."
+  },
+  "notAddedMac": {
+    "one": "{names} is on this Mac: Settings > AI can add it, and connect the Claude or ChatGPT app.",
+    "other": "{names} are on this Mac: Settings > AI can add them, and connect the Claude or ChatGPT app."
+  },
+  "pageOf": "Page {page} of {count}",
+  "permissionsSub": "Optional. With these, agents can see your screen and use your apps, only when you ask.",
+  "permissionsTitle": "Let agents use your Mac",
+  "plugins": "Plugins",
+  "pressToFind": "Press {keys} to find any note.",
+  "settings": "Settings",
+  "system": "System",
+  "thatsTheOne": "That's the one",
+  "theme": "Theme",
+  "use": {
+    "one": "Use it",
+    "other": "Use them"
+  },
+  "useInVaultite": {
+    "one": "Use it in Vaultite? It works in its terminals and on your notes, when you ask.",
+    "other": "Use them in Vaultite? They work in its terminals and on your notes, when you ask."
+  },
+  "vaultReady": "Your vault is ready.",
+  "whereToChange": "Change the layout in {settings}, and add features in {plugins}.",
+  "whyAccessibility": "To click and type in your apps",
+  "whyScreen": "To see what's on your screen",
+  "withoutAi": "Vaultite works fully without AI"
+}

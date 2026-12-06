@@ -23,6 +23,7 @@ import { usePanelLayout } from "@/components/panelLayout"
 import { arrive, foldPanel, liftedHeight, settle } from "@/components/panelMotion"
 import { betweenPanels, bringsFiles, closeMovedIn, draggedPanels, intoHint, movesIn, stillHome } from "@/components/panelDrop"
 import { filePanelPath } from "../../../core/sidebars.ts"
+import { t } from "@/core/i18n"
 
 import { modeJustSwitched, useSidebarMode, setSidebarMode } from "@/core/sidebarmode"
 import { PanelAlone, PanelFold, PanelHeading, SidebarHeading } from "@/components/SidebarHeading"
@@ -97,7 +98,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
             <div key={key} data-panel={key} data-ui={`panel:${key}`} role="group" aria-label={panel.title} data-rail-section className="flex shrink-0 flex-col" onContextMenu={menuFor(() => panelMenu(key, side))}>
               {panel.flyout
                 ? <RailFlyout panel={panel} ctx={{ ...ctx, panel: key }} open={flying === key} setOpen={(v) => setFlying(v ? key : null)} />
-                : <Guard what={`The ${panel.title} panel`}><Drawn draw={() => panel.render({ ...ctx, panel: key })} /></Guard>}
+                : <Guard what={t("sidebar.panelNamed", { name: panel.title })}><Drawn draw={() => panel.render({ ...ctx, panel: key })} /></Guard>}
             </div>
           ))}
         </div>
@@ -133,7 +134,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
                 <PanelFold.Provider value={{ collapsed: folded, toggle: () => foldPanel(box.current, key, () => togglePanelCollapsed(key)), controls: panelId(key) }}>
                   <PanelHeading.Provider value={heading}>
                     {panel.heading !== false && <SidebarHeading title={panel.heading ?? panel.title} open>{panel.actions?.({ ...shown, panel: key })}</SidebarHeading>}
-                    <Guard what={`The ${panel.title} panel`}><Drawn draw={() => panel.render({ ...shown, panel: key })} /></Guard>
+                    <Guard what={t("sidebar.panelNamed", { name: panel.title })}><Drawn draw={() => panel.render({ ...shown, panel: key })} /></Guard>
                   </PanelHeading.Provider>
                 </PanelFold.Provider>
               </div>
@@ -143,7 +144,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
             <div aria-hidden data-panel-divider className="relative h-0 shrink-0"><div className="absolute inset-x-1.5 top-0 border-t-[0.5px] border-border" /></div>
           )}
           {divider && (
-            <Resizer horizontal label={`Resize ${panel.title}`} resetTip="fit it to its content" className="relative -my-1 h-2 shrink-0"
+            <Resizer horizontal label={t("sidebar.resizeNamed", { name: panel.title })} resetTip={t("sidebar.fitToContent")} className="relative -my-1 h-2 shrink-0"
               onStart={(_x, y) => fit.start(key, y)} onDrag={(_x, y) => fit.move(y)} onEnd={fit.end}
               onReset={() => setPanelHeight(key, null, box.current?.clientHeight)} />
           )}
@@ -152,7 +153,7 @@ export function SidebarPanels({ head, side = "left", ...ctx }: SidebarCtx & { he
       }) : (
         <div data-stack-empty className={cn("mx-1 mt-2 grid min-h-24 flex-1 place-items-center rounded-[6px] border border-dashed px-4 text-center text-[12px] text-muted-foreground transition-colors",
           hit ? "border-primary/60 bg-primary/10 text-foreground" : "border-border")}>
-          Drag panels here
+          {t("sidebar.dragPanelsHere")}
         </div>
       )}
       {making?.includes(INCOMING) && <div aria-hidden data-slide={INCOMING} data-slide-fixed className={cn("absolute inset-x-1 top-0 h-7", liftedHeight() && "bg-transparent")} style={{ height: liftedHeight() }} />}
@@ -169,8 +170,8 @@ function SidebarMode({ of: { key, panel }, ctx }: { of: PanelOf; ctx: SidebarCtx
     const own: MenuItem[] = panel.menu?.() ?? []
     const view = panel.view
     const tab = panel.tab?.() ?? (view ? { name: panel.title, open: () => openView(view, { newTab: true }) } : null)
-    return [...own, ...(tab ? [{ label: `Open ${tab.name} in a tab`, icon: SquareArrowOutUpRight, sep: !!own.length, run: tab.open }] : []),
-      { label: "Show panels", icon: Layers, sep: true, run: leaveMode }]
+    return [...own, ...(tab ? [{ label: t("sidebar.openInTab", { name: tab.name }), icon: SquareArrowOutUpRight, sep: !!own.length, run: tab.open }] : []),
+      { label: t("sidebar.showPanels"), icon: Layers, sep: true, run: leaveMode }]
   }
   const draw = { ...ctx, panel: key, open: true, bounded: true, mode: true }
   const [fades] = useState(modeJustSwitched)
@@ -180,7 +181,7 @@ function SidebarMode({ of: { key, panel }, ctx }: { of: PanelOf; ctx: SidebarCtx
       <PanelFold.Provider value={null}>
         <PanelAlone.Provider value={leaveMode}>
           {panel.heading !== false && <SidebarHeading title={panel.heading ?? panel.title} open>{panel.actions?.(draw)}</SidebarHeading>}
-          <Guard what={`The ${panel.title} panel`}><Drawn draw={() => panel.render(draw)} /></Guard>
+          <Guard what={t("sidebar.panelNamed", { name: panel.title })}><Drawn draw={() => panel.render(draw)} /></Guard>
         </PanelAlone.Provider>
       </PanelFold.Provider>
     </div>
@@ -206,15 +207,15 @@ export function SidebarToggle({ side, open, empty, onClick, className, style }: 
   }, (item) => {
     dockAtEnd(draggedPanels(item), side)
     closeMovedIn(item)
-  }, { hint: () => `To the ${side} sidebar` })
+  }, { hint: () => t(side === "left" ? "sidebar.toLeftSidebar" : "sidebar.toRightSidebar") })
   const Icon = side === "left" ? PanelLeft : PanelRight
-  const name = side === "left" ? "left sidebar" : "right sidebar"
+  const name = t(side === "left" ? (open ? "sidebar.hideLeftSidebar" : "sidebar.showLeftSidebar") : open ? "sidebar.hideRightSidebar" : "sidebar.showRightSidebar")
   const keys = useCommandKeys(side === "left" ? "sidebar:toggle" : "sidebar:toggle-right", true)
   const carried = item ? draggedPanels(item) : []
   const dragging = carried.some((k) => sideOf(k) !== side)
   return (
     <button ref={el} type="button" data-sidebar-toggle={side === "right" ? "right" : ""} data-ui={side === "right" ? "button:sidebar:toggle-right" : "button:sidebar:toggle"} onClick={onClick} style={style}
-      aria-label={`${open ? "Hide" : "Show"} ${name}`} aria-expanded={open} data-tip={dragging ? undefined : `${open ? "Hide" : "Show"} ${name}${keys}`} data-tip-side={side === "right" ? "left" : undefined}
+      aria-label={name} aria-expanded={open} data-tip={dragging ? undefined : `${name}${keys}`} data-tip-side={side === "right" ? "left" : undefined}
       className={cn("fixed top-[calc(env(safe-area-inset-top)+--spacing(1.5))] z-30 hidden size-7 cursor-pointer place-items-center rounded-[5px] transition-[color,background-color,box-shadow,scale] duration-(--motion-fast) ease-(--ease-out) hover:bg-foreground/[0.06] hover:text-foreground md:grid",
         side === "left" ? "left-[calc(env(safe-area-inset-left)+--spacing(2))]" : "right-[calc(env(safe-area-inset-right)+--spacing(2))]",
         hit ? "scale-110 bg-primary/15 text-primary ring-1 ring-primary" : dragging ? "bg-primary/[0.06] text-primary ring-1 ring-primary/40" : empty ? "text-tertiary" : "text-muted-foreground", className)}>
@@ -259,7 +260,7 @@ export function RailFlyout({ panel, ctx, open, setOpen, bar, button = !!bar }: {
           style={{ ...(at.left === undefined ? { [side]: `calc(${space(RAIL)} + 6px)` } : { left: at.left }), top: at.top, width, ...(panel.tall ? { height: Math.min(560, innerHeight * 0.7) } : { maxHeight: innerHeight - 16 }) }}>
           <PanelFold.Provider value={null}>
             {panel.heading !== false && <SidebarHeading title={panel.heading ?? panel.title} open>{panel.actions?.({ ...ctx, open: true, flyout: true, bounded: true })}</SidebarHeading>}
-            <Guard what={`The ${panel.title} panel`}><Drawn draw={() => panel.render({ ...ctx, open: true, flyout: true, bounded: true })} /></Guard>
+            <Guard what={t("sidebar.panelNamed", { name: panel.title })}><Drawn draw={() => panel.render({ ...ctx, open: true, flyout: true, bounded: true })} /></Guard>
           </PanelFold.Provider>
         </div>,
         document.body,
@@ -307,35 +308,35 @@ export function panelMenu(key?: string, side?: Side): MenuItem[] {
   const other: Side = here === "left" ? "right" : "left"
   const all = sidebarPanels(disabled)
   const hiddenWhileEmpty = (k: string) => { const el = document.querySelector(`[data-panel="${CSS.escape(k)}"]`); return !!el?.querySelector("[data-panel-empty]") && getComputedStyle(el).display === "none" }
-  const choice = (p: PanelOf, hint?: string): CheckItem => ({ key: p.key, label: p.panel.title, icon: panelIcon(p), hint: hint ?? (hiddenWhileEmpty(p.key) ? "Hidden while empty" : barHint(p.key)) })
+  const choice = (p: PanelOf, hint?: string): CheckItem => ({ key: p.key, label: p.panel.title, icon: panelIcon(p), hint: hint ?? (hiddenWhileEmpty(p.key) ? t("sidebar.hiddenWhileEmpty") : barHint(p.key)) })
   const list = checklist(`panels:${here}`, {
     on: panelsIn(here, s, disabled).map((p) => choice(p)),
-    off: [all.filter((p) => !sideOf(p.key, s)).map((p) => choice(p)), panelsIn(other, s, disabled).map((p) => choice(p, `${other === "left" ? "Left" : "Right"} sidebar`))],
+    off: [all.filter((p) => !sideOf(p.key, s)).map((p) => choice(p)), panelsIn(other, s, disabled).map((p) => choice(p, t(other === "left" ? "sidebar.leftSidebar" : "sidebar.rightSidebar")))],
     set: (k, on, before) => (!on ? hidePanel(k) : before ? dockPanel(k, { side: here, before }) : dockAtEnd(k, here)),
   })
-  list.push({ label: "Customize sidebars…", icon: SlidersHorizontal, sep: true, run: () => openDetail("sidebars") })
+  list.push({ label: t("sidebar.customizeSidebars"), icon: SlidersHorizontal, sep: true, run: () => openDetail("sidebars") })
   if (!key || !all.some((p) => p.key === key)) return list
   const me = all.find((p) => p.key === key)!.panel, view = me.view
   const own: MenuItem[] = me.menu?.() ?? []
   const tab = me.tab?.() ?? (view ? { name: me.title, open: () => openView(view, { newTab: true }) } : null)
-  const open: MenuItem[] = tab ? [{ label: `Open ${tab.name} in a tab`, icon: SquareArrowOutUpRight, sep: !!own.length, run: tab.open }] : []
+  const open: MenuItem[] = tab ? [{ label: t("sidebar.openInTab", { name: tab.name }), icon: SquareArrowOutUpRight, sep: !!own.length, run: tab.open }] : []
   const docked = !!s.dock?.includes(key)
   // (a quiet heading can't be clicked to fold on touch, where nothing points at it)
-  const fold: MenuItem[] = sideOf(key, s) && headingMode(me) !== "shown" && !s.collapsed.includes(key) ? [{ label: `Fold ${me.title}`, icon: ChevronsDownUp, sep: !!(own.length || open.length), run: () => togglePanelCollapsed(key) }] : []
-  const dock: MenuItem[] = me.dockable && !isDesktop() ? [{ label: docked ? "Take out of the dock" : "Put in the dock", icon: docked ? PanelBottomClose : PanelBottom, sep: !!(own.length || open.length), run: () => setPanelDocked(key, !docked) }] : []
+  const fold: MenuItem[] = sideOf(key, s) && headingMode(me) !== "shown" && !s.collapsed.includes(key) ? [{ label: t("sidebar.foldNamed", { name: me.title }), icon: ChevronsDownUp, sep: !!(own.length || open.length), run: () => togglePanelCollapsed(key) }] : []
+  const dock: MenuItem[] = me.dockable && !isDesktop() ? [{ label: docked ? t("sidebar.takeOutOfDock") : t("sidebar.putInDock"), icon: docked ? PanelBottomClose : PanelBottom, sep: !!(own.length || open.length), run: () => setPanelDocked(key, !docked) }] : []
   return [...own, ...open, ...fold, ...dock,
-    { label: "Panels", icon: Layers, sep: !!(own.length || open.length || fold.length || dock.length), run: () => {}, items: list },
+    { label: t("sidebar.panels"), icon: Layers, sep: !!(own.length || open.length || fold.length || dock.length), run: () => {}, items: list },
     ...(me.tabList ? commandItems("tab:sidebar", "setting:pane-tab-bars").map((it, i) => ({ ...it, sep: i === 0 })) : []),
-    { label: `Move to ${other} sidebar`, icon: other === "right" ? PanelRight : PanelLeft, sep: !me.tabList, run: () => dockAtEnd(key, other) },
+    { label: t(other === "left" ? "sidebar.moveToLeftSidebar" : "sidebar.moveToRightSidebar"), icon: other === "right" ? PanelRight : PanelLeft, sep: !me.tabList, run: () => dockAtEnd(key, other) },
     ...toBars(key),
-    { label: `Hide ${me.title}`, icon: EyeOff, run: () => hideEverywhere(key) },
+    { label: t("sidebar.hideNamed", { name: me.title }), icon: EyeOff, run: () => hideEverywhere(key) },
   ]
 }
 
-const barHint = (key: string) => { const bar = isDesktop() ? barOf(key) : null; return bar ? (bar === "header" ? "Header" : "Bottom bar") : undefined }
+const barHint = (key: string) => { const bar = isDesktop() ? barOf(key) : null; return bar ? t(bar === "header" ? "sidebar.header" : "sidebar.bottomBar") : undefined }
 const toBars = (key: string): MenuItem[] => (isDesktop() && canGoInBar(key) ? [
-  { label: "Move to header", icon: PanelTop, run: () => placeInBar(key, "header") },
-  { label: "Move to bottom bar", icon: PanelBottom, run: () => placeInBar(key, "foot") },
+  { label: t("sidebar.moveToHeader"), icon: PanelTop, run: () => placeInBar(key, "header") },
+  { label: t("sidebar.moveToBottomBar"), icon: PanelBottom, run: () => placeInBar(key, "foot") },
 ] : [])
 function hideEverywhere(key: string) {
   takeOutOfBars(key)
@@ -404,7 +405,7 @@ export function SidebarRow({ icon: Icon, iconClassName, tint, badge, tag, mark, 
         <span className="relative -ml-2 self-stretch">
           <span data-row-actions className="invisible absolute inset-y-0 right-0 flex items-center gap-0.5 opacity-0 transition-[opacity,visibility] duration-(--motion-fast) group-hover/row:visible group-hover/row:opacity-100">
             {actions}
-            {dots && !coarse && <HeadingButton icon={Ellipsis} label={`More for ${text ?? "this"}`} tip="More" data-no-drag data-row-more onClick={rightClickBelow} />}
+            {dots && !coarse && <HeadingButton icon={Ellipsis} label={text ? t("sidebar.moreFor", { name: text }) : t("sidebar.moreForThis")} tip={t("sidebar.more")} data-no-drag data-row-more onClick={rightClickBelow} />}
           </span>
         </span>
       )}
@@ -457,13 +458,13 @@ export function SidebarSearch({ open }: SidebarCtx) {
   const side = useContext(SidebarSide)
   const keys = useCommandKeys("switcher:open", true)
   return (
-    <button type="button" data-sidebar-search data-ui="button:switcher:open" data-panel-handle={open ? "" : undefined} data-heading="Search" onClick={() => runCommandById("switcher:open")} data-tip={open ? undefined : `Search${keys}`} data-tip-side={side === "right" ? "left" : "right"} aria-label="Search"
+    <button type="button" data-sidebar-search data-ui="button:switcher:open" data-panel-handle={open ? "" : undefined} data-heading={t("sidebar.search")} onClick={() => runCommandById("switcher:open")} data-tip={open ? undefined : `${t("sidebar.search")}${keys}`} data-tip-side={side === "right" ? "left" : "right"} aria-label={t("sidebar.search")}
       className={cn(
         "group flex h-7 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[5px] border-[0.5px] pr-1 pl-[calc(--spacing(1.5)-0.5px)] text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-foreground/[0.04]",
         open ? "border-border bg-background/60" : "border-transparent",
       )}>
       <Search className="size-4 shrink-0" strokeWidth={2.25} />
-      {open && <span className="flex-1 text-left">Search</span>}
+      {open && <span className="flex-1 text-left">{t("sidebar.search")}</span>}
       {open && <RowKeys id="switcher:open" className="group-hover:opacity-100 group-focus-visible:opacity-100" />}
     </button>
   )
@@ -476,7 +477,7 @@ export function RowKeys({ id, className }: { id: string; className?: string }) {
   const first = firstKeys(id)
   if (!first) return null
   return (
-    <span aria-hidden data-rebind={id} data-tip="Change shortcut" className={cn("-my-0.5 flex shrink-0 gap-1 p-0.5 opacity-0 transition-opacity duration-(--motion-fast) data-rebinding:opacity-100", className)}>
+    <span aria-hidden data-rebind={id} data-tip={t("sidebar.changeShortcut")} className={cn("-my-0.5 flex shrink-0 gap-1 p-0.5 opacity-0 transition-opacity duration-(--motion-fast) data-rebinding:opacity-100", className)}>
       {keyCaps(first).map((k, i) => (
         <kbd key={i} className="grid h-5 min-w-5 place-items-center rounded-[4px] border-[0.5px] border-border bg-foreground/[0.06] px-1 font-keys text-[11px] leading-none text-muted-foreground">{k}</kbd>
       ))}

@@ -6,7 +6,6 @@ import { MODES, paneStatus, paneStatusSubs, status_, statusSubs, viewItems, VIEW
 import { columnLeft, columnRight, columnWidth, useColumns, type Column } from "@/components/statusColumns"
 import { useCommands } from "@/core/commands"
 import { countText, type Counts } from "@/core/counts"
-import { numberText } from "@/core/data"
 import type { FileHead, OpenFile, StatusItem } from "@/core/define"
 import { startDrag, useDrag, useDropHit, useDropTarget } from "@/core/drag"
 import { joinFm } from "@/core/files"
@@ -19,6 +18,7 @@ import { barShown, barShows, type BarItem, type BarPlace, moveBarItem, showAllBa
 import { INCOMING, reorder, slotAt, useSlide } from "@/core/slide"
 import { cn } from "@/lib/utils"
 import { closestOf } from "@/core/dom"
+import { t, type Key } from "@/core/i18n"
 
 const WAIT_FOR_PAUSE_PAST = 32 * 1024
 const WORKER_PAST = 1 << 20
@@ -32,7 +32,7 @@ const barMenu = () => {
   return [
     ...checklist("status-bar", { on: shown.map(item), off: [off.filter((x) => x.ambient).map(item), off.filter((x) => !x.ambient).map(item)],
       set: (key, on, before) => showBarItem(key, on, before ?? undefined) }),
-    ...(off.length ? [{ label: "Show all", sep: true, run: showAllBarItems }] : []),
+    ...(off.length ? [{ label: t("status.showAll"), sep: true, run: showAllBarItems }] : []),
   ]
 }
 
@@ -238,15 +238,15 @@ export const StatusBar = memo(function StatusBar() {
       reads.current.set(x.key, box)
       return <FileItem key={x.key} item={x.status} head={fileHead} text={fileText} reads={box} />
     }
-    const n = (v: number, one: string) => <span>{numberText(v)} {one}{v === 1 ? "" : "s"}</span>
+    const n = (count: number, key: Key) => <span>{t(key, { count })}</span>
     if (x.key === "core:view") return views.length < 2 ? null : <ViewButton mode={mode} views={views} setMode={setMode} />
     if (x.key === "core:words") {
       return late.info ? late.info.map((v) => <span key={v}>{v}</span>)
         : late.says ? item_("says", () => { const said = late.says!(body); return said && <span>{said}</span> })
-        : counts && nb && mode === "read" ? n(counts.cells, "cell")
-        : counts && (code ? n(counts.lines, "line") : n(counts.words, "word"))
+        : counts && nb && mode === "read" ? n(counts.cells, "status.cells")
+        : counts && (code ? n(counts.lines, "status.lines") : n(counts.words, "status.words"))
     }
-    return text && counts && !(nb && mode === "read") ? n(counts.chars, "character") : null
+    return text && counts && !(nb && mode === "read") ? n(counts.chars, "status.characters") : null
   }
   const slot = (x: BarItem, content: ReactNode, place: "bar" | "tray", hold = 0) => (
     <span key={x.key} data-status-key={x.key} data-ambient={x.ambient ? "" : undefined} data-slide={x.key} data-fit={place === "bar" ? fitRank(x) : undefined} data-steady={place === "bar" && steady(x) && !hold ? "" : undefined}
@@ -288,7 +288,7 @@ export const StatusBar = memo(function StatusBar() {
   const gap = (g: Gap | null) => g?.order?.includes(INCOMING) && <span aria-hidden data-slide={INCOMING} className="h-5 shrink-0" />
   const any = drawable.length > 0, ring = !!trayHit && !trayHit.order
   const more = useMemo(() => any && (
-    <button type="button" data-status-more data-pinned={pinned || undefined} onClick={() => setTray((t) => !t)} aria-label="More status items" aria-expanded={trayOpen} data-tip="More" data-tip-side="top"
+    <button type="button" data-status-more data-pinned={pinned || undefined} onClick={() => setTray((t) => !t)} aria-label={t("status.moreItems")} aria-expanded={trayOpen} data-tip={t("common.more")} data-tip-side="top"
       className={cn("grid size-6 shrink-0 cursor-pointer place-items-center rounded-[5px] hover:bg-foreground/[0.06] hover:text-foreground",
         trayOpen && "bg-foreground/[0.06] text-foreground", ring && "ring-1 ring-primary")}>
       <Ellipsis className="size-3.5" strokeWidth={2.25} />
@@ -308,7 +308,7 @@ export const StatusBar = memo(function StatusBar() {
   return (
     <>
       {/* role="status" is polite by default: a screen reader would read the counts at every keystroke */}
-      <div ref={leftRef} role="status" aria-live="off" aria-label="Status bar, left" data-status-bar data-status-left data-dragging={dragged ? "" : undefined} data-drop={leftHit ? "" : undefined}
+      <div ref={leftRef} role="status" aria-live="off" aria-label={t("status.barLeft")} data-status-bar data-status-left data-dragging={dragged ? "" : undefined} data-drop={leftHit ? "" : undefined}
         data-off={off || undefined} style={off ? { display: "none" } : { left: columnLeft(first), maxWidth: split ? `calc(${columnWidth(first)} / 2 - 6px - var(--pane-gap, 0px))` : LEFT_MAX_WIDTH }} onContextMenu={menuFor(barMenu)}
         className="vau-room sight-foot fixed bottom-0 z-20 transition-[left] duration-(--motion-spring) ease-(--spring) hidden h-7 box-content pb-[env(safe-area-inset-bottom)] items-center rounded-tr-[8px] border-t-[0.5px] border-r-[0.5px] border-border bg-sidebar pr-2 pl-1 text-[12px] whitespace-nowrap text-muted-foreground tabular-nums md:flex">
         <div ref={leftRowRef} data-status-row className="flex min-w-0 items-center gap-2">
@@ -318,7 +318,7 @@ export const StatusBar = memo(function StatusBar() {
           </div>
         </div>
       </div>
-      <div ref={barRef} role="status" aria-live="off" aria-label="Status bar" data-status-bar data-status-right data-off={off || undefined}
+      <div ref={barRef} role="status" aria-live="off" aria-label={t("status.bar")} data-status-bar data-status-right data-off={off || undefined}
         style={off ? { display: "none" } : { right: columnRight(last), maxWidth: width(last, PAD) }} onContextMenu={menuFor(barMenu)} className={FOOT}>
         <div ref={rowRef} data-status-row className="flex min-w-0 items-center gap-2">
           {!moreApart && more}
@@ -331,7 +331,7 @@ export const StatusBar = memo(function StatusBar() {
         {!moreApart && trayBox}
       </div>
       {others.filter((c) => c !== last).map((c) => <PaneWord key={c.pane} col={c} maxWidth={width(c, PAD)} />)}
-      <div ref={paneRef} role={apart ? "status" : undefined} aria-live="off" aria-label="Status bar, focused pane" data-status-bar data-status-pane data-dragging={dragged ? "" : undefined} data-drop={paneHit ? "" : undefined}
+      <div ref={paneRef} role={apart ? "status" : undefined} aria-live="off" aria-label={t("status.barFocusedPane")} data-status-bar data-status-pane data-dragging={dragged ? "" : undefined} data-drop={paneHit ? "" : undefined}
         style={fc && apart ? { right: columnRight(fc), maxWidth: width(fc, PAD) } : { display: "none" }} onContextMenu={menuFor(barMenu)}
         className={FOOT}>
         <div ref={paneRowRef} data-status-row className="flex min-w-0 items-center gap-2">
@@ -356,12 +356,11 @@ const PaneWord = memo(function PaneWord({ col, maxWidth }: { col: Column; maxWid
   const path = s?.path ?? "", body = s?.body ?? "", text = !!s && !s.info && !s.says
   const nb = /\.ipynb$/i.test(path), code = !!s && /^(code|other|notebook)$/.test(kindOf(path))
   const counts = useCounts(path, body, text, code, nb)
-  const n = (v: number, one: string) => `${numberText(v)} ${one}${v === 1 ? "" : "s"}`
   const word = !s ? null : s.info ? s.info[0] ?? null : s.says ? s.says(body)
-    : !counts ? null : nb && s.mode === "read" ? n(counts.cells, "cell") : code ? n(counts.lines, "line") : n(counts.words, "word")
+    : !counts ? null : nb && s.mode === "read" ? t("status.cells", { count: counts.cells }) : code ? t("status.lines", { count: counts.lines }) : t("status.words", { count: counts.words })
   if (!word) return null
   const chip = (
-    <button type="button" data-status-word={col.pane} onClick={() => setFocusedPane(col.pane)} aria-label={`${word}, ${path.split("/").pop()}. Focus its pane`}
+    <button type="button" data-status-word={col.pane} onClick={() => setFocusedPane(col.pane)} aria-label={t("status.focusItsPane", { word, name: path.slice(path.lastIndexOf("/") + 1) })}
       className="flex h-6 shrink-0 cursor-pointer items-center truncate rounded-[5px] px-1 text-tertiary hover:text-muted-foreground">
       {word}
     </button>
@@ -450,11 +449,13 @@ function useBarDrops({ barRef, itemsRef, leftRef, leftItemsRef, paneRef, paneIte
   return { barHit: useDropHit<Gap>("status:bar"), leftHit: useDropHit<Gap>("status:left"), paneHit: useDropHit<Gap>("status:pane"), trayHit: useDropHit<Gap>("status:more") }
 }
 
+const VIEW_NOW = { read: "status.viewNowRead", live: "status.viewNowLive", source: "status.viewNowSource" } satisfies Record<Mode, Key>
+
 const ViewButton = memo(function ViewButton({ mode, views, setMode }: { mode: Mode; views: typeof VIEWS; setMode: (m: Mode) => void }) {
-  const cur = MODES[mode], tip = `Current view: ${VIEWS.find((v) => v.value === mode)!.label.toLowerCase()}`
+  const cur = MODES[mode], tip = t(VIEW_NOW[mode])
   const menu = (e: MouseEvent) => menuAbove(e, viewItems(views, mode, setMode))
   return (
-    <button type="button" onClick={menu} aria-label={`${tip}. Change view`} aria-haspopup="menu" data-tip={tip} data-tip-side="top"
+    <button type="button" onClick={menu} aria-label={t("status.changeView", { view: tip })} aria-haspopup="menu" data-tip={tip} data-tip-side="top"
       className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-[5px] hover:bg-foreground/[0.06] hover:text-foreground">
       <cur.icon className="size-3.5" strokeWidth={2.25} />
     </button>
