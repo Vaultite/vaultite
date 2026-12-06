@@ -17,3 +17,23 @@ import { check } from "../lib.ts"
     linkOf("https://example.com/a")?.to === "web" && linkOf("mailto:a@example.com")?.to === "mail" && linkOf("#a%20b")?.to === "place"
     && linkOf("javascript:alert(1)") === null && linkOf("") === null && /e\.preventDefault\(\)/.test(src))
 }
+
+{
+  const { clean, CSP, inPage, shownAs } = await import("../../../plugins/core/ebooks/untrusted.ts")
+  const { DOMParser } = await import("linkedom")
+  class XMLSerializer { serializeToString(n: { toString(): string }) { return n.toString() } }
+  Object.assign(globalThis, { DOMParser, XMLSerializer })
+  const page = (body: string, root = `<html xmlns="http://www.w3.org/1999/xhtml">`) => clean(`${root}<head><title>t</title></head><body>${body}</body></html>`, "application/xhtml+xml")
+  const links = ["java&#9;script:alert(1)", " JavaScript:alert(1)", "java&#10;script:alert(1)", "vbscript:x", "data:text/html,x", "file:///etc/hosts", "vaultite://command/x"]
+  const kept = ["chapter2.xhtml#p3", "#note-1", "https://example.com/a", "mailto:alice@example.com", "blob:http://127.0.0.1/1"]
+  const out = page([...links, ...kept].map((h) => `<a href="${h}">x</a>`).join("") + `<img src="data:image/png;base64,AA" onerror="x()"/><script>x()</script>`)
+  check("Books: a page keeps only web, mail and in-book links (read as the browser reads them), no script and no handler",
+    !/script:|vbscript|data:text|file:|vaultite:|onerror|<script/i.test(out.text.replace(CSP, "")) && kept.every((h) => out.text.includes(`href="${h}"`)) && out.text.includes("data:image/png"), out.text)
+  const X = "http://www.w3.org/1999/xhtml", S = "http://www.w3.org/2000/svg", html = (namespaceURI: string | null) => ({ localName: "html", namespaceURI })
+  const shown = [shownAs(html(X), "application/xhtml+xml", false), shownAs({ localName: "svg", namespaceURI: S }, "image/svg+xml", false), shownAs(html("urn:x"), "application/xhtml+xml", false),
+    shownAs({ localName: "svg", namespaceURI: X }, "application/xml", false), shownAs(html(X), "application/xhtml+xml", true), shownAs(html(X), "text/html", false), shownAs(null, "text/xml", false)]
+  const csp = (t: string) => t.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}"`)
+  check("Books: only an HTML page in HTML's namespace is shown as it came, with the CSP first in its head; a drawing goes inside one, anything else is read again as HTML",
+    shown.join() === "page,drawing,html,html,html,html,html" && inPage("<svg/>").startsWith(`<html xmlns="${X}"><head><meta`) && csp(inPage("<svg/>")) && /<head><meta[^>]*Content-Security-Policy/.test(page("<p>x</p>").text), shown)
+  Reflect.deleteProperty(globalThis, "DOMParser"); Reflect.deleteProperty(globalThis, "XMLSerializer")
+}

@@ -6,6 +6,34 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Claude Code chats: a crash or power cut while the open sessions were being saved no longer forgets them all (the
+  file is replaced whole).
+- Security: a download by an AI app from outside this machine (the agents' browser) follows no redirect, and no
+  public name, to this machine, its network or the tailnet.
+- Security: a folder or file elsewhere on this machine (`vau open ~/Projects`, a folder dragged in) is taken in, read
+  and saved only by this machine's owner, as a terminal is: not over Vaultite Connect without owner tools, nor by
+  someone else on the tailnet.
+- Security: what the server keeps out of the vault (`vau kept`) is read and replaced only by this machine's owner; an
+  owner's op is refused over Vaultite Connect by its CLI name too; the machines a server shares its state with are
+  named only on this Mac; a `block-mcp-app` runs no tool that is the owner's alone; and a coding thread's git treats
+  a folder of notes that only looks like a repository as none.
+- Security: a plugin update that arrives by sync is allowed on its own only when it is a release tag of the source
+  this machine allowed (never a branch the synced lock names), and a rollback or a folder update is allowed again
+  only from that source.
+- Security: a key given to an op (`vau dictation key`, `vau references zotero-key`, the companion's voice key) is no
+  longer in the op's event, which a connected AI app or a hook could read: it says only that one was given.
+- A note with a character reference past Unicode's end (`&#x110000;`) in its HTML draws again, where it showed an error.
+- Security: more file types that run when opened (compiled Python, Remote Desktop and theme files, disk images, web
+  shortcuts) are shown in their folder instead of opened from a link.
+- Security: a book (EPUB) whose page is a drawing or declares a made-up namespace can no longer run script in the app
+  when clicked: every page is shown as an HTML page with a content security policy, its links only web, mail and
+  in-book ones.
+- Security: device sync refuses a version another device sent that names a file outside the folder, in `.git`, or a
+  path as its content's hash.
+- Security: a link in the vault (a synced or shared vault can carry one) is held to where it lands: one to a hidden
+  folder (`.vaultite`, `.claude`, `.git`) is refused like the folder itself, one out of the vault is followed only for
+  the owner, and an AI app writing through one asks first. Over Vaultite Connect without owner tools, agents' and
+  apps' hidden folders and vault plugins' code stay this Mac's even with hidden files shown.
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, List } from "lucide-react"
 import { Bar, cn, Loading, menuBelow, onPinch, openViewer, openWebLink, pinchTextSize, textSize, useTextSize, useTextSizeWheel, errorText } from "@vaultite"
 
 import type { Book, TocItem, View } from "foliate-js/view.js"
+import { clean } from "./untrusted"
 
 const PLACE = (path: string) => `vau:ebooks:place:${path}`
 
@@ -25,38 +26,14 @@ async function bookFile(url: string, path: string) {
   return new File([await r.blob()], path.split("/").pop()!)
 }
 
-const CSP = "default-src 'none'; img-src blob: data:; media-src blob: data:; style-src blob: data: 'unsafe-inline'; font-src blob: data:"
-
-const PARSED: DOMParserSupportedType[] = ["application/xhtml+xml", "application/xml", "image/svg+xml", "text/html", "text/xml"]
 async function safe(src: string): Promise<string> {
   const r = await fetch(src)
   const type = (r.headers.get("content-type") || "application/xhtml+xml").split(";")[0]
   const text = await r.text()
   if (!/html|xml|svg/.test(type)) return src
-  const xml = type !== "text/html"
-  const as = PARSED.find((t) => t === type)
-  if (!as) throw new TypeError(`DOMParser can't parse ${type}`)
-  let doc = new DOMParser().parseFromString(text, as)
-  if (xml && doc.querySelector("parsererror")) doc = new DOMParser().parseFromString(text, "text/html")
-  for (const el of doc.querySelectorAll("script, iframe, frame, frameset, object, embed, applet, base, meta[http-equiv]")) el.remove()
-  for (const el of doc.querySelectorAll("*")) {
-    for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name) || (/(^|:)(href|src|action|formaction|xlink:href)$/i.test(a.name) && /^\s*(javascript|vbscript|data:text\/html)/i.test(a.value))) el.removeAttributeNode(a)
-    }
-  }
-  const root = doc.documentElement
-  const ns = root.namespaceURI ?? "http://www.w3.org/1999/xhtml"
-  let head: Element | null = doc.querySelector("head")
-  if (!head && root.localName === "html") { head = doc.createElementNS(ns, "head"); root.prepend(head) }
-  if (head) {
-    const meta = doc.createElementNS(ns, "meta")
-    meta.setAttribute("http-equiv", "Content-Security-Policy")
-    meta.setAttribute("content", CSP)
-    head.prepend(meta)
-  }
-  const out = xml && !doc.querySelector("parsererror") ? new XMLSerializer().serializeToString(doc) : `<!DOCTYPE html>${root.outerHTML}`
+  const out = clean(text, type)
   URL.revokeObjectURL(src)
-  return URL.createObjectURL(new Blob([out], { type: xml ? type : "text/html" }))
+  return URL.createObjectURL(new Blob([out.text], { type: out.type }))
 }
 
 function guard(book: Book) {

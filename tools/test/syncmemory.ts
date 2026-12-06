@@ -1,5 +1,6 @@
 // A folder and a store in memory, for device sync's engine tests (core/syncengine.ts).
-import { type Entry, type FileStat, type Folder, sha, type Store } from "../../core/syncengine.ts"
+import assert from "node:assert/strict"
+import { type Entry, type FileStat, type Folder, nodeId, type Replica, sha, type Store } from "../../core/syncengine.ts"
 
 export class MemFolder implements Folder {
   files = new Map<string, { bytes: Uint8Array; mtime: number }>()
@@ -26,4 +27,21 @@ export class MemStore implements Store {
   hasBlob(h: string) { return this.blobs.has(h) }
   blob(h: string) { return this.blobs.get(h) ?? null }
   putBlob(h: string, b: Uint8Array) { this.blobs.set(h, b) }
+}
+
+type Device = { r: Replica; f: MemFolder }
+
+export function forgedVersionsRefused<D extends Device>(a: D, b: D, settle: (ds: D[]) => void) {
+  a.f.put("Good.md", "one\n"); a.r.step()
+  const [good] = a.r.missing(b.r.vector())
+  const forged = (seq: number, change: Partial<Entry["node"]>): Entry => {
+    const { id: _, ...rest } = { ...good.node, ...change }
+    return { device: "a", seq, node: { ...rest, id: nodeId(rest) } }
+  }
+  const conflict: Entry["node"]["conflict"] = { id: "c", kind: "text", base: "../x", other: null, device: "a", at: 1 }
+  const bad = [{ path: "../escaped.md" }, { path: "Notes/../../escaped.md" }, { path: ".GIT/hooks/post-merge" }, { path: "/abs.md" }, { path: "a//b.md" },
+    { blob: "../../../etc/passwd" }, { conflict }]
+  assert.equal(b.r.receive(bad.map((c, i) => forged(i + 1, c))), 0)
+  settle([a, b])
+  assert.deepEqual([...b.f.files.keys()], ["Good.md"])
 }

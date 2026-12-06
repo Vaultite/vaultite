@@ -29,6 +29,16 @@ export default async ($: VaultTest) => {
     check("events: wait gives up at its timeout", (await b.wait({ types: ["nothing.here"] }, null, 30)).events.length === 0)
     check("events: op.done's params are summarized", same(summary({ title: "x".repeat(200), tags: [1, 2, 3, 4, 5, 6, 7], data: { a: { b: 1 } } }), { title: "x".repeat(117) + "...", tags: [1, 2, 3, 4, 5, "(2 more)"], data: { a: "{b}" } }))
 
+    check("events: a secret among an op's params (a key, a token, a password) is only said to be given", same(summary({ key: "sk-" + "a".repeat(40), name: "x", nested: { token: "t", password: "" } }),
+      { key: "(given)", name: "x", nested: { token: "(given)", password: "" } }))
+    {
+      const c = eventsOf(vault).cursor, secret = "zk-" + "b".repeat(24)
+      await api("POST", "ops/references.zotero-key", { key: secret })
+      const said = JSON.stringify(eventsOf(vault).since(c, {}).events)
+      check("events: an op that takes a key says it ran, never the key", said.includes("references.zotero-key") && !said.includes(secret), said.slice(0, 300))
+      await api("POST", "ops/references.zotero-key", { key: "" })
+    }
+
     // The app's: a move, a trash, an op, a change on disk (core/live.ts), and a plugin hearing them (plugin.onEvent).
     const bus = eventsOf(vault)
     const heard: Any[] = []

@@ -130,11 +130,13 @@ export function stream(bus: Events, req: IncomingMessage, res: ServerResponse, q
   res.on("close", end)
 }
 
+const SECRET = /^(key|api[-_]?key|token|secret|password|passphrase)$/i
+
 export function summary(params: Record<string, unknown>): Record<string, unknown> {
   const short = (v: unknown, depth = 0): unknown => {
     if (typeof v === "string") return v.length > 120 ? `${v.slice(0, 117)}...` : v
     if (Array.isArray(v)) return v.length > 5 ? [...v.slice(0, 5).map((x) => short(x, depth + 1)), `(${v.length - 5} more)`] : v.map((x) => short(x, depth + 1))
-    if (v && typeof v === "object") return depth > 1 ? `{${Object.keys(v).slice(0, 6).join(", ")}}` : Object.fromEntries(Object.entries(v).slice(0, 12).map(([k, x]) => [k, short(x, depth + 1)]))
+    if (v && typeof v === "object") return depth > 1 ? `{${Object.keys(v).slice(0, 6).join(", ")}}` : Object.fromEntries(Object.entries(v).slice(0, 12).map(([k, x]) => [k, SECRET.test(k) && x !== null && x !== undefined && x !== "" ? "(given)" : short(x, depth + 1)]))
     return v
   }
   return short(params) as Record<string, unknown>

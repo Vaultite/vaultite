@@ -24,6 +24,7 @@ export const APP_BUNDLES = path.join(ROOT, "bundles")
 const appBundles = () => process.env.VAULTITE_BUNDLES || APP_BUNDLES
 const VAULT_BUNDLES = ".vaultite/bundles"
 const PREVIOUS = `${VAULT_BUNDLES}/previous.json`
+const SETTINGS_NAME = /^(?:[a-z0-9-]+|plugins\/[a-z0-9-]+\/data)$/i
 const APPLIED = `${VAULT_BUNDLES}/applied.json`
 const TRIAL = `${VAULT_BUNDLES}/trial.json`
 const ONBOARDING = `${VAULT_BUNDLES}/onboarding.json`
@@ -708,6 +709,7 @@ async function restore(host: Host) {
   const prev = readPrevious(v)
   if (!prev) throw new HTTPError(404, "there's no previous setup to restore")
   for (const [name, was] of Object.entries(prev.config)) {
+    if (!SETTINGS_NAME.test(name)) continue
     if (Object.keys(was).length) await host.call("PATCH", name.startsWith("plugins/") ? `config/plugin/${name.split("/")[1]}` : `config/${name}`, was)
     const now = v.config(name), order = prev.order?.[name] ?? []
     const back: Item = {}
