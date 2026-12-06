@@ -16,7 +16,7 @@ import { canFloat, canJoin, canPaneToTab, canTabIntoPane, canZoom, dockPane, flo
 import { hasMainWindow, moveToMain } from "@/core/windows"
 import { floatGhost } from "@/core/desktop"
 import { focusedPane, isBlankTab, layout, panesOf, paneWith, placesIn, placesOf, shownTab, tabWith, type Group, type Pane, type Rect, type Tab } from "../../../core/layout.ts"
-import { vaultPath } from "../../../core/target.ts"
+import { isViewTarget, outsidePath, tabPath, vaultPath, viewSaid } from "../../../core/target.ts"
 import { colorVar } from "../../../core/colors.ts"
 import { openNewTab } from "@/core/launcher"
 import { addToGroup, allGroups, closeGroup, colorGroup, groupById, leaveGroup, makeGroup, newTabInGroup, renameGroup, ungroup } from "@/core/tabgroups"
@@ -139,7 +139,7 @@ export function barMenuOf(id: string): MenuItem[] {
 }
 
 function viewPaneItems(p: Pane): MenuItem[] {
-  const v = p.to.startsWith("view:") ? viewFor(p.to, getPrefs().disabled) : null
+  const v = isViewTarget(p.to) ? viewFor(p.to, getPrefs().disabled) : null
   if (!v?.on || !v.def.paneMenu) return []
   try { return v.def.paneMenu(v.arg, p.id) } catch { return [] }
 }
@@ -259,12 +259,11 @@ export function tabsMenu(ids: string[], phone = false): MenuItem[] {
 }
 
 function placeItems(p: Pane, phone = false): MenuItem[] {
-  const out: MenuItem[] = []
-  const file = vaultPath(p.to)
-  const v = p.to.startsWith("view:") ? viewFor(p.to, getPrefs().disabled) : null
+  const out: MenuItem[] = [], file = vaultPath(p.to), abs = outsidePath(p.to)
+  const v = isViewTarget(p.to) ? viewFor(p.to, getPrefs().disabled) : null
   if (v?.on && v.def.tabMenu) out.push(...after(v.def.tabMenu(v.arg, p.id)))
   if (v?.on) out.push(...after(viewMenuItems(p.to)))
-  if (p.to.startsWith("file:/")) out.push({ ...copyToVaultItem(p.to.slice(5), () => selectPane(p.id)), sep: true }, ...revealItem(p.to.slice(5)))
+  if (abs !== null) out.push({ ...copyToVaultItem(abs, () => selectPane(p.id)), sep: true }, ...revealItem(abs))
   if (file) out.push(...after(fileMenu(file, { phone, short: !phone, rename: () => { selectPane(p.id); askRename(file) } })))
   return out
 }
@@ -727,16 +726,16 @@ function infoOf(x: Tab | Pane, store: Store | null, disabled: string[], pageInfo
   return ps.length > 1 ? { ...own, label: ps.map((p) => placeInfo(p, store, disabled, pageInfo).label).join(" · ") } : own
 }
 export const namesItself = (to: string, disabled = getPrefs().disabled) =>
-  !!vaultPath(to) || (to.startsWith("view:") && !!viewFor(to, disabled)?.def.rename)
+  !!vaultPath(to) || (isViewTarget(to) && !!viewFor(to, disabled)?.def.rename)
 function placeInfo(p: Pane, store: Store | null, disabled: string[], pageInfo: (id: string) => TabInfo | null): TabInfo {
   const { to } = p
   if (to === "new") return { label: "New tab", icon: SquareDashed }
-  if (to.startsWith("file:")) {
-    const path = to.slice(5)
+  const path = tabPath(to)
+  if (path !== null) {
     const f = (store ? fileAt(store.files.files, path) : undefined)
     return { label: stem(path), ...fileIcon(path, f?.type ?? null, disabled, f) }
   }
-  if (to.startsWith("view:")) return viewInfo(to, disabled, p.id)
+  if (isViewTarget(to)) return viewInfo(to, disabled, p.id)
   return pageInfo(to) ?? { label: to, icon: FileText }
 }
 
@@ -747,7 +746,7 @@ export function viewInfo(to: string, disabled = getPrefs().disabled, pane?: stri
   return v ? { label: v.def.title(v.arg), icon: v.def.iconFor?.(v.arg, pane) ?? v.def.icon,
     iconClassName: v.on ? v.def.iconClass?.(v.arg) : undefined, tint: v.on ? v.def.iconTint?.(v.arg) : undefined, badge: v.on ? v.def.iconBadge?.(v.arg) : undefined,
     status: v.on ? v.def.iconTip?.(v.arg) : undefined, color: v.on ? v.def.tabColor?.(v.arg) : undefined, mark: v.on && pane ? v.def.tabMark?.(v.arg, pane) ?? undefined : undefined }
-    : { label: to.slice(5), icon: SquareDashed }
+    : { label: viewSaid(to), icon: SquareDashed }
 }
 
 let pageInfoOf: (id: string) => TabInfo | null = () => null

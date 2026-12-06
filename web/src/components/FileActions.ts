@@ -20,6 +20,7 @@ import { pickIcon } from "@/core/iconask"
 import { askMove, askMoveMany, newNote, revealInTree } from "@/components/FileTree"
 import { notify, notifyError } from "@/core/notify"
 import { plural } from "@/lib/utils"
+import { fileTarget } from "../../../core/target.ts"
 
 /** Put text on the clipboard: the Clipboard API (https and localhost), else a hidden text field and copy. */
 export async function copyText(text: string) {
@@ -200,7 +201,7 @@ export function fileMenu(file: string, opts: { rename?: () => void; phone?: bool
 
 /** A file listed in a row (a recent file, a query's result): Open in new tab (to the right too, on desktop), then its menu. */
 export const rowFileMenu = (path: string): MenuItem[] => fileMenu(path, { phone: !isDesktop(), top: [[
-  openItem(() => openFile(path, { newTab: true }), isDesktop() ? () => openInSplit(`file:${path}`, "right") : undefined)]] })
+  openItem(() => openFile(path, { newTab: true }), isDesktop() ? () => openInSplit(fileTarget(path), "right") : undefined)]] })
 
 /** A folder's menu away from the tree (a pinned one, a folder's page): Open (`open` false: not), New, Rename (`rename`, where
  *  it's typed in place) and Move, the plugins' groups (but `skip`'s), its path and Reveal in file tree, Archive, Delete. */

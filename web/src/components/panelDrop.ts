@@ -1,4 +1,4 @@
-import { vaultPath } from "../../../core/target.ts"
+import { fileTarget, vaultPath } from "../../../core/target.ts"
 import { filePanelKey, filePanelPath } from "../../../core/sidebars.ts"
 import { laidOut, type DragItem } from "@/core/drag"
 import { closestOf } from "@/core/dom"
@@ -15,7 +15,7 @@ export function draggedPanels(item: DragItem): string[] {
     const key = panelOfView(item.to) ?? (item.from === "pane" ? filePanelOf(item.to) : singleFileTab(item))
     return key ? [key] : []
   }
-  const tos = item.tos ?? (item.to ? [item.to] : item.path && !item.folder ? [`file:${item.path}`] : [])
+  const tos = item.tos ?? (item.to ? [item.to] : item.path && !item.folder ? [fileTarget(item.path)] : [])
   return [...new Set(tos.flatMap((to) => filePanelOf(to) ?? []))]
 }
 

@@ -4,7 +4,7 @@ import { get } from "@/core/http"
 import { kindOf } from "@/core/filekinds"
 import { fileOf, splitFm, stem, type FileText } from "@/core/files"
 import type { Pane } from "../../../core/layout.ts"
-import { vaultPath } from "../../../core/target.ts"
+import { isViewTarget, vaultPath } from "../../../core/target.ts"
 import { tabMeta } from "@/core/phoneTabs"
 import { viewFor } from "@/core/plugins"
 import { usePrefs } from "@/core/prefs"
@@ -171,7 +171,7 @@ export function TabPreview({ store, pane: p, info }: { store: Store; pane: Pane;
       return <img src={rawUrl(path, { v })} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full object-cover" />
     }
   }
-  const view = to.startsWith("view:") ? viewFor(to, disabled) : null
+  const view = isViewTarget(to) ? viewFor(to, disabled) : null
   const picture = view?.on ? view.def.tabPicture?.(view.arg, p.id) : null
   if (picture) return picture
   return <IconPreview info={info} meta={view ? info.label : tabMeta(to)} />
