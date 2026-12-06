@@ -849,8 +849,16 @@ serve("agent:open", async (win, url, container, by, lines) => {
   void record(p, who, { action: "open", value: u })
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle(), ...await firstLines(p, lines, since) }
 })
-serve("agent:snapshot", (_win, tab) => snapshot(pageFor(tab, "read")))
-serve("agent:read", (_win, tab, main) => readIn(pageFor(tab, "read"), main === true))
+const SWAPPED = /frame was disposed|target closed|context was destroyed|Cannot find context/i
+async function readAgain<T>(p: EnginePage, read: () => Promise<T>) {
+  try { return await read() } catch (e) {
+    if (!SWAPPED.test(messageOf(e)) || p.wc.isDestroyed()) throw e
+    await loaded(p, Date.now() + 8000)
+    return read()
+  }
+}
+serve("agent:snapshot", (_win, tab) => { const p = pageFor(tab, "read"); return readAgain(p, () => snapshot(p)) })
+serve("agent:read", (_win, tab, main) => { const p = pageFor(tab, "read"); return readAgain(p, () => readIn(p, main === true)) })
 serve("agent:locate", async (_win, tab, ref) => {
   const p = pageFor(tab, "read"), n = await nodeOf(p, ref)
   const { model } = await cdpAnswer(p.wc, BOX, "DOM.getBoxModel", { backendNodeId: n.id })
