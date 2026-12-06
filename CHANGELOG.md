@@ -6,6 +6,11 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- A first start never says Still loading with Try again while the server is still opening the vault: the window says
+  what it's doing (Starting the plugins…) and that the first time takes longer, and waits, however long that is.
+- Windows: installing takes a fifth less time (115 s instead of 143 in a test VM): 3,955 fewer files, as libraries only
+  the app's own pages use are already built into them. The first start after installing reads the app's code ahead,
+  many files at once, while Set up Vaultite is open: a new vault opens in 14 s instead of 21.
 - Plugin API: a list that draws only the rows near the screen gives `useSelectable` its `order` (every key, in
   order), and Select all and a shift-click's run reach the rows not drawn.
 - Claude Code: plan limits never hold a page while the `claude` program answers (a Today page took 17.6 s on one
