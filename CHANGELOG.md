@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Graph, databases and search on a big vault: after a change to the vault (an agent writing, a new or renamed note)
+  they answer without working the whole vault out again. On 13,500 notes: the graph after a new or removed note in
+  5 ms instead of 42, a database view in 10 ms instead of 45, a search in 12 ms instead of 26.
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

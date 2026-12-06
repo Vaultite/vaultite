@@ -1013,7 +1013,9 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `keptOf(vaultPath)`: The store of the vault at `vaultPath` on this machine.
 - `kindOf(path)`
 - `landing(root, rel)`
+- `linkFileNames(path, labels?)`
 - `linkResolver(files, opts?)`: A resolver over these files: a link target (written in `from`) to a file's path, or null.
+- `linkTargetNames(target, from?)`
 - `linkTargets(text)`: The targets of every link in a note's Markdown (noteLinks).
 - `liveMarkdown(text)`: Whether words a guest adds (a comment, a reply: all of it theirs) hold anything live.
 - `load(vault)`: Import every plugin.ts and register its kinds, in discover() order (manifest-only plugins too, for their AGENTS.md).

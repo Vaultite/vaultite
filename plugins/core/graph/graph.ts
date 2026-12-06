@@ -11,76 +11,104 @@ export const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1).re
 export const BODY = "body"
 export const typesOf = (e: GraphEdge) => e.types ?? [BODY]
 
-export type Built = { graph: Graph; files: GraphFile[]; links: [string, string | null][][]; index: Map<string, number>; pairs: Map<number, GraphEdge>; degree: Uint32Array }
+export type Links = [string, string | null][]
+export type Linked = { file: GraphFile; links: Links }
+type Drawn = Linked & { src: Linked; node: GraphNode | null }
+export type Built = { graph: Graph; of: Map<string, Drawn>; pairs: Map<string, GraphEdge>; order: Drawn[] }
 
 const nodeOf = (f: GraphFile, degree: number): GraphNode => Object.freeze({ path: f.path, title: f.title, type: f.type, folder: topFolder(f.path), tags: f.tags, degree,
   ...(f.archived ? { archived: true } : {}), ...(f.excluded ? { excluded: true } : {}) })
 
-function edgeOf(files: GraphFile[], links: [string, string | null][][], a: number, b: number): GraphEdge | null {
-  const pa = files[a].path, pb = files[b].path
-  const ta = links[a].filter(([, to]) => to === pb).map(([t]) => t), tb = links[b].filter(([, to]) => to === pa).map(([t]) => t)
+const pairOf = (a: string, b: string) => (a < b ? `${a}\0${b}` : `${b}\0${a}`)
+
+function edgeOf(of: Map<string, Drawn>, pair: string): GraphEdge | null {
+  const [pa, pb] = pair.split("\0"), a = of.get(pa), b = of.get(pb)
+  if (!a || !b) return null
+  const ta = a.links.filter(([, to]) => to === pb).map(([t]) => t), tb = b.links.filter(([, to]) => to === pa).map(([t]) => t)
   if (!ta.length && !tb.length) return null
   const types = [...new Set([...ta, ...tb])]
   return Object.freeze({ from: ta.length ? pa : pb, to: ta.length ? pb : pa, ...(ta.length && tb.length ? { both: true as const } : {}),
     ...(types.length > 1 || types[0] !== BODY ? { types } : {}) })
 }
 
-export function buildGraph(files: GraphFile[], links: [string, string | null][][], was?: Built): Built {
-  const n = files.length
-  if (!was || was.files.length !== n) return buildAll(files, links)
-  const changed: number[] = []
-  for (let i = 0; i < n; i++) {
-    if (files[i].path !== was.files[i].path) return buildAll(files, links)
-    if (links[i] !== was.links[i] && changed.push(i) > n / 8) return buildAll(files, links)
-  }
-  const { index, pairs } = was, degree = was.degree.slice()
-  const key = (i: number, j: number) => (i < j ? i * n + j : j * n + i)
-  const touched = new Set<number>()
-  for (const i of changed) for (const l of [was.links[i], links[i]]) for (const [, to] of l) { const j = to === null ? undefined : index.get(to); if (j !== undefined && j !== i) touched.add(key(i, j)) }
-  const swapped = new Map<GraphEdge, GraphEdge | null>(), added: GraphEdge[] = []
-  for (const k of touched) {
-    const a = Math.floor(k / n), b = k % n, old = pairs.get(k) ?? null, e = edgeOf(files, links, a, b)
-    if (old && e && old.from === e.from && old.both === e.both && old.types?.join("\0") === e.types?.join("\0")) continue
-    if (old) { swapped.set(old, e); degree[a]--; degree[b]-- } else if (e) added.push(e)
-    if (e) { pairs.set(k, e); degree[a]++; degree[b]++ } else pairs.delete(k)
-  }
-  const edges = swapped.size ? was.graph.edges.flatMap((e) => { const x = swapped.get(e); return x === undefined ? [e] : x ? [x] : [] }) : [...was.graph.edges]
-  edges.push(...added)
-  const nodes = files.map((f, i) => (f === was.files[i] && degree[i] === was.degree[i] ? was.graph.nodes[i] : nodeOf(f, degree[i])))
-  return { graph: { nodes, edges }, files, links, index, pairs, degree }
+const sameEdge = (a: GraphEdge, b: GraphEdge) => a.from === b.from && a.both === b.both && a.types?.join("\0") === b.types?.join("\0")
+
+function pairsOf(path: string, links: Links, into: Set<string>) {
+  for (const [, to] of links) if (to !== null && to !== path) into.add(pairOf(path, to))
 }
 
-function buildAll(files: GraphFile[], links: [string, string | null][][]): Built {
-  const index = new Map<string, number>()
-  files.forEach((f, i) => index.set(f.path, i))
-  const n = files.length
-  const seen = new Map<number, { e: GraphEdge; type: string; types?: Set<string> }>()
-  const edges: GraphEdge[] = []
-  const degree = new Uint32Array(n)
-  for (let i = 0; i < n; i++) {
-    for (const [type, to] of links[i]) {
-      const j = to === null ? undefined : index.get(to)
-      if (j === undefined || j === i) continue
-      const key = i < j ? i * n + j : j * n + i
-      const had = seen.get(key)
-      if (had) {
-        if (type !== had.type) (had.types ??= new Set([had.type])).add(type)
-        if (had.e.from !== files[i].path) had.e.both = true
-        continue
-      }
-      const e: GraphEdge = { from: files[i].path, to: to! }
-      seen.set(key, { e, type })
-      edges.push(e)
-      degree[i]++
-      degree[j]++
-    }
+type Redrawn = { swapped: Map<GraphEdge, GraphEdge | null>; added: GraphEdge[]; degree: Map<string, number> }
+const bump = (degree: Map<string, number>, e: GraphEdge, by: number) => { for (const p of [e.from, e.to]) degree.set(p, (degree.get(p) ?? 0) + by) }
+
+function withoutFiles(was: Built, gone: Set<string>, r: Redrawn) {
+  for (const p of gone) was.of.delete(p)
+  for (const e of was.graph.edges) {
+    if (!gone.has(e.from) && !gone.has(e.to)) continue
+    r.swapped.set(e, null); bump(r.degree, e, -1)
+    was.pairs.delete(pairOf(e.from, e.to))
   }
-  const pairs = new Map<number, GraphEdge>()
-  for (const [k, { e, type, types }] of seen) {
-    if (types || type !== BODY) e.types = types ? [...types] : [type]
-    pairs.set(k, Object.freeze(e))
+}
+
+function redraw(was: Built, pair: string, r: Redrawn) {
+  const old = was.pairs.get(pair) ?? null, e = edgeOf(was.of, pair)
+  if (old && e && sameEdge(old, e)) return
+  if (old) { r.swapped.set(old, e); bump(r.degree, old, -1) } else if (e) r.added.push(e)
+  if (e) { was.pairs.set(pair, e); bump(r.degree, e, 1) } else was.pairs.delete(pair)
+}
+
+function drawnOf(files: Linked[], was: Built): (Drawn | undefined)[] {
+  let shift = 0
+  return files.map((f, i) => {
+    if (was.order[i + shift]?.src === f) return was.order[i + shift]
+    if (was.order[i + shift + 1]?.src === f) return was.order[i + ++shift]
+    return was.of.get(f.file.path)
+  })
+}
+
+export function buildGraph(files: Linked[], consumed?: Built): Built {
+  const was = consumed
+  if (!was) return buildAll(files)
+  const { of, pairs } = was, touched = new Set<string>(), drawn = drawnOf(files, was), relinked: number[] = []
+  for (let i = 0; i < files.length; i++) if (drawn[i]?.links !== files[i].links && relinked.push(i) > files.length / 8) return buildAll(files)
+  const r: Redrawn = { swapped: new Map(), added: [], degree: new Map() }
+  if (of.size + relinked.filter((i) => !drawn[i]).length > files.length) {
+    const now = new Set(files.map((f) => f.file.path))
+    withoutFiles(was, new Set([...of.keys()].filter((p) => !now.has(p))), r)
   }
-  return { graph: { nodes: files.map((f, i) => nodeOf(f, degree[i])), edges }, files, links, index, pairs, degree }
+  for (const i of relinked) {
+    const f = files[i], path = f.file.path, had = drawn[i]
+    if (had) pairsOf(path, had.links, touched)
+    const d = drawn[i] = had ?? { src: f, file: f.file, links: f.links, node: null }
+    d.links = f.links
+    of.set(path, d)
+    pairsOf(path, f.links, touched)
+  }
+  for (const pair of touched) redraw(was, pair, r)
+  const edges = r.swapped.size ? was.graph.edges.flatMap((e) => { const x = r.swapped.get(e); return x === undefined ? [e] : x ? [x] : [] }) : [...was.graph.edges]
+  edges.push(...r.added)
+  const order: Drawn[] = [], bumped = r.degree.size > 0
+  const nodes = files.map((f, i) => {
+    const d = drawn[i]!, by = bumped ? r.degree.get(f.file.path) : 0
+    if (!d.node || d.file !== f.file || by) { d.node = nodeOf(f.file, (d.node?.degree ?? 0) + (by ?? 0)); d.file = f.file }
+    d.src = f; order.push(d)
+    return d.node
+  })
+  return { graph: { nodes, edges }, of, pairs, order }
+}
+
+function buildAll(files: Linked[]): Built {
+  const of = new Map<string, Drawn>(), pairs = new Map<string, GraphEdge>(), degree = new Map<string, number>()
+  const order = files.map((f): Drawn => ({ src: f, file: f.file, links: f.links, node: null }))
+  for (const d of order) of.set(d.file.path, d)
+  const edges: GraphEdge[] = [], all = new Set<string>()
+  for (const f of files) pairsOf(f.file.path, f.links, all)
+  for (const pair of all) {
+    const e = edgeOf(of, pair)
+    if (!e) continue
+    pairs.set(pair, e); edges.push(e); bump(degree, e, 1)
+  }
+  const nodes = order.map((d) => d.node = nodeOf(d.file, degree.get(d.file.path) ?? 0))
+  return { graph: { nodes, edges }, of, pairs, order }
 }
 
 function adjacency(g: Graph) {

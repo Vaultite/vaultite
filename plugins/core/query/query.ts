@@ -334,9 +334,12 @@ export function run(o: Opts, recs: Iterable<Rec>, now = new Date(), ctx: RunCtx 
   const notes: string[] = []
   const note = (s: string) => { if (!notes.includes(s) && notes.length < 20) notes.push(s) }
 
-  const linkable = ctx.self && !all.some((r) => r.path === ctx.self!.path) ? [...all, ctx.self] : all
-  const index = linkIndex(linkable.map((r) => ({ value: r, path: r.path, labels: list(r.fm.aliases).map(String) })))
-  const resolve = (t: string, from?: string) => index.resolve(t.split("|")[0], from)
+  let index: ReturnType<typeof linkIndex<Rec>> | null = null
+  const linked = () => {
+    const linkable = ctx.self && !all.some((r) => r.path === ctx.self!.path) ? [...all, ctx.self] : all
+    return linkIndex(linkable.map((r) => ({ value: r, path: r.path, labels: list(r.fm.aliases).map(String) })))
+  }
+  const resolve = (t: string, from?: string) => (index ??= linked()).resolve(t.split("|")[0], from)
   const typeMemo = new Map<string, string | null>()
   const typeOfKey = (k: string) => {
     if (!ctx.types || SPECIAL.includes(k) || k.startsWith("formula.") || k.startsWith("file.")) return null
