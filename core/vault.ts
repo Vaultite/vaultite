@@ -761,6 +761,7 @@ export class Vault {
   strangers = 0
   walked = 0
   private linkedOut = false
+  private notesLinked = false
 
   watching(on: boolean, untold?: () => boolean, echo?: () => Promise<boolean>) {
     this.watched = on
@@ -959,10 +960,10 @@ export class Vault {
     if (!this.settingsStale) return false
     this.settingsStale = false
     try {
-      const away: string[] = [], seen = await settingsStats(this.path, away, evicted), notes = this.evicted.filter((r) => !SETTINGS_FILE.test(r))
+      const away: string[] = [], { seen, linked } = await settingsStats(this.path, away, evicted), notes = this.evicted.filter((r) => !SETTINGS_FILE.test(r))
       const found = new Map([...this.entries].map(([r, e]) => [r, e.stat]))
       return await this.walk({ t0: Date.now(), locks: this.locks, heard: this.heardCount, settingsHeard: this.settingsHeard, wrote: this.wrote, texts: new Map(), late: this.downloading,
-        listed: { found, others: this.others, folders: this.folders, away: [...notes, ...away], linkedOut: this.linkedOut, seen } })
+        listed: { found, others: this.others, folders: this.folders, away: [...notes, ...away], linkedOut: this.notesLinked, settingsLinked: linked, seen } })
     } catch (e) {
       this.settingsStale = true
       throw e
@@ -1370,13 +1371,14 @@ export class Vault {
     return this.folderSet("dashboards") ?? homeFolder(mine, "Dashboards") ?? "Dashboards"
   }
 
-  private adopt({ found, others, folders, away, linkedOut, seen }: Listed) {
+  private adopt({ found, others, folders, away, linkedOut, settingsLinked, seen }: Listed) {
     if (others.size !== this.others.size || folders.length !== this.folders.length || folders.some((f, i) => f !== this.folders[i]) ||
       [...others].some(([r, st]) => { const was = this.others.get(r); return !was || !sameStat(was, st) })) this.version++
     this.others = others
     this.folders = folders
     this.evicted = away
-    this.linkedOut = linkedOut
+    this.notesLinked = linkedOut
+    this.linkedOut = linkedOut || settingsLinked
     if (seen !== this.settingsSeen) this.settingsVersion++
     this.settingsSeen = seen
     return found
