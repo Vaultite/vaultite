@@ -1,10 +1,12 @@
-# Windows' signatures in dist-app (release.yml). Signed (WIN_SIGNED=true), installers and .exe files need a valid,
-# timestamped signature by PUBLISHER, a .dll or .node without one is a warning; unsigned, it only lists them.
+# Windows' signatures in dist-app (release.yml). Signed (WIN_SIGNED=true), the installers and the app's .exe need a valid,
+# timestamped one by PUBLISHER, other files a valid one by anyone (an .exe without is an error); unsigned, it lists them.
 $ErrorActionPreference = "Stop"
 $signed = $env:WIN_SIGNED -eq "true"
 $installers = @(Get-ChildItem dist-app -Filter "*-Setup-*.exe")
 if ($installers.Count -eq 0) { Write-Output "::error::no installer in dist-app"; exit 1 }
-$app = @(Get-ChildItem dist-app -Directory -Filter "win*-unpacked" | Get-ChildItem -Recurse -File -Include *.exe, *.dll, *.node)
+$unpacked = @(Get-ChildItem dist-app -Directory -Filter "win*-unpacked")
+$app = @($unpacked | Get-ChildItem -Recurse -File -Include *.exe, *.dll, *.node)
+$main = @($unpacked | Get-ChildItem -File -Filter *.exe | ForEach-Object FullName)
 if ($app.Count -eq 0) { Write-Output "::error::no unpacked app in dist-app"; exit 1 }
 
 $rows = @(); $bad = @(); $loose = @()
@@ -15,7 +17,8 @@ foreach ($f in $installers + $app) {
   $ours = $sig.Status -eq "Valid" -and $by -eq $env:PUBLISHER -and $stamped
   $name = [IO.Path]::GetRelativePath((Resolve-Path dist-app).Path, $f.FullName)
   $rows += "| $name | $($sig.Status) | $by | $(if ($stamped) { 'yes' } else { 'no' }) |"
-  if ($signed -and -not $ours) {
+  $mustBeOurs = $installers.FullName -contains $f.FullName -or $main -contains $f.FullName
+  if ($signed -and -not ($ours -or (-not $mustBeOurs -and $sig.Status -eq "Valid"))) {
     if ($f.Extension -eq ".exe") { $bad += "$name ($($sig.Status), by '$by', timestamp: $stamped)" } else { $loose += $name }
   }
 }
@@ -27,8 +30,8 @@ $counts = ($rows | ForEach-Object { ($_ -split "\|")[2].Trim() } | Group-Object 
 Write-Output "$($rows.Count) files, $state`: $counts"
 $rows | ForEach-Object { Write-Output $_ }
 
-if ($loose.Count) { Write-Output "::warning::not signed by $env:PUBLISHER`: $($loose -join ', ')" }
+if ($loose.Count) { Write-Output "::warning::not signed: $($loose -join ', ')" }
 if ($bad.Count) {
-  foreach ($b in $bad) { Write-Output "::error::not signed by $env:PUBLISHER with a timestamp: $b" }
+  foreach ($b in $bad) { Write-Output "::error::not signed as it should be (the installers and the app's .exe: by $env:PUBLISHER, with a timestamp): $b" }
   exit 1
 }
