@@ -80,3 +80,91 @@ Fixed: 2 critical, 7 high, 5 lower. Held back: 17 findings I did not fix (areas 
 - I (tests and CI): the ratchet counts every comment line in a touched file, so a fix cannot keep one new comment.
   `tools/test_sync.ts` is not in verify's stages for a `core/syncengine.ts` change.
 - Companion (off limits, reported only): 2 findings held back (medium, low).
+
+# Second round: the 17 held-back findings (`pass/Q2-security`)
+
+Branch `pass/Q2-security`, 11 commits on main at `6458b67` (the first round landed as `76adeb9`). Not merged.
+`npm run verify`: ok (build, check, budget, test_web, test_vault, qa 8 runs). `tools/test_sync.ts`: 172 checks
+passed. `tools/test_machines.ts`: ok. Each fix has a test that I ran without the fix and saw fail.
+
+Of 17: 9 fixed, 2 partly fixed, 4 proposals (not fixed), 2 off limits (reported only).
+
+| # | Area | Severity | State | Commit | New checks |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Machines' names from a synced vault | high | fixed | `8e64fd3` | 1 |
+| 2 | Chats and a folder's own agent settings | high | proposal | | |
+| 3 | Vault plugins' approval | medium | fixed | `69503ac` | 1 |
+| 4 | Watches from a synced vault | medium | fixed | `54fc083` | 2 |
+| 5 | `.html` pages | medium | partly fixed | `989ff7c` | 3 |
+| 6 | Desktop `file:` links | medium | proposal | | |
+| 7 | Agents' browser, requests inside | medium | fixed | `0c8305e` | 1 |
+| 8 | Companion settings | medium | off limits | | |
+| 9 | Served vault files, cross-site | low | proposal | | |
+| 10 | Thumbnails | low | fixed | `dbf64fd` | 1 |
+| 11 | `obsidian://` links and vimrc | low | partly fixed | `4dd759c` | 1 |
+| 12 | Query regular expressions | low | fixed | `bd65bce` | 1 |
+| 13 | Public MCP limits | low | fixed | `52f257f` | 1 |
+| 14 | An ended share's open page | low | fixed | `5c03b3d` | 1 |
+| 15 | One-time values in the server log | low | fixed | `51ef29b` | 1 |
+| 16 | Updater's trust | low | proposal | | |
+| 17 | Companion's git | low | off limits | | |
+
+## What each fix changes, before and after
+
+1. Machines. Before: any name ending `.ts.net` counted as a machine of the tailnet, 1 check (the suffix). After: 2
+   checks, the suffix and where the name resolves; a name that resolves off the tailnet (another tailnet's Funnel)
+   is shown offline, "its name leads off the tailnet", and sync skips it. The answer is cached 60 s. A name that
+   does not resolve behaves as before, so your own machines reach each other as they did (0 changes to a tailnet
+   address, MagicDNS name, or `--url`).
+3. Vault plugins. Before: a yes covered the plugin's own files, 0 of the packages beside them. After: the folders
+   and files a command loads from beside its code (`node_modules`, `.venv`, `.npmrc`, `.env` and the like) are
+   part of the yes; a change there makes the command wait for a new yes. A run's own cache (`.cache`,
+   `__pycache__`) does not count.
+4. Watches. Before: a watch file that arrived by sync had its page opened on the next tick. After: a page is opened
+   only for a watch asked for through this server (0 for one that arrived on disk or whose address changed there).
+   Watches already in the vault on the first tick after the update are kept (adopted once).
+5. `.html` pages. Before: the yes to "ask Claude" was kept by path, so new content at the same path had it. After:
+   it is kept by content (a hash); the page's own save and a move keep it, a replacement on disk asks again. Not
+   closed: a page's reads across the vault (proposal 3), and one outbound channel that the browser does not let a
+   page's policy close (I measured it in headless Chrome: the policy line for it is ignored, 0 effect).
+7. Agents' browser. Before: an outside agent's page was asked about for 1 kind of request (frames). After: every
+   kind (scripts, pictures, fetches, sockets; http, https, ws, wss) is refused when it points inside.
+10. Thumbnails. Before: ImageMagick chose a decoder by the file's content. After: by its extension, for the picture
+    types only; a drawing (SVG) or an unknown type is never given to it (0 files).
+11. `obsidian://new`. Before: a clicked link could name a hidden file. After: 0 hidden files and 0 paths outside the
+    vault. The vimrc part is left: its commands are keymaps you designed.
+12. Query. Before: a regular expression that backtracks without end held the server until it finished (no limit).
+    After: stopped at 50 ms, said once for all its rows, and not run again.
+13. Public MCP. Before: 50 pending sign-ins in all, any one address could hold all 50, and the caller's own header
+    named the address. After: 5 per address (50 in all), and the relay's word counts first. Main has since gated
+    the AI switch itself (`936ceac`), so my line for it was dropped in the rebase.
+14. Shares. Before: a guest's open page kept its socket after the share expired or was taken back (no end). After:
+    the next change they send is refused and the socket closed (code 4003); 0 changes land.
+15. Server log. Before: a call's whole address was logged, 4 kinds of one-time value with it (`token`, `grant`,
+    `code`, `key`). After: those 4 are written as `...`; the path and the other parameters stay.
+
+## Needs a real device
+
+- 1: on the real tailnet, check the Machines list shows every machine online as before (the test uses a fake
+  resolver).
+- 7: in the desktop app, an outside agent's page with a picture or script from a local address (tested with fakes).
+- 10: thumbnails on Linux and Windows with the ImageMagick installed there (the 3-OS try).
+- 3: a vault plugin with Python packages on macOS (the test covers `node_modules`).
+- The branch is OS-sensitive by verify's word: `npm run verify -- --try` before it lands. I did not run it.
+
+## Proposals from this round (Lucas's call)
+
+1. (2) A trust step before a chat uses a folder's own agent settings on a machine that never saw the folder.
+   Recommend: yes. Not done because it would change what chats load on your machines today.
+2. (6) A confirm before the desktop opens a `file:` link outside the vault. Recommend: yes, once per folder.
+3. (5) A page reads only its own folder unless you say so. Recommend: yes, with a prompt as for "ask Claude".
+4. (9) A token per page for the vault files it is served. Recommend: later; it needs a design.
+5. (16) Sign updates on Windows and Linux, and verify commits' signatures in the updater. Recommend: yes when the
+   certificates exist. The macOS release already fails without a Developer ID (checked: `electron/sign.cjs`).
+
+## Environment
+
+The `bases` QA draws a map whose style comes from `tiles.openfreemap.org`. The cloud environment refused that host
+(403), so the run failed with and without my changes (2 of 2 runs). The host was added to the environment's allowed
+list and the run passes (1 of 1). A QA that needs the internet fails the same way for every cloud session: for
+stream I.
