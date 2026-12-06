@@ -1,0 +1,132 @@
+{
+  "stream": [
+    {
+      "entries": 300,
+      "perUpdateMs": {
+        "task": 9.27,
+        "script": 4.34,
+        "style": 0.51,
+        "layout": 1.39
+      },
+      "heapMB": 21.4,
+      "nodes": 1427,
+      "listeners": 671
+    },
+    {
+      "entries": 1500,
+      "perUpdateMs": {
+        "task": 11.41,
+        "script": 7.28,
+        "style": 0.32,
+        "layout": 1.04
+      },
+      "heapMB": 24.3,
+      "nodes": 3868,
+      "listeners": 1075
+    },
+    {
+      "entries": 4000,
+      "perUpdateMs": {
+        "task": 12.87,
+        "script": 8.93,
+        "style": 0.23,
+        "layout": 1.04
+      },
+      "heapMB": 30,
+      "nodes": 8985,
+      "listeners": 1917
+    },
+    {
+      "entries": 10000,
+      "perUpdateMs": {
+        "task": 26.27,
+        "script": 17.6,
+        "style": 0.21,
+        "layout": 1.74
+      },
+      "heapMB": 38,
+      "nodes": 21069,
+      "listeners": 2238
+    }
+  ],
+  "open": [
+    {
+      "entries": 300,
+      "shownMs": 103,
+      "task": 64.34,
+      "script": 41.52,
+      "style": 5.07,
+      "layout": 5.51
+    },
+    {
+      "entries": 1500,
+      "shownMs": 85,
+      "task": 58.89,
+      "script": 31.61,
+      "style": 11.64,
+      "layout": 3.97
+    },
+    {
+      "entries": 4000,
+      "shownMs": 195,
+      "task": 150.69,
+      "script": 60.18,
+      "style": 29.51,
+      "layout": 11.85
+    },
+    {
+      "entries": 10000,
+      "shownMs": 337,
+      "task": 233.07,
+      "script": 89.97,
+      "style": 68.73,
+      "layout": 19.82
+    }
+  ],
+  "scroll": [
+    {
+      "entries": 300,
+      "perStepMs": {
+        "task": 0.59,
+        "script": 0.23,
+        "style": 0.02,
+        "layout": 0
+      },
+      "frameP50": 16.6,
+      "frameMax": 21.6
+    },
+    {
+      "entries": 1500,
+      "perStepMs": {
+        "task": 2.51,
+        "script": 0.6,
+        "style": 0.06,
+        "layout": 0.02
+      },
+      "frameP50": 16.6,
+      "frameMax": 24.4
+    },
+    {
+      "entries": 4000,
+      "perStepMs": {
+        "task": 3.71,
+        "script": 0.4,
+        "style": 0.01,
+        "layout": 0
+      },
+      "frameP50": 16.8,
+      "frameMax": 19.9
+    },
+    {
+      "entries": 10000,
+      "perStepMs": {
+        "task": 5.95,
+        "script": 1.2,
+        "style": 0.01,
+        "layout": 0
+      },
+      "frameP50": 16.2,
+      "frameMax": 48.7
+    }
+  ]
+}

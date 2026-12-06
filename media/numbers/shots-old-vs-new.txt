@@ -1,0 +1,27 @@
+desktop-dark-done.png: 44 pixels in 491,857 to 502,868
+desktop-dark-images.png: 44 pixels in 491,857 to 502,868
+desktop-dark-new.png: 34 pixels in 491,541 to 502,548
+desktop-dark-permission.png: 110 pixels in 450,15 to 662,868
+desktop-dark-plan.png: 44 pixels in 491,857 to 502,868
+desktop-dark-question.png: 77 pixels in 450,15 to 662,264
+desktop-light-done.png: 44 pixels in 491,857 to 502,868
+desktop-light-error.png: 8 pixels in 253,15 to 491,33
+desktop-light-images.png: 44 pixels in 491,857 to 502,868
+desktop-light-motion-collapse.png: 350784 pixels in 0,0 to 1949,449
+desktop-light-motion-open-tool.png: 794381 pixels in 0,0 to 2339,899
+desktop-light-motion-send.png: 202692 pixels in 0,0 to 2327,449
+desktop-light-motion-stream.png: 1923413 pixels in 0,0 to 2339,2249
+desktop-light-permission.png: 112 pixels in 491,582 to 662,868
+desktop-light-question.png: 108 pixels in 491,253 to 653,868
+desktop-light-streaming-05-bash-running.png: 57 pixels in 682,349 to 689,360
+phone-dark-motion-collapse.png: 239940 pixels in 0,0 to 974,421
+phone-dark-motion-open-tool.png: 558917 pixels in 0,0 to 1559,843
+phone-dark-motion-send.png: 300661 pixels in 0,0 to 1559,421
+phone-dark-motion-stream.png: 1018839 pixels in 0,0 to 1559,1687
+phone-dark-queued.png: 1 pixels in 155,1289 to 155,1289
+phone-dark-streaming-06-answer-streaming.png: 291 pixels in 201,1124 to 217,1148
+phone-light-permission.png: 283 pixels in 390,863 to 406,886
+phone-light-queued.png: 230 pixels in 296,732 to 312,756
+phone-light-streaming-06-answer-streaming.png: 291 pixels in 201,1124 to 217,1148
+phonemax-light-streaming-06-answer-streaming.png: 291 pixels in 201,1072 to 217,1096
+identical: 92

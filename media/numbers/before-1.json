@@ -1,0 +1,101 @@
+{
+  "stream": [
+    {
+      "entries": 300,
+      "perUpdateMs": {
+        "task": 4.35,
+        "script": 1.9,
+        "style": 0.26,
+        "layout": 0.68
+      },
+      "heapMB": 21.5,
+      "nodes": 1427,
+      "listeners": 671
+    },
+    {
+      "entries": 1500,
+      "perUpdateMs": {
+        "task": 10.75,
+        "script": 6.94,
+        "style": 0.29,
+        "layout": 0.94
+      },
+      "heapMB": 24.4,
+      "nodes": 3868,
+      "listeners": 1075
+    },
+    {
+      "entries": 4000,
+      "perUpdateMs": {
+        "task": 12.43,
+        "script": 8.72,
+        "style": 0.2,
+        "layout": 0.92
+      },
+      "heapMB": 29.9,
+      "nodes": 8985,
+      "listeners": 1917
+    }
+  ],
+  "open": [
+    {
+      "entries": 300,
+      "shownMs": 258,
+      "task": 204.25,
+      "script": 136.32,
+      "style": 12.67,
+      "layout": 9.51
+    },
+    {
+      "entries": 1500,
+      "shownMs": 268,
+      "task": 232.8,
+      "script": 152.03,
+      "style": 19.44,
+      "layout": 10.63
+    },
+    {
+      "entries": 4000,
+      "shownMs": 339,
+      "task": 296.09,
+      "script": 172.54,
+      "style": 36.33,
+      "layout": 14.88
+    }
+  ],
+  "scroll": [
+    {
+      "entries": 300,
+      "perStepMs": {
+        "task": 0.75,
+        "script": 0.18,
+        "style": 0.03,
+        "layout": 0.01
+      },
+      "frameP50": 16.7,
+      "frameMax": 19.1
+    },
+    {
+      "entries": 1500,
+      "perStepMs": {
+        "task": 2.45,
+        "script": 0.62,
+        "style": 0.05,
+        "layout": 0.01
+      },
+      "frameP50": 16.7,
+      "frameMax": 29.6
+    },
+    {
+      "entries": 4000,
+      "perStepMs": {
+        "task": 5.16,
+        "script": 0.87,
+        "style": 0.01,
+        "layout": 0
+      },
+      "frameP50": 16.5,
+      "frameMax": 31.4
+    }
+  ]
+}

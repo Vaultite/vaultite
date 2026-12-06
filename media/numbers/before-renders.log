@@ -1,0 +1,4 @@
+{"stream":{"entries":300,"perUpdateMs":{"task":2.61,"script":1.33,"style":0.13,"layout":0.29},"renders":1117.4,"heapMB":21.2,"nodes":1406,"listeners":671}}
+{"stream":{"entries":1500,"perUpdateMs":{"task":9.72,"script":6.45,"style":0.21,"layout":0.62},"renders":3299.2,"heapMB":24,"nodes":3826,"listeners":1075}}
+{"stream":{"entries":4000,"perUpdateMs":{"task":9.2,"script":6.33,"style":0.14,"layout":0.66},"renders":7915.3,"heapMB":29.6,"nodes":8922,"listeners":1917}}
+{"stream":{"entries":10000,"perUpdateMs":{"task":21.54,"script":15.88,"style":0.13,"layout":1.22},"renders":18868.4,"heapMB":37.9,"nodes":21006,"listeners":2238}}

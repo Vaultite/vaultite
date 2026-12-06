@@ -1,0 +1,71 @@
+diff --git a/plugins/core/claude-code/Entries.tsx b/plugins/core/claude-code/Entries.tsx
+index fe4445a4a..4b9e41bca 100644
+--- a/plugins/core/claude-code/Entries.tsx
++++ b/plugins/core/claude-code/Entries.tsx
+@@ -154,7 +154,7 @@ function Words({ text, live }: { text: string; live: boolean }) {
+     mo.observe(el, { childList: true, subtree: true })
+     return () => { mo.disconnect(); el.querySelector("[data-caret]")?.remove() }
+   }, [shown, writing])
+-  return <div ref={ref} data-entry="text" data-live={writing || undefined}><Markdown text={shown} className={PROSE} /></div>
++  return <div ref={ref} data-entry="text" data-live={writing || undefined}><Markdown text={shown} className={PROSE} growing={writing} /></div>
+ }
+ 
+ export function UserMessage({ e, Message }: { e: User; Message?: Driven["Message"] }) {
+diff --git a/web/src/components/Markdown.tsx b/web/src/components/Markdown.tsx
+index 4271da9ef..81d8a7745 100644
+--- a/web/src/components/Markdown.tsx
++++ b/web/src/components/Markdown.tsx
+@@ -1,4 +1,4 @@
+-import { useCallback, useEffect, useMemo, useRef, type MouseEvent } from "react"
++import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type MouseEvent } from "react"
+ import { partRoot } from "@/core/roots"
+ import { getStore, type Store } from "@/core/data"
+ import { Copy } from "lucide-react"
+@@ -56,13 +56,28 @@ async function doIn(path: string, text: string, nth: number, button: HTMLButtonE
+ 
+ /** `inline`: one line in running text; else a document at a sheet's sizes unless `full`. `from`: its file (for `[[#Heading]]`,
+  *  closest names); `plain`: no note look; `seen`: notes embedding it; `tasks`: its boxes tick in `from`, where `text` is. */
+-export function Markdown({ text, store, inline, full, className, from, plain, seen, tasks }: { text: string; store?: Store; inline?: boolean; full?: boolean; className?: string; from?: string; plain?: boolean; seen?: string[]; tasks?: boolean }) {
++export function Markdown({ text, store, inline, full, className, from, plain, seen, tasks, growing }: { text: string; store?: Store; inline?: boolean; full?: boolean; className?: string; from?: string; plain?: boolean; seen?: string[]; tasks?: boolean; growing?: boolean }) {
+   const s = store ?? getStore()
+   const html = useMemo(() => {
+     const opts = vaultOpts(s, from)
+     return inline ? renderInline(text, opts) : renderMarkdown(text, opts)
+   }, [text, s, inline, from])
+   const ref = useRef<HTMLElement>(null)
++  const blocks = useRef<{ html: string; node: Node }[]>([])
++  useLayoutEffect(() => {
++    const el = ref.current
++    if (!el || !growing) { blocks.current = []; return }
++    const t = document.createElement("template")
++    t.innerHTML = html
++    const next = [...t.content.childNodes].map((node) => ({ node, html: node instanceof Element ? node.outerHTML : `#${node.nodeType}:${node.nodeValue}` }))
++    const was = blocks.current
++    let same = 0
++    while (same < was.length && same < next.length && was[same].html === next[same].html && was[same].node.parentNode === el) same++
++    if (!was.length) el.textContent = ""
++    for (const b of was.slice(same)) b.node.parentNode?.removeChild(b.node)
++    el.append(...next.slice(same).map((b) => b.node))
++    blocks.current = [...was.slice(0, same), ...next.slice(same)]
++  }, [html, growing])
+   const attach = useCallback((el: HTMLElement | null) => { ref.current = el }, [])
+   const seenKey = (seen ?? (from ? [from] : [])).join("\n")
+   useEffect(() => {
+@@ -78,7 +93,7 @@ export function Markdown({ text, store, inline, full, className, from, plain, se
+       root.render(<EmbedView store={s} target={target} from={from ?? ""} seen={seenKey ? seenKey.split("\n") : []} />)
+       return () => { setTimeout(() => root.unmount(), 0) }
+     })
+-  }, [html, s, from, seenKey, tasks, text])
++  }, [html, s, from, seenKey, tasks, text, growing])
+   useEffect(() => {
+     const drawn = [...ref.current?.querySelectorAll<HTMLElement>("[data-mermaid]") ?? []]
+     return () => { for (const el of drawn) dropMermaid(el) }
+@@ -117,7 +132,7 @@ export function Markdown({ text, store, inline, full, className, from, plain, se
+   }
+   const Tag = inline ? "span" : "div"
+   return (
+-    <Tag ref={attach} className={cn(!plain && "note-prose", !plain && (inline ? "inline" : !full && "compact"), className)} onClick={follow} onAuxClick={(e) => { if (e.button === 1) follow(e) }} onContextMenu={menu} data-markdown-from={from} dangerouslySetInnerHTML={{ __html: html }} />
++    <Tag ref={attach} className={cn(!plain && "note-prose", !plain && (inline ? "inline" : !full && "compact"), className)} onClick={follow} onAuxClick={(e) => { if (e.button === 1) follow(e) }} onContextMenu={menu} data-markdown-from={from} {...(growing ? {} : { dangerouslySetInnerHTML: { __html: html } })} />
+   )
+ }
+ 

@@ -1,0 +1,290 @@
+Initial attempt to inspect package dependencies risks unnecessary path resolution overhead due to missing local modules. Shifting focus directly to frontend parsing logic within core components and markdown utilities to trace the implementation source.
+
+Quadratic scaling in extension token scanning and full-text innerHTML replacement causes high latency on streamed updates. Opt-in incremental rendering via prop is required in the markdown component to ensure update cost depends solely on the delta rather than total text length.
+
+Splitting stream containers into prefix and tail segments alters the DOM hierarchy and breaks child-combinator CSS selectors. Preserving exact styling requires appending new blocks directly while reusing existing nodes, avoiding structural wrapper injection.
+
+Targeting `innerHTML` updates triggers full subtree destruction and expensive reparsing of large documents. Bypassing React innerHTML binding to patch only trailing block DOM children directly preserves established node stability and avoids breaking complex sibling selectors.
+
+Switching `stream` from active to inactive at answer completion triggers a full React reconciliation pass, forcing an expensive layout recount and DOM teardown across the entire document. Relying on a single final `dangerouslySetInnerHTML` assignment upon completion eliminates incremental patch overhead, though care is required to prevent visual flashing during the transition.
+
+Caret placement relies on tracking the final text node via DOM mutation observation. Transitioning from active streaming to completion risks leaving orphaned caret elements if cleanup timing misaligns with final state props.
+
+Child layout effects execute before parent layout effects during React commit phases. Parent cleanup routines risk prematurely stripping caret markers from blocks shifting out of the active stream before final DOM updates complete.
+
+Layout effect execution order guarantees parent cleanups precede child creations during React commits. Relying on this synchronous sequence ensures child DOM patches complete before parent node placement runs, preventing visual flashing entirely between frames.
+
+Evaluating whether transitioning back to a single innerHTML assignment at stream completion risks visual flashing compared to maintaining the incrementally patched DOM. The constraint demands that the final DOM matches the standard output perfectly; preserving the incrementally constructed tree avoids teardown overhead and layout thrashing entirely.
+
+Transitioning to `dangerouslySetInnerHTML` at stream termination forces React to replace the element tree entirely, destroying highlighted spans and rendered math nodes before asynchronous re-hydration triggers. Persisting incremental rendering mode for components that have received stream updates prevents DOM destruction and layout jank on completion. Static components maintain standard innerHTML rendering behavior untouched.
+
+Splitting Markdown streams risks generating HTML output that diverges from full-document parsing due to cross-block dependencies. Tracing parser extensions like footnotes, reference lists, and block-level transformations confirms that global postprocessing hooks rely on complete document context.
+
+Cross-document extensions like link reference definitions and footnotes inherently break incremental stream parsing because block content later in the text modifies references and output structures earlier in the document. Global footnote collections and reference resolution dependencies require complete document context to maintain standard HTML output consistency.
+
+Unclosed HTML tags or malformed block structures across split boundaries risk nesting errors and DOM distortion during temporary container parsing. Splitting must strictly avoid cutting through active fenced code blocks, math blocks, or loose list contexts where blank lines preserve parent block continuity.
+
+Setext headings and markdown tables require immediate subsequent lines without intervening blank lines, complicating boundary detection. Global postprocessing rules that strip empty paragraph tags allow individual blocks to produce zero DOM nodes. 
+
+Performance profiles confirm that style recalculation, layout thrashing, and full container `innerHTML` replacement consume nearly nineteen milliseconds per update. This exact bottleneck validates the shift toward incremental DOM patching over full tree replacement.
+
+Targeting only the tail block for DOM replacement reduces layout and style recalculation costs to under a millisecond, but running full lexing passes over the entire text on every frame remains a major bottleneck. Inline extension start functions repeatedly scan the entire remaining string on every token slice, creating hidden quadratic parsing overhead within long blocks.
+
+Custom extension start functions repeatedly scan the entire remaining string on every token slice when markers are absent, confirming the root cause of quadratic complexity in large blocks. Constraining start searches to the immediate context window or caching negative match indexes eliminates redundant full-string scans during tokenization.
+
+Global preprocessing sweeps can evaluate presence triggers for all character-based extensions across the full source string initially. Storing boolean flags for required triggers like bracket pairs or math symbols enables extensions to bypass token scanning entirely when target characters are absent from the document.
+
+Replacing regex scans with native string index searches and exclamation-prefix checks maintains exact matching logic while avoiding costly Unicode pattern matching in V8. Verifying boundary safety ensures the optimized string index checks cover all preceding character variations correctly.
+
+Validating the string index replacement logic against edge cases reveals complete functional equivalence with preceding regular expression matches. Preprocessing sweeps guarantee trigger character availability before invoking extension start functions, eliminating redundant full-string scans safely across block and inline parsers.
+
+Evaluating substring tokenization confirms that preprocessing flags computed on the root document remain fully valid for nested calls like blockquotes. Restricting lexing passes exclusively to modified tail blocks reduces input length drastically, while native string searches prevent quadratic scan overhead within excessively large individual blocks.
+
+Forced layout recalculations inside scroll event handlers cause measurable latency spikes of nearly three milliseconds. Inspecting scroll tracking implementation to eliminate synchronous layout reads and writes during frame updates.
+
+Reading `scrollHeight` inside the layout effect immediately following DOM mutations forces synchronous reflows on every animation frame. Caching height metrics or deferring measurement prevents these layout recalculations from blocking the render thread.
+
+Calculating scroll dimensions prior to execution guardsforces synchronous reflows even when computed values are discarded entirely. Reading scroll properties inside active animation loops without caching triggers cascading layout invalidations on every frame.
+
+Unconditional layout property reads inside scroll handlers and resize observers force synchronous reflows even when cached states remain valid. Deferring dimension checks and skipping metrics collection during programmatic updates eliminates unnecessary browser layout recalculations.
+
+Inspecting scroll handler execution mechanics during active streaming updates. Reading scroll dimensions and updating state inside event callbacks immediately following React layout mutations forces cascading synchronous reflows and layout invalidations.
+
+Setting programmatic scroll positions queues layout invalidations that force synchronous reflows when subsequent scroll event handlers immediately read DOM dimensions. Deferring geometry reads to animation frames or bypassing scroll state updates during programmatic scrolls eliminates these cascading reflow bottlenecks entirely.
+
+Synchronous layout invalidations persist because scroll events fire after programmatic updates dirty the DOM. Investigating browser rendering cycles reveals that mutating scroll properties immediately before dispatching scroll listeners forces synchronous style recalculations.
+
+Mutating container content inside layout effects right before reading `scrollHeight` and `clientHeight` forces synchronous reflows across the entire document during scroll callbacks. Deferring DOM geometry measurements until after rendering passes complete prevents cascading layout invalidations and drops rendering frame overhead.
+
+Calculating scroll metrics inside layout effects immediately following DOM mutations forces synchronous reflows even when conditions bypass actual usage. Deferring dimension reads behind execution guards and maintaining cached tracking states eliminates redundant layout invalidations during streaming updates.
+
+Stale scroll position caches prevent automatic following when new messages arrive after manual scrolling near the bottom. Resetting the target scroll marker to negative one forces the tracking loop to capture the current position and resume following without false divergence detections.
+
+Concurrent execution queues within animation frames cause content mutations to dirty the DOM immediately before geometric measurements execute. Grouping layout mutations and dimension reads within a single scheduled callback prevents the layout from remaining dirty during measurement phases.
+
+Queued scroll events fired after programmatic mutations invalidate the layout, forcing synchronous reflows when event handlers immediately measure container metrics. Skipping geometric reads inside scroll listeners when the scroll position originates from programmatic updates prevents cascading reflow invalidations entirely.
+
+Reading `el.scrollTop` inside scroll event listeners forces synchronous style and layout recalibrations in browser engines whenever the DOM is dirty. Distinguishing between user-initiated scrolls and programmatic scroll assignments without reading layout properties requires tracking event origins via input interaction listeners.
+
+The HTML rendering specification dictates that scroll events fire before style and layout recalculations occur in the frame lifecycle. Document mutations from prior tasks leave the layout dirty when scroll listeners execute, forcing synchronous reflows upon property reads.
+
+Writing to scroll position properties dirties the layout and immediately queues downstream event triggers for the subsequent frame. When event listeners read layout metrics while the document remains dirty, the browser triggers synchronous reflows and layout recalculations. Relying on blind counter skips to ignore programmatic scroll events risks missing concurrent user interventions occurring within the exact same frame window.
+
+Replacing entire document trees during updates forces heavy layout recalculations that dwarf event handling costs. Restricting DOM replacement strictly to trailing blocks eliminates this bulk reflow, leaving optimized scroll event tracking as the remaining key to frame stability.
+
+Inspecting layout effect invocation points reveals redundant geometric measurements running immediately after DOM mutations, forcing synchronous reflows. Leveraging existing observation callbacks that execute after browser layout completion provides fully up-to-date metrics with zero forced layout cost. Evaluating whether duplicate measurement triggers between layout effects and observers can be consolidated to eliminate redundant execution paths during streaming updates.
+
+Bypassing layout property reads entirely within follow loops eliminates synchronous reflow overhead during standard updates. Guarding scroll event logic against programmatically triggered mutations requires detecting external user interactions via pointer and wheel listeners while remaining resilient to synthetic test assignments.
+
+Conditionalizing programmatic scroll state flags strictly on verified changes to element scroll positions prevents phantom event suppressions when clamping keeps values static. Resetting tracking states immediately upon receiving user wheel or touch inputs ensures manual user interventions take priority without dropping valid interaction events.
+
+Tracking flag validation confirms that programmatic scroll assignments set an origin marker immediately before mutating element positions. When subsequent scroll events fire, checking and clearing this origin flag suppresses redundant metric reads and prevents cascading reflow invalidations without missing concurrent user interactions.
+
+Keyboards inputs like arrow keys bypass pointer listeners and can trigger unintended auto-scroll suppression unless explicitly handled by tracking interaction events. Factoring in programmatic test assignments where scroll positions are modified directly requires checking delta discrepancies within animation loops to reset sticking states correctly.
+
+When animations are disabled, layout effects read `scrollHeight` directly to snap positions. Tracing execution paths during this branch confirms that synchronous measurements only occur when animation flags evaluate to false, bypassing scheduled frames entirely.
+
+Animating automatic scroll adjustments via request animation frames prevents layout blocking. Comparing expected positions with actual scroll offsets inside animation loops confirms scroll tracking state consistency without forcing synchronous reflows.
+
+Designing the core streaming architecture requires maintaining absolute DOM parity with full parses while constraining performance costs exclusively to the modified tail block. The prefix structure must be validated dynamically against content mutations or truncation to ensure cached nodes never display stale fragments when upstream text shifts unexpectedly.
+
+Validating incremental updates against the cached prefix ensures correct behavior when upstream content shifts unexpectedly. Using full lexer passes on every frame introduces quadratic parsing overhead, necessitating that block scanning restricts execution exclusively to the modified tail region beyond the committed offset.
+
+Native prefix comparisons via optimized byte checks establish that validating whether current text shares a committed prefix takes microseconds, keeping overhead entirely negligible. Ensuring safety when advancing split boundaries requires mapping cross-document dependencies like global footnote collections and link reference definitions where content downstream can retroactively transform upstream markup. Unbalanced raw HTML blocks spanning boundary cuts further risk structure corruption, demanding rigorous safety checks before advancing the incremental parse window.
+
+Incremental text slicing relies on downstream parser output stability. Leveraging internal block lexing of tail segments exposes exact token boundaries, raw lengths, and reference links natively without manual boundary scans.
+
+Evaluating structural immutability across individual top-level token types determines when blocks become finalized and immune to downstream changes. Parsed elements like closed code blocks, horizontal rules, and ATX headings surrounded by distinct block boundaries cannot be modified by subsequent text streams, guaranteeing safe incremental parsing boundaries.
+
+Evaluating block closure conditions demonstrates that paragraphs and blockquotes become structurally immutable immediately upon the introduction of a subsequent distinct block type. Once a separating boundary or new block finalizes the preceding node, subsequent text streams cannot merge back or alter prior token structures.
+
+Unclosed fenced code blocks or backtick lines immediately following paragraphs can retroactively transform preceding text boundaries if parsed prematurely. Delaying incremental finalization until unambiguous block-separating whitespace arrives guarantees that dynamic markdown parsing rules remain entirely consistent with full-document passes.
+
+Encountering edge cases where closing fences or subsequent indented items retroactively alter preceding block boundaries. Blank lines alone fail to guarantee list or code block finalization because loose lists and indented continuations merge across paragraph breaks. Constraining the incremental freeze window strictly to unambiguously terminated blocks prevents structural regressions without altering final output fidelity.
+
+List tokens remain permanently open while followed by whitespace, allowing subsequent items to merge seamlessly into a continuous list structure. Introducing distinct non-indented block elements or switching markdown marker types finalizes preceding lists and tables unconditionally, locking their structural boundaries against future modifications.
+
+Markdown tables can absorb subsequent lines into new rows if streaming appends a pipe symbol later. Freezing block structures prematurely risks capturing incomplete table definitions before trailing rows append. Restricting block finalization strictly to instances separated by explicit blank lines or fully terminated newline sequences prevents such structural regressions.
+
+Block closures for fenced code, headings, and math expressions finalize immediately upon newline completion, whereas indented blocks and list continuations remain vulnerable to subsequent modifications without blank-line separation. Encountering raw HTML block tokens or unclosed tags introduces multi-line structural dependencies that defy simple block-boundary rules. Fallback to full-document parsing ensures structural integrity whenever arbitrary HTML blocks appear within the active stream.
+
+Cross-document reference definitions and footnotes pose a challenge when arriving downstream, as they can retroactively transform upstream link and note rendering across the entire document. Checking for the presence of link reference keys or footnote patterns within the tail segment allows dynamic detection of global dependency introductions. When such cross-block constructs appear, dropping the frozen block cache and falling back to a full-document render guarantees absolute DOM parity without complex pre-scanning overhead.
+
+Raw HTML blocks and tags containing angle brackets risk parsing discrepancies when split across boundaries. Checking raw tokens for HTML node types or validating balanced tag structures ensures that unclosed elements never destabilize incremental rendering boundaries.
+
+Evaluating markdown rendering behavior reveals that raw HTML blocks and inline tags parsed through custom renderers can destabilize incremental boundaries if left unclosed. Tracking emitted HTML tags within the renderer provides a lightweight mechanism to detect open structural elements and fall back to full document parsing when unclosed tags appear.
+
+String entity encoding prevents TypeScript generics from triggering false HTML tag positives because angle brackets convert to encoded ampersand entities. Validating token types and renderer methods confirms that core markdown elements operate purely on isolated local token contexts without cross-document dependencies.
+
+Block-level postprocessing replaces empty paragraphs locally, preserving isolation guarantees. Footnote collections and link references remain the sole global dependencies requiring a full document parse when present. Concatenating individual block outputs yields the exact same HTML string as a complete document parse, validating the safety of incremental rendering.
+
+Browser HTML parsing of concatenated block templates yields byte-for-byte identical DOM node structures compared to full document parses. Trailing newline text nodes produced between adjacent blocks match standard tree hierarchies precisely, confirming complete DOM parity without structural divergence.
+
+Adjacent text nodes never occur due to structural element spacing, guaranteeing single text node children. Checking checkbox wiring implementations reveals that setting null toggles safely disables inputs and applies aria labels without relying on global document indices.
+
+Disabling streaming when inline elements or interactive tasks are active guarantees precise task indexing. Reviewing component side-effects during updates reveals that hydration, embed drawing, diagram mounting, and link wiring must re-run on incrementally patched nodes to prevent broken interactive states.
+
+Targeting specific elements during hydration misses top-level nodes matching attribute selectors directly rather than nested descendants. Expanding hydration checks to evaluate root elements alongside their descendants ensures math, mermaid, and embed components initialize correctly without skipped targets.
+
+Evaluating lifecycle requirements of detached DOM elements during incremental hydration confirms that asynchronous renderers for math, code blocks, and diagrams execute safely within detached temporary wrappers before insertion. Event wiring, attribute assignments, and interactive bindings function identically on disconnected nodes since asynchronous dependencies resolve only after container attachment.
+
+Passing disconnected elements to post-processing hooks breaks ancestor-based queries. Attaching nodes to the active container prior to hook execution preserves proper ancestor contexts. Furthermore, scoped event listeners bound to temporary wrapper containers fail to capture bubbling events like toggles originating from moved child nodes. Executing embed rendering directly on the primary document container ensures global event delegation and DOM interactions function correctly.
+
+Embedding rendering functions execute on newly appended top-level elements *after* they attach to the primary container, ensuring global event delegation remains intact. Storing cleanup callbacks per block separates static frozen elements from actively streaming tail segments, preventing redundant teardowns. 
+
+Rather than destroying and rebuilding code blocks, math formulas, and diagrams across the entire document on every frame, cleanups now apply exclusively to modified tail nodes. This isolates heavy rendering and highlighting routines from frozen blocks, eliminating massive performance overhead during long stream updates.
+
+Isolated elements within frozen blocks persist untouched in the DOM, eliminating redundant re-hydration overhead for code highlights, math nodes, and diagrams. Streaming tail updates replace only the active terminal block, utilizing explicit cleanup routines to cancel in-flight diagram renders before swapping node children.
+
+Appending disconnected elements to a document fragment and inserting them via a single container append minimizes reflow churn. Querying nodes from the wrapper before insertion ensures embed, math, and link wiring routines operate on fully attached elements, preserving correct ancestor contexts for global event delegation.
+
+Querying child embeds before fragment insertion avoids running unnecessary hydration hooks on blocks lacking interactive components. Executing asynchronous syntax highlighting, math formatting, and diagram preparation on detached nodes prior to live container attachment eliminates redundant live DOM mutations.
+
+Task wiring, interactive roles, and attribute assignments execute on disconnected nodes prior to container attachment, completely eliminating live DOM mutation churn. Verifying library API compatibility ensures the custom parsing pipeline leverages underlying lexer and parser structures correctly without structural regressions.
+
+Evaluating method signatures on the markdown instance reveals that direct lexer calls bypass preprocess and postprocess hooks. Ensuring custom extensions and global replacements apply correctly requires executing parser entry points that incorporate full hook lifecycles.
+
+Direct inspection of library type definitions confirms that parser instances natively return typed token lists containing embedded reference links. Calling lexing and parsing methods directly within closure scopes bypasses redundant hooks while preserving global link collection state.
+
+Evaluating patch return types reveals that structuring updates as either a complete container reset or an incremental tail patch with newly frozen block segments covers all mutation scenarios. Returning frozen block HTML arrays alongside a modified tail string enables the rendering layer to append static elements and update only the terminal node without full tree destruction.
+
+Evaluating edge cases in block freezing logic using multi-token stream traces confirms that safe boundaries require intervening whitespace tokens between block elements. Freezing preceding headings only when followed by explicit paragraph separation prevents downstream text accumulation from mutating established DOM structures incorrectly.
+
+Tracing block accumulation confirms that finalizing paragraph tokens only upon encountering separating whitespace prevents structural regressions. Appending frozen blocks to the live DOM once while restricting updates exclusively to the active tail segment preserves node stability across updates.
+
+Incremental parsing limits lexing and DOM operations exclusively to the active tail segment, reducing execution time from several milliseconds to sub-millisecond fractions. Complex block types like tables and unseparated lists require rigorous boundary validation to prevent downstream text appends from merging across tokens incorrectly.
+
+Analyzing marked lexer rule definitions reveals that block tokens like headings, code blocks, horizontal rules, and tables explicitly consume trailing newlines within their `.raw` properties without emitting separate whitespace tokens. Paragraphs and other blocks rely on distinct spacing tokens, meaning block boundary determination must account for these token-specific raw consumption patterns to prevent misinterpreting structural transitions.
+
+Inspecting token raw properties reveals that some block structures implicitly consume trailing newlines while others emit explicit spacing tokens. Tracing block separation conditions shows that blank lines alone fail to prevent list continuation mergers when ordered items append sequentially across paragraphs. 
+
+Testing structural sequences where numbered paragraphs follow existing lists demonstrates that subsequent numbers can retroactively merge into the prior ordered list structure. Freezing blocks prematurely across potential list boundaries risks structural corruption, necessitating conservative boundary retention for any sequential item tokens.
+
+List blocks separated by blank lines merge into a single loose list when subsequent item markers arrive in later streaming frames. Freezing preceding list items prematurely causes structurally distinct elements to render as separate lists instead of a unified list. Retaining list tokens in the active tail segment prevents structural regressions until stream completion guarantees final list boundaries.
+
+Analyzing trailing block tokens reveals that complete single-line completions without trailing list markers or pipe symbols prevent subsequent streams from retroactively modifying prior rows or lists. Once a terminal block contains explicit line breaks or non-matching starting characters, its structural identity becomes completely immutable against incoming text appends.
+
+A preceding paragraph followed by a newline and subsequent text can still be retroactively converted into a heading if a delimiter line arrives next, preventing premature freezing. Unclosed or lazy-continuation list structures also remain vulnerable to subsequent line appends, requiring a complete trailing newline or strict block termination before a preceding node can be safely locked.
+
+Unprocessed tail segments risk retroactive structural merges when subsequent lines introduce matching list or quote syntax. Restricting the immutable block boundary to trail by at most two non-space blocks—specifically holding the final unfrozen block until its newline completion—prevents premature freezing while isolating layout updates to the active terminal region.
+
+Evaluating token boundary indices confirms that holding back the final two non-space blocks until the terminal token contains an explicit newline prevents premature freezing across dynamic structures like tables, lists, and code blocks. This trailing margin guarantees that incoming text streams can safely merge into lists or tables without causing structural regression or visual DOM corruption.
+
+Long streaming paragraphs lacking internal newlines risk premature block freezing if tail thresholds rely solely on newline counts. Evaluating multi-block boundaries against line completion criteria confirms that structural immutability requires ensuring terminal tokens contain explicit line termination sequences before locking preceding nodes.
+
+Link reference definitions, footnotes, and distinct block types like mismatched list variants or separated blockquotes never merge or retroactively alter preceding nodes, confirming their inherent structural safety. Ensuring these boundaries are respected prevents unnecessary full document parses while protecting node hierarchy stability during active stream updates.
+
+Lazy continuations in blockquotes and indented code blocks following lists demonstrate that downstream text can still merge into prior token structures across apparent boundaries. Verifying block stability requires tracking indentation widths and newline conditions strictly to prevent premature freezing across these complex nested contexts.
+
+Math block and custom delimiter tokenizers can fail to match when closing markers are delayed, causing unclosed sequences to lex as ordinary paragraphs instead. When the closing delimiter eventually arrives in subsequent frames, the token structure transforms entirely from paragraphs into a single unified display block, demonstrating that premature freezing of preceding paragraphs corrupts multi-line block parsing.
+
+Unclosed custom delimiter blocks like math formulas or comments initially lex as ordinary paragraphs before closing markers arrive in later frames. Checking whether paragraph tokens start with unclosed block delimiters prevents premature freezing, ensuring structural integrity until the closing tokens transform them into distinct block types. Fenced code blocks and raw HTML elements inherently extend to the end of documents as single tokens, avoiding similar parsing divergence issues.
+
+Raw character preservation requires normalizing carriage returns at stream entry since the underlying lexer silently strips `\r` during tokenization. Furthermore, validating footnote definitions confirms that multi-line indentation continuations across blank lines trigger global footnote collection fallbacks automatically, ensuring structural fidelity matches full-document parses without dropping references.
+
+Validating token raw lengths against the exact string length of the tail segment ensures that no tokens are silently consumed or dropped during lexing. When the cumulative raw length matches the tail string length exactly, the slice index is mathematically guaranteed to align with the next token boundary. Any byte mismatch triggers an immediate fallback to full document rendering, ensuring absolute structural parity without relying on fragile string comparisons.
+
+Filtering out empty paragraph tags and whitespace tokens from frozen blocks prevents unwanted structural nodes. Checking footnote definitions and reference collections after parsing detects global dependencies, triggering a full document fallback when necessary. Custom HTML rendering hooks track unclosed tags to guarantee structural safety without false positives on generic angle brackets.
+
+Unclosed HTML elements like collapsible details tags within frozen blocks risk breaking structural integrity if split incorrectly. Pausing block freezing immediately when unclosed HTML or custom markup appears within a candidate token ensures that complex HTML regions remain within the active tail segment, preserving full DOM stability.
+
+Excluding unclosed container elements like collapsible tags from the frozen block set forces complex HTML regions into the active tail segment. This ensures that nested inner elements render within their proper structural wrappers without breaking DOM parity against full document parses.
+
+Inspecting custom markdown extension start functions reveals that unoptimized pattern searches scan remaining strings repeatedly, introducing quadratic parsing overhead on large single blocks. Constraining marker searches and caching index lookups eliminates redundant string scans during tokenization.
+
+Inspecting custom markdown extension start functions reveals remaining regular expression searches and substring checks running on every token slice. Precomputing literal substring presence flags across the source string once per parse enables these start functions to bypass redundant scanning entirely when target characters are absent.
+
+Precomputing extension presence flags via simple substring checks enables start functions to bypass expensive scans when target characters are absent. Verifying that the global scan logic safely handles all preprocessing variations ensures that replacing regular expression checks with optimized index lookups maintains full compatibility across every parser invocation.
+
+Recursive parser invocations receive tail substrings, ensuring substring presence checks remain valid for nested blocks. Caching global literal substring flags on parser instances completely eliminates redundant full-string scans during tokenization. Even when large single blocks contain target trigger characters, skipping expensive Unicode pattern matching via fast string inclusion checks prevents quadratic parsing degradation.
+
+Evaluating actual tokenization lengths confirms that standard blocks rarely exceed several hundred characters because the parser processes table cells, list items, and blockquote paragraphs in isolation rather than scanning whole documents at once. This structural partitioning naturally limits text scope, while precomputed substring checks completely eliminate redundant extension searches on absent markers.
+
+Reviewing Markdown component implementation details to ensure function size limits and structural constraints are maintained. Validating ref attachment, hydration hooks, and embed rendering wiring within useEffect semantics to ensure complete compatibility.
+
+Reviewing streaming markdown component props reveals that non-streaming components bypass incremental hooks entirely while live chat entries leverage conditional rendering states. Verifying integration parameters confirms that maintaining distinct rendering paths for static and streaming elements preserves backward compatibility across existing callers.
+
+Managing streaming state transitions ensures that once incremental updates initiate, components persist in incremental mode for their entire lifecycle rather than flipping back to full HTML replacement at stream completion. Persisting the streaming rendering mode avoids expensive DOM teardown and visual re-hydration jank when answers finish, while components mounted statically continue using direct innerHTML assignment.
+
+Splitting the layout effect into initialization and update phases isolates stream instantiation from incremental DOM patching. StrictMode double-invocations risk premature teardown during intermediate cleanup phases, requiring robust state ref persistence to prevent accidental embed destruction between mount cycles.
+
+Evaluating initialization hooks under React strict mode reveals potential teardown hazards during double-invocations. Bypassing expensive full-document rendering via memoization guards prevents redundant parser invocations when incremental mode is active.
+
+Passing `undefined` to innerHTML bindings leaves existing DOM untouched when modes remain static, while container resets handle mode transitions cleanly. Initializing streaming containers by clearing children prior to patch execution guarantees that even dynamic streaming transitions avoid stale node carryover.
+
+Empty container cleanup leverages native clearing methods efficiently. Mutation observers correctly target and reposition the active streaming caret adjacent to trailing text nodes while ignoring structural markers.
+
+`el.querySelector("[data-caret]")` performs a full preorder depth-first traversal over every element in the document tree on every mutation, causing severe performance degradation on large responses. Replacing query selector lookups with a direct node reference held in a persistent ref enables O(1) removals and position checks, eliminating traversal overhead entirely.
+
+Eliminating DOM query traversals by retaining the active caret in a persistent reference enables constant-time repositioning during stream updates. Decoupling mutation observer lifecycle hooks from content growth prevents redundant observer re-creations while ensuring structural cleanup runs cleanly when writing completes.
+
+The caret insertion algorithm leverages persistent DOM node references instead of full preorder traversals, ensuring constant-time updates. Synchronous layout effects verify dot attachment and reposition markers adjacent to active text nodes instantly after mutations. Asynchronous syntax highlighting routines that clear or replace child nodes safely re-trigger observer hooks, automatically restoring the caret position adjacent to the final highlighted token without triggering layout thrashing.
+
+Streaming optimizations apply strictly through opt-in component props, keeping static rendering completely untouched. Hydration hooks targeting math, syntax highlighting, and embeds execute precisely on modified tail nodes to preserve interactive states. Tracing core parser boundaries ensures structural parity with full document parses while eliminating quadratic parsing overhead.
+
+Inspecting the `streamOf` update loop and block freezing logic. Verifying token accumulation counts and boundary safety against link references and footnotes.
+
+The bug hunt uncovers a critical flaw in stream reset handling: when a reset triggers mid-stream, advancing the prefix cut offset while returning a combined HTML string causes the downstream component to discard previously frozen nodes. Ensuring that reset responses clear the frozen block collection or bypass offset accumulation during resets prevents structural DOM destruction and node loss.
+
+Standardizing the update payload shape to uniformly return reset flags alongside frozen and tail HTML fragments eliminates divergent code paths in the rendering layer. Handling resets by completely clearing containers and rebuilding nodes from the returned arrays prevents structural DOM loss, while stable payloads bypass redundant DOM mutations entirely when text deltas produce identical tail output.
+
+Evaluating multi-block boundary transitions with contiguous headings and paragraphs reveals that marked lexers sometimes omit intervening space tokens when raw line breaks separate block types. Ensuring structural stability requires verifying that unclosed delimiters and tight block collisions are correctly captured within the tail slice, preventing premature freezing across unseparated elements.
+
+Evaluating paragraph token boundaries confirms that marked lexers emit separate whitespace tokens between block elements rather than embedding newlines within paragraph raw properties. Tracing Setext heading formations across successive frames shows that unseparated line breaks correctly leave preceding lines unfrozen until explicit delimiters arrive, preventing structural corruption.
+
+Freezing candidate indices at a two-block margin protects preceding nodes while keeping the final unfrozen elements in the tail. Evaluating unclosed math delimiters or open HTML elements within candidate blocks halts the freeze loop immediately, ensuring complex structures remain safely within the active parsing zone.
+
+Analyzing trailing token structures confirms that code blocks containing internal newlines safely terminate preceding nodes once subsequent text begins on a new line. Verifying callout and blockquote tokenization confirms that nested parser invocations correctly inherit parent context without corrupting incremental freeze boundaries.
+
+Analyzing custom blockquote renderer implementations reveals that parsing callout bodies via inner lexer calls correctly scopes local link reference definitions and prevents footnote leakage. Validating inner token streams for global references ensures that dependencies within nested callouts do not disrupt outer document parsing consistency.
+
+Nested list items containing link reference definitions or footnotes trigger global dependency collection flags, correctly forcing full-document render fallbacks. Empty string inputs and unexpected prefix contractions successfully trigger container resets and clear frozen block caches without visual tearing. Post-processing helpers mount tail elements securely while managing isolated teardown cleanups.
+
+The code block verification confirms that type predicates and generic query selectors align precisely with established patterns. Inspecting the mounting routine reveals that hydrating elements, wiring tasks, and rendering embeds correctly preserve interactive states on freshly appended nodes without bypassing strict type checks.
+
+Embed rendering routines correctly evaluate internal selectors within wrapper containers while top-level inline tokens remain safely nested inside block elements. Invoking post-processing hooks per frozen block and terminal tail slice avoids re-running expensive initialization passes over entire documents on every streaming frame.
+
+Hydration logic re-evaluating container queries discovers that unremoved attributes cause duplicate mermaid renders across updates. Storing stream states in persistent refs with strict cleanup hooks prevents memory leaks while avoiding redundant DOM reconciliations when text deltas produce identical tails.
+
+Evaluating `useStreamMarkdown` line count and execution branches reveals optimal minimalism across empty mounts, identical tail strings, incremental tail growths, and block freezing transitions. Identical tail renders bypass all DOM mutations completely, while incremental text appends restrict element removal and insertion strictly to terminal tail nodes.
+
+Handling streaming resets and unmounts explicitly clears internal tracking state and flushes container children to prevent stale node persistence. Mode changes correctly reinitialize tracking states without flashing or full-document rebuilds when stream properties transition from active to complete.
+
+Static call paths maintain exact parity by bypassing incremental hooks entirely. Rendering divergence risks remain minimal, restricted solely to preserved interactive states like open details tags and pre-hydrated math nodes that previously suffered from frame-by-frame destruction and recreation.
+
+Evaluating complex edge cases around CSS sibling selectors confirms that inserting blocks as direct children preserves exact `:nth-child` and adjacent-sibling behavior. Preserving existing `<pre>` nodes across updates prevents horizontal scroll position resets during active streaming. Delimiter checks on math blocks correctly restrict unclosed sequence detection to line-start patterns, ensuring precise block freezing without rendering regressions.
+
+Multiline searches in unclosed block delimiter checks require the global multiline flag to catch embedded math markers starting on subsequent lines of a paragraph. Reference-style link definitions discovered anywhere in the tail stream correctly trigger full-document fallback parses when link collections update.
+
+Global footnote presence checks and unresolved reference tags correctly force full-document rendering fallbacks whenever note collections or reference lists are active. Evaluating tail token structures proves that once preceding lists or paragraphs achieve explicit newline termination, subsequent text additions cannot retroactively merge across structural block boundaries.
+
+Nesting fences with mismatched backtick counts causes the lexer to group entire nested blocks into a single unclosed code token, delaying block freezing until the outer terminator arrives. Optimizing scroll tracking loops within animation frames maintains smooth 60fps transitions by avoiding synchronous layout reads, while persistent embed caching prevents image flashing and repeated reloading across streaming updates.
+
+Postprocessing empty paragraph removal and custom markdown drawing plugins operate identically across frozen and tail blocks, preserving global styling hooks and element numberings. Final integration verification across all modified files confirms that persistent embeds, syntax highlighting, and math nodes maintain complete DOM state stability without visual flickering or layout thrashing.
+
+Optimizing markdown streaming utilities with clean index-based presence checks and modular exports under strict line limits. Updating the rendering component to accept an optional streaming flag while preserving 100% legacy behavior for non-streaming callers. Refactoring the caret tracking logic to utilize persistent element references for constant-time updates, and guarding scroll geometry measurements during animation loops to eliminate synchronous layout reflows.
+
+Refining the scroll tracking mechanism to completely eliminate forced layout reflows during programmatic updates. Tracking explicit origin markers inside a persistent reference ensures scroll event listeners bypass geometry measurements entirely when triggered by internal layout adjustments, while user interaction listeners instantly restore manual scrolling control.
+
+Wrapping all eleven extension start functions with a single guard map at initialization avoids eleven separate diff hunks and stays safely under the line budget. Precomputing presence checks at the parser entry point enables efficient bypasses without scattering modifications across individual tokenizers.
+
+Wrapping extension start functions with precomputed check gates risks type mismatches if method binding ignores execution context requirements. Verifying extension signatures ensures that replacing start handlers preserves expected parameter types and return values without requiring explicit casts.
+
+Wrapping extension start functions within a helper wrapper ensures TypeScript infers `this` correctly without type mismatches. Precomputing substring presence sets during initialization allows start handlers to bypass execution entirely when target markers are absent from the source string.
+
+Precomputing literal keys into a unified Set enables constant-time checks that bypass expensive regex scans when target characters are absent. Validating all eleven custom markdown extensions confirms that unique substring markers like bracket pairs and math delimiters safely gate every token search without risking type mismatches.
+
+Validating token presence sets confirms that simple substring inclusion checks correctly verify nested contexts without suffix mismatch risks. Evaluating diff line counts against strict limits ensures the complete set of hink modifications remains compact and fully compliant.
+
+Wrapping custom extension start handlers with optimized presence checks guarantees that tokenizers bypass heavy regular expression scans entirely when target characters are absent from the document string. Precomputing literal key sets during initialization preserves expected execution context while completely eliminating redundant full-string searches during active streaming parses.
+
+Wrapping parser extensions with presence checks optimizes tokenization performance without breaking types. Tracking HTML tag outputs during rendering catches unclosed elements, enabling safe fallbacks to full-document parsing when structural integrity is at risk.
+
+Optimizing parsing exports to expose frozen block collectors alongside stream patch definitions. Refining tail freezing boundaries to locate safe structural cut points based on newline presence, falling back to full document rendering whenever dynamic structural shifts or global dependencies occur.
+
+Evaluating lexer raw length equality ensures no tokens are skipped during truncation slices, falling back safely to full parses on any mismatch. Tracking token-level HTML tags and unclosed block extensions during incremental processing prevents structural corruption across dynamic boundaries.
+
+Evaluating module-level initialization order confirms that precomputed check maps execute safely before parser factory invocations, preventing temporal dead zone errors. Inspecting slice boundaries during tail parsing ensures that HTML blocks and token slices align without index drift or missing references.
+
+Excluding void elements like line breaks and horizontal rules from unclosed HTML checks prevents common inline tags from permanently trapping entire documents within the active tail segment. Filtering out void tags from structural tracking ensures that standard paragraphs containing benign HTML markers still freeze correctly, avoiding performance bottlenecks on long responses.
+
