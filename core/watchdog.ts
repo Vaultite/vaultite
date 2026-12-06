@@ -5,7 +5,7 @@ import { vaultHolder } from "./vaultholder.ts"
 
 /** startupMs: 3 times a vault read on a throttled, swapping laptop (6-7 min), and less than a guard outside waits (25). */
 export type Watchdog = { stallMs: number; startStallMs: number; memStallMs: number; memMB: number; everyMs: number; startupMs: number; reportWaitMs: number }
-export const WATCHDOG: Watchdog = { stallMs: 30_000, startStallMs: 120_000, memStallMs: 5000, memMB: 4096, everyMs: 1000, startupMs: 20 * 60_000, reportWaitMs: 10_000 }
+const WATCHDOG: Watchdog = { stallMs: 30_000, startStallMs: 120_000, memStallMs: 5000, memMB: 4096, everyMs: 1000, startupMs: 20 * 60_000, reportWaitMs: 10_000 }
 
 // Node's own report on a signal waits for the main thread's loop to turn, so a stalled one never gives it; the
 // inspector's pause interrupts running JS (not a system call, nor one long native call), and the report is taken there.

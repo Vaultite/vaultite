@@ -29,7 +29,7 @@ export type CloudState = { signedIn: boolean; accounts: CloudAccount[]; sessions
 /** What the app asks for: the profiles to look in, whether they may be read (the user's yes), accounts not to read. */
 type CloudWant = { profiles: string[]; read: boolean; hidden: string[] }
 
-export type CloudMessage = ({ type: "cloud" } & CloudState)
+type CloudMessage = ({ type: "cloud" } & CloudState)
   | { type: "session"; id: number; profile: string; site: string; url: string; kind: "done" | "waiting"; title: string; body: string; account: { id: string; label: string } }
 
 const Want = z.object({ profiles: z.unknown().optional(), read: z.unknown().optional(), hidden: z.unknown().optional() }).catch({})
@@ -52,7 +52,7 @@ const ForAccount = z.object({ account: z.string() })
 
 /** What it needs of the browser (web.ts): a profile's claude.ai page if one is open, its session, whether it was ever
  *  used, and telling a window. */
-export type CloudHost = {
+type CloudHost = {
   page: (profile: string, site: string) => WebContents | undefined
   session: (profile: string) => Promise<Session>
   used: (profile: string) => boolean

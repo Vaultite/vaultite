@@ -101,7 +101,7 @@ export async function applyBundle(b: BundleInfo, plan: Plan, { allowCode = false
   else notify(guide ? `Applied ${b.name}: its guide is in a new tab` : `Applied ${b.name}`, { id, duration: 8000, action: { label: "Undo", run: () => restoreSetup() } })
 }
 
-export async function backToStandard() {
+async function backToStandard() {
   const r = await op<{ applied: string }>("bundle.standard", { workspace: currentWorkspace()?.n ?? undefined })
   await reload()
   void refreshBundles()
@@ -144,7 +144,7 @@ export async function saveBundle(o: SaveOptions) {
   return r.bundle
 }
 
-export async function deleteBundle(b: BundleInfo) {
+async function deleteBundle(b: BundleInfo) {
   await del(`bundles/${encodeURIComponent(b.id)}`)
   await refreshBundles()
 }
@@ -201,7 +201,7 @@ export const isBundleText = (text: string) => {
 
 const notABundle = (what: string) => new Error(`${what} isn't a bundle: paste its JSON, or a GitHub repository (owner/name)`)
 
-export async function importText(text: string, what = "that") {
+async function importText(text: string, what = "that") {
   const body = sourceOf(text)
   if (!body) throw notABundle(what)
   const r = await post<{ bundle: BundleInfo }>("bundles/import", body)

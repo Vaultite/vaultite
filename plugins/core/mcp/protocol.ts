@@ -5,7 +5,7 @@ const log = logger("mcp")
 
 export type Client = Omit<Who, "client"> & { client?: string | null }
 
-export type OpOut = { text: string; result?: unknown; image?: { data: string; mimeType: string } | null }
+type OpOut = { text: string; result?: unknown; image?: { data: string; mimeType: string } | null }
 export type ToolCtx = { client: Client; op: (id: string, params: Record<string, unknown>) => Promise<string | OpOut> }
 
 export type Tool = {

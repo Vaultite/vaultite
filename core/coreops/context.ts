@@ -39,7 +39,7 @@ the window shows (and the hidden ones), which plugins are on or off, the appeara
       const target = await sidebarsTarget(app, ctx, {}).catch(() => null)
       const { panels } = panelList(app, target?.setup)
       const plugins = pluginList(app)
-      const { on } = onOff(plugins, app.vault.config("plugins"))
+      const { on } = onOff(plugins, app.vault.pluginsConfig())
       const fromPlugins: object = Object.assign({}, ...extra.map((x) => x.data ?? {}))
       return {
         url: serverUrl(), server: "running", windows, vault: app.vault.path, name: vaultName(app.vault.path, ownNickname(app.vault)), client: client ?? null,

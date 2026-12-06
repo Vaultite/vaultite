@@ -4,7 +4,7 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process"
 import crypto from "node:crypto"
 import type { Socket } from "node:net"
 
-export type KeptShell = {
+type KeptShell = {
   /** What `script` printed, or null when it didn't finish within `timeout` ms (the shell is ended) or the shell ended. */
   ask(script: string, timeout: number): Promise<string | null>
   close(): void

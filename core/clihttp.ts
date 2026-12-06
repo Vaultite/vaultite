@@ -16,7 +16,7 @@ function unchunk(body: Buffer): Buffer {
   return Buffer.concat(parts)
 }
 
-export function parseAnswer(raw: Buffer, ended = true): Answer | null {
+function parseAnswer(raw: Buffer, ended = true): Answer | null {
   let start = 0
   for (;;) {
     const end = raw.indexOf("\r\n\r\n", start)

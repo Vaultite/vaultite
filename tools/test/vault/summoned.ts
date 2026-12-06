@@ -15,7 +15,7 @@ type Bench = { log: string[]; held: Held[]; hold: boolean; on: boolean; textFail
 
 /** The summoned lane over a made-up chat and plugin: everything it does lands in `log`, in order. `hold`: its chat's
  *  start and send, and its asks' text, wait in `held` till let go. */
-export function laneRig(make: typeof summonedLane = summonedLane, store: typeof inSummoned | null = null) {
+function laneRig(make: typeof summonedLane = summonedLane, store: typeof inSummoned | null = null) {
   const quick = store ?? inSummoned
   const log: string[] = [], sessions = new Map<string, ChatState>(), ears = new Set<(id: string, s: ChatState | null) => void>()
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "talkturn-"))
@@ -73,7 +73,7 @@ export type Rig = ReturnType<typeof laneRig>
 type Scenario = [play: (r: Rig) => Promise<void>, log: string]
 
 /** The summoned lane's scenarios, each a past fix's, and what it logs in order, its lane stopped at the end. */
-export const SCENARIOS = {
+const SCENARIOS = {
   "warm, then an ask goes to that session and is answered in words": [async (r) => {
     r.lane.warm(); await r.settle()
     r.ask(1); await r.settle(); r.busy()

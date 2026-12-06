@@ -4,16 +4,16 @@ import { WebSocket } from "ws"
 import type { Usage } from "./realtimelogic.ts"
 import { z } from "zod"
 
-export type RealtimeConfig = { url: string; key: string; model: string; voice: string; instructions: string; tools: object[] }
+type RealtimeConfig = { url: string; key: string; model: string; voice: string; instructions: string; tools: object[] }
 export type Done = { id: string; status: string; usage?: Usage; error?: string; account?: "quota" | "auth"; calls: { id: string; name: string; args: string }[] }
 /** Why every try would fail alike till the user acts: the account can't pay (`quota`), or its key is refused (`auth`). */
-export function accountError(e: { code?: unknown; type?: unknown; message?: unknown }): "quota" | "auth" | null {
+function accountError(e: { code?: unknown; type?: unknown; message?: unknown }): "quota" | "auth" | null {
   const k = `${e.code ?? ""} ${e.type ?? ""}`, m = String(e.message ?? "")
   if (/insufficient_quota|billing|quota_exceeded/i.test(k) || /no credits|exceeded your current quota|billing/i.test(m)) return "quota"
   if (/invalid_api_key|authentication|unauthorized|^auth\b/i.test(k) || /incorrect api key|invalid api key/i.test(m)) return "auth"
   return null
 }
-export type RealtimeEvents = {
+type RealtimeEvents = {
   /** The session is set up (its first `session.updated`). */
   ready: () => void
   /** Audio of response `rid`'s item `item`, 24 kHz pcm16. */

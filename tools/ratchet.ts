@@ -1,8 +1,9 @@
-// node tools/ratchet.ts [--base <ref> | --commit <ref>]: fails when a change adds more of what a lint rule counts,
-// against the merge base with origin/main (or ref), or a commit against its parent: no shared baseline file.
-import { git, readAt, sourceFiles } from "./quality/files.ts"
+// node tools/ratchet.ts [--base <ref> | --commit <ref>]: fails when a change adds more of what a lint rule counts, or
+// exports no other file names, against the merge base with origin/main (or ref), or a commit against its parent.
+import { allFiles, git, readAt, sourceFiles, vendoredDirs } from "./quality/files.ts"
 import { isCode } from "./quality/measure.ts"
 import { compare, type Growth } from "./ratchet/compare.ts"
+import { exportsNoOtherFileNames } from "./ratchet/exports.ts"
 import { lint } from "./ratchet/lint.ts"
 
 const args = process.argv.slice(2)
@@ -47,8 +48,9 @@ function report(growth: Growth[]) {
 }
 
 const { before, after } = changed()
-const was = lint(readAt(base, before), false)
-const now = lint(readAt(commit, after), !commit)
+const wholeTree = (at: string | null) => { const all = allFiles(at); return exportsNoOtherFileNames(readAt(at, all), vendoredDirs(all)) }
+const was = [...lint(readAt(base, before), false), ...wholeTree(base)]
+const now = [...lint(readAt(commit, after), !commit), ...wholeTree(commit)]
 const growth = compare(was, now)
 if (growth.length) report(growth)
 const ok = !growth.length

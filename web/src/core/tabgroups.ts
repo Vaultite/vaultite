@@ -168,7 +168,7 @@ const paneLine = (p: Pane, t: Tab, behind?: string) => ({ id: p.id, to: p.to, ..
   ...(p.id === t.focus ? { focused: true } : {}), ...(p.float ? { floating: true } : {}), ...(t.zoom === p.id ? { zoomed: true } : {}) })
 const tabLine = (t: Tab, l: TabList) => ({ id: t.id, ...(t.id === l.active ? { active: true } : {}), ...(t.pinned ? { pinned: true } : {}), ...(t.name ? { name: t.name } : {}),
   ...(t.group ? { group: t.group } : {}), panes: panesOf(t).flatMap((p) => [paneLine(p, t), ...(p.stack ?? []).map((x) => paneLine(x, t, p.id))]) })
-export function tabsReport() {
+function tabsReport() {
   const l = here(), w = getWorkspace()
   return {
     tabs: l.tabs.map((t) => tabLine(t, l)),

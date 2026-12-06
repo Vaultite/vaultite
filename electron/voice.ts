@@ -19,7 +19,7 @@ const IDLE_MS = 10 * 60_000
 
 /** `provider`: the cloud voice first tried (auto: ElevenLabs' when this machine has its key, else Soniox's); `name`
  *  Soniox's voice, `eleven` ElevenLabs' voice id and model. */
-export type VoicePrefs = { mode: "auto" | "always" | "off"; provider: Provider | "auto"; name: string; eleven: { voice: string; model: string }; speed: number }
+type VoicePrefs = { mode: "auto" | "always" | "off"; provider: Provider | "auto"; name: string; eleven: { voice: string; model: string }; speed: number }
 export type Provider = "elevenlabs" | "soniox"
 /** The server's keys for each cloud voice (companion/voice): what it has. */
 const opt = <T extends z.ZodType>(s: T) => s.optional().catch(undefined)
@@ -284,4 +284,3 @@ export function companionVoice(o: {
     quit,
   }
 }
-export type CompanionVoice = ReturnType<typeof companionVoice>

@@ -9,7 +9,7 @@ import { messageOf } from "./browser/messageof.ts"
 
 type Point = { x: number; y: number }
 /** What helper.ts lends it. */
-export type TeachHost = {
+type TeachHost = {
   /** Whether Accessibility lets it read what's on screen (asked of macOS without a prompt). */
   trusted: () => boolean
   /** The things around a point (the ui model's, screen points), and the window there. */

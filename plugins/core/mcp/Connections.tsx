@@ -202,7 +202,7 @@ function ThroughCloud({ cloud }: { cloud: Cloud }) {
 
 const copyAddress = (url: string) => copyText(url).then(() => notify("Copied the address", { id: "copied" }), (e) => notifyError(e))
 
-export type AppId = "claude" | "chatgpt" | "grok-bot" | "muse" | "other"
+type AppId = "claude" | "chatgpt" | "grok-bot" | "muse" | "other"
 type Step = { text: ReactNode; copy?: { label: string; value: string }; open?: string }
 const NAME = "Vaultite"
 const B = ({ children }: { children: ReactNode }) => <b className="font-semibold">{children}</b>
@@ -283,7 +283,7 @@ function Guide({ id, address }: { id: AppId; address: string }) {
 }
 
 export const SETUP_DETAIL = "connect-app"
-export const APPS: AppId[] = ["claude", "chatgpt", "muse", "grok-bot"]
+const APPS: AppId[] = ["claude", "chatgpt", "muse", "grok-bot"]
 const isAppId = (id: string): id is AppId => Object.hasOwn(GUIDES, id)
 export const setupTitle = (id: string) => (isAppId(id) && id !== "other" ? `Set up ${GUIDES[id].name}` : "Set up another app")
 export const appIcon = (id: AppId): LucideIcon => (id === "other" ? Plug : iconNamed(GUIDES[id].icon) ?? Bot)

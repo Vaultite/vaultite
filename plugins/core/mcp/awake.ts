@@ -2,7 +2,7 @@ import { type ChildProcess, execFileSync, spawn } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 
-export type Holder = { cmd: string; args: string[] }
+type Holder = { cmd: string; args: string[] }
 
 const POWER = "/sys/class/power_supply", PERIPHERAL = "Device"
 

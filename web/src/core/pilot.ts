@@ -5,7 +5,7 @@ export type Pt = { x: number; y: number }
 export type Aim = { id: string; x: number; y: number }
 export type Stroke = { start: number; dur: number; pts: [number, number][]; ease?: Ease
   dry?: boolean }
-export type Ease = readonly [number, number, number, number]
+type Ease = readonly [number, number, number, number]
 export type PenScript = { id: string; strokes: Stroke[]
   sound?: boolean }
 export type Mode = "follow" | "fly" | "pen" | "parked" | "back"
@@ -16,7 +16,7 @@ export const FOLLOW = stiffness(340)
 export const DWELL = 900
 export const MOVE_ON = 110
 export const PEN_LEAD = 520
-export const PEN_EASE = [0.35, 0.1, 0.35, 1] as const
+const PEN_EASE = [0.35, 0.1, 0.35, 1] as const
 export const OPEN_EASE = [0.5, 0, 0.12, 1] as const
 
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
@@ -40,13 +40,13 @@ const clamp01 = (k: number) => Math.max(0, Math.min(1, k))
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
 
 export const flightMs = (d: number) => Math.round(Math.min(850, Math.max(380, 320 + d / 1.8)))
-export function arcControl(a: Pt, b: Pt): Pt {
+function arcControl(a: Pt, b: Pt): Pt {
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, lift = Math.min(len * 0.2, 80)
   let nx = -dy / len, ny = dx / len
   if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny }
   return { x: (a.x + b.x) / 2 + nx * lift, y: (a.y + b.y) / 2 + ny * lift }
 }
-export function arcAt(a: Pt, b: Pt, k: number): Pt {
+function arcAt(a: Pt, b: Pt, k: number): Pt {
   const c = arcControl(a, b), u = 1 - k
   return { x: u * u * a.x + 2 * u * k * c.x + k * k * b.x, y: u * u * a.y + 2 * u * k * c.y + k * k * b.y }
 }
@@ -65,7 +65,7 @@ export function alongLine(pts: [number, number][], k: number): Pt {
 type Flight = { from: Pt; to: Pt | null; t0: number; dur: number }
 const end = (s: Stroke) => s.start + s.dur
 
-export const penLeaves = (script: PenScript, from: Pt, t0: number) => {
+const penLeaves = (script: PenScript, from: Pt, t0: number) => {
   const f = script.strokes[0]
   return Math.max(t0, f.start - flightMs(Math.hypot(f.pts[0][0] - from.x, f.pts[0][1] - from.y)))
 }

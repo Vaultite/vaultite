@@ -192,7 +192,7 @@ function textRow(d: SettingDecl, settled: string) {
   return { lines, list, area, short: !area && Math.max(settled.length, (d.unset ?? "").length) <= 12 }
 }
 
-export function TextField({ k, d, value, set, sub }: FieldProps) {
+function TextField({ k, d, value, set, sub }: FieldProps) {
   const sep = d.lines ? "\n" : ", "
   const { lines, list, area, short } = textRow(d, textOf(value ?? d.default, sep))
   const { typed, setTyped, text, muted } = useTyped(value, d, sep)

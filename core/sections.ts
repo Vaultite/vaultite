@@ -8,7 +8,7 @@ const LIST = /^([ \t]*)(?:[-*+]|\d+[.)])(?:[ \t]|$)/
 
 /** A code fence: its opening line, its closing line (null: not closed, so it runs to the end) and its info (`js`,
  *  `block-person`); lines 0-based. */
-export type Fence = { open: number; close: number | null; info: string }
+type Fence = { open: number; close: number | null; info: string }
 
 /** Each line of a text, whether it's prose or code (fences, frontmatter), and its fences. A fence closes only with its
  *  own character, at least as long, like CommonMark: everything looking for Markdown outside code reads fences here. */
@@ -199,7 +199,7 @@ export function extract(text: string, anchor: string): string | null {
 
 /** A heading's section split to edit it alone: the text before its lines, its lines (without the heading and the blank
  *  lines around them) and the text after; `gap`: it had none. null without that heading. */
-export type SectionParts = { before: string; part: string; after: string; gap: boolean }
+type SectionParts = { before: string; part: string; after: string; gap: boolean }
 export function sectionParts(text: string, heading: string): SectionParts | null {
   const h = findHeading(text, heading)
   if (!h) return null

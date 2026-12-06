@@ -7,7 +7,7 @@ import { messageOf } from "./browser/messageof.ts"
 /** What needed it: a replay of the last seconds, or a skill from what they just did. */
 export type Needs = "replay" | "skill"
 /** What helper.ts lends it. */
-export type OfferHost = {
+type OfferHost = {
   /** The card by their pointer: its line, a word under it, its yes; how it ended. */
   offer: (id: string, line: string, sub: string, yes: string) => Promise<Answer>
   answer: (id: string, how: Answer) => void

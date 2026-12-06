@@ -31,7 +31,7 @@ export async function pinOf(source: string, tag: string | null): Promise<Pin> {
 }
 
 /** Each of a folder of bundles' installs pinned by `pin` (a plugin moved out of the app that one turns on, named too). */
-export async function pinBundles(dir: string, pin: (source: string, tag: string | null) => Promise<Pin>, check = false) {
+async function pinBundles(dir: string, pin: (source: string, tag: string | null) => Promise<Pin>, check = false) {
   const stale: string[] = []
   for (const id of fs.readdirSync(dir).sort()) {
     const file = path.join(dir, id, "plugins.json")

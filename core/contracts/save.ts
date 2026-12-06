@@ -17,7 +17,7 @@ export const SaveBody = z.object({
 export type SaveBody = z.infer<typeof SaveBody>
 
 /** changed: its base isn't on disk, so send the base (412); write: `sent` is the text before merging. */
-export type SavePlan = { kind: "gone" } | { kind: "changed" } | { kind: "bad"; why: string } | { kind: "conflict" } | { kind: "write"; text: string; sent: string }
+type SavePlan = { kind: "gone" } | { kind: "changed" } | { kind: "bad"; why: string } | { kind: "conflict" } | { kind: "write"; text: string; sent: string }
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the parse at the boundary
 export function saveBody(raw: unknown): { ok: true; body: SaveBody } | { ok: false; why: string } {

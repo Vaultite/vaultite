@@ -10,7 +10,7 @@ const MAC = process.platform === "darwin"
 const MOD = MAC ? "Cmd" : "Ctrl"
 
 
-export type MenuContext = {
+type MenuContext = {
   snap: MenuSnapshot | null
   run: (id: string) => MenuItemConstructorOptions["click"]
   go: (path: string) => void
@@ -28,7 +28,7 @@ export type MenuContext = {
   dev: (what: DevRole) => MenuItemConstructorOptions["click"]
   sandbox?: () => void
 }
-export type DevRole = "reload" | "forceReload" | "toggleDevTools"
+type DevRole = "reload" | "forceReload" | "toggleDevTools"
 
 const icons = new Map<string, NativeImage | null>()
 export function icon(name: string | undefined) {

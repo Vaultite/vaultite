@@ -56,7 +56,7 @@ export function categoriesIn(l: Listed | null) {
 }
 
 export const getCategory = cell("")
-export type GetCategory = { id: string; label: string; count: number }
+type GetCategory = { id: string; label: string; count: number }
 export const getCategories = cell<GetCategory[]>([])
 function noteCategories(l: Listed) {
   const next = categoriesIn(l).map((c) => ({ ...c, count: l.filter((e) => categoryOf(e.category).id === c.id).length }))

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import { usePalettePreview } from "@/components/PalettePreview"
 
 export type Pick = { mod: boolean; shift: boolean; alt: boolean }
-export type RowAction = { label: string; icon: LucideIcon; on: boolean; run: () => void }
+type RowAction = { label: string; icon: LucideIcon; on: boolean; run: () => void }
 const ROWS = 30, NEAR = "400px"
 
 const KEEP_MS = 2 * 60_000

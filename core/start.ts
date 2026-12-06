@@ -122,7 +122,7 @@ export async function starter(host: B.Host, { agent = null }: { agent?: string |
 
 function agentOf(host: B.Host, id: string): Agent | null {
   const v = host.vault, off = v.switchedOff(), known = CODING_AGENTS.find((x) => x.id === id), name = agentName(id)
-  if (!known || !name || v.config("plugins").ai === false || off.has(id) || !host.plugins().some((p) => p.id === id)) return null
+  if (!known || !name || !v.pluginsConfig().ai || off.has(id) || !host.plugins().some((p) => p.id === id)) return null
   const companion = host.plugins().find((p) => p.id === "companion")
   const runs = companion && !off.has("companion") ? String(v.config("plugins/companion/data").agent || (companion.manifest.settings as { agent?: { default?: string } } | undefined)?.agent?.default || "") : ""
   const same = KNOWN_AGENTS.find((x) => x.id === id), callsIt = !!runs && (runs === same?.terminal || runs === id || agentName(runs) === name)

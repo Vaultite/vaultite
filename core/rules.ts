@@ -36,7 +36,7 @@ export const PLUGIN_PACKAGES = ["react", "react-dom", "lucide-react", "@codemirr
   "@codemirror/commands", "@codemirror/search", "@codemirror/autocomplete", "@codemirror/lint", "@codemirror/lang-markdown",
   "@lezer/common", "@lezer/highlight", "@lezer/lr", "@replit/codemirror-vim", "@excalidraw/excalidraw", "katex", "mermaid",
   "turndown", "yaml", "lz-string", "@novnc/novnc", "ws", "sax"]
-export const packageOf = (spec: string) => spec.split("/").slice(0, spec.startsWith("@") ? 2 : 1).join("/")
+const packageOf = (spec: string) => spec.split("/").slice(0, spec.startsWith("@") ? 2 : 1).join("/")
 export const listedPackage = (spec: string) => PLUGIN_PACKAGES.includes(packageOf(spec))
 export const UNLISTED = `not one of the npm packages the app gives plugins (${PLUGIN_PACKAGES.join(", ")}): copy the library into the plugin's folder and import it by its path`
 

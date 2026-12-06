@@ -92,7 +92,7 @@ export function SystemPicture({ scene }: { scene: Scene }) {
   )
 }
 
-export type PictureOption<T extends string> = { value: T; label: string; picture: ReactNode; tip?: string }
+type PictureOption<T extends string> = { value: T; label: string; picture: ReactNode; tip?: string }
 
 function Strip({ scroll, strip, children, ...rest }: { scroll: boolean; strip: RefObject<HTMLDivElement | null>; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {
   return scroll ? <ScrollStrip strip={strip} {...rest}>{children}</ScrollStrip> : <div ref={strip} {...rest}>{children}</div>
