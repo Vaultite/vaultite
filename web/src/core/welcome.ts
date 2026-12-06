@@ -12,7 +12,6 @@ export type WelcomeAsk = { firstRun: boolean; newVault: boolean }
 let shown: WelcomeAsk | null = null
 const subs = signal()
 export const useWelcome = () => subs.use(() => shown)
-export const welcomeOpen = () => !!shown
 
 export function openWelcome(a: Partial<WelcomeAsk> = {}) {
   shown = { firstRun: !!a.firstRun, newVault: !!a.newVault || !!getStore()?.bundles?.onboarding }

@@ -11,7 +11,7 @@ const VENDORED_TESTS = ["tools/test/kdbx/upstream/"]
 export const git = (args: string[], input?: string) =>
   execFileSync("git", args, { cwd: ROOT, env: gitEnv(), encoding: "utf8", input, maxBuffer: 1 << 30 })
 
-function vendoredDirs(all: string[]) {
+export function vendoredDirs(all: string[]) {
   const dirs = all.filter((f) => f.endsWith("/PROVENANCE.md")).map((f) => f.slice(0, -"PROVENANCE.md".length))
   return [...dirs, ...VENDORED_TESTS]
 }
@@ -23,8 +23,6 @@ export function sourceFiles(at: string | null): string[] {
   const vendored = vendoredDirs(all)
   return all.filter((f) => !vendored.some((d) => f.startsWith(d)))
 }
-
-export const isVendored = (file: string, all: string[]) => vendoredDirs(all).some((d) => file.startsWith(d))
 
 /** Each file's text at `at`, or in the worktree when null; a file missing there is left out. */
 export function readAt(at: string | null, files: string[]): Map<string, string> {

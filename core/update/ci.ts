@@ -76,7 +76,6 @@ export function githubClient(o: { gh?: RunGh; fetch?: typeof fetch; now?: () => 
   }
   return { api, login, signedIn: () => state.signedIn }
 }
-export type GithubClient = ReturnType<typeof githubClient>
 
 const github = githubClient()
 export const githubApi = <T>(api: string, timeout?: number) => github.api<T>(api, timeout)

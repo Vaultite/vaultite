@@ -4,6 +4,10 @@ import { check, exit, section, summary } from "./test/lib.ts"
 import { compare } from "./ratchet/compare.ts"
 import { type Finding, lint } from "./ratchet/lint.ts"
 import { bentBar, styleRules } from "./bentbar.ts"
+import fs from "node:fs"
+import path from "node:path"
+import * as z from "zod"
+import { git, ROOT, vendoredDirs } from "./quality/files.ts"
 
 const t0 = Date.now()
 const rulesOf = (file: string, text: string) => lint(new Map([[file, text]]), false).map((f) => f.rule)
@@ -62,6 +66,10 @@ check("a hairline isn't a bar", !bent("<p className=\"rounded-tl-[8px] border-l-
 check("a quote's straight bar isn't", !bent("blockquote { border-left: 3px solid var(--notes); padding-left: 14px; }"))
 check("rules apart aren't one", !bent(".a { border-left: 3px solid; }\n.b { border-radius: 6px; }"))
 check("a comment isn't a rule", !bent("/* border-left: 3px; border-radius: 6px; */ .a { color: red; }"))
+
+section("vendored code")
+const ignored = z.object({ ignorePatterns: z.array(z.string()) }).parse(JSON.parse(fs.readFileSync(path.join(ROOT, ".oxlintrc.json"), "utf8"))).ignorePatterns
+for (const dir of vendoredDirs(git(["ls-files"]).split("\n"))) check(`lint leaves ${dir} as released`, ignored.includes(`${dir}**`), ignored)
 
 section("ratchet")
 check("a new finding grows its rule", compare([], [f("r", "x")]).map((g) => g.rule).join() === "r")

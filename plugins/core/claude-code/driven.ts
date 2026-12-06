@@ -1,9 +1,10 @@
 import type { ComponentType } from "react"
 import type { Entry } from "./chatlog"
+import type { State } from "./chatprotocol"
 
 /** A chat session, live, as its tab has it. */
 export type ChatLive = { ready: boolean; found: boolean; title: string; entries: Entry[]; start: number; earlier: () => Promise<void>
-  s: { state: "starting" | "working" | "waiting" | "idle" | "error"; at: number; error?: string } | null }
+  s: { state: State; at: number; error?: string } | null }
 export type Driven = {
   /** The session's tab instead of its chat; `chat` shows the chat. */
   View?: ComponentType<{ id: string; c: ChatLive; chat: () => void }>
