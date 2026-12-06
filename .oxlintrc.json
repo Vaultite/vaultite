@@ -7,6 +7,7 @@
   ],
   "ignorePatterns": [
     "plugins/core/spreadsheets/xlsx/**",
+    "plugins/core/references/citeproc/**",
     "plugins/core/terminal/vt/**",
     "electron/browser/kdbx/**",
     "tools/test/kdbx/upstream/**",

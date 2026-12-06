@@ -679,5 +679,3 @@ function mergedPath(base: string | null, x: string, y: string) {
   if (base !== null && y === base) return x
   return y
 }
-
-export const textBytes = (s: string) => enc.encode(s)

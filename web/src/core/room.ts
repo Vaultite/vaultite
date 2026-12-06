@@ -27,7 +27,6 @@ export function setRoom(left: string, right: string) {
   changed.notify()
 }
 export const room = () => now
-export const onRoom = changed.subscribe
 
 const open: Partial<Record<"left" | "right", { body: CSSStyleDeclaration; bar: CSSStyleDeclaration; px: number }>> = {}
 
