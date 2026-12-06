@@ -5,6 +5,7 @@ import { useFocusedFile } from "@/core/workspace"
 import { usePane } from "@/core/pane"
 import { FileTree, newNote } from "@/components/FileTree"
 import { Panel } from "@/components/kit"
+import { runOrSay } from "@/core/commands"
 
 export function Files({ store }: { store: Store }) {
   const count = store.files.files.length + store.files.others.length
@@ -22,7 +23,7 @@ export function Files({ store }: { store: Store }) {
     <>
       <div data-files-view className="-mt-2 mb-3 flex items-end justify-between gap-3">
         <p className="pb-2 text-[15px] text-muted-foreground">{subtitle}</p>
-        <button type="button" onClick={() => newNote()} aria-label="New note"
+        <button type="button" onClick={() => void runOrSay(() => newNote(), "Create new note")} aria-label="New note"
           className="mb-1 flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-muted px-3.5 text-[15px] font-medium text-primary active:opacity-60">
           <FilePlus className="size-[18px]" strokeWidth={2.25} />New note
         </button>

@@ -135,6 +135,13 @@ export default async ($: VaultTest) => {
     let [st, b] = await api("POST", "inbox", { title: "Plant care apps compared", body: "## Findings\n- One", from: "Claude", source: "https://example.com/tools" })
     check("inbox: a result is a file in Inbox/, new", st === 201 && read("Inbox/Plant care apps compared.md").startsWith("---\ntype: inbox\nstatus: new\nfrom: Claude\nsource: https://example.com/tools\ncreated: '") &&
       read("Inbox/Plant care apps compared.md").includes("## Findings"), [st, b])
+    {
+      const long = `The lamp went dark after the keeper's update - ${"it logged a restart and then stopped answering until the guard woke it again, ".repeat(4)}`
+      const [stl, bl] = await api("POST", "inbox", { title: long, body: "x" })
+      check("inbox: a title too long for a file name is cut at a word, not refused (bf635b8d80: ENAMETOOLONG)",
+        stl === 201 && Buffer.byteLength(path.basename(bl.id)) <= 200 && bl.id.endsWith("until the guard woke it") && exists(`${bl.id}.md`), [stl, bl])
+      if (stl === 201) fs.rmSync(path.join($.VAULT, `${bl.id}.md`))
+    }
     ;[st, b] = await api("POST", "inbox", { title: "Plant care apps, again", body: "Updated", source: "https://example.com/tools" })
     check("inbox: the same source again updates it", st === 201 && b.id === "Inbox/Plant care apps, again" && !exists("Inbox/Plant care apps compared.md") && read("Inbox/Plant care apps, again.md").includes("Updated"), [st, b])
     ;[st, b] = await api("PUT", "inbox/Plant care apps, again", { status: "done" })

@@ -7,7 +7,7 @@ import { contentType, LOCAL, Plugin, ROOT } from "./plugins.ts"
 import { Manifest } from "./contracts/manifest.ts"
 import { readJson } from "./jsonfile.ts"
 import { disclosuresOf, exportsOf, ICON_NAME, iconOf, PLUGIN_MODULE } from "./pluginmeta.ts"
-import { onItsOwn } from "./writegate.ts"
+import { notHereYet, onItsOwn } from "./writegate.ts"
 import { backendOnly, blockProblems, exportFile, hashed, inside, installProblems, listedPackage, pluginProblems, settingsFile, SHARED, SHARED_EDITOR, UNLISTED, UserFiles, userFilesOf, VAULT_CORE, walk } from "./rules.ts"
 import { declsOf, drawsOf, settingsOf } from "./blocks.ts"
 import { groupOf } from "./categories.ts"
@@ -299,6 +299,13 @@ async function lookAt(dir: string) {
 
 const fileHash = (b: Buffer) => crypto.createHash("sha256").update(b).digest("hex").slice(0, 16)
 
+function pagesOf(dir: string) {
+  const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith(".md") && !n.startsWith(".")).sort() : []
+  return names.flatMap((n) => {
+    try { return [{ name: n.slice(0, -3), text: readText(path.join(dir, n)) }] } catch (e) { if (notHereYet(e)) return []; throw e }
+  })
+}
+
 export function digestOf(dir: string, before = false): Digest {
   const files: Record<string, string> = {}
   const whole = crypto.createHash("sha256")
@@ -578,8 +585,7 @@ export class VaultPlugins {
         blocks: declsOf(m), draws: drawsOf(m),
         settings: settingsOf(m),
         bundle: this.code(vp.id, vp.hash) !== null ? vp.hash : null,
-        pages: (fs.existsSync(pages) ? fs.readdirSync(pages).filter((n) => n.endsWith(".md") && !n.startsWith(".")).sort() : [])
-          .map((n) => ({ name: n.slice(0, -3), text: readText(path.join(pages, n)) })),
+        pages: pagesOf(pages),
       }
     })
   }

@@ -88,12 +88,26 @@
             localStorage.setItem("vaultite.errors", JSON.stringify(q.slice(-20)))
           } catch {}
         }
+        // (a script that didn't load as the server restarted, or a relay dropped it: reloaded once the server answers, once
+        // a minute, and kept as an error only when that didn't come)
+        const retry = async (message) => {
+          let last = 0
+          try { last = Number(sessionStorage.getItem("vaultite.bootRetry")) || 0 } catch {}
+          for (let wait = 500, until = Date.now() + 20000; Date.now() - last > 60000 && Date.now() < until; wait = Math.min(wait * 2, 4000)) {
+            await new Promise((r) => setTimeout(r, wait))
+            if (await fetch(location.href, { cache: "no-store" }).then((r) => r.ok, () => false)) {
+              try { sessionStorage.setItem("vaultite.bootRetry", String(Date.now())) } catch {}
+              return location.reload()
+            }
+          }
+          keep(message)
+        }
         addEventListener("error", (e) => {
           if (window.__vauStarted) return
           const t = e.target
           // (a resource that didn't load: only the app's own script counts, not one a host adds that a blocker stops; a
           // plugin's chunk is loadAppPlugins' to handle)
-          if (t && t !== window && t.tagName) { if (t.tagName === "SCRIPT" && new URL(t.src, location.href).origin === location.origin) { show("Vaultite couldn't load", `${t.src} didn't load. Is the server running?`); keep(`${t.src} didn't load`) } }
+          if (t && t !== window && t.tagName) { if (t.tagName === "SCRIPT" && new URL(t.src, location.href).origin === location.origin) { show("Vaultite couldn't load", `${t.src} didn't load. Is the server running?`); retry(`${t.src} didn't load`) } }
           else { show("Vaultite couldn't start", text(e.error || e.message)); keep((e.error && e.error.message) || e.message, e.error) }
         }, true)
       })()

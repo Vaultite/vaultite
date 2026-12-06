@@ -213,6 +213,18 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   than by the app.
 - Linux: a Nix flake: `nix run github:Vaultite/vaultite` runs the app (`#server` the server, with `vau`), and `nix develop`
   gives a dev shell. Thanks to Isaac Vargas.
+- Errors: one cause is one kind in the list, where a new build, the file it named or each plugin it hit made a kind of
+  its own; a kind's times say which plugin or file when it differs.
+- Phone: pausing a video or audio just as it starts, or a lock screen play on one that can't play, no longer logs an
+  error (AbortError, NotSupportedError).
+- A command run by its shortcut, or the phone's New note button, that fails says why in a toast ("Couldn't create new
+  note: ..."), as the palette does, where it failed with nothing said.
+- A note or inbox item with a very long title gets a file name cut at a word (200 bytes at most), where saving it failed
+  with "name too long".
+- Plugins: a vault plugin whose code comes after 20 s (a machine short of memory) starts when it comes, where it stayed
+  off until the app reloaded.
+- The app's code that didn't load as it started (the server restarting, a dropped request over Vaultite Connect)
+  reloads by itself once the server answers, where it stayed on "Vaultite couldn't load" until Reload.
 
 ## 0.15.0 (2026-11-19)
 

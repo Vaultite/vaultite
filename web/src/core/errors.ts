@@ -126,6 +126,13 @@ function reconnecting() {
   return () => { clearTimeout(timer); box?.remove() }
 }
 
+const stillServed = async (file: string | undefined) => !!file && (await loads(file))
+
+function reloadOnto(served: boolean, noteMissing: () => void) {
+  if (!served) noteMissing()
+  location.reload()
+}
+
 const recovering = new Map<boolean, Promise<boolean>>()
 export function recoverFromStaleBuild(error: unknown, say = true, { prefetch = false } = {}): Promise<boolean> {
   if (!isStaleBuild(error)) return Promise.resolve(false)
@@ -138,13 +145,12 @@ export function recoverFromStaleBuild(error: unknown, say = true, { prefetch = f
       const build = await serverBuild()
       if (build !== null) {
         const file = fileIn(error), moved = !!BUILD && !!build && build !== BUILD
-        const back = moved || !file || (await loads(file))
+        const served = await stillServed(file), back = moved || !file || served
         // (a prefetch that failed while the server was away, its file still served: imported again when it's needed)
         if (!back || (prefetch && !moved && !!file)) { done(); return false }
         if (!safeToReload()) { done(); offerNewBuild(); return false }
         if (!mayReload()) { done(); return false }
-        noteAppError("stale", error)
-        location.reload()
+        reloadOnto(served, () => noteAppError("stale", error))
         return true
       }
       if (Date.now() > until) { done(); return false }

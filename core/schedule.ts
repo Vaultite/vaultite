@@ -21,7 +21,7 @@ export type Listed = { plugin: string; job: Job }
 /** A job that doesn't run now, and why (its plugin changed and waits to be allowed again). */
 export type Paused = { plugin: string; job: When & { name: string }; why: string }
 /** What the last run did, kept on this machine (`for`: the time it was due, an `at` job's slot). */
-type Last = { seen: number; ran?: number; for?: number; ms?: number; error?: string }
+type Last = { seen: number; ran?: number; for?: number; ms?: number; error?: string; told?: number }
 
 const UNIT: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000, w: 7 * 86_400_000 }
 const DAY = UNIT.d, TICK = 30_000, SLACK = 3 * 3_600_000 // (a day's slot may move an hour with summer time)
@@ -102,7 +102,6 @@ export class Scheduler {
   private timer: ReturnType<typeof setInterval> | null = null
   private first: ReturnType<typeof setTimeout> | null = null
   private stops = 0
-  private missedTold = new Map<string, number>()
 
   /** `file`: where last runs are kept on this machine; `jobs`: the ones of the plugins that are on; `here`: whether this
    *  machine runs a job naming `machine`; `before`: run before each tick (load the vault's plugins); `paused`: listed only. */
@@ -158,10 +157,11 @@ export class Scheduler {
     for (const { plugin, job, why } of this.paused()) {
       const key = `${plugin}/${job.name}`, last = this.state[key]
       const missed = last ? missedRun(job, last, now) : null
-      if (missed === null || this.missedTold.get(key) === missed) continue
+      if (missed === null || last!.told === missed) continue
       void this.here(job.machine).then((here) => {
-        if (!here || this.missedTold.get(key) === missed) return
-        this.missedTold.set(key, missed)
+        if (!here || this.state[key]?.told === missed) return
+        this.state[key] = { ...this.state[key], told: missed }
+        this.save()
         log.error(`${key} didn't run at ${new Date(missed).toLocaleString()}${last!.ran ? ` (last ran ${new Date(last!.ran).toLocaleString()})` : ""}: ${why}`)
       }, () => {})
     }

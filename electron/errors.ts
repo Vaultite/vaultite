@@ -45,11 +45,12 @@ export function hangs(win: AppWindow, name: () => string) {
   const report = async (how: HangEnd) => {
     if (!hang || reported) return
     reported = true
+    const began = hang
     if (!hang.samples.length && !win.isDestroyed() && how !== "gone") await sample()
     const frames = how === "recovered" && !win.isDestroyed()
       ? await Promise.race([win.webContents.executeJavaScriptInIsolatedWorld(1003, [{ code: LONG_FRAMES }]).then((v) => LONG_FRAME_LIST.parse(v)), new Promise<LongFrame[]>((r) => setTimeout(() => r([]), 3000))]).catch(() => [])
       : []
-    const r = hangReport(name(), hang, { at: Date.now(), how }, { load: os.loadavg()[0], freeMB: Math.round(os.freemem() / 2 ** 20), totalMB: Math.round(os.totalmem() / 2 ** 20) }, frames)
+    const r = hangReport(name(), hang ?? began, { at: Date.now(), how }, { load: os.loadavg()[0], freeMB: Math.round(os.freemem() / 2 ** 20), totalMB: Math.round(os.totalmem() / 2 ** 20) }, frames)
     reportError("hung", r.message, r.stack)
   }
   const look = async () => {
