@@ -74,6 +74,7 @@ async function watched($: VaultTest, late: boolean) {
   const { VAULT, check, vault, write } = $, abs = path.join(VAULT, REL)
   const told = late && process.platform === "linux" ? ", told late" : ""
   const { Live } = await import("../../../core/live.ts")
+  await $.settled()
   const live = new Live(vault).start({ late })
   try {
     for (let i = 0; i < 40 && !vault.entries.get(REL)?.body.includes(`probe ${i - 1}.`); i++) { write(REL, `probe ${i}.\n`); await $.sleep(100) }
@@ -90,7 +91,7 @@ async function watched($: VaultTest, late: boolean) {
     fs.writeFileSync(abs, "Edited by an agent, then written through the API.\n")
     const [put] = await servedAsServerTsDoes($, "PUT", "file", { path: REL, text: "Written through the API.\n", base: "Edited by an agent, then written through the API.\n" })
     check(`echo${told}: an agent's write after its edit on disk has that edit as its base, without a walk, the vault's plugins looked at once, not again after it`,
-      put === 200 && looks.walks === walks && looks.plugins - folders <= (WINDOWS_TELLS_OF_THE_WRITE_BEFORE_IT_ENDS ? 2 : 1), [put, looks.walks - walks, looks.plugins - folders])
+      put === 200 && looks.walks === walks && looks.plugins - folders <= 1, [put, looks.walks - walks, looks.plugins - folders])
     fs.rmSync(path.join(VAULT, ".vaultite/echo.nosync"), { recursive: true, force: true })
     fs.writeFileSync(abs, "Edited with the echoes' folder gone.\n")
     check(`echo${told}: with no echo to hear (its folder gone), the walk answers as before`, await found($, "echoes' folder gone"))
@@ -98,8 +99,6 @@ async function watched($: VaultTest, late: boolean) {
     live.close()
   }
 }
-
-const WINDOWS_TELLS_OF_THE_WRITE_BEFORE_IT_ENDS = process.platform === "win32"
 
 export default async ($: VaultTest) => {
   for (const late of process.platform === "linux" ? [false, true] : [true]) await watched($, late)

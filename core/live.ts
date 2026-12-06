@@ -15,6 +15,7 @@ import { z } from "zod"
 
 const log = logger("live")
 
+const LINUX_DROPS_UNSAID_PAST = 16384, FLOOD = LINUX_DROPS_UNSAID_PAST / 4
 const QUIET = 20, GAP = 100, PING = 25_000, RECENT = 500, UI_ANSWER_MS = 3000, ASK_MS = 10_000
 /** Seconds each ask may wait for its window's answer. */
 const ASKS = new Map([["commands", 120], ["dev", 120], ["choose", 600], ["secret", 600], ["tabs", 30], ["setting", 30]])
@@ -121,11 +122,12 @@ export class Live {
 
   /** null when the watcher couldn't say which. */
   add(rel: string | null) {
-    if (rel === null) this.all = true
+    if (rel === null || ++this.burst >= FLOOD) this.all = true
     else if (!ignored(rel)) this.pending.add(rel)
     else return
     this.soon()
   }
+  private burst = 0
 
   private soon() {
     if (this.timer || this.flushing || this.closed) return
@@ -158,6 +160,7 @@ export class Live {
     const told = this.all ? null : [...this.pending]
     this.pending.clear()
     this.all = false
+    this.burst = 0
     this.flushing = true
     let paths = told
     try {

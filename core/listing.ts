@@ -13,7 +13,9 @@ export const NOT_SETTINGS = new Set([".vaultite/artifacts", ".vaultite/cache", "
 export const placeholderStat = (st: { blocks: number | bigint; size: number | bigint }) => Number(st.blocks) === 0 && Number(st.size) > 0
 export const ms = (ns: bigint) => Number(ns / 1000000n)
 
-export const looks = { walks: 0, stats: 0, plugins: 0 }
+const unsure = () => ({ "watcher started": 0, "watcher stopped": 0, unsaid: 0, "unknown file": 0, walking: 0, unvouched: 0, kinds: 0, "walk failed": 0 })
+export type Stale = keyof ReturnType<typeof unsure>
+export const looks = { walks: 0, stats: 0, plugins: 0, stale: unsure() }
 
 const STATS_AT_ONCE = 256
 export async function statsOf(paths: (string | null)[]): Promise<(fs.BigIntStats | null | undefined)[]> {
