@@ -49,6 +49,14 @@ export default async ($: VaultTest) => {
       blocks: { fake: { description: "a made-up card", options: { size: { type: "number", default: 3, description: "how big" } } } } }))
     const fake = new Plugin(path.join(dir, "manifest.json"))
     fake.vault = vault
+    const gone = new Plugin(path.join(dir, "manifest.json"))
+    gone.vault = vault
+    const wasLoaded = gone.loaded
+    gone.unload()
+    const unloaded = gone.loaded
+    gone.vault = vault
+    check("plugins: one unloaded isn't loaded, until it's loaded again", wasLoaded && !unloaded && gone.loaded)
+    gone.unload()
     const t = await blockText(vault, [fake], "", {}, "", "fake", "size: big")
     check("render: a block with no text side reads as its description, its options still checked",
       t === "_(Fake: a made-up card; drawn in the app only)_\n\n_(fake block: `size` should be a number, not \"big\")_", t)

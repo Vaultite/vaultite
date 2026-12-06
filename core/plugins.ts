@@ -458,6 +458,7 @@ export class Plugin {
   set vault(v: Vault) {
     for (const detach of this.detachers.splice(0)) detach()
     this._vault = v
+    this.unloaded = false
     for (const attach of this.attachers) this.detachers.push(attach(v))
   }
 
@@ -468,8 +469,9 @@ export class Plugin {
     return fn
   }
 
+  private unloaded = false
   get loaded() {
-    return this._vault !== null
+    return this._vault !== null && !this.unloaded
   }
 
   /** Its blocks as manifest.json declares them (core/blocks.ts): name -> description and options. */
@@ -542,6 +544,7 @@ export class Plugin {
 
   /** Unload it: off the vault, and its onUnload functions run. */
   unload() {
+    this.unloaded = true
     for (const fn of [...this.detachers.splice(0), ...this.cleanups.splice(0)]) {
       try { fn() } catch (e) { console.error(`${this.id}: onUnload:`, e) }
     }
