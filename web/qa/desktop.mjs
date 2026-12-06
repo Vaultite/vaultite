@@ -53,6 +53,7 @@ check("the window serves the vault from its own server", /^http:\/\/127\.0\.0\.1
   await win.evaluate(() => { history.back() })
   await win.waitForSelector("[role=tree]")
 }
+check("a copy with a data folder of its own logs there, not in the user's logs", fs.existsSync(path.join(TMP, "userData/logs/main.log")))
 check("the page knows it's in the app", await win.evaluate(() => document.documentElement.hasAttribute("data-electron") && window.vaultite?.desktop === true))
 check("the page knows its platform", await win.evaluate((p) => document.documentElement.dataset.platform === p && window.vaultite?.platform === p, process.platform))
 const toggle = await win.locator("[data-sidebar-toggle='']").boundingBox()

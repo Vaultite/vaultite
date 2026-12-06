@@ -2,6 +2,7 @@ import "../core/winspawn.ts"
 import "./dockenv.ts"
 import { app } from "electron"
 import fs from "node:fs"
+import path from "node:path"
 import { vaultArg } from "./argv.ts"
 import { attachable } from "./host.ts"
 import { CODE } from "./identity.ts"
@@ -13,6 +14,7 @@ import { find, known, remember } from "./vaultlist.ts"
 import { refuseOwnVault } from "../core/testrun.ts"
 import { logger } from "../core/log.ts"
 
+if (process.env.VAULTITE_USER_DATA) app.setAppLogsPath(path.join(app.getPath("userData"), "logs"))
 openMainLog(app.getPath("logs"))
 mainLog(`started: ${CODE?.commit.slice(0, 7) ?? "no build stamp"} from ${ROOT}`)
 
