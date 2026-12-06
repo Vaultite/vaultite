@@ -3,10 +3,12 @@ import { APP } from "./ipcapp.ts"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
 import { VAULTS } from "./ipcvaults.ts"
+import { SETUP } from "./ipcsetup.ts"
+import { BOOT } from "./ipcboot.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP }
+export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -28,6 +30,7 @@ export const BRIDGE = {
   setup: maybeMissing("app:setup"),
   welcome: maybeMissing("app:welcome"),
   computerUse: maybeMissing("app:computer-use"),
+  onboarding: maybeMissing({ info: "setup:info", pick: "setup:pick", choose: "setup:choose", vau: "setup:vau", sandbox: "setup:sandbox", finish: "setup:finish" }),
   copyIn: "files:copy-in",
   openOutside: "files:open",
   pickOutside: "files:pick",

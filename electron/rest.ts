@@ -1,5 +1,6 @@
 import { ipcMain } from "electron"
 import type { AppWindow } from "./appwindow.ts"
+import type { BOOT } from "../core/desktop/ipcboot.ts"
 
 export type Rest = typeof import("./mainrest.ts")
 let loaded: Rest | null = null, take: (r: Rest) => void = () => {}
@@ -9,7 +10,7 @@ export function restIn(r: Rest) {
   loaded = r
   take(r)
 }
-ipcMain.handle("app:loaded", async () => { await rest })
+ipcMain.handle("app:loaded" satisfies keyof typeof BOOT, async () => { await rest })
 
 const alive = (win: AppWindow, fn: (r: Rest) => void) => void rest.then((r) => { if (!win.isDestroyed()) fn(r) })
 export const webWindow = (win: AppWindow) => alive(win, (r) => r.webWindow(win))

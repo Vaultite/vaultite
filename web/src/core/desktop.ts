@@ -1,5 +1,4 @@
 import type { DictationSource } from "@/core/dictation"
-import type { SetupApi } from "@/components/Onboarding"
 import { notify } from "@/core/notify"
 import { isMac, showLabel } from "@/core/platform"
 import type { BRIDGE, Bridged } from "../../../core/desktop/ipc.ts"
@@ -18,7 +17,6 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   interfaceSize?: { on: (fn: (zoom: number) => void) => void }
   translucent?: { on: (fn: (t: Translucency) => void) => void }
   dictation?: DictationSource
-  onboarding?: SetupApi
 }
 
 /** Where a web page is (its address), what it's called and what it can do now. */
