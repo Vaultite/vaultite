@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Editor: a plugin's key in the editor runs where an app command has the same key by default (on Windows and Linux,
+  Org's Alt+Right on a headline was taken by Navigate forward); elsewhere the command runs as before, and a key you
+  set for a command still wins.
 - Plugin API: a list that draws only the rows near the screen gives `useSelectable` its `order` (every key, in
   order), and Select all and a shift-click's run reach the rows not drawn.
 - Claude Code: plan limits never hold a page while the `claude` program answers (a Today page took 17.6 s on one
