@@ -16,7 +16,7 @@ const TIMED = z.object({ chars: z.array(z.string()), ends: z.array(z.number()) }
 const INDEX = z.object({ counts: z.record(z.string(), z.number()).catch({}), kept: z.record(z.string(), z.object({ used: z.number(), timed: TIMED })).catch({}) })
 type Index = z.infer<typeof INDEX>
 
-export type Voiced = Pick<CloudConfig, "provider" | "model" | "voice" | "speed">
+type Voiced = Pick<CloudConfig, "provider" | "model" | "voice" | "speed">
 
 export function phraseStore(dir: string) {
   let index: Index | null = null
@@ -59,7 +59,7 @@ export function phraseStore(dir: string) {
     kept: () => Object.keys(load().kept).length,
   }
 }
-export type PhraseStore = ReturnType<typeof phraseStore>
+type PhraseStore = ReturnType<typeof phraseStore>
 
 export const phraseKey = (v: Voiced, p: Pick<Piece, "text" | "language">) =>
   crypto.createHash("sha256").update(JSON.stringify([v.provider, v.model, v.voice, v.speed ?? 1, RATE, p.language, p.text.trim()])).digest("hex").slice(0, 32)

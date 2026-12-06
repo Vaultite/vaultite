@@ -1,6 +1,6 @@
 import type { OpAction } from "./contracts/ops.ts"
 
-export type ActionFile = { path: string; type: string | null; archived?: boolean }
+type ActionFile = { path: string; type: string | null; archived?: boolean }
 
 type Acting = { id: string; kind: string; action: OpAction | null; params: { properties?: Record<string, unknown>; required?: readonly string[] } }
 

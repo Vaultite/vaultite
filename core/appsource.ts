@@ -20,7 +20,7 @@ const ViewDef = z.object({ name: z.string(), title: z.string(), plugin: z.string
 export type ViewDef = z.infer<typeof ViewDef>
 
 const SectionDef = z.object({ key: z.string(), title: z.string(), sort: z.number(), plugin: z.string(), hidden: z.boolean(), only: z.enum(["phone", "desktop"]).optional() })
-export type SectionDef = z.infer<typeof SectionDef>
+type SectionDef = z.infer<typeof SectionDef>
 
 const Snapshot = z.object({ commands: z.array(CommandDef), panels: z.record(z.string(), z.array(PanelDef)), sections: z.record(z.string(), z.array(SectionDef)).optional(),
   icons: z.array(z.string()).optional(), views: z.record(z.string(), z.array(ViewDef)).optional() })

@@ -1,7 +1,7 @@
 // The sites the demo's Browser shows live (web-viewer's framed.ts) and the playground's note on each (worker.ts). Each
 // may be framed, runs no trackers and loads nothing from elsewhere. Not vaultite.com: only it may frame it, and it embeds this.
 
-export type DemoSite = { url: string; title: string; note: string; body: string }
+type DemoSite = { url: string; title: string; note: string; body: string }
 
 export const SITES: DemoSite[] = [
   {

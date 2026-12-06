@@ -14,7 +14,7 @@ export const CLOUD = ["soniox", ...RELAYED.map((p) => p.id)]
 const COMPANION_KEYS = new Set(["openai", "elevenlabs"])
 const relayedOf = (id: string) => RELAYED.find((p) => p.id === id)
 const nameOf = (id: string) => relayedOf(id)?.name ?? "Soniox"
-export const setKey = (id: string) => `vau secret "${nameOf(id)} API key" | vau dictation key${id === "soniox" ? "" : ` --provider ${id}`}`
+const setKey = (id: string) => `vau secret "${nameOf(id)} API key" | vau dictation key${id === "soniox" ? "" : ` --provider ${id}`}`
 const cloudId = (v: string) => CLOUD.find((c) => c === v)
 
 const Keys = z.record(z.string(), z.string().catch("")).catch({})

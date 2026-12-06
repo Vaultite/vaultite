@@ -6,7 +6,7 @@ import { ACTS_MS, type Happened, KEEP_MS, kept, MOST, OFF_WHY, type Query, range
 import { type Clip, holdVideo, saveClip, stopVideo, videoAt, videoOn } from "./recorder.ts"
 
 /** What helper.ts lends it. */
-export type TimelineHost = {
+type TimelineHost = {
   /** Window numbers never in the video (the overlay's, a private app's), and private apps' bundle ids. */
   exclude: () => Promise<number[]>; bundles: () => string[]
   /** Clicks told by the screen helper (on while it keeps them). */

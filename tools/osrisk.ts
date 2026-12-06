@@ -8,7 +8,7 @@ import { gitEnv } from "../core/gitenv.ts"
 /** One reason a change is OS-sensitive: the file and what in it. */
 export type Risk = { file: string; why: string }
 /** A file of a diff and the lines it adds. */
-export type Touched = { file: string; added: string[] }
+type Touched = { file: string; added: string[] }
 
 /** What windows.yml's surfaces job exercises and the tests don't (.github/windows/): vau from each shell through its
  *  shims, Set up's PATH, opening files, the service, WSL, the installer. */

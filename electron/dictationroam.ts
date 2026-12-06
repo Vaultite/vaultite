@@ -2,7 +2,7 @@
 // inbox, so words said are never lost. The helper's (helper.ts) with its asks stood in by tests. No Electron.
 import { joinText } from "../core/dictationtext.ts"
 
-export type InFront = { field?: boolean; secure?: boolean; vaultite?: boolean; editable?: boolean; before?: string; name?: string; bundle?: string }
+type InFront = { field?: boolean; secure?: boolean; vaultite?: boolean; editable?: boolean; before?: string; name?: string; bundle?: string }
 /** `text`: what went into another app's field, as it went in (joined to what was before it). */
 export type Landed = { to: "page" | "front" | "origin" | "clipboard"; name?: string; how?: string; kept?: boolean; text?: string }
 export type Landing = {

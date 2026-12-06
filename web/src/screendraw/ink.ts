@@ -57,7 +57,7 @@ export function headLines(tip: Pt, from: Pt, size = 13): Line[] {
 export const checkLines = (c: Pt, s = 1): Line[] => [[[c.x - 11 * s, c.y - 1 * s], [c.x - 4 * s, c.y + 8 * s], [c.x + 13 * s, c.y - 12 * s]]]
 export const crossLines = (c: Pt, s = 1): Line[] => [[[c.x - 10 * s, c.y - 10 * s], [c.x + 10 * s, c.y + 10 * s]], [[c.x + 10 * s, c.y - 10 * s], [c.x - 10 * s, c.y + 10 * s]]]
 
-export function densify(pts: Line, step = 4): Line {
+function densify(pts: Line, step = 4): Line {
   const out: Line = []
   for (let i = 0; i < pts.length - 1; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step))
@@ -82,7 +82,7 @@ const f = (v: number) => (Math.round(v * 10) / 10).toString()
 
 const gen = rough.generator()
 export type Sketched = { d: string; hatch: boolean; fill?: boolean }
-export type Sketchable = { kind: "poly"; line: Line } | { kind: "open"; line: Line } | { kind: "line"; ends: [Pt, Pt] }
+type Sketchable = { kind: "poly"; line: Line } | { kind: "open"; line: Line } | { kind: "line"; ends: [Pt, Pt] }
   | { kind: "rect" | "ellipse" | "diamond"; box: Rect }
 export function sketch(s: Sketchable, seed: number, opts: { fill?: boolean; solid?: boolean; roughness?: number } = {}): Sketched[] {
   const o = { seed: (seed % 2_000_000) + 1, roughness: opts.roughness ?? 1.1, bowing: 1.2, strokeWidth: 2, stroke: "#000",

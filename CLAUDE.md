@@ -122,6 +122,7 @@ error names what to use instead, and a line here last, only for judgment calls. 
 | Rule | Enforced by |
 | --- | --- |
 | Code patterns: no `as` casts, `any`, `console.*` in shipped code, JSON typed by hand, sleeps in `web/qa`, `title=` tooltips, git without `gitEnv()`, lint disables without a reason, comments over 2 lines or more of them; new files over 300 lines, functions over 50 or complexity 15; anti-slop | the lint ratchet: `.oxlintrc.json`, `tools/ratchet.ts` fails a change that adds more than its files had; in `npm run check` and CI |
+| No new export that no other file names: drop `export`, or delete it | the same ratchet (`tools/ratchet/exports.ts`): the whole tree's count may only go down |
 | Strict, erasable TypeScript | `tsc -b` (`strict`, `erasableSyntaxOnly`), in main's gate and the build |
 | Every TypeScript file in a tsconfig project | `npm run check` |
 | The core never imports a plugin; the app imports only `dependencies` | `npm run check` |

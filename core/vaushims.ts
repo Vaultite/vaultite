@@ -1,6 +1,6 @@
 /** What runs vau: `exe` as Node (ELECTRON_RUN_AS_NODE, which plain Node ignores) on `script`, with `env` set. `mark`:
  *  a first comment saying whose file it is. `vars`: Windows' variables vau.cmd may spell paths with (this process'). */
-export type Shim = { exe: string; script: string; env?: Record<string, string>; mark: string; vars?: Record<string, string | undefined> }
+type Shim = { exe: string; script: string; env?: Record<string, string>; mark: string; vars?: Record<string, string | undefined> }
 
 const sh = (s: string) => `'${s.replaceAll("'", "'\\''")}'`
 /** A Windows path as Git Bash takes it in a script (C:/x: its own /c/x isn't what a Windows program reads). */

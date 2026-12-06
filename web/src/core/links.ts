@@ -268,7 +268,7 @@ function linkIndexOf(s: Store): Index {
  *  and plugins' names), or null. */
 export const resolver = (s: Store): Resolve => linkIndexOf(s).resolve
 
-export function shortestLink(s: Store, path: string, from?: string): string {
+function shortestLink(s: Store, path: string, from?: string): string {
   const resolve = resolver(s), named = stem(path), last = path.slice(path.lastIndexOf("/") + 1)
   const finds = (c: string) => { const r = resolve(c, from); return r?.file === path || (!r && !inVault(s, path)) }
   return shortestName(path, finds, named !== last ? named : last)

@@ -1,7 +1,7 @@
 export type Offer = { kind: "quiet" } | { kind: "offered"; id: string }
 export type OfferEvent = { type: "closed"; id: string; n: number } | { type: "changed"; closed: string[] }
-export type OfferEffect = { do: "unwatch" } | { do: "offer"; id: string; n: number } | { do: "watch" } | { do: "dismiss" }
-export type OfferStep = { state: Offer; effects: OfferEffect[] }
+type OfferEffect = { do: "unwatch" } | { do: "offer"; id: string; n: number } | { do: "watch" } | { do: "dismiss" }
+type OfferStep = { state: Offer; effects: OfferEffect[] }
 
 export const QUIET: Offer = { kind: "quiet" }
 

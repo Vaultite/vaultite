@@ -6,8 +6,8 @@ import { servingOf } from "./serving.ts"
 
 const LABEL = "app.vaultite.server"
 /** `updates`: a branch it follows on its own, this machine's choice rather than the vault's. */
-export type ServiceOptions = { root: string; node: string; vault: string; port?: number; host?: string; home?: string; updates?: string }
-export type ServicePlan = { platform: "darwin" | "linux" | "win32"; file: string; text: string; log: string; start: string[][]; stop: string[][]
+type ServiceOptions = { root: string; node: string; vault: string; port?: number; host?: string; home?: string; updates?: string }
+type ServicePlan = { platform: "darwin" | "linux" | "win32"; file: string; text: string; log: string; start: string[][]; stop: string[][]
   /** More files it writes (Windows: the task's definition, UTF-16 as schtasks reads it). */
   more?: { file: string; text: string; utf16?: boolean }[] }
 
@@ -194,7 +194,7 @@ function stopServer(vault: string) {
   if (s && !s.app) try { process.kill(s.pid) } catch { /* gone already */ }
 }
 
-export type ServiceStatus = { installed: boolean; file: string; vault: string; url: string; running: boolean; log: string }
+type ServiceStatus = { installed: boolean; file: string; vault: string; url: string; running: boolean; log: string }
 /** Whether the service is installed and its job running (not whether the server answers: ask its url). */
 export function serviceStatus(platform = process.platform, home = os.homedir()): ServiceStatus {
   const plan = servicePlan(platform, { root: "", node: "", vault: "", home })

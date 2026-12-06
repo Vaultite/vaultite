@@ -10,7 +10,7 @@ const SHELL_STAMP = z.object({ channel: opt(z.enum(["dev", "nightly", "main"])),
 /** The installed app's: stamp.ts writes its channel, sign.cjs (afterPack) the name and id it was packaged as. */
 export type Shell = z.infer<typeof SHELL_STAMP>
 /** The shell that started this process (electron/shell/boot.mjs): the code root it picked, and its record of it. */
-export type ShellHost = { root: string; bundleRoot: string; shell: Shell; from: string
+type ShellHost = { root: string; bundleRoot: string; shell: Shell; from: string
   /** The first window's server answered (or, with none, the launch is done). */
   ready(): void
   failed(why: string): boolean

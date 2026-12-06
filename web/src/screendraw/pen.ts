@@ -4,7 +4,7 @@ import { bowLine, checkLines, crossLines, curveLine, headLines, type Line, ringL
 
 export const STAGGER = 170
 export const FRAME_MS = 640
-export const FOCUS_FROM = 12
+const FOCUS_FROM = 12
 
 const lenOf = (l: Line) => l.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0)
 export const durOf = (l: Line) => Math.min(650, Math.max(180, lenOf(l) * 1.3))
