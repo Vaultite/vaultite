@@ -1,4 +1,5 @@
 import "./control.ts"
+import "./talkshare.ts"
 import { localDate, OpError } from "../../../core/plugins.ts"
 import { pressTaker, TALKED_WIN, talkText } from "./conversation.ts"
 import { plugin } from "./self.ts"

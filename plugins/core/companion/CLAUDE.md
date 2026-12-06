@@ -25,3 +25,5 @@ logged, so a reader calls `written()` first. An answer grows by entries (a delta
 before), a summary is an entry beside what it sums up, and what's drawn folds them (`talkfold.ts`, the client's too).
 A session's lines come through the service `sessions:seen` (`talksessions.ts`): a source says where a session stands,
 `linesUp` decides whether that's a line. A session's own worker (`parent`) and the companion's own sessions get none.
+Machines serving the vault share it (`talkshare.ts`): each keeps the whole log and sends what it makes, and asks the
+others for what arrived there after its cursor (the store's arrivals journal), so an id either has is kept once.

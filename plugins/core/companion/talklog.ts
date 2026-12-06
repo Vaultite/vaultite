@@ -6,7 +6,7 @@ import { Entry } from "./talkentry.ts"
 
 export type Filter = { channels?: string[]; kinds?: string[]; from?: number; to?: number }
 export type Elsewhere = { dir: string; vault: string }
-type Day = { size: number; entries: Entry[]; ids: Set<string> }
+type Day = { size: number; entries: Entry[]; ids: Map<string, Entry> }
 
 const DAY = /^(\d{4}-\d\d-\d\d)\.jsonl$/
 const Cursor = z.tuple([z.number(), z.string()])
@@ -37,7 +37,7 @@ function read(file: string): Day {
     if (!l) return []
     try { return Entry.safeParse(JSON.parse(l)).data ?? [] } catch { return [] }
   })
-  const day = { size, entries: entries.sort(older), ids: new Set(entries.map((e) => e.id)) }
+  const day = { size, entries: entries.sort(older), ids: new Map(entries.map((e) => [e.id, e])) }
   if (days.size >= CACHED) days.delete(days.keys().next().value ?? "")
   days.set(file, day)
   return day
@@ -61,17 +61,47 @@ function originOf(dir: string) {
   return id
 }
 
-function appendIn(dir: string, list: Entry[]): Entry[] {
+const Arrival = z.tuple([z.number(), z.string(), z.string()])
+type Arrival = z.infer<typeof Arrival>
+const journals = new Map<string, { size: number; lines: Arrival[] }>()
+const journalOf = (dir: string) => path.join(folder(dir), "_arrivals.log")
+function arrivals(dir: string): Arrival[] {
+  const file = journalOf(dir)
+  if (!fs.existsSync(file)) {
+    const had = listed(dir).flatMap((day) => read(fileOf(dir, day)).entries.map((e) => JSON.stringify([e.t, e.id, ""])))
+    fs.mkdirSync(folder(dir), { recursive: true })
+    fs.writeFileSync(file, had.map((l) => l + "\n").join(""))
+  }
+  const size = fs.statSync(file).size, was = journals.get(file)
+  if (was?.size === size) return was.lines
+  const lines = fs.readFileSync(file, "utf8").split("\n").flatMap((l) => { try { return [Arrival.parse(JSON.parse(l))] } catch { return [] } })
+  journals.set(file, { size, lines })
+  return lines
+}
+
+function appendIn(dir: string, list: Entry[], from: string): Entry[] {
   const added: Entry[] = []
+  if (list.length) arrivals(dir)
   for (const e of list) {
     const file = fileOf(dir, dayOf(e.t))
     if (read(file).ids.has(e.id)) continue
     const { vault: _, ...kept } = e
-    fs.mkdirSync(folder(dir), { recursive: true })
     fs.appendFileSync(file, JSON.stringify(kept) + "\n")
+    fs.appendFileSync(journalOf(dir), JSON.stringify([e.t, e.id, from]) + "\n")
     added.push(e)
   }
   return added
+}
+
+function sinceIn(dir: string, after: number, limit: number, notFrom: string) {
+  const all = arrivals(dir), entries: Entry[] = []
+  let seq = after > all.length ? 0 : after
+  while (seq < all.length && entries.length < limit) {
+    const [t, id, from] = all[seq++]
+    const e = from && from === notFrom ? undefined : read(fileOf(dir, dayOf(t))).ids.get(id)
+    if (e) entries.push(e)
+  }
+  return { seq, entries, more: seq < all.length }
 }
 
 type Asked = { before?: string; limit: number; filter?: Filter; elsewhere?: Elsewhere[] }
@@ -93,15 +123,16 @@ function pageIn(dir: string, o: Asked) {
 }
 
 export function talkLog(dir: () => string) {
-  const heard = new Set<(added: Entry[]) => void>()
-  function append(list: Entry[]) {
-    const added = appendIn(dir(), list)
-    if (added.length) for (const fn of heard) fn(added)
+  const heard = new Set<(added: Entry[], from: string) => void>()
+  function append(list: Entry[], from = "") {
+    const added = appendIn(dir(), list, from)
+    if (added.length) for (const fn of heard) fn(added, from)
     return added
   }
   const page = (o: Asked) => pageIn(dir(), o)
   return { origin: () => originOf(dir()), append, page, has: (e: Pick<Entry, "id" | "t">) => read(fileOf(dir(), dayOf(e.t))).ids.has(e.id),
     between: (from: number, to: number, f: Filter = {}, elsewhere?: Elsewhere[]) => page({ limit: Infinity, filter: { ...f, from, to }, elsewhere }).entries,
-    days: () => listed(dir()), onAppend: (fn: (added: Entry[]) => void) => { heard.add(fn); return () => { heard.delete(fn) } } }
+    since: (after: number, limit: number, notFrom = "") => sinceIn(dir(), after, limit, notFrom),
+    days: () => listed(dir()), onAppend: (fn: (added: Entry[], from: string) => void) => { heard.add(fn); return () => { heard.delete(fn) } } }
 }
 export type TalkLog = ReturnType<typeof talkLog>
