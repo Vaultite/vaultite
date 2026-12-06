@@ -31,7 +31,7 @@ export { definePlugin, detailPath } from "@/core/define"
 /** The app's version and the plugin API's: a manifest's `minAppVersion` and `apiVersion` are checked against them. */
 export { API_VERSION, APP_VERSION } from "../../core/version.ts"
 /** What a pinned entry is: a file, a heading in a note ("Notes/Idea.md#Plan"), a search ("search:<query>"). */
-export { hashOf } from "../../core/target.ts"
+export { asView, fileTarget, hashOf, isFileTarget, isViewOf, isViewTarget, outsidePath, parseTarget, tabPath, targetString, vaultPath, viewArg, viewName, viewSaid, viewTarget, webPlace, webTarget, type Target as TabTarget } from "../../core/target.ts"
 export { pinKind, placePin, SEARCH as PIN_SEARCH, VIEW as PIN_VIEW } from "../../core/pins.ts"
 export type { AgentDef, AgentRun, AmbientItem, BlockCtx, DoTask, BrowseEntry, BrowseSource, Conventions, DetailDef, EditorCtx, EditorExtension, FileBarItem, FileCtx, FileHead, FileFormat, FileIcon, FileMark, FileMenuItem, FileRow, FileRowPart, FileView, FormatCtx, NoteItem, HeaderItem, HostedPlugin, LinkTarget, NewFile, NewTabCtx, NewTabSection, OpenFile, PageCtx, PageView, PlayerProps, PluginCommand, PluginDef, PluginHost, ReadingBlock, ReadingBlocks, ReadingDrawn, SearchDoc, SettingChoice, SettingsSearchEntry, SidebarCtx, SidebarPanel, SidebarSetup, SlashItem, StatusItem, TabButton, TimelineKind, ViewCtx, ViewDef, WebContainer, WebPageAction, WorkspaceHost, WorkspaceInfo } from "@/core/define"
 export { parseTimeline, timelineOf, type Entry as TimelineEntry } from "../../core/timeline.ts"
