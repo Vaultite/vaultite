@@ -1,6 +1,6 @@
 # Stream I: tests and CI (2026-12-05)
 
-Branch: `pass/I-tests`, 13 commits on main at 0fd84a64 (after R's fef94484). `npm run verify` passes on it. Not landed.
+Branch: `pass/I-tests`, 14 commits on main at 0fd84a64 (after R's fef94484). `npm run verify` passes on it. Not landed.
 Measured on a cloud VM (4 cores, Linux, root). Nothing here ran on macOS or Windows: the lander's gate will ask for a try.
 
 ## What main's history says (last 80 push runs of CI and Windows, 11-25 to 12-05)
@@ -58,6 +58,14 @@ Nightly QA, by the 12-05 night's 13 failures: 7 fixed or skipped here. Left: `pr
 - Not the VM's doing: an empty HOME (630, 666) and a `ps` that lists nothing (759, then under 600) change nothing.
 - A 20 s trace of the main thread: 147 sleeps in `epoll`, on timers 6 to 700 ms apart; `local/trust/<id>.json` stat-ed every 2 s; a `list` sent to the terminal keeper every 3 s; each async file read wakes it once more (90 a minute).
 - The count swings 20% between runs of the same build, so the check is flaky at this limit wherever the mean is near 600. I did not raise the limit.
+
+## From stream M's notes (line I)
+
+- Took: `npm run quality`'s "fixes in 30 days" on a shallow clone. Real bug: on a 50-deep clone it read 15 of 50 with no warning. It now says the history ends inside the window and how to deepen it (tested on a 50-deep clone and on this one, 243 of 766). One commit.
+- Left: the dead-export ratchet (M's brief 5, step 3). It needs the list of the plugin API's public files first, which is M's steps 1 and 2 and Lucas's call. 430 today by M's count.
+- Left: 13 vault test areas of one function each (complexity 208 to 671). A refactor of the whole vault test for no measured gain in time or flakes: none of the 15 flaky tests I found traces to it.
+- Left: the sleeps in `web/qa` (1,315 `wait(` and `sleep(` calls by my count, 1,367 by M's). The lint ratchet already stops new ones; this branch removes one. The flaky nightly scripts are the ones to convert first: `graph`, `agentlogins`, `bundle-choices`.
+- M's new check in `tools/test_lint.ts`: no file of M's branch overlaps mine, so the two land in either order.
 
 ## Needs a real device
 
