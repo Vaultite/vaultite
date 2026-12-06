@@ -5,7 +5,6 @@ export type Switches = Pick<PluginsConfig, "disabled" | "enabled" | "ai">
 export type Switchable = { id: string; optIn: boolean; alwaysOn?: boolean; ai?: boolean; requires?: readonly string[] }
 
 type WhereAnswersStillDiffer<P extends Switchable = Switchable> = {
-  requires?: "unasked"
   own?: (p: P, switched: boolean) => boolean
 }
 
@@ -30,5 +29,5 @@ export function isOn<P extends Switchable>(p: P | undefined, conf: Switches, all
   if (p.ai && !conf.ai) return false
   const switched = switchedOn(p, conf)
   if (!(o.own ? o.own(p, switched) : switched)) return false
-  return o.requires === "unasked" || (p.requires ?? []).every((r) => isOn(all.get(r), conf, all, o, [...asking, p.id]))
+  return (p.requires ?? []).every((r) => isOn(all.get(r), conf, all, o, [...asking, p.id]))
 }

@@ -20,7 +20,7 @@ import { official } from "./updates.ts"
 import { served } from "./webbuild.ts"
 import { type Item, readText, type Vault, writeAtomic } from "./vault.ts"
 import { PluginsConfig } from "./contracts/plugins.ts"
-import { isOn } from "./pluginson.ts"
+import { isOn, switchableOf, type Switchable } from "./pluginson.ts"
 import { isObj, messageOf } from "./values.ts"
 
 export const DIR = ".vaultite/plugins"
@@ -358,6 +358,8 @@ export function checkVaultPlugin(dir: string, o: { ids: Map<string, string>; lab
 export class VaultPlugins {
   vault: Vault
   tiers: Map<string, string>
+  private app: Map<string, Switchable>
+  private asked: { settings: number; own: Map<string, Switchable> } | null = null
   found = new Map<string, VaultPlugin>()
   hooks: Hooks
   trust: Trust
@@ -366,9 +368,10 @@ export class VaultPlugins {
   private queue: Promise<unknown> = Promise.resolve()
   private declared = new WeakSet<Op>()
 
-  constructor(vault: Vault, app: Plugin[]) {
+  constructor(vault: Vault, app: { id: string; tier: string; manifest: Manifest }[]) {
     this.vault = vault
     this.tiers = new Map(app.map((p) => [p.id, p.tier]))
+    this.app = new Map(app.map((p) => [p.id, switchableOf(p)]))
     this.hooks = new Hooks(vault)
     this.trust = trustOf(vault.path)
     this.hooks.allowed = (vp) => { try { return this.trust.approved(vp.id, digestOf(vp.dir)) } catch { return false } }
@@ -386,16 +389,20 @@ export class VaultPlugins {
   }
 
   private onIn(conf: PluginsConfig) {
-    const all = { get: (id: string) => ({ id, optIn: true, ai: !conf.ai && this.aiOf(id) }) }
-    return new Set(conf.enabled.filter((id) => isOn(all.get(id), conf, all, { requires: "unasked" })))
+    const all = { get: (id: string) => this.app.get(id) ?? this.ownAsked(id) }
+    return new Set(conf.enabled.filter((id) => isOn(all.get(id), conf, all)))
   }
 
-  private aiOf(id: string) {
+  private ownAsked(id: string): Switchable {
     const m = this.found.get(id)?.manifest
-    if (m) return m.ai === true
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) return false
-    const r = manifestIn(this.vault.abs(`${DIR}/${id}`))
-    return r.ok && r.value.ai === true
+    if (m) return { id, optIn: true, ai: m.ai === true, requires: m.requires ?? [] }
+    if (this.asked?.settings !== this.vault.settingsVersion) this.asked = { settings: this.vault.settingsVersion, own: new Map() }
+    let p = this.asked.own.get(id)
+    if (!p) {
+      const r = /^[a-z0-9][a-z0-9-]*$/.test(id) ? manifestIn(this.vault.abs(`${DIR}/${id}`)) : null
+      this.asked.own.set(id, p = { id, optIn: true, ai: !!r?.ok && r.value.ai === true, requires: r?.ok ? r.value.requires ?? [] : [] })
+    }
+    return p
   }
 
   allow(id: string, o: { version?: string; edits?: boolean; digest?: Digest } = {}): Digest {
