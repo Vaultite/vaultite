@@ -4,6 +4,7 @@ import {
 } from "../../../core/layout.ts"
 import { focusPane } from "@/core/focus"
 import { activePane, activeTab, setFocusedPane, here, keepsTab, onWorkspaceChange, paneById, panes, paneTab, quietly, set, show, showActive, showActiveUnder, tabById, tabsByRecent, withTab } from "@/core/workspace"
+import { isViewTarget } from "../../../core/target.ts"
 
 export type Zone = Side | "center"
 const ZONES = ["left", "right", "top", "bottom", "center"] as const satisfies readonly Zone[]
@@ -262,7 +263,7 @@ export function splitPane(side: Side, id = activePane().id) {
   if (!t || !p) return
   dockFirst(id)
   const { float: _, from: _f, ...rest } = bare(p)
-  const copy: Pane = p.to.startsWith("view:") ? { id: newPaneId(), to: "new" } : { ...rest, id: newPaneId() }
+  const copy: Pane = isViewTarget(p.to) ? { id: newPaneId(), to: "new" } : { ...rest, id: newPaneId() }
   const typing = document.activeElement?.closest("[data-pane]")
   set(withTab(t.id, (x) => ({ ...x, root: beside(x.root, id, copy, side), focus: copy.id }), { active: t.id }))
   show(copy.to, true)

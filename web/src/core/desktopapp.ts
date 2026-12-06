@@ -12,6 +12,7 @@ import { safeToRestart } from "@/core/unsaved"
 import { panesShowing } from "@/core/workspace"
 import { elementOf } from "@/core/dom"
 import { strings } from "../../../core/values.ts"
+import { fileTarget } from "../../../core/target.ts"
 
 let reporting = false
 function reportSafety(d: DesktopApi) {
@@ -60,7 +61,7 @@ async function upload(e: FileSystemEntry, to: string): Promise<void> {
   }
 }
 
-const open = (path: string) => openFile(path, { newTab: !panesShowing(`file:${path}`).length })
+const open = (path: string) => openFile(path, { newTab: !panesShowing(fileTarget(path)).length })
 
 /** Open a file outside the vault by its absolute path (a notice's Open): the desktop app lets this window have it, as a
  *  file dropped on it, or opens the vault it's in; a browser can't, nor a computer it isn't on, which a toast says. */
