@@ -83,6 +83,9 @@ for (const colorScheme of ["light", "dark"]) {
     await page.locator("[data-plugins-search-more]").click()
     check("...Search everywhere opens Get plugins, its tab lit", await until(() => page.locator("[data-plugin-browse]").count(), 4000) &&
       (await page.locator("[data-plugins-get]").getAttribute("aria-current")) === "page")
+    check("...carrying the search into Get's field", await until(async () => (await page.locator("[data-plugins-search] input").inputValue()) === "kanban", 4000))
+    check("...and showing its results", await until(async () => (await page.locator('[data-plugin-browse] [data-browse-row="kanban"]').count()) === 1, 8000))
+    await page.screenshot({ path: `${OUT}plugins-search-everywhere.png` })
     await page.locator("[data-plugins-installed]").click()
     await until(() => page.locator("[data-plugin-row]").count(), 4000)
     await page.locator("[data-plugins-search] input").fill("")
