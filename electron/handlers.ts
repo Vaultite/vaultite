@@ -26,6 +26,7 @@ import { UPDATES } from "../core/desktop/ipcupdates.ts"
 import { APP } from "../core/desktop/ipcapp.ts"
 import { VAULTS } from "../core/desktop/ipcvaults.ts"
 import { APPS, APPS_REOPEN } from "../core/desktop/ipcapps.ts"
+import { WEB } from "../core/desktop/ipcweb.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -284,7 +285,8 @@ serve(APPS_REOPEN, {
   },
 })
 serveWindow(APPS, appHandlers)
-for (const [name, fn] of Object.entries({ ...webHandlers, ...(MAC ? dictationHandlers : {}) })) {
+serveWindow(WEB, webHandlers)
+for (const [name, fn] of Object.entries(MAC ? dictationHandlers : {})) {
   ipcMain.handle(name, (e, ...args) => {
     const w = who(e), win = AppWindow.fromWebContents(e.sender)
     if (!w || !win) throw new Error("no vault here")

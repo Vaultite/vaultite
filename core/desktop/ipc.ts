@@ -3,13 +3,14 @@ import { APP } from "./ipcapp.ts"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
 import { VAULTS } from "./ipcvaults.ts"
+import { WEB } from "./ipcweb.ts"
 import { APPS, APPS_REOPEN } from "./ipcapps.ts"
 import { SETUP } from "./ipcsetup.ts"
 import { BOOT } from "./ipcboot.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN }
+export const IPC = { ...BOOT, ...SETUP, ...VAULTS, ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP, ...APPS, ...APPS_REOPEN, ...WEB }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -62,6 +63,17 @@ export const BRIDGE = {
   dock: maybeMissing({ set: "dock:set", custom: "dock:custom", pick: "dock:pick" }),
   apps: maybeMissing({ list: "apps:list", trusted: "apps:trusted", show: "apps:show", open: maybeMissing("apps:open"), release: "apps:release",
     close: maybeMissing("apps:close"), icons: maybeMissing("apps:icons"), focus: "apps:focus", through: "apps:through", reopen: maybeMissing("apps:reopen") }),
+  web: maybeMissing({
+    open: "web:open", place: "web:place", release: "web:release", close: "web:close", go: "web:go",
+    find: maybeMissing("web:find"), player: maybeMissing("web:player"), html: "web:html",
+    shot: maybeMissing("web:shot"), frame: maybeMissing("web:frame"), titles: maybeMissing("web:titles"),
+    external: "web:external", keys: "web:keys", reveal: "web:reveal", downloads: maybeMissing("web:downloads"),
+    download: maybeMissing("web:download"), list: maybeMissing("web:list"), sites: maybeMissing("web:sites"),
+    who: maybeMissing("web:who"), forget: maybeMissing("web:forget"), move: maybeMissing("web:move"),
+    seal: maybeMissing("web:seal"), cloud: maybeMissing("web:cloud"), cloudAct: maybeMissing("web:cloud-act"),
+    raise: "web:raise", look: maybeMissing("web:look"), pointer: "web:pointer", take: maybeMissing("web:take"),
+    icons: maybeMissing("web:icons"), engine: maybeMissing("web:engine"),
+  }),
   login: maybeMissing({ get: "app:login", set: "app:login-set" }),
 } satisfies Bridge
 
