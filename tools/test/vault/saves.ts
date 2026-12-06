@@ -31,6 +31,7 @@ export default async ($: VaultTest) => {
   write("People/Round Trip.md", read("People/Round Trip.md").replace("relation: friend", "relation: [friend"))
   let [code] = await api("POST", "interactions", { person: "Round Trip", date: "2026-09-29", kind: "call" })
   check("no writes to a file whose header can't be read", code === 409 && read("People/Round Trip.md").includes("relation: [friend"), code)
+  write("People/Round Trip.md", read("People/Round Trip.md").replace("relation: [friend", "relation: friend"))
   // A save changes only what it changed: an empty key stays, a cleared one stays empty, the file keeps its own name.
   write("People/Sam Lee (school).md", "---\ntype: person\nname: Sam Lee\nrelation: friend\ncontext:\n---\n\nMet at school.\n")
   await api("GET", "state")
