@@ -187,7 +187,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Updates: an app built from source whose background updates keep failing says so once, after three in a row, in your
   inbox with why and its log; Settings, About and `vau version` say it meanwhile, and being offline never counts.
 - Mac: updating from a release works again. Since 0.15.0 the update downloaded, then macOS's installer gave up on a
-  read-only folder in the new app, so 0.13.0 never moved on and said nothing; a release now ships nothing read-only.
+  read-only folder in the new app, so 0.13.0 never moved on and said nothing; a release now ships nothing read-only,
+  and removes the copies (about 2 GB) those failed tries left in the Mac's temporary and cache folders.
 - Desktop: a hidden sidebar no longer peeks out while the pointer is mid-page on a pinch-zoomed web page under a
   floating card (the mini player, a toast), and clicks there land where the pointer is.
 - Activity: an action repeated all day (an agent polling a browser tab) updates its one line instead of adding a

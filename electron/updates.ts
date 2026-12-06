@@ -393,6 +393,8 @@ export function pageSafe(page: WebContents, safe: boolean) {
 export function scheduleUpdates() {
   if (FROM_RELEASES) {
     setTimeout(() => checkForUpdate(false), 10_000)
+    const appId = SHELL.appId
+    if (MAC && appId) setTimeout(() => void clearShipIt(appId), 60_000)
     setInterval(() => checkForUpdate(false), 4 * 60 * 60_000)
   } else if (updatable()) {
     moveUnindexed()
@@ -402,6 +404,12 @@ export function scheduleUpdates() {
     setTimeout(store, 60_000)
     setInterval(store, LOOK_EVERY)
   }
+}
+
+async function clearShipIt(appId: string) {
+  const { removeShipItLeftovers } = await import("./shipitleft.ts")
+  const gone = await removeShipItLeftovers({ appId, caches: path.join(app.getPath("home"), "Library", "Caches"), tmp: os.tmpdir(), now: Date.now() })
+  if (gone.length) logUpdate(`updates: removed what earlier installs left: ${gone.join(", ")}`)
 }
 
 export function quitUpdates() {
