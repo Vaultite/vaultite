@@ -1,16 +1,17 @@
 Not merged: ready to land on pass/E-terminals
 
-Stream E (terminals), hardening pass of 2026-12-05. Branch `pass/E-terminals`, 7 commits on origin/main 2766c8b, head 58c7d47.
-`npm run verify` passes. The 3-OS try passed on 58c7d47 (windows-2025, macos-15, ubuntu-24.04, 5.0 min).
+Stream E (terminals), hardening pass of 2026-12-05. Branch `pass/E-terminals`, 8 commits on origin/main e8a3d8e, head 1330a16.
+`npm run verify` passes on the head. The 3-OS try passed before the last rebase (53b69f4: windows-2025, macos-15, ubuntu-24.04, 8.5 min).
 Numbers are from a 4-core Linux VM, Node 26.14, a sandbox vault.
 
-1. b27c201 test: a trace test pins the page connection's transitions. 0 → 12 traces of today's behaviour, then 4 checks of the machine (16 pass).
-2. ed7eabb refactor: the page's connection is one machine. 12 loose flags → 1 value with 6 phases (`connection.ts`); 2 latent bugs gone.
-3. 85e2c35 fix: a failed screen picture no longer leaves a page silent. Before: no output forever, or answers to programs dropped. After: 0 hangs in both cases, each pinned by a test.
-4. 3cfe52e refactor: the page socket's messages come from one zod union. 16 hand-built sends → 0; 12 message kinds, parsed on the server and in the CLI.
-5. 2d551de perf: screen threads no longer load Node's type stripper. 40 terminals: 888 → 566 MB (19.9 → 11.9 MB each); starting 40: 949 → 583 ms.
-6. 0dfaa68 perf: no terminal server or spare shell until a terminal is used. A server nobody opens a terminal on: 123 → 0 MB.
-7. 58c7d47 fix: the terminal benchmark's frame and replay parts measure again. They read 0 samples before; now p99 frame 92.5 ms during 2 MB of output, 10k-line replay drawn in 171 ms.
+1. 8d9ce15 test: a trace test pins the page connection's transitions. 0 → 12 traces of today's behaviour, then 4 checks of the machine (16 pass).
+2. 3db2410 refactor: the page's connection is one machine. 12 loose flags → 1 value with 6 phases (`connection.ts`); 2 latent bugs gone.
+3. d282864 fix: a failed screen picture no longer leaves a page silent. Before: no output forever, or answers to programs dropped. After: 0 hangs in both cases, each pinned by a test.
+4. ce4af7e refactor: the page socket's messages come from one zod union. 16 hand-built sends → 0; 12 message kinds, parsed on the server and in the CLI.
+5. eebe1fc perf: screen threads no longer load Node's type stripper. 40 terminals: 888 → 566 MB (19.9 → 11.9 MB each); starting 40: 949 → 583 ms.
+6. 887edc9 perf: no terminal server or spare shell until a terminal is used. A server nobody opens a terminal on: 123 → 0 MB.
+7. b8f3c2d fix: the terminal benchmark's frame and replay parts measure again. 0 samples before; now p99 frame 92.5 ms during 2 MB of output, 10k-line replay drawn in 171 ms.
+8. 1330a16 perf (B's proposal a): a hidden terminal lets go of its WebGL renderer. Each hidden one: 69 → 13 MB (page 35 → 13, GPU 34 → 0); showing one: 94 → 83 ms median.
 
 Proposals for Lucas, my recommendation first: don't share screen threads now; leave the 60 s handover hold as it is. Details below.
 
@@ -32,6 +33,16 @@ Proposals for Lucas, my recommendation first: don't share screen threads now; le
 ### The typed socket (4)
 - `pagewire.ts` holds both unions (to the page: 8 kinds; from the page: 4). The server and the CLI parse with them. The page takes only the types, so zod stays out of the app's bundle.
 - A message that doesn't parse is dropped, as before. Test: `pageMessagesRead`.
+
+### Hidden terminals (8), stream B's proposal a
+- Measured as B did: 6 terminals in 6 tabs, 30,000 lines each, 1440x900, headless Chrome with software GL. `scripts/hidden.mjs`, `numbers/hidden-*.json`.
+- Before: 5 hidden terminals added 175 MB to the page's process and 172 MB to the GPU's. After: 63 MB and 0 MB.
+- Per hidden terminal: 35 + 34 = 69 MB before, 13 + 0 = 13 MB after. The shown one is unchanged (51 MB page with the app's first GL, 61 MB GPU).
+- WebGL contexts alive with 6 terminals: 6 before (up to 9 in use), 1 after. The browser's limit of about 16 is out of reach.
+- Time from the click on a tab to the hidden terminal drawn, 20 switches: median 94 → 83 ms, p90 112 → 101 ms, worst 119 → 110 ms. No slower.
+- How: a terminal whose view is taken down (parked) or hidden in its pane rests. It gives up its renderer and canvas and keeps its screen. It is drawn again before the first frame it is shown in.
+- A hidden terminal no longer draws at all while its program prints.
+- Nothing changes on screen, so no picture. Pinned by `web/qa/termclient.mjs`: one context held with a second terminal in place, output printed while hidden is there when shown, the screen is drawn. Without the change the check fails (2 contexts).
 
 ### Memory (5, 6)
 - An empty worker thread costs 7.7 MB. One with a screen cost 18.1 MB, 8 MB of it Node's TypeScript stripper loaded again in each thread.
@@ -58,6 +69,7 @@ Proposals for Lucas, my recommendation first: don't share screen threads now; le
 A busy agent does not hold the others up: the server's loop stayed under 28 ms through the worst flood.
 
 ## Needs a real device
+- A Mac's GPU: the 34 MB of GPU memory per hidden terminal was software GL here. The count of contexts (6 → 1) holds anywhere.
 - A phone: the keyboard and the held grid after a reattach. Only headless phone size was run here (the pictures).
 - A Mac with real login files: how long the first terminal takes now that no spare waits before it. Here it was 88 ms with an empty zsh.
 - macOS memory: the 8 MB per terminal was measured on Linux.
@@ -76,12 +88,14 @@ A busy agent does not hold the others up: the server's loop stayed under 28 ms t
    - They are written by hand, not atomically. I left them: it is a data migration, not a hardening fix.
 
 ## Notes for other streams
+- B: your proposal a is taken (change 8). Your 37 + 38 MB read 35 + 34 MB here; 13 MB stays per hidden terminal, its screen and 10,000 lines of history.
 - I (tests and CI): origin has 36 stale `try/*` branches. A cloud session's try can't delete its own (403).
 - I: `tools/perf/terminal.ts` hung on a machine without zsh. It now fails at once and says so. The cloud setup doesn't install zsh.
 - M (structure): proposal 3 above is the same class as your audit's hand-made stores.
 - C (server memory): the app's server no longer starts a terminal server at boot, so its machine has 123 MB more until a terminal is used.
 
 ## Pictures
+Main moved under the branch twice; the commit names above are after the last rebase.
 All headless, a sandbox vault. Nothing visible changed: each pair should look the same.
 - `before-` and `after-terminal-opened-typed-desktop.png`: a new terminal, a command typed.
 - `before-` and `after-terminal-reattached-after-reload-desktop.png`: the same terminal after a reload, its replay drawn.
@@ -89,5 +103,5 @@ All headless, a sandbox vault. Nothing visible changed: each pair should look th
 
 ## Files changed
 - New: `plugins/core/terminal/connection.ts`, `pagewire.ts`, `tools/test/web/terminal-connection.ts`.
-- Changed in `plugins/core/terminal/`: `live.ts`, `Terminal.tsx`, `wire.ts`, `start.ts`, `list.ts`, `machines.ts`, `shared.ts`, `backends.ts`, `cli.ts`, `termd/termd.ts`, `termd/screenworker.ts`, `CLAUDE.md`.
-- Changed elsewhere: `tools/test_web.ts`, `tools/test/web/index.ts`, `tools/test/vault/terminal-life.ts`, `tools/perf/terminal.ts`, `CHANGELOG.md` (3 lines).
+- Changed in `plugins/core/terminal/`: `vt/term.ts`, `live.ts`, `Terminal.tsx`, `wire.ts`, `start.ts`, `list.ts`, `machines.ts`, `shared.ts`, `backends.ts`, `cli.ts`, `termd/termd.ts`, `termd/screenworker.ts`, `CLAUDE.md`.
+- Changed elsewhere: `tools/test_web.ts`, `tools/test/web/index.ts`, `tools/test/vault/terminal-life.ts`, `tools/perf/terminal.ts`, `web/qa/termclient.mjs`, `CHANGELOG.md` (4 lines).

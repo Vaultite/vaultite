@@ -1,0 +1,64 @@
+{
+ "start": {
+  "renderer": 288,
+  "gpu": 98,
+  "gl": 0,
+  "c2d": 0,
+  "none": 0,
+  "heap": 21.5
+ },
+ "1 terminal, empty": {
+  "renderer": 320,
+  "gpu": 157,
+  "gl": 1,
+  "c2d": 0,
+  "none": 0,
+  "heap": 23.4
+ },
+ "1 terminal, shown": {
+  "renderer": 340,
+  "gpu": 159,
+  "gl": 1,
+  "c2d": 0,
+  "none": 0,
+  "heap": 24
+ },
+ "6 terminals, 5 hidden": {
+  "renderer": 403,
+  "gpu": 159,
+  "gl": 1,
+  "c2d": 0,
+  "none": 0,
+  "heap": 25.9
+ },
+ "10 s later": {
+  "renderer": 403,
+  "gpu": 159,
+  "gl": 1,
+  "c2d": 0,
+  "none": 0,
+  "heap": 25.9
+ },
+ "show": {
+  "median": 83.1,
+  "p90": 101.4,
+  "max": 110.1,
+  "n": 20
+ },
+ "after 24 switches": {
+  "renderer": 392,
+  "gpu": 152,
+  "gl": 1,
+  "c2d": 0,
+  "none": 0,
+  "heap": 25.9
+ },
+ "all closed": {
+  "renderer": 313,
+  "gpu": 135,
+  "gl": 0,
+  "c2d": 0,
+  "none": 0,
+  "heap": 25.2
+ }
+}
