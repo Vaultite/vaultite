@@ -1,5 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
+import { text } from "node:stream/consumers"
 import { z } from "zod"
 import { Manifest } from "../core/contracts/manifest.ts"
 import { PluginsConfig } from "../core/contracts/plugins.ts"
@@ -61,6 +62,6 @@ if (import.meta.main) {
     process.stderr.write("What three changes to which plugins are on would turn off or stop listing, changing nothing:\n  vau plugins --json | node tools/plugins_dryrun.ts   (a running server: it knows what waits to be allowed)\n  node tools/plugins_dryrun.ts <vault folder>          (from its files)\n")
     process.exit(2)
   }
-  const rows = vaultDir ? rowsOfVault(path.resolve(vaultDir), path.resolve(import.meta.dirname, "..", "plugins", "core")) : z.array(Row).parse(JSON.parse(fs.readFileSync(0, "utf8")))
+  const rows = vaultDir ? rowsOfVault(path.resolve(vaultDir), path.resolve(import.meta.dirname, "..", "plugins", "core")) : z.array(Row).parse(JSON.parse(await text(process.stdin)))
   process.stdout.write(`${dryRunText(dryRun(rows), !vaultDir)}\n`)
 }
