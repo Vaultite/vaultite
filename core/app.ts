@@ -52,7 +52,7 @@ import { logger } from "./log.ts"
 
 const log = logger("app")
 
-const KEEP = 32
+const KEEP = 32, PLUGINS_VOUCH = 300_000
 
 type Snap = { v: string; state: Item; piece: SP.Piece; whole?: Buffer; patches: Map<string, string>; tree?: SC.ChunkNode }
 const CHUNK_KEEP = 4
@@ -159,9 +159,12 @@ export class App {
     this.vault.patchConfig("plugins", { disabled: disabled.filter((id) => !both.includes(id) || !optIn(id)), enabled: enabled.filter((id) => !both.includes(id) || optIn(id)) })
   }
 
-  async syncPlugins({ pages: write = true, trusting = false } = {}) {
-    const key = `${this.vault.heardCount}:${this.vault.settingsVersion}:${this.vaultPlugins.trust.version}:${this.index.version}`
-    if (trusting && this.pluginsSynced === key && this.vault.vouched(Infinity)) return false
+  async syncPlugins({ pages: write = true, trusting = false, http }: { pages?: boolean; trusting?: boolean; http?: IncomingMessage } = {}) {
+    if (http && !trusting) this.came.set(http, performance.now())
+    const told = trusting || (!!http && await this.vault.heardAll(false, this.came.get(http)))
+    const key = this.pluginsKey()
+    if (told && this.pluginsSynced === key && this.vault.vouched(Infinity) && Date.now() - this.pluginsLooked < PLUGINS_VOUCH) return false
+    this.pluginsLooked = Date.now()
     let changed: boolean
     try { changed = await this.loadPlugins() } catch (e) {
       if (!notHereYet(e)) throw e
@@ -187,6 +190,14 @@ export class App {
   }
 
   private pluginsSynced = ""
+  private pluginsLooked = 0
+  private came = new WeakMap<IncomingMessage, number>()
+  private pluginsKey() { return `${this.vault.heardCount}:${this.vault.settingsVersion}:${this.vaultPlugins.trust.version}:${this.index.version}` }
+  private since(http?: IncomingMessage) {
+    const at = http && this.came.get(http)
+    if (at) this.came.delete(http)
+    return at || Infinity
+  }
 
   trusts(http?: IncomingMessage) {
     if (!http?.socket) return false
@@ -488,7 +499,7 @@ export class App {
   }
 
   unsynced(method: string, parts: string[]) {
-    return match(this.plugins, method, parts)?.[2].sync === false
+    return (method === "POST" && parts.length === 2 && parts[0] === "ops" ? this.opNamed(parts[1])?.op.sync : match(this.plugins, method, parts)?.[2].sync) === false
   }
 
   streams(method: string, parts: string[], type = "") {
@@ -714,7 +725,8 @@ export class App {
         return await this.holding.run(token, async () => {
           await (walks() ? this.vault.sync(pre) : this.vault.settle())
           this.pagesOf = this.onKey()
-          try { return await fn() } finally { this.vault.doing = "loading the plugins"; await this.loadPlugins().then(() => this.followPlugins(), (e) => log.error("loading the plugins failed", e)) }
+          const key = this.pluginsKey(), asWere = () => key === this.pluginsKey() && key === this.pluginsSynced && this.vault.vouched(Infinity)
+          try { return await fn() } finally { this.vault.doing = "loading the plugins"; await (asWere() ? Promise.resolve() : this.loadPlugins()).then(() => this.followPlugins(), (e) => log.error("loading the plugins failed", e)) }
         })
       } finally {
         token.on = false
@@ -746,8 +758,7 @@ export class App {
     const t0 = performance.now()
     const end = this.reported("POST", `ops/${op.id}`, {}, who, opts.report)
     try {
-      const out = this.holding.getStore()?.on ? await run() : write && op.lock !== false && !op.input ? await this.hold(run)
-        : opts.synced ? await run() : await this.vault.synced({ trusting: serversOwn }).then(run)
+      const out = await this.inSync(op, run, !!opts.synced, serversOwn)
       const text = op.text ? op.text(out.result, out.params, who) : typeof out.result === "string" ? out.result
         : jsonBlock(out.result ?? null)
       const image = op.image?.(out.result) ?? null
@@ -759,6 +770,12 @@ export class App {
       end?.({ status: e instanceof OpError || e instanceof HTTPError || e instanceof ConfigError ? e.status : 500, ms: performance.now() - t0, body: given, error: messageOf(e) })
       throw e
     }
+  }
+
+  private inSync<T>(op: Op, run: () => Promise<T>, synced: boolean, serversOwn: boolean): Promise<T> {
+    if (this.holding.getStore()?.on || op.sync === false) return run()
+    if (op.kind !== "read" && op.lock !== false && !op.input) return this.hold(run, { trusting: synced })
+    return synced ? run() : this.vault.synced({ trusting: serversOwn }).then(run)
   }
 
   private done(op: Op, plugin: string | null, who: Who, params: unknown, error: unknown, t0: number) {
@@ -781,8 +798,9 @@ export class App {
     }
     const go = () => this.dispatchOrReply(method, parts, query, body ?? {}, http)
     if (this.holding.getStore()?.on || this.unsynced(method, parts)) return go()
-    if (method === "GET" || this.unlocked(method, parts)) return synced ? go() : this.vault.synced({ trusting: this.trusts(http), drained: !!http?.socket }).then(go)
-    return this.hold(go, { trusting: this.trusts(http) })
+    const since = this.since(http)
+    if (method === "GET" || this.unlocked(method, parts)) return synced ? go() : this.vault.synced({ trusting: this.trusts(http), drained: !!http?.socket, since }).then(go)
+    return this.hold(go, { trusting: this.trusts(http) || (!!http?.socket && await this.vault.heardAll(false, since)) })
   }
 
   async apiAs(method: string, route: string, body?: unknown, who: Who = this.who(), opts: { report?: string; http?: IncomingMessage } = {}): Promise<unknown> {

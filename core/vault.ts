@@ -8,6 +8,7 @@ import { withKindBlocks } from "./blocks.ts"
 import type { Manifest } from "./contracts/manifest.ts"
 import type { KeptText, StartTexts } from "./fmcache.ts"
 import type { ReadFile, Reading } from "./readahead.ts"
+import { reading as inTurn } from "./threadpool.ts"
 import { CACHES, type Listed, listVault, NOT_SETTINGS, placeholderStat, settingsStats, type Stat, statFrom, statsOf } from "./listing.ts"
 import { merge3, patchFrontmatter, same } from "./textedit.ts"
 import { dates, dump, YAMLError } from "./yaml.ts"
@@ -261,7 +262,7 @@ export function readSoon(p: string, wait = READ_WAIT, { join = false } = {}): Pr
 
 async function arrived(p: string): Promise<Buffer> {
   for (let t0 = Date.now(), pause = 250; ; pause = Math.min(pause * 2, 2000)) {
-    try { const b = await fs.promises.readFile(p); fetching.delete(p); return b } catch (e) {
+    try { const b = await inTurn(() => fs.promises.readFile(p)); fetching.delete(p); return b } catch (e) {
       if (!placeholder(e) || Date.now() - t0 > ARRIVAL) throw e
       fetchFromICloud(p, e)
       await new Promise((ok) => setTimeout(ok, pause))
@@ -744,14 +745,22 @@ export class Vault {
   walked = 0
   private linkedOut = false
 
-  watching(on: boolean, untold?: () => boolean) {
+  watching(on: boolean, untold?: () => boolean, echo?: () => Promise<boolean>) {
     this.watched = on
-    this.untold = on ? untold ?? null : null
+    this.untold = on ? untold ?? null : null; this.echo = on ? echo ?? null : null
     this.stale = true
     this.heardCount++
   }
-  private untold: (() => boolean) | null = null
-  private async drain() {
+  private untold: (() => boolean) | null = null; private echo: (() => Promise<boolean>) | null = null
+  private echoedAt = 0
+  private async echoSince(since: number) {
+    const at = performance.now()
+    if (this.echoedAt >= since) return true
+    if (await this.echo!()) this.echoedAt = Math.max(this.echoedAt, at)
+    return this.echoedAt >= at
+  }
+  private async drain(since = Infinity) {
+    if (this.echo && !(this.vouched() && await this.echoSince(since))) return false
     await turn(); await turn()
     for (let waited = 0; this.untold?.() && waited < 1000; waited += 20) await new Promise((r) => setTimeout(r, 20))
     return !this.next && this.vouched() && !!this.untold && !this.untold()
@@ -792,8 +801,10 @@ export class Vault {
   private letGo = new Set<string>()
   async caughtUp() {
     await turn(); await turn()
-    return this.vouched() && !!this.untold && !this.untold()
+    return this.vouched() && !!this.untold && !this.echo && !this.untold()
   }
+
+  heardAll(trusting = false, since = Infinity): Promise<boolean> { return this.untold && !this.next && !(this.echo && trusting) ? this.drain(since) : Promise.resolve(false) }
 
   told(rels: Iterable<string>) {
     for (const r of rels) if (!unseen(r) && !this.indexed(r)) return false
@@ -876,6 +887,8 @@ export class Vault {
     return Promise.resolve(false)
   }
 
+  private toldLate() { return !this.echo && !!this.untold?.() }
+
   private undrained(trusting: boolean) {
     return this.synced({ trusting: trusting && this.settingsStale })
   }
@@ -901,11 +914,11 @@ export class Vault {
     this.settingsHeard++
   }
 
-  synced({ trusting = false, drained = false } = {}): Promise<boolean> {
+  synced({ trusting = false, drained = false, since = Infinity } = {}): Promise<boolean> {
     if (trusting && (!this.next || this.checking) && this.vouched(this.checking ? Infinity : VOUCH)) return Promise.resolve(false)
-    const trusted = trusting && !this.untold?.() ? this.trustedNow() : null
+    const trusted = trusting && !this.toldLate() ? this.trustedNow() : null
     if (trusted) return trusted
-    if (drained && this.untold && !this.next) return this.drain().then((ok) => (ok ? false : this.undrained(trusting)))
+    if (drained) return this.heardAll(trusting, since).then((ok) => (ok ? false : this.undrained(trusting)))
     const after = trusting ? this.trustedNow() : null
     if (after) return after
     return this.next ??= turn().then(async () => {

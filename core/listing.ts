@@ -6,14 +6,19 @@ export type Stat = { ns: bigint; size: number; born: number }
 export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; linkedOut: boolean; seen: string }
 export type Evicted = (abs: string, st: fs.BigIntStats) => boolean
 export const CACHES = new Set(["node_modules", "__pycache__"])
-export const NOT_SETTINGS = new Set([".vaultite/artifacts", ".vaultite/cache", ".vaultite/generated"])
+/** The watcher's echoes (vaultwatch.ts): iCloud Drive leaves a folder named `.nosync` alone, device sync a name starting `.~`. */
+export const ECHO_DIR = ".vaultite/echo.nosync"
+export const NOT_SETTINGS = new Set([".vaultite/artifacts", ".vaultite/cache", ".vaultite/generated", ECHO_DIR])
 
 export const placeholderStat = (st: { blocks: number | bigint; size: number | bigint }) => Number(st.blocks) === 0 && Number(st.size) > 0
 export const ms = (ns: bigint) => Number(ns / 1000000n)
 
+export const looks = { walks: 0, stats: 0, plugins: 0 }
+
 const STATS_AT_ONCE = 256
 export async function statsOf(paths: (string | null)[]): Promise<(fs.BigIntStats | null | undefined)[]> {
   const out: (fs.BigIntStats | null | undefined)[] = []
+  looks.stats += paths.length
   for (let i = 0; i < paths.length; i += STATS_AT_ONCE) {
     out.push(...await Promise.all(paths.slice(i, i + STATS_AT_ONCE).map((p) => (p === null ? null : fs.promises.stat(p, { bigint: true }).catch(() => undefined)))))
   }
@@ -34,6 +39,7 @@ export const statsNow: Stats = (paths) => Promise.resolve(paths.map((p) => {
 }))
 
 export async function listVault(vaultPath: string, evicted: Evicted, statAll = statsOf): Promise<Listed> {
+  looks.walks++
   const away: string[] = []
   let linkedOut = false
   const found = new Map<string, Stat>()

@@ -11,6 +11,14 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Graph, databases and search on a big vault: after a change to the vault (an agent writing, a new or renamed note)
   they answer without working the whole vault out again. On 13,500 notes: the graph after a new or removed note in
   5 ms instead of 42, a database view in 10 ms instead of 45, a search in 12 ms instead of 26.
+- Server: on macOS and Windows, a request from the CLI, an agent or another local program no longer lists the whole
+  vault before it's answered: the server asks its file watcher instead, and what an agent just wrote to disk is still
+  read by its next command. It also works with 32 threads instead of 128, which terminals and agents started from it
+  no longer inherit, and looks at the vault's plugins' folders only when something changed, not at every request and
+  write. Device sync remembers which blobs it has instead of asking the disk about each one at every exchange.
+- Updates: a server following a branch restarts for updates at most once in 15 minutes: commits landing one after
+  another go in together, one build and one restart, where each restarted it. An update of the web app alone still
+  goes live at once.
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the

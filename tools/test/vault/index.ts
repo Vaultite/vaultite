@@ -2,6 +2,8 @@
 export const AREAS: { name: string; deps: string[] }[] = [
   { name: "state", deps: [] },
   { name: "processes", deps: [] },
+  { name: "threadpool", deps: [] },
+  { name: "sync-store", deps: [] },
   { name: "agent-files", deps: [] },
   { name: "write-gate", deps: [] },
   { name: "data", deps: [] },
@@ -26,6 +28,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "filetypes", deps: ["pages"] },
   { name: "thumbs", deps: [] },
   { name: "live", deps: ["pages"] },
+  { name: "echo", deps: ["pages"] },
   { name: "devices", deps: ["pages"] },
   { name: "prompts", deps: ["pages"] },
   { name: "phone-media", deps: [] },

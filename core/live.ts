@@ -5,7 +5,8 @@ import fs from "node:fs"
 import path from "node:path"
 import type { ServedSocket as WebSocket } from "./mux.ts"
 import type { Vault } from "./vault.ts"
-import { type TreeWatcher, watchTree } from "./treewatch.ts"
+import { watchVault } from "./vaultwatch.ts"
+import type { TreeWatcher } from "./treewatch.ts"
 import { keptOf } from "./kept.ts"
 import { isSplitTo, SPLITS } from "./splitto.ts"
 import { logger } from "./log.ts"
@@ -29,7 +30,6 @@ export function ignored(rel: string) {
 }
 
 /** Linux leaves these unwatched: each folder is an inotify watch there. */
-const isFolder = (abs: string) => { try { return fs.statSync(abs).isDirectory() } catch { return false } }
 const unwatched = (rel: string) => ignored(rel) || rel.split("/").includes("node_modules")
 
 export type Change = { paths: string[] | null; v: string }
@@ -90,27 +90,21 @@ export class Live {
   }
 
   /** Watches the real folder: the vault path may be a symlink. */
-  start() {
+  start({ late = this.late } = {}) {
     if (this.closed) return this
+    this.late = late
     try {
-      const root = fs.realpathSync(this.vault.path)
-      this.watcher = process.platform === "linux"
-        ? watchTree(root, unwatched, (rel) => this.add(rel))
-        : fs.watch(root, { recursive: true }, (event, name) => {
-          const rel = name === null || name === undefined ? null : String(name).split(path.sep).join("/")
-          // (Windows tells of a folder's "change" when a file in it changes, that file told too: a walk for nothing)
-          if (process.platform === "win32" && event === "change" && rel && isFolder(path.join(root, rel))) return
-          this.add(rel)
-        })
+      const { watcher, echo } = watchVault(fs.realpathSync(this.vault.path), unwatched, late, (rel) => this.add(rel))
+      this.watcher = watcher
       this.watcher.on("error", (e) => this.restart(e))
-      // (inotify, folder by folder, hears each change as it's made; FSEvents tells of them a while later)
-      this.vault.watching(true, process.platform === "linux" ? () => this.flushing || (this.timer !== null && (this.all || !this.vault.told(this.pending))) : undefined)
+      this.vault.watching(true, () => this.flushing || (this.timer !== null && (this.all || !this.vault.told(this.pending))), echo)
     } catch (e) {
       this.restart(e)
     }
     this.pinger ??= setInterval(() => this.send({ type: "ping" }), PING)
     return this
   }
+  private late = process.platform !== "linux"
 
   private restart(e: unknown) {
     // Out of inotify watches (Linux): said once, how to have more, then tried again now and then, not every 5 s.

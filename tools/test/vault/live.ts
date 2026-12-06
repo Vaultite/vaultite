@@ -163,16 +163,6 @@ export default async ($: VaultTest) => {
     await new Promise((r) => setTimeout(r, 400))
     await vault.synced()
     await vault.synced()
-    if (process.platform === "linux") {
-      // Linux's watcher hears each change as it's made: an agent's read waits for what it heard, not for a walk.
-      await vault.synced()
-      walks = 0
-      await vault.synced({ drained: true })
-      check("live: on Linux, an agent's read with nothing heard doesn't walk", walks === 0, walks)
-      fs.writeFileSync(path.join(VAULT, "Notes/Live four.md"), "Edited by an agent, then read at once.\n")
-      await vault.synced({ drained: true })
-      check("live: ...and one right after its write sees it, without a walk", walks === 0 && !!vault.entries.get("Notes/Live four.md")?.body.includes("then read at once"), walks)
-    }
     vault.sync = sync
   }
   {

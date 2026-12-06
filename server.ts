@@ -23,10 +23,10 @@ import type { WebSocket } from "ws"
 import type { Vault } from "./core/vault.ts"
 import { codeOf, errnoOf, isObj, messageOf } from "./core/values.ts"
 import { prefetchCode } from "./core/prefetch.ts"
+import { sizePool } from "./core/threadpool.ts"
 
 // Node's compile cache must be on before the app's modules load, so they're imported below rather than above.
-// Vault files are read on libuv's threads (core/vault.ts, readSoon): one iCloud holds keeps its thread, so have many.
-process.env.UV_THREADPOOL_SIZE ??= "128"
+await sizePool()
 module.enableCompileCache?.()
 prefetchCode(import.meta.dirname)
 startServerLog()
@@ -512,7 +512,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
       throw e
     }
   }
-  if (!app.unsynced(method, parts)) await app.syncPlugins({ trusting: app.trusts(req) })
+  if (!app.unsynced(method, parts)) await app.syncPlugins({ trusting: app.trusts(req), http: req })
   const out = await app.run(method, parts, query, body, req)
   if (out.status >= 400) failures.set(req, String((isObj(out.body) ? out.body.error : undefined) ?? ""))
   if (out.body instanceof Text) return send(res, out.status, out.body.text, out.body.type, out.body.headers)
@@ -709,8 +709,8 @@ server.listen(PORT, HOST, () => {
 })
 
 if (process.env.VAULTITE_UPDATES && !DESKTOP && fs.existsSync(path.join(ROOT, ".git"))) {
-  const [{ startUpdater }, { killUnlessExitedWithin, RESTART_EXIT_MS }] = await Promise.all([import("./core/update/updater.ts"), import("./core/exitdeadline.ts")])
-  const follow = { branch: process.env.VAULTITE_UPDATES, stateFile: path.join(LOCAL, "selfupdate.json"),
+  const [{ startUpdater, RESTART_EVERY }, { killUnlessExitedWithin, RESTART_EXIT_MS }] = await Promise.all([import("./core/update/updater.ts"), import("./core/exitdeadline.ts")])
+  const follow = { branch: process.env.VAULTITE_UPDATES, stateFile: path.join(LOCAL, "selfupdate.json"), restartEvery: RESTART_EVERY,
     // Windows' SIGTERM ends a process at once, its plugins never told; the delay lets vau update's answer go out
     restart: () => { killUnlessExitedWithin(RESTART_EXIT_MS, "updates: restarting onto the new code"); setTimeout(() => bye(143), 200) },
     busy: async () => {

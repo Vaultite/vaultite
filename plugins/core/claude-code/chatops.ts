@@ -168,7 +168,7 @@ after an approved plan (acceptEdits, default...).`,
   }, { sync: false })
 
   plugin.op({
-    id: "claude-code.chat-list", cli: "chat list", mcp: "chat_list", owner: OWNER, kind: "read", lock: false,
+    id: "claude-code.chat-list", cli: "chat list", mcp: "chat_list", owner: OWNER, kind: "read", lock: false, sync: false,
     summary: "The Claude Code sessions running in the app's chat now: each one's state, what it asks, folder, model and mode; machine all: every machine's.",
     help: `Claude Code sessions the app runs itself, through the Agent SDK, not in a terminal: chat tabs, the companion, and the
 sessions a companion's job or an inbox reply resumes. So vau terminal doesn't list them. machine names another of the
