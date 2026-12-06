@@ -16,6 +16,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Security: a plugin update that arrives by sync is allowed on its own only when it is a release tag of the source
   this machine allowed (never a branch the synced lock names), and a rollback or a folder update is allowed again
   only from that source.
+- Security: a key given to an op (`vau dictation key`, `vau references zotero-key`, the companion's voice key) is no
+  longer in the op's event, which a connected AI app or a hook could read: it says only that one was given.
 - A note with a character reference past Unicode's end (`&#x110000;`) in its HTML draws again, where it showed an error.
 - Security: more file types that run when opened (compiled Python, Remote Desktop and theme files, disk images, web
   shortcuts) are shown in their folder instead of opened from a link.
