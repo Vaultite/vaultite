@@ -1,11 +1,11 @@
 {
   "empty": {
-    "Vault.switchedOff": "plain always ai ai-always needs-ai own own-ai needs-own",
+    "Vault.switchedOff": "plain always ai ai-always needs-ai",
     "ops onOff.on": "plain always ai ai-always needs-ai",
     "ops onOff.own": "plain always ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b needs-own",
     "VaultPlugins.enabled": "",
     "bundles switchedOn": "plain always ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b needs-own",
-    "App.onKey": "ai,ai-always,always,needs-ai,needs-own,own,own-ai,plain",
+    "App.onKey": "ai,ai-always,always,needs-ai,plain",
     "web isEnabled": "plain always ai ai-always needs-ai"
   },
   "opt-ins on": {
@@ -18,21 +18,21 @@
     "web isEnabled": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own"
   },
   "all listed off": {
-    "Vault.switchedOff": "always ai-always own-ai",
+    "Vault.switchedOff": "always ai-always",
     "ops onOff.on": "always ai-always",
     "ops onOff.own": "always ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-b needs-own",
     "VaultPlugins.enabled": "",
     "bundles switchedOn": "always ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-b needs-own",
-    "App.onKey": "ai-always,always,own-ai",
+    "App.onKey": "ai-always,always",
     "web isEnabled": "always ai-always"
   },
   "opt-ins in both lists": {
-    "Vault.switchedOff": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own-ai",
+    "Vault.switchedOff": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own",
     "ops onOff.on": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own",
     "ops onOff.own": "plain always opt ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b own own-ai needs-own",
     "VaultPlugins.enabled": "opt own own-ai",
     "bundles switchedOn": "plain always opt ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b own own-ai needs-own",
-    "App.onKey": "ai,ai-always,always,needs-ai,needs-needs-opt,needs-opt,opt,own-ai,plain",
+    "App.onKey": "ai,ai-always,always,needs-ai,needs-needs-opt,needs-opt,needs-own,opt,own,own-ai,plain",
     "web isEnabled": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own"
   },
   "ai off": {
@@ -45,21 +45,21 @@
     "web isEnabled": "plain always opt needs-opt needs-needs-opt own needs-own"
   },
   "lists that aren't lists": {
-    "Vault.switchedOff": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai own own-ai needs-own",
+    "Vault.switchedOff": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai",
     "ops onOff.on": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai",
     "ops onOff.own": "plain always opt ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b needs-own",
     "VaultPlugins.enabled": "opt",
     "bundles switchedOn": "plain always opt ai ai-always needs-opt needs-needs-opt needs-gone needs-ai loop-a loop-b needs-own",
-    "App.onKey": "ai,ai-always,always,needs-ai,needs-needs-opt,needs-opt,needs-own,opt,own,own-ai,plain",
+    "App.onKey": "ai,ai-always,always,needs-ai,needs-needs-opt,needs-opt,opt,plain",
     "web isEnabled": "plain always opt ai ai-always needs-opt needs-needs-opt needs-ai"
   },
   "a required one off": {
-    "Vault.switchedOff": "plain always opt ai ai-always needs-ai own own-ai needs-own",
+    "Vault.switchedOff": "plain always opt ai ai-always needs-ai own needs-own",
     "ops onOff.on": "plain always opt ai ai-always needs-ai own needs-own",
     "ops onOff.own": "plain always opt ai ai-always needs-needs-opt needs-gone needs-ai loop-a loop-b own needs-own",
     "VaultPlugins.enabled": "opt own",
     "bundles switchedOn": "plain always opt ai ai-always needs-needs-opt needs-gone needs-ai loop-a loop-b own needs-own",
-    "App.onKey": "ai,ai-always,always,needs-ai,needs-own,opt,own,own-ai,plain",
+    "App.onKey": "ai,ai-always,always,needs-ai,needs-own,opt,own,plain",
     "web isEnabled": "plain always opt ai ai-always needs-ai own needs-own"
   },
   "the web's own": {
