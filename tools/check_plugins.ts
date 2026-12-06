@@ -456,6 +456,8 @@ const LOADERS: Record<string, string> = {
   for (const c of COLORS) if (!css.includes(`--${c}:`)) problems.push(`core/colors.ts: '${c}' isn't a colour token of web/src/index.css (--${c}): name one it has, or add it there for every scheme`)
 }
 
+problems.push(...await (await import("./check_ipc.ts")).ipcProblems(ROOT))
+
 const ratchet = spawnSync(process.execPath, [path.join(ROOT, "tools", "ratchet.ts")], { cwd: ROOT, encoding: "utf8" })
 if (ratchet.status !== 0) problems.push((ratchet.stderr || ratchet.stdout).trim())
 

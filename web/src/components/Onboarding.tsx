@@ -5,20 +5,10 @@ import { Button } from "@/components/Button"
 import { Bar } from "@/components/kit"
 import { PageFoot } from "@/components/WelcomeParts"
 import { plainText } from "../../../core/plainerror.ts"
+import type { DesktopApi } from "@/core/desktop"
+import type { SetupInfo as Info } from "../../../core/desktop/ipcsetup.ts"
 
-type Vau = { path: string | null; onPath: boolean; system: boolean; other: string | null }
-type Chosen = { path?: string; made?: boolean; added?: boolean } | null
-type VaultChoice = { kind: "new"; name: string; parent: string; starter: boolean } | { kind: "open"; path: string }
-type Info = { places: { icloud: string | null; documents: string; home: string }; obsidian: { path: string; name: string }[]; vau: Vau; vauHome: string; mac: boolean }
-
-export type SetupApi = {
-  info: () => Promise<Info>
-  pick: () => Promise<string | null>
-  choose: (c: VaultChoice | null) => Promise<Chosen>
-  vau: (system: boolean) => Promise<{ did: string; vau: Vau }>
-  sandbox: () => Promise<void>
-  finish: () => Promise<void>
-}
+export type SetupApi = NonNullable<DesktopApi["onboarding"]>
 
 const short = (p: string, home: string) => {
   const icloud = `${home}/Library/Mobile Documents/com~apple~CloudDocs`

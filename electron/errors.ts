@@ -13,6 +13,13 @@ export function uncaught(kind: "uncaught" | "rejection", e: unknown) {
   mainLog(`main process, ${kind}: ${err.stack ?? err.message}`)
   reportError(kind, `Main process: ${err.message}`, err.stack ?? "")
 }
+const refused = new Set<string>()
+export function refusedCall(e: Error) {
+  if (refused.has(e.message)) return
+  refused.add(e.message)
+  mainLog(`main process, refused call: ${e.message}`)
+  reportError("ipc", `Main process: ${e.message}`, e.stack ?? "")
+}
 function reportError(kind: string, message: string, stack: string) {
   try {
     const body = JSON.stringify({ device: "desktop", errors: [{ kind, t: Date.now(), message, stack, build: CODE?.commit ?? "" }] })

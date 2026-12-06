@@ -6,9 +6,9 @@ import type { HelperPrefs } from "./helper.ts"
 import { sandboxPath } from "./sandbox.ts"
 import * as Setup from "./setup.ts"
 import { folderName, listNames, vaultName } from "../core/vaultname.ts"
+import type { UpdateMode } from "../core/desktop/ipcupdates.ts"
 
-export type UpdateMode = "automatic" | "notify" | "off"
-export const UPDATE_MODES: UpdateMode[] = ["automatic", "notify", "off"]
+const UPDATE_MODES: UpdateMode[] = ["automatic", "notify", "off"]
 
 export type Known = {
   path: string; port?: number; open?: boolean; last?: number

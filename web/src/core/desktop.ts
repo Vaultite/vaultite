@@ -1,185 +1,30 @@
 import type { DictationSource } from "@/core/dictation"
-import type { SetupApi } from "@/components/Onboarding"
 import { notify } from "@/core/notify"
 import { isMac, showLabel } from "@/core/platform"
+import type { BRIDGE, Bridged } from "../../../core/desktop/ipc.ts"
+import type { Lights, LightsFrame, Translucency } from "../../../core/desktop/ipcwindows.ts"
+export type { Lights, LightsFrame, Translucency }
+export type { UpdateMode } from "../../../core/desktop/ipcupdates.ts"
+export type { MenuSnapshot } from "../../../core/desktop/ipcapp.ts"
+export type { AppInfo, AppProblem } from "../../../core/desktop/ipcapps.ts"
+import type { CloudSession, CloudState, WebDownload, WebPageState } from "../../../core/desktop/ipcweb.ts"
+export type { CloudAccount, CloudSession, CloudState, WebDownload, WebPageInfo, WebPageState, WebSite } from "../../../core/desktop/ipcweb.ts"
 
-export type DesktopApi = {
+export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
   platform?: string
-  vaults: () => Promise<{ current?: string | null; home?: string; vaults: { path: string; name: string; open?: boolean; sandbox?: boolean; remote?: boolean }[] }>
-  openVault: (path: string) => Promise<unknown>
-  createVault: (parent: string, name: string) => Promise<unknown>
-  removeVault: (path: string) => Promise<unknown>
-  setNickname?: (path: string, nickname: string) => Promise<void>
-  pickFolder: () => Promise<string | null>
-  revealVault: (path: string) => Promise<unknown>
-  manageVaults: () => Promise<unknown>
-  openSandbox?: () => Promise<unknown>
-  connectServer?: (address: string) => Promise<unknown>
-  setup?: () => Promise<unknown>
-  welcome?: () => Promise<boolean>
-  computerUse?: () => Promise<Record<string, string>>
   pathOf: (file: File) => string
-  copyIn: (paths: string[], folder: string, move: boolean) => Promise<string[]>
-  openOutside: (paths: string[]) => Promise<string[]>
-  pickOutside: () => Promise<string[]>
-  pathKind?: (path: string) => Promise<{ path: string; kind: "file" | "folder" | "vault" } | null>
-  showFolder?: (path: string) => Promise<boolean>
-  /** Electron's sync dialogs (its options): "open" answers the paths or null, "save" a path or null, "message" the
-   *  button's index. */
-  dialogSync?: (kind: "open" | "save" | "message", options: Record<string, unknown>) => unknown
-  ready: () => Promise<string[]>
-  drawn?: () => Promise<void>
-  restartToUpdate: () => Promise<unknown>
-  updates?: { get: () => Promise<{ mode: UpdateMode; available: boolean }>; set: (mode: UpdateMode) => Promise<unknown>; safe: (safe: boolean) => Promise<unknown> }
-  login?: { get: () => Promise<{ on: boolean }>; set: (on: boolean) => Promise<unknown> }
-  pdfZoom?: (src: string, step: -1 | 0 | 1) => Promise<number | null>
-  interfaceSize?: { get: () => Promise<number>; step: (step: -1 | 0 | 1) => Promise<number>; on: (fn: (zoom: number) => void) => void }
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
-  syncMenu?: (snap: MenuSnapshot) => Promise<unknown>
-  printToPDF?: (name: string) => Promise<string | null>
-  revealPdf?: (path: string) => Promise<unknown>
-  /** macOS asks for the microphone once; later answers come from System Settings. */
-  microphone?: () => Promise<boolean>
-  permission?: (id: string) => Promise<unknown>
-  notify?: (title: string, body: string) => Promise<boolean>
-  dock?: { set: (png: string | null) => Promise<unknown>; custom: () => Promise<boolean>; pick: () => Promise<string | null> }
-  web?: WebPages
-  apps?: AppWindows
+  web?: { on: (fn: (msg: WebEvent) => void) => () => void }
+  apps?: { on: (fn: (msg: AppEvent) => void) => () => void }
+  interfaceSize?: { on: (fn: (zoom: number) => void) => void }
+  translucent?: { on: (fn: (t: Translucency) => void) => void }
   dictation?: DictationSource
-  onboarding?: SetupApi
-  lookUp?: () => Promise<unknown>
-  learnWord?: (word: string) => Promise<unknown>
-  capture?: (rect?: { x: number; y: number; width: number; height: number }) => Promise<{ png: string; width: number; height: number }>
-  dragGhost?: (look: { x: number; y: number; width: number; height: number; grab: { x: number; y: number }; radius: number } | null) => Promise<boolean>
-  raiseWindow?: (popout: string | null, focus?: boolean) => Promise<boolean>
-  lights?: (at: Lights | null) => Promise<LightsFrame | undefined>
-  bare?: (on: boolean) => Promise<boolean>
-  onTop?: (on?: boolean) => Promise<boolean>
-  translucent?: { set: (on: boolean) => Promise<Translucency>; on: (fn: (t: Translucency) => void) => void }
 }
 
-export type Translucency = { on: boolean; why?: "system" | "reduced" | "apps" | "reopen" }
-
-export type Lights = { x: number; mid: number }
-export type LightsFrame = { zoom: number; inset: number; width: number; height: number; size: number; pitch: number }
-
-export type UpdateMode = "automatic" | "notify" | "off"
-
-export type MenuSnapshot = {
-  commands: { id: string; name: string; keys: string[]; custom: boolean; on: boolean; checked?: boolean }[]
-  pinned: { path: string; title: string }[]
-  recent: { path: string; title: string }[]
-}
-
-/** Where a web page is (its address), what it's called and what it can do now. */
-export type WebPageState = { url: string; title: string; back: boolean; forward: boolean; loading: boolean
-  /** Why the page didn't load ("ERR_NAME_NOT_RESOLVED"), until the next load. */
-  error?: string
-  /** It's playing sound: from its first sound till its media pauses, through quiet scenes; its sound is muted; the app
-   *  paused its media (`pause`, till `play` or another page). */
-  playing?: boolean; muted?: boolean; paused?: boolean
-  /** It's in its player, a window of its own (still its tab's). */
-  player?: boolean
-  /** Its site's zoom, when it isn't 100% (1.25: 125%). */
-  zoom?: number
-  /** `error` is a certificate it may go on past (`allow-cert`); its renderer kept crashing (a reload starts it again);
-   *  it holds typed, unsent input. Older builds don't say. */
-  unsafe?: boolean; crashed?: boolean; typed?: boolean
-  /** Its page has painted since it was made (older builds don't say). */
-  painted?: boolean
-  /** The address it was opened with (or last sent to), while only redirects and the page itself have moved it on since:
-   *  moved to another container, it starts there again (a sign-in's first pages set cookies its last ones need). */
-  opened?: string
-  /** The identity provider's site that flow went to sign in with (google.com): another site's sign-in it reached. */
-  signIn?: string }
-type WebRect = { x: number; y: number; width: number; height: number; radius?: number }
 /** Web pages in the desktop app: native views over this window in sessions of their own (logins apart from the app's),
  *  known by number, each a tab's: hidden while it's in the background, ended with it. Older builds ignore tabs. */
-export type WebPages = {
-  /** Show tab `tab`'s page over `rect`, or hidden (null): the one it has, else a new one at `url`. No tab (a glance):
-   *  a new one, ended when released. Shown again: `focused` when it had the keyboard as it was hidden. */
-  open: (url: string, rect: WebRect | null, profile?: string, tab?: string) => Promise<{ id: number; state: WebPageState; focused?: boolean }>
-  /** Move it over `rect`, or hide it (null). Shown again: `focused` when it had the keyboard as it was hidden (builds
-   *  from before answer nothing). */
-  place: (id: number, rect: WebRect | null) => Promise<{ focused?: boolean; shown?: boolean } | undefined | void>
-  /** Its tab went to the background (a tab or workspace switch): hidden, kept for the tab's next `open`. */
-  release: (id: number) => Promise<unknown>
-  /** Tab `tab` closed, left this window or stopped showing a web page: its page ends. `moved`: it went on in another of
-   *  this vault's windows, which takes the page, live, as it shows it (older builds end it). */
-  close: (tab: string, moved?: boolean) => Promise<unknown>
-  /** `back-address`, `forward-address`: where Back or Forward would go. `history`: `{ at, entries: [{ i, url, title }] }`,
-   *  `go-to` entry `url` (its i). `allow-cert`, `duplicate`, `pause`, `play`. `zoom-*`: answers `{ host, zoom }`. */
-  go: (id: number, action: "back" | "forward" | "reload" | "hard-reload" | "devtools" | "back-address" | "forward-address" | "stop" | "load" | "focus" | "mute"
-    | "unmute" | "pip" | "zoom-in" | "zoom-out" | "zoom-reset" | "print" | "history" | "go-to" | "allow-cert" | "source" | "duplicate" | "pause" | "play", url?: string) => Promise<unknown>
-  /** Find `text` in the page, answered by `found` events: `next` goes on from the match it's at (`forward` false: back),
-   *  else it's a new search; "" stops. Older builds don't have it. */
-  find?: (id: number, text: string, o?: { next?: boolean; forward?: boolean; matchCase?: boolean }) => Promise<unknown>
-  /** Into its player, a window of its own its main video fills (`fullScreen`: full screen on a Space of its own), or back in its tab
-   *  (`on` false). Older builds don't have it. */
-  player?: (id: number, on: boolean, fullScreen?: boolean) => Promise<unknown>
-  /** Its HTML as rendered now, and where it is. */
-  html: (id: number) => Promise<{ url: string; title: string; html: string }>
-  /** A picture of it as it's shown now (JPEG; null when it isn't shown). Older builds don't have it. */
-  shot?: (id: number) => Promise<Uint8Array | null>
-  /** Tab `tab`'s last picture of `url` in `profile` (JPEG, its size in CSS px), shown in its place while its page comes
-   *  back (a relaunch, a closed tab reopened); null while its page is there. Older builds don't have it. */
-  frame?: (tab: string, url: string, profile: string) => Promise<{ data: Uint8Array; width: number; height: number } | null>
-  /** The titles tabs' pages last had, by address: a tab not loaded yet keeps its name. Older builds don't have it. */
-  titles?: () => Promise<Record<string, string>>
-  /** An address (http, https, mailto) in the system browser. */
-  external: (url: string) => Promise<unknown>
-  /** The app's shortcuts with ⌘, ⌃ or ⌥ (`modifiedSteps`): pressed in a page, they come back as `key` events. */
-  keys: (steps: string[]) => Promise<unknown>
-  /** Show a downloaded file in Finder. */
-  reveal: (path: string) => Promise<unknown>
-  /** This Mac's downloads, newest first (electron/downloads.ts). Older builds don't have it. */
-  downloads?: () => Promise<WebDownload[]>
-  /** Do something to download `id` (cancel, pause, resume, retry, open, show, forget), or to them all (`null`: clear,
-   *  folder). Answers whether it could. */
-  download?: (id: number | null, what: string) => Promise<boolean>
-  /** This window's pages: on screen in a tab (`shown`) or their tab's in the background. */
-  list?: () => Promise<WebPageInfo[]>
-  /** The sites a profile keeps cookies for, signed-in ones first, then the latest visited, with the account where the
-   *  app knows how to ask. */
-  sites?: (profile: string) => Promise<WebSite[]>
-  /** Who's signed in to a site in each of these profiles (null: nobody, never used, locked, or no way to ask), each
-   *  answering within moments. */
-  who?: (site: string, profiles: string[]) => Promise<Record<string, { account: string; more?: string[] } | null>>
-  /** Sign out of a site in a profile: its cookies and storage go, its open pages reload. */
-  forget?: (profile: string, site: string) => Promise<unknown>
-  /** Move a login (its sites' cookies) to another profile, or copy it (`copy`): not ok when the site there names nobody
-   *  after (it keeps its login elsewhere), then left as it was. Older builds don't have it. */
-  move?: (from: string, to: string, sites: string[], copy: boolean) => Promise<{ ok: boolean; account?: string }>
-  /** A login (its sites' cookies) sealed for another Mac's app, by its key, for its profile `to`: only that app opens it
-   *  (Machines; the servers pass it on). Older builds don't have it. */
-  seal?: (from: string, sites: string[], to: string, key: string) => Promise<string>
-  /** Claude Code on the web's sessions in the profiles named, read with their logins once `read` (the user's yes), told
-   *  from now on as `cloud` events, news as `session` ones. Older builds take nothing and answer the sessions. */
-  cloud?: (want: { profiles: string[]; read: boolean; hidden: string[] }) => Promise<CloudState | CloudSession[]>
-  /** A cloud session archived, back from the archive, or renamed (`value`: its new title) on claude.ai. Older builds
-   *  don't have it. */
-  cloudAct?: (action: "archive" | "unarchive" | "rename", id: string, value?: string | { account: string }) => Promise<{ ok: boolean }>
-  /** The window over its pages while something covers one (null: under them): "app" takes the pointer (a menu, a drag),
-   *  "through" leaves what lands on a page to it (beside a toast, the mini player), passed on with `pointer`. */
-  raise: (how: "app" | "through" | null) => Promise<unknown>
-  /** The app's background (#rrggbb): what a new page shows till its first page comes in. Older builds don't have it. */
-  look?: (background: string) => Promise<unknown>
-  /** The pointer over page `id` while the window lets it through: where in the page (CSS pixels), what it did, the keys
-   *  held. */
-  pointer: (id: number, m: { type: "mouseMove" | "mouseDown" | "mouseUp" | "mouseLeave" | "mouseWheel"; x: number; y: number
-    button?: "left" | "middle" | "right"; clickCount?: number; dx?: number; dy?: number; keys?: ("alt" | "control" | "meta" | "shift")[] }) => Promise<unknown>
-  /** Something of the window's was focused: the keyboard comes to the window from a page that has it (its id), if one
-   *  does (else null). */
-  take?: () => Promise<number | null>
-  /** Icons (data URLs) by key: a site's by its host without "www.", a page's own by host and first path segment
-   *  ("google.com/maps", only where it differs from its site's); "" for none yet. Older builds don't have it. */
-  icons?: (hosts: string[]) => Promise<Record<string, string>>
-  /** Ask a feature of the browser engine (electron/browser/: blocking, extensions, history...) by its name. Older
-   *  builds don't have it. */
-  engine?: (name: string, ...args: unknown[]) => Promise<unknown>
-  on: (fn: (msg: WebEvent) => void) => () => void
-}
+export type WebPages = NonNullable<DesktopApi["web"]>
 export type WebEvent =
   | { type: "state"; id: number; state: WebPageState }
   /** Page `id` (tab `tab`, logins `profile`) opens `url` in a new tab, a side pane or a glance, in `container` if one was
@@ -224,77 +69,9 @@ export type WebEvent =
   | ({ type: "cloud" } & Partial<CloudState> & { sessions: CloudSession[] })
   /** Something a feature of the browser engine tells (electron/browser/engine.ts `tell`): its own `type`. */
   | { type: `engine:${string}`; [k: string]: unknown }
-/** A session of Claude Code on the web (electron/cloud.ts, which says what each is): `updated` in ms, `url` its page,
- *  `profile` the logins it was read with, `account` its organization's id; older builds say only these. */
-export type CloudSession = { id: string; title: string; state: "running" | "waiting" | "idle"; updated: number; url: string; profile: string; account?: string
-  summary?: string; outcome?: "done" | "input" | "review"; unread?: boolean; created?: number
-  repos?: { repo: string; branch?: string }[]; origin?: "web" | "cli" | "phone"; remote?: boolean
-  pr?: { number: number; url: string; state: "open" | "draft" | "merged" | "closed" } }
-/** A claude.ai organization whose sessions are read: its name (a personal one's: its login's email), and the logins
- *  (profiles) it's in. */
-export type CloudAccount = { id: string; label: string; profiles: string[] }
-/** `signedIn`: a profile named is signed in to claude.ai (from its cookies: nothing asked); the rest once read. `base`:
- *  claude.ai's address (a test's stand-in has its own; older builds don't say). */
-export type CloudState = { signedIn: boolean; accounts: CloudAccount[]; sessions: CloudSession[]; base?: string }
-/** A download in the browser (electron/downloads.ts): bytes so far of `total` (0: unknown). */
-export type WebDownload = {
-  id: number; name: string; path: string; url: string; profile: string
-  state: "progressing" | "paused" | "completed" | "cancelled" | "interrupted"
-  received: number; total: number; at: number; done?: number; resumable?: boolean; agent?: boolean; gone?: boolean
-}
-export type WebPageInfo = WebPageState & { id: number; profile: string; shown: boolean
-  /** The id of the tab it's for ("": none, a glance). Older builds don't say. */
-  tab?: string }
-export type WebSite = { site: string
-  /** Signed in (its login cookie says so), and who as when the site says. Older builds don't say `signed`. */
-  signed?: boolean; account?: string
-  /** Other accounts signed in beside `account` (Google's), its picture (a data URL). Older builds don't say. */
-  more?: string[]; avatar?: string
-  /** Other sites the same login signs in to (YouTube and google.<country> with Google), shown as one row. */
-  with?: string[]
-  /** When a page of it was last visited in these logins (ms). */
-  last?: number
-  /** No page of it was opened in these logins: its cookies came with other sites' pages (trackers). */
-  other?: boolean }
-
-/** A Mac app, by its bundle id. */
-export type AppInfo = { bundle: string; name: string; path?: string; pid?: number
-  /** A running app's windows on this Space, by number (the main one first). */
-  windows?: { wid: number; title: string }[] }
-/** Why an app's window couldn't be shown: no Accessibility permission, no such app, no window came, the helper failed,
- *  the window is on another desktop (Space), the app is Vaultite itself. */
-export type AppProblem = "trust" | "missing" | "window" | "helper" | "reopen" | "space" | "self"
 /** Other Mac apps' windows in the desktop app's tabs (see electron/apps.ts): kept right behind the window, under a
  *  part of the page left see-through. Rects are the page's CSS pixels. */
-export type AppWindows = {
-  /** Apps running (with a Dock icon) and installed. */
-  list: () => Promise<{ running: AppInfo[]; installed: AppInfo[] }>
-  /** Whether this app may move other apps' windows (Accessibility); `prompt` asks macOS to ask. */
-  trusted: (prompt?: boolean) => Promise<{ trusted: boolean }>
-  /** An app's window over `rect` (opening the app if needed), or out of sight (null): `wid` if it's still there, else
-   *  one not in a tab (0: any). Answers the window it shows, once it's there. */
-  show: (bundle: string, wid: number, rect: WebRect | null) => Promise<{ ok: boolean; why?: AppProblem; wid?: number; title?: string
-    /** false: the window is on another desktop (Space), left there. */
-    here?: boolean }>
-  /** A web address opened in the app (a browser: in the window it last used, or a new one), answering that window for
-   *  a tab to show (`view:app/<bundle>:<wid>`). Older builds don't have it. */
-  open?: (bundle: string, url: string) => Promise<{ ok: boolean; why?: AppProblem; wid?: number; title?: string }>
-  /** Its tab closed: the window goes back where it was (one the app made for the tab is closed, unless `keep`). */
-  release: (wid: number, keep?: boolean) => Promise<unknown>
-  /** Close the window as its close button does (the app may ask first); the tab no longer holds it. Older builds don't
-   *  have it. */
-  close?: (wid: number) => Promise<{ ok: boolean }>
-  /** Apps' icons as PNG data URLs, by bundle id ("" for none). Older builds don't have it. */
-  icons?: (bundles: string[]) => Promise<{ icons: Record<string, string> }>
-  /** The app in front, with the keyboard, that window first; `go` even on another desktop (macOS goes there; the app's
-   *  `bundle` when no tab holds the window). */
-  focus: (wid: number, go?: boolean, bundle?: string) => Promise<unknown>
-  /** Let the pointer through the window to the app behind (over a tab) or not. */
-  through: (on: boolean) => Promise<unknown>
-  /** Close this vault's window and open it again (App windows turned on since it opened). Older builds don't have it. */
-  reopen?: () => Promise<unknown>
-  on: (fn: (msg: AppEvent) => void) => () => void
-}
+export type AppWindows = NonNullable<DesktopApi["apps"]>
 /** A shown window closed (or its app quit), was retitled or changed desktop; or an app in a tab made a new window. */
 export type AppEvent = { type: "gone"; wid: number } | { type: "title"; wid: number; title: string }
   /** A shown window left the desktop (Space) on screen, or came back. */

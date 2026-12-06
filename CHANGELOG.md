@@ -12,6 +12,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the
   field came up empty.
+- Desktop app: the menu bar shows its settings as check marks again (View's switches and the like), lost since
+  2026-11-13 when the page's menu started being checked on arrival.
 - Tabs: with many tabs open, a change to the vault (an agent writing) redraws only the tabs it changes, where every
   tab in the bar drew again: with 60 tabs on an 8,000-file vault, 200 components instead of 680, a third less work.
 - Editor: opening notes all day no longer slows the app down. Each note opened left 5 style rules in the page for good

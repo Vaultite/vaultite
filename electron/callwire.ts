@@ -19,5 +19,5 @@ export const penShifted = (s: z.infer<typeof PEN>, dx: number, dy: number) =>
 
 const FILE = z.object({ path: z.string(), title: z.string() })
 const COMMAND = z.object({ id: z.string(), name: z.string(), keys: z.array(z.unknown()).transform(strings),
-  custom: z.unknown().optional().transform(Boolean), on: z.unknown().optional().transform(Boolean) })
+  custom: z.unknown().optional().transform(Boolean), on: z.unknown().optional().transform(Boolean), checked: z.boolean().optional().catch(undefined) })
 export const MENU = z.object({ commands: z.array(z.unknown()).pipe(listOf(COMMAND)), pinned: listOf(FILE).transform((f) => f.slice(0, 40)), recent: listOf(FILE).transform((f) => f.slice(0, 15)) })

@@ -12,6 +12,8 @@ import type { Keeping } from "./dictationkeep.ts"
 import { messageOf } from "./browser/messageof.ts"
 import type { Json } from "./linehelper.ts"
 import { objectOr, opt } from "./ipcwire.ts"
+import type { DICTATION } from "../core/desktop/ipcdictation.ts"
+import type { Served } from "../core/desktop/ipcrow.ts"
 
 let helper: ChildProcess | null = null
 let starting: Promise<ChildProcess> | null = null
@@ -240,7 +242,7 @@ export const onRoam = (r: typeof roamer) => { roamer = r }
 export const dictating = () => owner
 export { engines as dictationEngines }
 
-export const dictationHandlers: Record<string, (win: AppWindow, ...args: unknown[]) => unknown> = {
+export const dictationHandlers: Served<typeof DICTATION, AppWindow> = {
   "dictation:engines": (_win, language) => engines(typeof language === "string" ? language : ""),
   "dictation:start": (win, o) => (roamer?.stop() ? { ok: false, code: "roaming" } : dictate(sinkOf(win), objectOr(DICTATE).parse(o))),
   "dictation:roam": (win, o) => roamer?.take(win, sinkOf(win), objectOr(ROAM).parse(o)) ?? false,

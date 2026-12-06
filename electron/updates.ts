@@ -11,7 +11,7 @@ import { plainError, sentence } from "../core/plainerror.ts"
 import { BRANCH, CODE, DEV, SHELL, WORKTREE } from "./identity.ts"
 import { relaunchSoon, storeLook, storeOn, storeReady, storeStatus, type StoreHost } from "./storehost.ts"
 import { relaunchOptions } from "./argv.ts"
-import type { UpdateMode } from "./vaultlist.ts"
+import type { UpdateMode } from "../core/desktop/ipcupdates.ts"
 import { RELEASE } from "./mainbase.ts"
 import { browserHold, describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type ReleaseOutcome,
   type UpdateEvent, type Updates } from "./updatelogic.ts"

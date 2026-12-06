@@ -2,20 +2,13 @@ import { nativeImage, type MenuItemConstructorOptions, type NativeImage } from "
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import type { MenuSnapshot } from "../core/desktop/ipcapp.ts"
 
 const ICONS = path.join(path.dirname(fileURLToPath(import.meta.url)), "menu-icons")
 const MAC = process.platform === "darwin"
 // (Electron's Cmd is the Super key on Linux)
 const MOD = MAC ? "Cmd" : "Ctrl"
 
-export type MenuSnapshot = {
-  /** Its commands now, named as they are now ("Hide left sidebar"): keys in effect (`custom`: set in hotkeys.json, so
-   *  none means none), `on`: available now, `checked`: a setting's state (web/src/core/switches.ts). */
-  commands: { id: string; name: string; keys: string[]; custom?: boolean; on: boolean; checked?: boolean }[]
-  /** The current workspace's pinned pages and its files opened lately (vault paths, with a title). */
-  pinned: { path: string; title: string }[]
-  recent: { path: string; title: string }[]
-}
 
 export type MenuContext = {
   snap: MenuSnapshot | null

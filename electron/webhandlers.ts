@@ -22,6 +22,8 @@ import { fromPlayer, leaveFull, toPlayer } from "./webplayer.ts"
 import { end, keepPast, moveTo, own, restore, trim } from "./weblife.ts"
 import { go } from "./webgo.ts"
 import { make } from "./webpage.ts"
+import type { WEB } from "../core/desktop/ipcweb.ts"
+import type { Served } from "../core/desktop/ipcrow.ts"
 
 setOpener(async (win, url, profile) => {
   await engineLoaded()
@@ -54,7 +56,7 @@ const cloud = {
 }
 
 const closedTabs = new WeakMap<AppWindow, Map<string, number>>()
-export const webHandlers: Record<string, (win: AppWindow, ...args: unknown[]) => unknown> = {
+export const webHandlers: Served<typeof WEB, AppWindow> = {
   "web:open": async (win, url, rect, profile, tab) => {
     const asked = Date.now()
     await Promise.all([engineLoaded(), restore()])

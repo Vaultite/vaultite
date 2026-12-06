@@ -1,6 +1,10 @@
 import { ipcMain, type IpcMainInvokeEvent } from "electron"
 import { pathToFileURL } from "node:url"
+import type { Channel } from "../core/desktop/ipc.ts"
+import { argsUpToRow, channelsOf, RefusedArgs, type Row, type Rows, type Served } from "../core/desktop/ipcrow.ts"
+import { refusedCall } from "./errors.ts"
 import { appPage } from "./apppermissions.ts"
+import { AppWindow } from "./appwindow.ts"
 import { DIST } from "./mainbase.ts"
 import { popouts, type Win, wins } from "./servers.ts"
 import { manager } from "./vaultwindow.ts"
@@ -13,13 +17,27 @@ export function who(e: IpcMainInvokeEvent): Win | null {
   if (manager && e.sender === manager.webContents && url.startsWith(pathToFileURL(DIST).href)) return null
   throw new Error("not a Vaultite window")
 }
-const MAIN_ONLY = new Map<string, [] | undefined>([["app:ready", []], ["menu:sync", undefined]])
-export function handle(name: string, fn: (w: Win | null, ...args: never[]) => unknown) {
-  ipcMain.handle(name, (e, ...args) => {
+export function argsOf<R extends Row>(channel: string, row: R, given: unknown[]) {
+  try { return argsUpToRow(channel, row, given) } catch (e) { if (e instanceof RefusedArgs) refusedCall(e); throw e }
+}
+const MAIN_ONLY: ReadonlyMap<string, [] | undefined> = new Map<Channel, [] | undefined>([["app:ready", []], ["menu:sync", undefined]])
+
+export type From = { w: Win | null; e: IpcMainInvokeEvent }
+export function serve<F extends Rows>(rows: F, handlers: Served<F, From>) {
+  const one = <C extends keyof F & string>(name: C) => ipcMain.handle(name, (e, ...args) => {
     const w = who(e)
     if (MAIN_ONLY.has(name) && popouts.has(e.sender)) return MAIN_ONLY.get(name)
-    return fn(w, ...(args as never[]))
+    return handlers[name]({ w, e }, ...argsOf(name, rows[name], args))
   })
+  for (const name of channelsOf(rows)) one(name)
+}
+export function serveWindow<F extends Rows>(rows: F, handlers: Served<F, AppWindow>) {
+  const one = <C extends keyof F & string>(name: C) => ipcMain.handle(name, (e, ...args) => {
+    const w = who(e), win = AppWindow.fromWebContents(e.sender)
+    if (!w || !win) throw new Error("no vault here")
+    return handlers[name](win, ...argsOf(name, rows[name], args))
+  })
+  for (const name of channelsOf(rows)) one(name)
 }
 export const str = (x: unknown) => { if (typeof x !== "string") throw new Error("expected text"); return x }
 export const folderName = (x: unknown) => str(x).replace(/[/\\:*?"<>|]/g, " ").replace(/\s+/g, " ").trim()

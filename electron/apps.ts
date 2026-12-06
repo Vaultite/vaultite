@@ -7,6 +7,8 @@ import { type Call, lineHelper } from "./linehelper.ts"
 import { z } from "zod"
 import { appWindowsSwift } from "./swiftbuild.ts"
 import { APP_RECT, WID } from "./callwire.ts"
+import { APPS } from "../core/desktop/ipcapps.ts"
+import { resultOf, type Served } from "../core/desktop/ipcrow.ts"
 import path from "node:path"
 
 type Rect = { x: number; y: number; width: number; height: number }
@@ -133,9 +135,9 @@ function drop(win: AppWindow, wid: unknown) {
   return id
 }
 
-export const appHandlers: Record<string, (win: AppWindow, ...args: unknown[]) => unknown> = {
-  "apps:list": () => ask({ op: "apps" }),
-  "apps:trusted": (_win, prompt) => ask({ op: "trusted", prompt: !!prompt }),
+export const appHandlers: Served<typeof APPS, AppWindow> = {
+  "apps:list": async () => resultOf(APPS["apps:list"], await ask({ op: "apps" })),
+  "apps:trusted": async (_win, prompt) => resultOf(APPS["apps:trusted"], await ask({ op: "trusted", prompt: !!prompt })),
   "apps:show": async (win, bundle, wid, rect) => {
     const b = bundleOf(bundle), want = WID.parse(wid), r = APP_RECT.safeParse(rect).data ?? null
     if (!hosts.has(win)) return { ok: false, why: "reopen" }
@@ -145,7 +147,7 @@ export const appHandlers: Record<string, (win: AppWindow, ...args: unknown[]) =>
     let title: unknown
     if (!had) {
       const res = await ask({ op: "adopt", bundle: b, wid: want, launch: true })
-      if (!res.ok) return res
+      if (!res.ok) return resultOf(APPS["apps:show"], res)
       id = Number(res.wid)
       title = res.title
     }
@@ -154,11 +156,11 @@ export const appHandlers: Record<string, (win: AppWindow, ...args: unknown[]) =>
     changed()
     const res = await put(id, win, r)
     if (behind && !had?.behind) void ask({ op: "raise", wid: id })
-    return { ...res, wid: id, ...(typeof title === "string" ? { title } : {}) }
+    return resultOf(APPS["apps:show"], { ...res, wid: id, ...(typeof title === "string" ? { title } : {}) })
   },
-  "apps:open": (_win, bundle, url) => {
-    if (typeof url !== "string" || !/^https?:\/\//i.test(url)) throw new Error("expected a web address")
-    return ask({ op: "open", bundle: bundleOf(bundle), url })
+  "apps:open": async (_win, bundle, url) => {
+    if (!/^https?:\/\//i.test(url)) throw new Error("expected a web address")
+    return resultOf(APPS["apps:open"], await ask({ op: "open", bundle: bundleOf(bundle), url }))
   },
   "apps:release": async (win, wid, keep) => {
     const id = drop(win, wid)
@@ -166,17 +168,17 @@ export const appHandlers: Record<string, (win: AppWindow, ...args: unknown[]) =>
   },
   "apps:close": async (win, wid) => {
     const id = drop(win, wid)
-    return id ? ask({ op: "close", wid: id }) : { ok: false }
+    return id ? resultOf(APPS["apps:close"], await ask({ op: "close", wid: id })) : { ok: false }
   },
   // (a bundle id that isn't one: PrusaSlicer's "com.prusa3d.slic3r/")
-  "apps:icons": (_win, bundles) => ask({ op: "icons", bundles: (Array.isArray(bundles) ? bundles : []).filter(isBundle) }),
+  "apps:icons": async (_win, bundles) => resultOf(APPS["apps:icons"], await ask({ op: "icons", bundles: bundles.filter(isBundle) })),
   "apps:focus": (win, wid, go, bundle) => {
     // (not before it's behind the window: the app would come forward with its window parked)
     const id = WID.parse(wid), s = shown.get(id)
     if (go && (s?.win === win || !s)) return ask({ op: "focus", wid: id, bundle: s?.bundle ?? (typeof bundle === "string" ? bundleOf(bundle) : ""), go: true })
     return s?.win === win && s.behind && s.rect ? ask({ op: "focus", wid: id }) : undefined
   },
-  "apps:through": (win, on) => setThrough(win, !!on && holesOf(win).length > 0, !!on),
+  "apps:through": (win, on) => setThrough(win, on && holesOf(win).length > 0, on),
 }
 
 const hosts = new WeakSet<AppWindow>()
