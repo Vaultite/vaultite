@@ -30,6 +30,19 @@ export default async ($: VaultTest) => {
   app.serverError({ t: Date.now(), message: "calendar: feed failed: ENOTFOUND", stack: "Error: ENOTFOUND\n    at x (y.ts:1:2)", where: "GET /api/calendar" })
   ;[, errs] = await api("GET", "errors?source=server")
   check("errors: the server's, with the request it was in", errs.groups.length === 1 && errs.groups[0].latest.where === "GET /api/calendar", errs)
+  const atRoot = (sha: string) => `Error: held\n    at stillDownloading (file:///srv/vaultite/data/roots/${sha}/core/vault.ts:235:17)`
+  app.serverError({ t: Date.now(), message: "lamp: iCloud is still downloading Status.md; try again in a moment", stack: atRoot("1a506e4e1a34250ddfb3f486375b264eee606a29") })
+  app.serverError({ t: Date.now() + 20_000, message: "lamp: iCloud is still downloading Harbor.md; try again in a moment", stack: atRoot("3de93aad3902ec6ff40db1d3cf55014f72d1627f") })
+  await api("POST", "errors", { device: "desktop", errors: [{ kind: "plugin", message: "Lighthouse: its code didn't arrive in 20 s" }, { kind: "plugin", t: Date.now() + 20_000, message: "Tide tables: its code didn't arrive in 20 s" },
+    { kind: "stale", message: "TypeError: Failed to fetch dynamically imported module: http://h:8793/api/plugins/lighthouse/36c92482e2ee/bundle.js" },
+    { kind: "stale", message: "TypeError: Failed to fetch dynamically imported module: http://h:8793/api/plugins/lighthouse/b228170c3dd3/bundle.js" }] })
+  ;[, errs] = await api("GET", "errors")
+  const held = errs.groups.filter((g: Any) => g.message.includes("still downloading")), late = errs.groups.filter((g: Any) => g.message.includes("didn't arrive"))
+  const fetched = errs.groups.filter((g: Any) => g.message.includes("dynamically imported"))
+  check("errors: one cause is one kind across builds' roots, the files it names, and the plugins it hit", held.length === 1 && held[0].count === 2 && late.length === 1 && late[0].count === 2 && fetched.length === 1, errs.groups)
+  const [, lateText] = await api("POST", "ops/errors.show?as=text", { id: late[0].id })
+  check("errors: a kind's times say what each said when it differs (which plugin)", lateText.includes("message: Lighthouse: its code didn't arrive") || lateText.includes("message: Tide tables: its code"), lateText)
+  for (const g of [...held, ...late, ...fetched]) await api("DELETE", `errors/${g.id}`)
   const [, listText] = await api("POST", "ops/errors.list?as=text", {})
   check("errors: vau errors lists each kind", typeof listText === "string" && listText.includes("calendar: feed failed") && listText.includes("TypeError: x is undefined"), listText)
   write("Errs/page.md", "```block-errors\nsource: server\n```\n")

@@ -212,7 +212,7 @@ export function makeAutosave(path: string, initial: string, options: Options) {
     return r.status === 412 ? request("PUT", "file", { path: where(), text, base, lean: true } satisfies SaveBody, fits(text.length + base.length)) : r
   }
   const answer = async (r: Response, sent: string): Promise<FileText & { error?: string }> => {
-    const j = await r.json()
+    const j = await r.json().catch(() => { throw Object.assign(new Error(r.statusText || `Error ${r.status}`), { status: r.status }) })
     return j.same ? { ...j, text: sent } : j.edit ? { ...j, text: applyEdit(sent, j.edit) ?? sent } : j
   }
 

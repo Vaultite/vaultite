@@ -248,15 +248,15 @@ plugin.route("GET", "machines/*/**", async (req) => {
   }
   await plugin.ownerOnly(req, "Another machine's API")
   const qs = new URLSearchParams(req.query).toString()
-  let r: Response
+  let r: Response, body: Buffer
   try {
     r = await fetch(`${m.url}/api/${rest.split("/").map(encodeURIComponent).join("/")}${qs ? `?${qs}` : ""}`,
       { headers: MACHINE_CLIENT, signal: AbortSignal.timeout(15000) })
+    body = Buffer.from(await r.arrayBuffer())
   } catch {
     throw new HTTPError(502, `${m.label} doesn't answer`)
   }
   const type = r.headers.get("content-type") ?? "application/octet-stream"
-  const body = Buffer.from(await r.arrayBuffer())
   if (r.status === 200) return new Text(body, type, { "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'", "X-Content-Type-Options": "nosniff" })
   let err: unknown = { error: body.toString("utf8").slice(0, 500) }
   if (type.includes("json")) try { err = JSON.parse(body.toString("utf8")) } catch {}

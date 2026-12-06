@@ -89,7 +89,7 @@ function QueueRow({ e, place }: { e: Entry; place?: Place }) {
     () => op("inbox.settle", { item: e.note }), "Couldn't settle it").catch(() => {})
   const toggle = () => {
     if (!e.media) return
-    if (playing) { if (now!.el.paused) void now!.el.play(); else now!.el.pause() } else playFile(e.media, e.note)
+    if (playing) { if (now!.el.paused) void now!.el.play().catch(() => {}); else now!.el.pause() } else playFile(e.media, e.note)
   }
   const swipe = (): SwipeAction[] => [
     ...(e.media ? [{ label: place?.done ? "Unplayed" : "Played", icon: place?.done ? RotateCcw : CircleCheck, run: () => markDone(e.media!, !place?.done) }] : []),

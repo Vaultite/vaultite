@@ -1,12 +1,12 @@
 import { check, section } from "../lib.ts"
-import { type Any, merge, plugin, web } from "./lib.ts"
+import { type Any, merge, plugin, same, web } from "./lib.ts"
 
 // ---------- Autosave (web/src/core/autosave.ts): on a made-up server that merges as core/files.ts PUT does ----------
 await section("autosave", async () => {
   const { textHash, applyEdit, editOf } = await import("../../../core/texthash.ts")
   const P = "Notes/Lighthouse.md"
   // The server: the file, its time, whether it answers, and a gate holding answers (a save on its way)
-  const srv = { text: "", mtime: 1, down: false, gate: null as Promise<void> | null, puts: 0 }
+  const srv = { text: "", mtime: 1, down: false, proxied: 0, gate: null as Promise<void> | null, puts: 0 }
   const file = () => ({ path: P, text: srv.text, mtime: srv.mtime, kind: null, problems: [] })
   const res = (status: number, body: unknown) => ({ status, ok: status < 300, statusText: "", json: async () => body })
   const handle = (b: Any) => {
@@ -33,6 +33,7 @@ await section("autosave", async () => {
     back: new Set<() => void>(), toasts: [] as string[], posts: [] as [string, Any][],
     async request(_m: string, _p: string, body: Any) {
       if (srv.down) throw new TypeError("Failed to fetch")
+      if (srv.proxied) return { status: srv.proxied, ok: false, statusText: "", json: async () => { throw new SyntaxError("The string did not match the expected pattern.") } }
       const r = handle(body)
       fake.wrote?.()
       if (srv.gate) await srv.gate
@@ -94,6 +95,14 @@ await section("autosave", async () => {
     doc.dispatchEvent(new Event("visibilitychange"))
     await ticks()
     check("autosave: and when the page is shown again", srv.text === "one\ntwo\nthree\n" && ed.said.at(-1)?.kind === "ok", srv.text)
+    srv.proxied = 502
+    ed.type("one\ntwo\nthree\nfour\n")
+    await ed.saver.save()
+    const failed = ed.said.at(-1)
+    srv.proxied = 0
+    for (const fn of fake.back) fn()
+    await ticks()
+    check("autosave: a proxy's 502 page says its status, not a JSON error, and is sent again", same([failed, srv.text.endsWith("four\n")], [{ kind: "error", message: "Error 502" }, true]), [failed, srv.text])
     ed.close()
   }
   {

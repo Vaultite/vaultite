@@ -73,8 +73,17 @@ export const DEVICE_NAME = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|
 /** File name for a title: other Markdown apps forbid * " \ / < > : | ? # ^ [ ] in names, and Windows (where a synced
  *  vault may go) a name ending in a dot or one of its device names. */
 export function safeName(title: unknown) {
-  const name = str(title).replaceAll(":", " -").replace(/[*"\\/<>|?#^[\]\x00-\x1f]/g, " ").replace(/\s+/g, " ").replace(/[\s.]+$/, "").trim()
+  const name = shortName(str(title).replaceAll(":", " -").replace(/[*"\\/<>|?#^[\]\x00-\x1f]/g, " ").replace(/\s+/g, " ")).replace(/[\s.]+$/, "").trim()
   return !name ? "Untitled" : DEVICE_NAME.test(name) ? `${name}_` : name
+}
+
+const NAME_BYTES = 200
+function shortName(name: string) {
+  if (Buffer.byteLength(name) <= NAME_BYTES) return name
+  const chars = [...name]
+  while (Buffer.byteLength(chars.join("")) > NAME_BYTES) chars.pop()
+  const cut = chars.join(""), word = cut.lastIndexOf(" ")
+  return word > cut.length / 2 ? cut.slice(0, word) : cut
 }
 
 /** Python-like truthiness: "", 0, null, false, [] and {} are all false. */

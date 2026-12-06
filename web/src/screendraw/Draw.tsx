@@ -361,7 +361,7 @@ function MediaCard({ m, c, delay, ctx }: { m: Media; c: Rect; delay: number; ctx
               onLoad={(e) => { setState("ok"); ctx.natural([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight]) }} onError={() => setState("failed")} onClick={() => { if (!m.over) ctx.open(m) }} />
             : <>
               <video ref={v} src={m.url} muted={muted} autoPlay={!m.paused} playsInline className="size-full cursor-pointer object-contain"
-                onEnded={(e) => { if (muted && ++rounds.current < ROUNDS) void e.currentTarget.play(); else ctx.media({ paused: true }) }}
+                onEnded={(e) => { if (muted && ++rounds.current < ROUNDS) void e.currentTarget.play().catch(() => {}); else ctx.media({ paused: true }) }}
                 onLoadedMetadata={(e) => loaded(e.currentTarget)}
                 onTimeUpdate={(e) => { setAt(e.currentTarget.currentTime); if (!dur && Number.isFinite(e.currentTarget.duration)) setDur(e.currentTarget.duration) }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setState("failed")}
                 onClick={togglePlay} />

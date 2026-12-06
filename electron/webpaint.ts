@@ -1,4 +1,4 @@
-import { ipcMain } from "electron"
+import { ipcMain, type WebContents } from "electron"
 import { AppWindow } from "./appwindow.ts"
 import { canvasOf, setCanvasHandler } from "./browser/engine.ts"
 import { type Page, pageOf, pages, sendState, shows } from "./webbase.ts"
@@ -15,10 +15,11 @@ export async function emptyError(p: Page, status: number) {
 export const looks = new WeakMap<AppWindow, string>()
 export const lookOf = (win: AppWindow) => looks.get(win) ?? win.getBackgroundColor()
 export function painted(p: Page) {
-  if (!p.fresh || p.view.webContents.isDestroyed()) return
+  const wc: WebContents | undefined = p.view.webContents
+  if (!p.fresh || !wc || wc.isDestroyed()) return
   p.fresh = false
   p.view.setBackgroundColor(canvasOf(p.id))
   sendState(p)
 }
-setCanvasHandler((id) => { const p = pages.get(id); if (p && !p.fresh && !p.view.webContents.isDestroyed()) p.view.setBackgroundColor(canvasOf(id)) })
+setCanvasHandler((id) => { const p = pages.get(id), wc: WebContents | undefined = p?.view.webContents; if (p && !p.fresh && wc && !wc.isDestroyed()) p.view.setBackgroundColor(canvasOf(id)) })
 ipcMain.on("vaultite:web:painted", (e) => { const p = pageOf(e.sender); if (p && shows(e.sender.getURL())) { p.drewOwnPage = true; painted(p) } })
