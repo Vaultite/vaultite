@@ -5,11 +5,12 @@ export type Target =
   | { kind: "view"; name: string; arg?: string }
   | { kind: "page"; id: string }
 
+import { isOutside } from "./fileprops.ts"
+
 const FILE = "file:", VIEW = "view:"
-const outside = (path: string) => path.startsWith("/")
 
 export function parseTarget(to: string): Target {
-  if (to.startsWith(FILE)) { const path = to.slice(FILE.length); return outside(path) ? { kind: "outside", abs: path } : { kind: "file", path } }
+  if (to.startsWith(FILE)) { const path = to.slice(FILE.length); return isOutside(path) ? { kind: "outside", abs: path } : { kind: "file", path } }
   if (!to.startsWith(VIEW)) return { kind: "page", id: to }
   const rest = to.slice(VIEW.length), at = rest.indexOf("/")
   return at < 0 ? { kind: "view", name: rest } : { kind: "view", name: rest.slice(0, at), arg: rest.slice(at + 1) }
