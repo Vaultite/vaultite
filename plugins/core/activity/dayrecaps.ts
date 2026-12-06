@@ -1,5 +1,4 @@
 import fs from "node:fs"
-import path from "node:path"
 import * as z from "zod"
 import { bullets, HTTPError, LOADED, localDate, MACHINE_CLIENT, type Machine, OpError, section } from "../../../core/plugins.ts"
 import { joinPath, Kind } from "../../../core/vault.ts"
@@ -146,12 +145,9 @@ async function writeThere({ id, m }: { id: string; m: Machine | null }, client: 
   return { days: out.data.days ?? [] }
 }
 
-function written(): Set<string> {
-  try { return new Set(JSON.parse(fs.readFileSync(path.join(plugin.localDir(), "recaps.json"), "utf8")).days ?? []) } catch { return new Set() }
-}
+const written = () => new Set(plugin.kept<{ days?: string[] }>("recaps", {}).days ?? [])
 function markWritten(dates: string[]) {
-  const all = [...new Set([...written(), ...dates])].sort().slice(-400)
-  try { fs.writeFileSync(path.join(plugin.localDir(), "recaps.json"), JSON.stringify({ days: all })) } catch {}
+  plugin.keep("recaps", { days: [...new Set([...written(), ...dates])].sort().slice(-400) })
 }
 
 export async function recapsDue() {
