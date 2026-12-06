@@ -6,6 +6,7 @@ import { check, tempDir } from "../lib.ts"
 import { ROOT, same } from "./lib.ts"
 import { App } from "../../../core/app.ts"
 import { Manifest } from "../../../core/contracts/manifest.ts"
+import { requiringInACircle } from "../../../core/rules.ts"
 import { PluginsConfig } from "../../../core/contracts/plugins.ts"
 import { onOff, type PluginInfo } from "../../../core/coreops/plugins.ts"
 import { isOn, optsIn, switchedOn } from "../../../core/pluginson.ts"
@@ -114,3 +115,10 @@ for (const [name, row] of Object.entries(got)) {
   for (const [who, on] of Object.entries(row)) check(`plugins on: ${name}: ${who}`, on === pinned[name]?.[who], on)
 }
 check("plugins on: every pinned answer is asked", same(Object.keys(pinned), Object.keys(got)) && Object.entries(pinned).every(([k, r]) => same(Object.keys(r), Object.keys(got[k]))))
+
+{
+  const circles = (requires: Record<string, string[]>) => requiringInACircle(new Map(Object.entries(requires))).map((c) => c.join(">")).join(" ")
+  check("plugins on: no circle among plugins that require in a line", circles({ a: ["b"], b: ["c"], c: [], d: ["gone"] }) === "", circles({ a: ["b"], b: ["c"], c: [], d: ["gone"] }))
+  check("plugins on: two that require each other are a circle, named once", circles({ a: ["b"], b: ["a"], c: ["a"] }) === "a>b>a", circles({ a: ["b"], b: ["a"], c: ["a"] }))
+  check("plugins on: a longer circle, and one requiring itself", circles({ a: ["b"], b: ["c"], c: ["a"], d: ["d"] }) === "a>b>c>a d>d", circles({ a: ["b"], b: ["c"], c: ["a"], d: ["d"] }))
+}
