@@ -1,0 +1,250 @@
+[
+ {
+  "label": "one tab",
+  "perMin": {
+   "taskS": 0.073,
+   "scriptS": 0.003,
+   "layoutS": 0,
+   "styleS": 0,
+   "layouts": 0,
+   "recalcs": 0
+  },
+  "sites": [
+   [
+    "interval 25000 ",
+    1
+   ],
+   [
+    "timeout 4000 at tr.check (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:12339) < at e (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:13892) < at app~onboarding~phone~screen~vaults-FECyu5g6.js:4:14159",
+    1
+   ]
+  ],
+  "intervals": [
+   "25000ms at tr.watch (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:14084) < at tr.open (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:11621) < at Kn (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:9703)",
+   "120000ms at app~onboarding~phone~vaults-vsVG42t4.js:2:12967 < at wl (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:94984) < at Uu (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:118176)"
+  ]
+ },
+ {
+  "kind": "notes",
+  "n": 10,
+  "perTab": {
+   "heapKB": 758,
+   "nodes": 106,
+   "listeners": 36
+  },
+  "now": {
+   "heapMB": 30,
+   "nodes": 3663,
+   "listeners": 1072,
+   "docs": 1
+  }
+ },
+ {
+  "kind": "people",
+  "n": 5,
+  "perTab": {
+   "heapKB": 184,
+   "nodes": 149,
+   "listeners": 448
+  },
+  "now": {
+   "heapMB": 30.9,
+   "nodes": 4409,
+   "listeners": 3312,
+   "docs": 2
+  }
+ },
+ {
+  "kind": "pdf",
+  "n": 3,
+  "perTab": {
+   "heapKB": 171,
+   "nodes": -344,
+   "listeners": -523
+  },
+  "now": {
+   "heapMB": 31.4,
+   "nodes": 3377,
+   "listeners": 1742,
+   "docs": 5
+  }
+ },
+ {
+  "kind": "pictures",
+  "n": 3,
+  "perTab": {
+   "heapKB": -239,
+   "nodes": -258,
+   "listeners": -182
+  },
+  "now": {
+   "heapMB": 30.7,
+   "nodes": 2603,
+   "listeners": 1195,
+   "docs": 4
+  }
+ },
+ {
+  "kind": "canvas",
+  "n": 1,
+  "perTab": {
+   "heapKB": 307,
+   "nodes": -16,
+   "listeners": 19
+  },
+  "now": {
+   "heapMB": 31,
+   "nodes": 2587,
+   "listeners": 1214,
+   "docs": 4
+  }
+ },
+ {
+  "kind": "base",
+  "n": 1,
+  "perTab": {
+   "heapKB": 307,
+   "nodes": 520,
+   "listeners": 16
+  },
+  "now": {
+   "heapMB": 31.3,
+   "nodes": 3107,
+   "listeners": 1230,
+   "docs": 3
+  }
+ },
+ {
+  "kind": "csv",
+  "n": 1,
+  "perTab": {
+   "heapKB": 1434,
+   "nodes": 1737,
+   "listeners": -7
+  },
+  "now": {
+   "heapMB": 32.7,
+   "nodes": 4844,
+   "listeners": 1223,
+   "docs": 3
+  }
+ },
+ {
+  "kind": "graph",
+  "n": 1,
+  "perTab": {
+   "heapKB": 922,
+   "nodes": 66,
+   "listeners": 20
+  },
+  "now": {
+   "heapMB": 33.6,
+   "nodes": 4910,
+   "listeners": 1243,
+   "docs": 3
+  }
+ },
+ {
+  "kind": "terminal",
+  "n": 3,
+  "perTab": {
+   "heapKB": 375,
+   "nodes": -99,
+   "listeners": -137
+  },
+  "now": {
+   "heapMB": 34.7,
+   "nodes": 4613,
+   "listeners": 831,
+   "docs": 3
+  }
+ },
+ {
+  "label": "29 tabs",
+  "perMin": {
+   "taskS": 0.751,
+   "scriptS": 0.054,
+   "layoutS": 0,
+   "styleS": 0,
+   "layouts": 0,
+   "recalcs": 0
+  },
+  "sites": [
+   [
+    "interval 600 ",
+    50
+   ],
+   [
+    "frame at Le.requestRender (terminal-p-terminal--rAV37iC.js:17:6223) < at terminal-p-terminal--rAV37iC.js:17:9147 < at <anonymous>:8:239",
+    50
+   ],
+   [
+    "interval 120000 ",
+    1
+   ],
+   [
+    "fetch api/claude-code/limits",
+    1
+   ],
+   [
+    "interval 25000 ",
+    1
+   ],
+   [
+    "timeout 4000 at tr.check (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:12339) < at e (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:13892) < at app~onboarding~phone~screen~vaults-FECyu5g6.js:4:14159",
+    1
+   ]
+  ],
+  "intervals": [
+   "25000ms at tr.watch (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:14084) < at tr.open (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:11621) < at Kn (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:9703)",
+   "120000ms at app~onboarding~phone~vaults-vsVG42t4.js:2:12967 < at wl (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:94984) < at Uu (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:118176)",
+   "600ms at Le.blink (terminal-p-terminal--rAV37iC.js:17:9098) < at HTMLTextAreaElement.<anonymous> (terminal-p-terminal--rAV37iC.js:17:11884) < at Le.focus (terminal-p-terminal--rAV37iC.js:17:10092)"
+  ]
+ },
+ {
+  "label": "29 tabs, an agent writing",
+  "perMin": {
+   "taskS": 1.016,
+   "scriptS": 0.312,
+   "layoutS": 0.001,
+   "styleS": 0.008,
+   "layouts": 4,
+   "recalcs": 4
+  },
+  "sites": [
+   [
+    "interval 600 ",
+    50
+   ],
+   [
+    "frame at Le.requestRender (terminal-p-terminal--rAV37iC.js:17:6223) < at terminal-p-terminal--rAV37iC.js:17:9147 < at <anonymous>:8:239",
+    50
+   ],
+   [
+    "fetch api/history/edited",
+    10
+   ],
+   [
+    "fetch api/state",
+    10
+   ],
+   [
+    "timeout 1500 at app-w-core-10-yU7kwkmT.js:18:6522 < at new Promise (<anonymous>) < at Ox (app-w-core-10-yU7kwkmT.js:18:6497)",
+    10
+   ],
+   [
+    "frame at n.soon (app-w-core-11-MwBJfH0I.js:9:8021) < at ResizeObserver.<anonymous> (app-w-core-11-MwBJfH0I.js:9:8337)",
+    1
+   ],
+   [
+    "interval 25000 ",
+    1
+   ]
+  ],
+  "intervals": [
+   "25000ms at tr.watch (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:14084) < at tr.open (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:11621) < at Kn (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:9703)",
+   "120000ms at app~onboarding~phone~vaults-vsVG42t4.js:2:12967 < at wl (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:94984) < at Uu (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:118176)",
+   "600ms at Le.blink (terminal-p-terminal--rAV37iC.js:17:9098) < at HTMLTextAreaElement.<anonymous> (terminal-p-terminal--rAV37iC.js:17:11884) < at Le.focus (terminal-p-terminal--rAV37iC.js:17:10092)"
+  ]
+ }
+]

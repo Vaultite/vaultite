@@ -1,0 +1,60 @@
+ok   the made-up vault plugins are built and allowed
+ok   the cursor put in the middle of the long note
+ok   the keys typed went into the note
+ok   the cursor put in the middle of the long note
+ok   the cursor put in the middle of the long note
+ok   the cursor put in the middle of the long note
+run 1/3 done
+ok   the cursor put in the middle of the long note
+ok   the keys typed went into the note
+ok   the cursor put in the middle of the long note
+ok   the cursor put in the middle of the long note
+ok   the cursor put in the middle of the long note
+run 2/3 done
+ok   the cursor put in the middle of the long note
+ok   the keys typed went into the note
+ok   the cursor put in the middle of the long note
+ok   the cursor put in the middle of the long note
+ok   the cursor put in the middle of the long note
+run 3/3 done
+
+coldLoad: fileDrawn 637 (was 564), appLoad 545.6 (was 470.9), part:scripts 239.2 (was 187.9), part:state 63 (was 55.7), part:vault plugins 124.9 (was 121.7), part:draw 120.9 (was 105.9), longTasks 3 (was 2), longTaskMs 311 (was 222), commits 20 (was 20), bundles 20 (was 20), bundlesFetched 20 (was 20), bundlesStart 305 (was 246), bundlesEnd 431 (was 347)
+
+warmLoad: fileDrawn 328 (was 376), appLoad 228.4 (was 256.4), part:scripts 82.3 (was 89), part:state 65.9 (was 84), part:vault plugins 13.3 (was 15.1), part:draw 57.3 (was 66.7), longTasks 1 (was 1), longTaskMs 60 (was 74), commits 19 (was 19), bundles 20 (was 20), bundlesFetched 0 (was 0), bundlesStart 148 (was 172), bundlesEnd 149 (was 173)
+
+typing: keyMs 8.4 (was 10.3), keyP95 13.1 (was 14.5), keyMax 20.9 (was 22.5), commitsPerKey 0.1 (was 0.1), renderedPerKey 4.5 (was 4.5), scriptMsPerKey 5.7 (was 6.2), layoutMsPerKey 0.4 (was 0.5), styleMsPerKey 0.4 (was 0.4), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: Vc 10, Gc 6, S 5, Uc 5, Ellipsis 4, (in Ellipsis) 4, Zi 3, jo 3, Lf 2, Rf 2, Oo 2, Us 2, ChevronRight 2, (in ChevronRight) 2
+
+open: ms 100 (was 102), commits 7 (was 7), rendered 273 (was 272), scriptMs 33.5 (was 33.4), layoutMs 3 (was 3.1), styleMs 11.2 (was 14.1), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: Vc 19, Uc 14, (in Vo) 8, Ellipsis 8, (in Ellipsis) 8, ca 8, (in o) 8, S 7, Gc 6, ChevronRight 5, (in ChevronRight) 5, Us 4, os 4, NotebookText 4
+
+openAgain: ms 97 (was 101), commits 6 (was 6), rendered 258 (was 257), scriptMs 30.7 (was 31), layoutMs 2.7 (was 3.2), styleMs 9.7 (was 14.8), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: Vc 19, Uc 14, (in Vo) 8, Ellipsis 8, (in Ellipsis) 8, (in o) 8, S 7, Gc 6, ChevronRight 5, (in ChevronRight) 5, Us 4, os 4, NotebookText 4, (in NotebookText) 4
+
+tabs: ms 87 (was 90), commits 5 (was 5), rendered 269 (was 283), scriptMs 19.9 (was 21.2), layoutMs 1.8 (was 2.2), styleMs 6.9 (was 9), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: Vc 25, Uc 20, (in o) 9, ca 8, Gc 7, Ellipsis 7, (in Ellipsis) 7, S 6, (in Vo) 6, NotebookText 5, (in NotebookText) 5, ld 5, ChevronRight 4, (in ChevronRight) 4
+tabCount: 4
+
+panes: ms 36 (was 36), commits 5 (was 5), rendered 271 (was 294), scriptMs 18 (was 16.9), layoutMs 0.9 (was 0.9), styleMs 7.6 (was 7.7), longTasks 0 (was 0), longTaskMs 0 (was 0)
+paneCount: 2
+
+sidebar: ms 38 (was 37), commits 1 (was 1), rendered 362 (was 362), scriptMs 14 (was 13.5), layoutMs 1.6 (was 2.5), styleMs 6.3 (was 9.3), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: Vc 39, Uc 25, Gc 19, Zi 12, (in lc) 10, NotebookText 9, (in NotebookText) 9, X 9, (in X) 9, ed 7, $u 7, (in vl) 7, Oo 6, o 6
+
+folder: ms 83 (was 90), commits 1 (was 1), rendered 781 (was 781), scriptMs 18.2 (was 21.7), layoutMs 1.5 (was 1.9), styleMs 8.8 (was 11.8), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: (in Vo) 57, Ellipsis 57, (in Ellipsis) 57, os 54, Zc 52, $c 52, FileText 49, (in FileText) 49, Vc 38, Uc 25, Gc 18, (in lc) 10, Zi 9, NotebookText 9
+
+palette: ms 44 (was 52), commits 2 (was 2), rendered 97 (was 97), scriptMs 13.9 (was 21.4), layoutMs 2 (was 2.2), styleMs 7.1 (was 11.2), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: (in Wa) 64, fe 18, G 10, Ba 6, MousePointer2 3, (in MousePointer2) 3, de 2, Ha 2, Ua 2, Wa 2, PenLine 2, (in PenLine) 2, Link2 2, (in Link2) 2
+
+paletteType: ms 102 (was 36), commits 7 (was 7), rendered 605 (was 605), scriptMs 48.8 (was 55.1), layoutMs 6.3 (was 6.5), styleMs 12 (was 13.3), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: (in Wa) 258, Ba 38, Puzzle 20, (in Puzzle) 20, fe 18, de 8, Ha 8, Ua 8, Wa 8, Rows2 8, (in Rows2) 8, Columns2 8, (in Columns2) 8, LayoutPanelLeft 7
+
+switcher: ms 44 (was 35), commits 6 (was 6), rendered 164 (was 168), scriptMs 14.7 (was 15.7), layoutMs 2.8 (was 3.3), styleMs 9.3 (was 10.4), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: fa 108, ChevronRight 108, (in ChevronRight) 108, (in Wa) 12, Ba 6, Zr 6, Uc 4, mu 4, Ha 3, Ua 3, Wa 3, Search 3, (in Search) 3, yt 3
+
+switcherType: ms 20 (was 21), commits 17 (was 17), rendered 875 (was 879), scriptMs 43.3 (was 36.2), layoutMs 10.2 (was 10.3), styleMs 17.7 (was 20.5), longTasks 0 (was 0), longTaskMs 0 (was 0)
+  rendered: (in Wa) 421, FileText 194, (in FileText) 194, fa 54, ChevronRight 54, (in ChevronRight) 54, User 14, (in User) 14, Ha 9, Ua 9, Wa 9, Ft 8, Uc 3, Zr 3
+ok   every interaction finished
+
+all passed

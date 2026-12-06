@@ -1,0 +1,2 @@
+at the start           {"rules":1576,"perOpenMs":{"task":68.24,"script":27.25,"style":13.16,"layout":3.37},"heapMB":31.5,"nodes":2464,"listeners":772}
+after 1500 more opens  {"rules":9456,"perOpenMs":{"task":88.78,"script":20.97,"style":17.94,"layout":3.07},"heapMB":40.5,"nodes":2386,"listeners":732}

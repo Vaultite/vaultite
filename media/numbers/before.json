@@ -1,0 +1,272 @@
+[
+ {
+  "kind": "start",
+  "heapMB": 22.6,
+  "nodes": 2607,
+  "docs": 1,
+  "listeners": 713,
+  "live": 2166,
+  "iframes": 0,
+  "canvases": 0,
+  "intervals": 2,
+  "ws": 1,
+  "tabs": 1,
+  "editors": 0,
+  "where": [
+   "25000ms at tr.watch (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:14084) < at tr.open (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:11621) < at Kn (app~onboarding~phone~screen~vaults-FECyu5g6.js:4:9703)",
+   "120000ms at app~onboarding~phone~vaults-vsVG42t4.js:2:12967 < at wl (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:94984) < at Uu (vendor~onboarding~phone~screen~vaults-J6lT7W_y.js:8:118176)"
+  ]
+ },
+ {
+  "kind": "notes",
+  "heapMB": 29.2,
+  "perTab": {
+   "heapKB": 246,
+   "nodes": -2.5,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2726,
+   "live": 2180,
+   "listeners": 747,
+   "docs": 1,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "people",
+  "heapMB": 30,
+  "perTab": {
+   "heapKB": 61,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2413,
+   "live": 1869,
+   "listeners": 1183,
+   "docs": 2,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "pdf",
+  "heapMB": 30.4,
+  "perTab": {
+   "heapKB": 31,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2413,
+   "live": 1869,
+   "listeners": 1183,
+   "docs": 2,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "pictures",
+  "heapMB": 30.6,
+  "perTab": {
+   "heapKB": 20,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2415,
+   "live": 1871,
+   "listeners": 1183,
+   "docs": 2,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "canvas",
+  "heapMB": 31.6,
+  "perTab": {
+   "heapKB": 41,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2444,
+   "live": 1897,
+   "listeners": 1183,
+   "docs": 3,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "base",
+  "heapMB": 32.6,
+  "perTab": {
+   "heapKB": 41,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2444,
+   "live": 1897,
+   "listeners": 1183,
+   "docs": 3,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "csv",
+  "heapMB": 33.1,
+  "perTab": {
+   "heapKB": 31,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2444,
+   "live": 1897,
+   "listeners": 1183,
+   "docs": 3,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "graph",
+  "heapMB": 33.6,
+  "perTab": {
+   "heapKB": 31,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 2448,
+   "live": 1901,
+   "listeners": 1183,
+   "docs": 3,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 2,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ },
+ {
+  "kind": "terminal",
+  "heapMB": 32.5,
+  "perTab": {
+   "heapKB": -174,
+   "nodes": -63.1,
+   "listeners": -6.2,
+   "docs": 0,
+   "intervals": 0.1,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 1743,
+   "live": 1516,
+   "listeners": 667,
+   "docs": 3,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 3,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": [
+   "5000ms at Wn (app~onboarding~phone~vaults-vsVG42t4.js:2:18887) < at Sn (app~onboarding~phone~vaults-vsVG42t4.js:2:14137) < at app~onboarding~phone~vaults-vsVG42t4.js:2:15117"
+  ]
+ },
+ {
+  "kind": "newtab",
+  "heapMB": 32.5,
+  "perTab": {
+   "heapKB": 0,
+   "nodes": 0,
+   "listeners": 0,
+   "docs": 0,
+   "intervals": 0,
+   "ws": 0
+  },
+  "now": {
+   "nodes": 1743,
+   "live": 1516,
+   "listeners": 663,
+   "docs": 3,
+   "iframes": 0,
+   "canvases": 0,
+   "intervals": 3,
+   "ws": 1,
+   "tabs": 1,
+   "editors": 0
+  },
+  "newIntervals": []
+ }
+]
