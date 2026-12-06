@@ -66,6 +66,8 @@ export function userFilesOf(dir: string): Set<string> {
 const userFileOk = (f: string) => /^[\w.-]+(\/[\w.-]+)*$/.test(f) && !f.split("/").some((s) => /^\.+$/.test(s) || s.startsWith(".")) && !CODE.test(f) && f !== "manifest.json"
 
 const FOR_AGENTS_MAX = 240
+const TRUE_OR_NONE = { desktopApp: "it works only in the desktop app", ai: "it's for AI: off while Use AI is",
+  guestSafe: "a share's guests may load it, once the owner turns it on for them" }
 
 export function manifestProblems(m: Record<string, unknown>, name: string, ids: Set<string>, where = "manifest.json") {
   const out: string[] = []
@@ -78,8 +80,7 @@ export function manifestProblems(m: Record<string, unknown>, name: string, ids: 
   if (m.category !== undefined && (typeof m.category !== "string" || !/^[a-z][a-z-]*$/.test(m.category))) {
     out.push(`${where}: category must be a slug, like "life" (core/categories.ts)`)
   }
-  if (m.desktopApp !== undefined && m.desktopApp !== true) out.push(`${where}: desktopApp is true (it works only in the desktop app) or left out`)
-  if (m.ai !== undefined && m.ai !== true) out.push(`${where}: ai is true (it's for AI: off while Use AI is) or left out`)
+  for (const [k, what] of Object.entries(TRUE_OR_NONE)) if (m[k] !== undefined && m[k] !== true) out.push(`${where}: ${k} is true (${what}) or left out`)
   if (m.icon !== undefined && (typeof m.icon !== "string" || !(ICON_NAME.test(m.icon) || ICON_FILE.test(m.icon)))) {
     out.push(`${where}: icon is a name ("heart-pulse": Lucide's) or an SVG file in its folder ("icon.svg")`)
   }

@@ -92,6 +92,7 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `enhances`: Uses these when they're on (optional).
 - `runsOnServer`: Reads files or runs programs on the server's machine (an agent's, a CLI); it shows on every device through it.
 - `desktopApp`: Works only in the desktop app on a Mac (other apps' windows, the Dock): elsewhere it's listed and does nothing, and the web demo keeps it off.
+- `guestSafe`: A share's guests may load it, once the owner turns it on for them (`vau docs share`): it only draws and needs nothing a guest can't do, as its code runs in their browser with only their access (`vau docs vault-plugins`).
 - `ai`: It's for AI (a coding agent, the companion, AI usage): off while Use AI is off (plugins.json `ai: false`), whatever its own switch says, which comes back as it was. Ops, MCP and the CLI aren't AI's: those stay with it off.
 - `tint`: Its colour, a named one ("orange", "teal": --orange...): the app makes --<id> of it (--today), which its pages, files and cards use (`tint: today` in a dashboard) and a colour scheme may set to something else.
 - `category`: Its category on the Plugins page and in Settings ("life"; "ai-apps" for an outside AI it reads, "agents" for AI tools: core/categories.ts); none or unknown: Other.

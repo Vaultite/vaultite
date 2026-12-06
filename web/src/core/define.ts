@@ -37,6 +37,9 @@ export type Manifest = {
   /** Works only in the desktop app on a Mac (other apps' windows, the Dock): elsewhere it's listed and does nothing, and
    *  the web demo keeps it off. */
   desktopApp?: boolean
+  /** A share's guests may load it, once the owner turns it on for them (`vau docs share`): it only draws and needs nothing
+   *  a guest can't do, as its code runs in their browser with only their access (`vau docs vault-plugins`). */
+  guestSafe?: boolean
   /** It's for AI (a coding agent, the companion, AI usage): off while Use AI is off (plugins.json `ai: false`), whatever
    *  its own switch says, which comes back as it was. Ops, MCP and the CLI aren't AI's: those stay with it off. */
   ai?: boolean
