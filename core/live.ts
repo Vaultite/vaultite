@@ -174,6 +174,7 @@ export class Live {
     } finally {
       this.flushing = false
     }
+    if (this.closed) return
     if (this.pending.size || this.all) this.soon()
     if (this.vault.waiting()) this.recheck()
     // FSEvents can report one write twice: Markdown files already indexed and told of, with the index unchanged since,

@@ -10,6 +10,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   tab in the bar drew again: with 60 tabs on an 8,000-file vault, 200 components instead of 680, a third less work.
 - Editor: opening notes all day no longer slows the app down. Each note opened left 5 style rules in the page for good
   (9,456 after 1,500 notes, from 1,576, each open a third slower); now none.
+- Server: an idle server wakes about a third as often (no web build poll each second, no look at terminals while
+  none is busy), a new or removed file costs the link index that file and not a rebuild, and an answer's bytes are
+  given back 30 s after they were sent.
 - Settings: the companion is a section of Settings > AI (its agent, its Talk key model, Character and cursor, More
   settings) instead of a page of its own in the list, and each of its settings is in one place: those rows and that
   page, or its settings, no longer both.
