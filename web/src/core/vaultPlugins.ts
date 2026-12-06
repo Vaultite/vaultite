@@ -12,7 +12,7 @@ import { notify } from "@/core/notify"
 import { noteAppError } from "@/core/errors"
 import { safeToReload } from "@/core/unsaved"
 import { API_VERSION } from "../../../core/version.ts"
-import { isObj, isText, messageOf } from "../../../core/values.ts"
+import { isObj, messageOf } from "../../../core/values.ts"
 import exported from "virtual:plugin-exports"
 
 const manifests = import.meta.glob<{ exports?: string[] }>("../../../plugins/core/*/manifest.json", { eager: true, import: "default" })
@@ -71,27 +71,52 @@ globalThis.__vaultite = {
   },
 }
 
-const loaded = new Map<string, { version: string; def: PluginDef | null; icon?: LucideIcon; error: string | null; at?: number }>()
+type Bundle = { version: string; def: PluginDef | null; icon?: LucideIcon; error: string | null; at?: number }
+const loaded = new Map<string, Bundle>()
 const RETRY = 30_000
 
 // A browser keeps a failed import() failed by its URL for the page's life: a retry needs another URL.
 const spent = new Set<string>()
 let tries = 0
 
-async function importBundle(info: VaultPluginInfo, version: string) {
+const ARRIVES = 20_000, NOTED_LATE = 120_000
+
+type Module = { default?: unknown; __exports?: unknown; icon?: unknown }
+function bundleOf(mod: Module, version: string): Bundle {
+  const def = (mod.default ?? null) as PluginDef | null
+  if (def === null ? !mod.__exports : typeof def !== "object") throw new Error("index.tsx has no default export (export default definePlugin({...}))")
+  return { version, def, icon: mod.icon as LucideIcon | undefined, error: null }
+}
+
+function noteFailed(info: VaultPluginInfo, failure: Error) {
+  console.warn(`vault plugin ${info.id}:`, failure)
+  noteAppError("plugin", Object.assign(new Error(`${info.name}: ${failure.message}`), { stack: failure.stack }))
+}
+
+function arriveLate(info: VaultPluginInfo, version: string, imported: Promise<Module>) {
+  const noted = window.setTimeout(() => noteFailed(info, new Error(`its code didn't arrive in ${NOTED_LATE / 60_000} minutes`)), NOTED_LATE - ARRIVES)
+  imported.then((mod) => {
+    clearTimeout(noted)
+    if (loaded.get(info.id)?.version !== version || !loaded.get(info.id)?.error) return
+    loaded.set(info.id, bundleOf(mod, version))
+    publishPlugins(shown, true)
+  }).catch((e) => { clearTimeout(noted); noteFailed(info, e instanceof Error ? e : new Error(messageOf(e))) })
+}
+
+async function importBundle(info: VaultPluginInfo, version: string): Promise<Bundle> {
   const key = `${info.id}/${version}`
+  let imported: Promise<Module> | null = null, timedOut = false
   try {
     const url = new URL(`api/plugins/${encodeURIComponent(info.id)}/${version}/bundle.js${spent.has(key) ? `?try=${++tries}` : ""}`, document.baseURI).href
     let late = 0
-    const mod = await Promise.race([import(/* @vite-ignore */ url), new Promise<never>((_, no) => { late = window.setTimeout(() => no(new Error("its code didn't arrive in 20 s")), 20_000) })])
+    imported = import(/* @vite-ignore */ url)
+    const mod = await Promise.race([imported, new Promise<never>((_, no) => { late = window.setTimeout(() => { timedOut = true; no(new Error(`its code didn't arrive in ${ARRIVES / 1000} s`)) }, ARRIVES) })])
       .finally(() => clearTimeout(late))
-    const def = (mod.default ?? null) as PluginDef | null
-    if (def === null ? !mod.__exports : typeof def !== "object") throw new Error("index.tsx has no default export (export default definePlugin({...}))")
-    return { version, def, icon: mod.icon as LucideIcon | undefined, error: null }
+    return bundleOf(mod, version)
   } catch (e) {
     spent.add(key)
-    console.warn(`vault plugin ${info.id}:`, e)
-    noteAppError("plugin", Object.assign(new Error(`${info.name}: ${messageOf(e)}`), { stack: isObj(e) && isText(e.stack) ? e.stack : undefined }))
+    if (timedOut && imported) arriveLate(info, version, imported)
+    else noteFailed(info, e instanceof Error ? e : new Error(messageOf(e)))
     return { version, def: null, error: `index.tsx couldn't run in the app: ${messageOf(e)}`, at: Date.now() }
   }
 }
@@ -105,6 +130,7 @@ function reloadForApi(v: number) {
 }
 
 const DRAW_WAIT_MS = 1500
+let shown: VaultPluginInfo[] = []
 const arriving = new Map<string, Promise<void>>()
 let loads = 0
 
@@ -119,6 +145,7 @@ async function arrive(info: VaultPluginInfo, bundle: string) {
 
 export async function loadVaultPlugins(state: State) {
   const list = state.vaultPlugins ?? [], load = ++loads
+  shown = list
   versions.clear()
   for (const info of list) if (info.bundle) versions.set(info.id, info.bundle)
   const all = Promise.all(list.map(async (info) => {
