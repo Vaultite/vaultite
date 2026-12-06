@@ -112,6 +112,16 @@ async function joined($: VaultTest, told: string) {
   check(`stale${told}: a request that comes while a walk is under way doesn't take that walk's answer: what was written before it is there`, late !== null && had, late !== null)
 }
 
+async function clock($: VaultTest, told: string) {
+  const { vault, check } = $
+  await asked($)
+  const walks = looks.walks
+  vault.walked = Date.now() + 3_600_000
+  const vouched = vault.vouched()
+  await asked($)
+  check(`stale${told}: a clock set back (the last walk an hour ahead of now) isn't an index vouched for till then: the next request walks, once`, !vouched && looks.walks - walks === 1 && vault.vouched(), [vouched, looks.walks - walks])
+}
+
 async function flooded($: VaultTest, told: string, live: Live) {
   const { vault, check, VAULT } = $, dir = path.join(VAULT, "Stale/Flood")
   await asked($)
@@ -140,7 +150,7 @@ async function watched($: VaultTest, late: boolean) {
   try {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
-    for (const part of [kinds, folders, links, unknown, joined]) await part($, told)
+    for (const part of [kinds, folders, links, unknown, joined, clock]) await part($, told)
     await flooded($, told, live)
   } finally {
     live.close()

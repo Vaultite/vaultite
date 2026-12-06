@@ -892,7 +892,8 @@ export class Vault {
   }
 
   filesVouched(within = VOUCH) {
-    return this.watched && !this.isStale && !this.linkedOut && !this.missing.size && Date.now() - this.walked < within
+    const since = Date.now() - this.walked
+    return this.watched && !this.isStale && !this.linkedOut && !this.missing.size && since >= 0 && since < within
   }
 
   private settingsStale = false
