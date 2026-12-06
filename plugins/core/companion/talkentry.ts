@@ -16,7 +16,7 @@ const clip = (n: number) => z.string().transform((s) => s.slice(0, n))
 export const Link = z.object({ kind: z.enum(["thread", "note", "session", "url"]), to: clip(2000), line: z.number().optional() })
 export type Link = z.infer<typeof Link>
 
-const base = { id: z.string().min(1).max(300), t: z.number(), machine: clip(100).optional(), vault: z.string().optional(), link: Link.optional() }
+const base = { id: z.string().min(1).max(300), t: z.number().min(0).max(32_503_680_000_000), machine: clip(100).optional(), vault: z.string().optional(), link: Link.optional() }
 const text = clip(20_000)
 
 export const SaidEntry = z.object({ ...base, kind: z.enum(["ask", "reply", "react"]), channel: clip(60).pipe(z.string().min(1)), text,
@@ -38,11 +38,9 @@ export type SessionEntry = z.infer<typeof SessionEntry>
 export type SummaryEntry = z.infer<typeof SummaryEntry>
 export type Entry = z.infer<typeof Entry>
 
-export const TalkPage = z.object({ entries: z.array(Entry), before: z.string().nullable() })
-export type TalkPage = z.infer<typeof TalkPage>
-export const TalkNews = z.object({ t: z.literal("talk"), entries: z.array(Entry) })
+export type TalkPage = { entries: Entry[]; before: string | null }
 
 export const SessionSeen = z.object({ session: z.string().min(1).max(200), state: z.enum(SESSION_STATES), title: z.string().catch(""), where: z.string().optional(),
   by: z.enum(["companion", "user", "agent"]), agent: z.string().optional(), parent: z.string().optional(), text: z.string().optional(), why: z.string().optional(),
-  link: z.string().optional(), started: z.number().optional() })
+  link: z.string().optional(), started: z.number().optional(), cwd: z.string().optional() })
 export type SessionSeen = z.infer<typeof SessionSeen>

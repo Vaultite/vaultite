@@ -4,7 +4,7 @@ import { localDate, OpError } from "../../../core/plugins.ts"
 import { pressTaker, TALKED_WIN, talkText } from "./conversation.ts"
 import { plugin } from "./self.ts"
 import { ownName, str } from "./settings.ts"
-import { ENTRY_KINDS, type Entry, Presses, SESSION_STATES, SessionSeen, type SaidEntry, type SummaryEntry } from "./talkentry.ts"
+import { CHANNELS, ENTRY_KINDS, type Entry, Presses, SESSION_STATES, SessionSeen, type SaidEntry, type SummaryEntry } from "./talkentry.ts"
 import type { Filter } from "./talklog.ts"
 import { sessionSeen, sessionsNow } from "./talksessions.ts"
 import { addTalk, talk, written } from "./talkwriter.ts"
@@ -18,9 +18,10 @@ export function timeOf(said: string, end: boolean, param: string): number | unde
     return end ? new Date(y, d ? m : m + 1, d ? d + 1 : 1).getTime() - 1 : new Date(y, m, d || 1).getTime()
   }
   const t = /^\d{10,16}$/.test(s) ? Number(s) : Date.parse(s)
-  if (!Number.isFinite(t)) throw new OpError(`\`${param}\` is a day (2026-12-05), a month (2026-12) or a time (2026-12-05T14:30), not '${s}'`)
+  if (!Number.isFinite(t) || t < 0 || t > FAR) throw new OpError(`\`${param}\` is a day (2026-12-05), a month (2026-12) or a time (2026-12-05T14:30), not '${s}'`)
   return t
 }
+const FAR = 32_503_680_000_000
 const listOf = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean)
 
 const pressed = (e: Entry): e is SaidEntry => e.kind !== "answer" && e.kind !== "session" && e.kind !== "summary" && !!e.summoned && !e.vault && e.id.startsWith(`${talk.origin()}.`)
@@ -68,36 +69,51 @@ saying which.
   text: (r) => [talkText(r.entries, r.name) || "Nothing said.", ...(r.before ? [`Earlier entries: --before ${r.before}`] : [])].join("\n"),
 })
 
-const CHANNEL = /^[\w][\w .:@-]{0,59}$/
+const CHANNEL = /^[\w][\w .:@-]{0,59}$/, OWN = new Set<string>(CHANNELS), YEAR_MS = 365 * 86_400_000, AHEAD_MS = 5 * 60_000
+function saidAt(at: string, now: number) {
+  const t = timeOf(at, false, "at") ?? now
+  if (t < now - YEAR_MS || t > now + AHEAD_MS) throw new OpError("`at` is when it was said: within the last year, and not ahead of now")
+  return t
+}
+function heardAs(p: { channel: string; id: string }) {
+  const channel = p.channel.trim(), key = p.id.trim()
+  if (!CHANNEL.test(channel)) throw new OpError("`channel` is a short name (letters, digits, spaces, . : @ -)")
+  if (OWN.has(channel.toLowerCase())) throw new OpError(`'${channel}' is one of the app's own channels: give the outside channel a name of its own`)
+  if (!key || key.length > 120) throw new OpError("`id` is the message's own id on its channel, at most 120 characters")
+  return { channel, id: `x.${channel}.${key}` }
+}
 plugin.op({
   id: "companion.heard",
   cli: "companion heard",
-  summary: "Add to the companion's talk what the user said on an outside channel and what was answered there: for the program that carries that channel (a messaging bot, a script).",
+  summary: "Add to the companion's talk a message of an outside channel, as it comes: what the user said there, or what the companion wrote (an answer, or a message of its own). For the program that carries that channel (a messaging bot, a script).",
   help: `The talk is one log whichever way they talked to the companion. A program that carries a channel of its own appends
-each exchange here: channel is the name it gives its channel, id its own stable id for the message (the same id again
-adds nothing, so a retry is safe; the answer may come in a later call with the same id), at when it was said. It gets
-the talk so far, to answer in context, from vau companion recap.
+each message here: channel is the name it gives its channel, id the message's own stable id there (the same id again
+adds nothing, so a retry is safe), at when it was sent. What the user wrote is said. What the companion wrote is
+answer, a message with an id of its own: re names the message it answers (several answers to one fold in order), and
+with no re it wrote first (a reminder, a check-in). said and answer in one call are one exchange under the one id. It
+gets the talk so far, to answer in context, from vau companion recap.
 
-  vau companion heard --channel chat-bot --id 8812 --said "when is the ferry?" --answer "9:12 from pier 3"
-  vau companion heard --channel chat-bot --id 8813 --said "book it" --at 2026-12-05T14:30`,
+  vau companion heard --channel chat-bot --id 8812 --said "when is the ferry?"
+  vau companion heard --channel chat-bot --id 8813 --re 8812 --answer "9:12 from pier 3"
+  vau companion heard --channel chat-bot --id 8814 --re 8812 --answer "Want me to book it?"
+  vau companion heard --channel chat-bot --id 8820 --answer "The ferry leaves in an hour." --at 2026-12-05T14:30`,
   kind: "write",
   lock: false,
   params: { channel: { type: "string", required: true, description: "the channel's name, as its program calls it" },
     id: { type: "string", required: true, description: "the message's stable id on that channel: the same one twice is kept once" },
-    said: { type: "string", description: "what the user said" }, answer: { type: "string", description: "what was answered" },
-    at: { type: "string", description: "when it was said (a time, or ms); default: now" },
+    said: { type: "string", description: "what the user said" }, answer: { type: "string", description: "what the companion wrote" },
+    re: { type: "string", description: "with answer alone: the id of the message it answers; none: the companion wrote first" },
+    at: { type: "string", description: "when it was sent (a time, or ms; within the last year); default: now" },
     link: { type: "string", description: "an address that opens it there" } },
   run: async (p) => {
-    const channel = str(p.channel).trim(), key = str(p.id).trim(), text = str(p.said).trim(), answer = str(p.answer).trim()
-    if (!CHANNEL.test(channel)) throw new OpError("`channel` is a short name (letters, digits, spaces, . : @ -)")
-    if (!key || key.length > 120) throw new OpError("`id` is the message's own id on its channel, at most 120 characters")
+    const { channel, id } = heardAs(p), text = str(p.said).trim(), answer = str(p.answer).trim(), now = Date.now(), t = saidAt(str(p.at), now)
     if (!text && !answer) throw new OpError("give what they `said`, the `answer`, or both")
-    const t = timeOf(str(p.at), false, "at") ?? Date.now(), id = `x.${channel}.${key}`, link = str(p.link)
+    const link: Entry["link"] = p.link ? { kind: "url", to: p.link } : undefined, log = written()
+    const mine = text || (!p.re && log.has(id)), re = mine ? id : p.re ? heardAs({ channel, id: p.re }).id : ""
     const list: Entry[] = []
-    if (text) list.push({ id, t, kind: "ask", channel, text: text.slice(0, 20_000), link: link ? { kind: "url", to: link.slice(0, 2000) } : undefined })
-    if (answer) list.push({ id: `${id}/a0`, t: (p.at ? t : Date.now()) + 1, kind: "answer", re: id, channel, said: [answer.slice(0, 20_000)] })
-    const added = addTalk(list)
-    return { id, added: added.length }
+    if (text) list.push({ id, t, kind: "ask", channel, text, link })
+    if (answer) list.push({ id: mine ? `${id}/a0` : id, t: text ? t + 1 : t, kind: "answer", re, channel, said: [answer], link: text ? undefined : link })
+    return { id, added: addTalk(list).length }
   },
   text: (r) => (r.added ? `Added to the talk (${r.id}).` : `The talk had ${r.id} already: nothing added.`),
 })
@@ -105,16 +121,16 @@ the talk so far, to answer in context, from vau companion recap.
 plugin.op({
   id: "companion.recap",
   cli: "companion recap",
-  summary: "The talk so far, as a fresh companion session is told it: the last summary kept, then what was said since across days and channels, the latest exchanges word for word.",
-  help: `What a new session of the companion reads before its first ask, and what an outside channel's program gives its
-own model to answer in context.
+  summary: "The talk so far in this vault, as a fresh companion session is told it: the last summary kept, then what was said since across days and channels, the latest exchanges word for word.",
+  help: `What an outside channel's program gives its own model to answer in context: this vault's talk only, never another
+vault's on this machine.
 
   vau companion recap
   vau companion recap --channel chat-bot --budget 3000`,
   kind: "read",
   params: { channel: { type: "string", description: "only these channels, comma-separated" },
     budget: { type: "integer", minimum: 500, maximum: 40_000, description: "about how many characters at most (default 6000)" } },
-  run: async (p) => { await learnNicknames(); return { text: recapAt(Date.now(), listOf(p.channel), p.budget) } },
+  run: async (p) => ({ text: recapAt(Date.now(), { channels: listOf(p.channel), budget: p.budget, onlyHere: true }) }),
   text: (r) => r.text || "Nothing said yet.",
 })
 

@@ -14,10 +14,11 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Companion: its talk is one log across days, channels, sessions and machines (what's said on any machine serving the
   vault reaches the others' log, one made offline once it's back). `vau companion conversation` pages back through
   it or gives a range as text, filtered by channel, kind and dates; every agent session (a job, a terminal's or a
-  chat's agent, whoever started it) leaves a line when it starts, needs you and ends; another program adds what was
-  said on a channel of its own (`vau companion heard`) and reads the talk so far (`vau companion recap`); a fresh
-  session is told the talk across days, after the last summary kept (`vau companion summarize`). The app hears new
-  entries as they're made instead of asking every few seconds.
+  chat's agent, whoever started it) leaves a line when it starts, needs you and ends, without its words when it
+  works in something private; another program adds a channel of its own message by message (`vau companion heard`:
+  what you said, each answer with `--re`, or the companion writing first) and reads this vault's talk so far
+  (`vau companion recap`); a fresh session is told the talk across days, after the last summary kept
+  (`vau companion summarize`). The app hears new entries as they're made instead of asking every few seconds.
 - Desktop: a hidden sidebar peeking over the page takes its clicks at the top (its workspace switcher over a new tab),
   where the page's bar under it dragged the window instead.
 - Companion: its cursor's name tag has a small pixel face of its character (Vaulty by default) showing its mood:

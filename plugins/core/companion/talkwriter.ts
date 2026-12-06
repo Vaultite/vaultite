@@ -52,37 +52,45 @@ function partOf(said: Exchange, id: string, a: Answer | undefined): Entry[] {
   const part = d && AnswerEntry.safeParse({ ...d, id: `${id}/a${parts}`, t: Math.max(e.t, a?.at ?? 0) + 1, kind: "answer", re: id, channel: e.channel ?? "app" }).data
   return part && partText(part) !== a?.last && parts < MAX_PARTS ? [part] : []
 }
+const DAY_MS = 86_400_000, noon = (day: string) => new Date(`${day}T12:00:00`).getTime()
+const dayAfter = (day: string) => localDate(noon(day) + DAY_MS), dayBefore = (day: string) => localDate(noon(day) - DAY_MS)
 export function writeDay(day: string, name = ownName()) {
-  const xs = exchanges(log.read(day), acts.read(day), [], name, { reactions: true, drawn: drawnLog.read(day) })
+  const next = dayAfter(day), drawn = [...drawnLog.read(day), ...drawnLog.read(next)]
+  const xs = exchanges([...log.read(day), ...log.read(next)], [...acts.read(day), ...acts.read(next)], [], name, { reactions: true, drawn }).filter((e) => localDate(e.t) === day)
   if (!xs.length) return
-  const have = talk.between(xs[0].t, Infinity), ids = new Set(have.map((e) => e.id)), answers = answersOf(have)
+  const have = talk.between(xs[0].t, xs[xs.length - 1].t + 2 * DAY_MS), ids = new Set(have.map((e) => e.id)), answers = answersOf(have)
   addTalk(xs.flatMap((e) => { const id = idOf(e); return [...(ids.has(id) ? [] : [saidOf(e, id)]), ...partOf(e, id, answers.get(id))] }))
 }
 
-const WRITE_MS = 150
+const WRITE_MS = 150, ASKS = new Set(["ask", "point", "reply"])
 let due: ReturnType<typeof setTimeout> | null = null, caught = ""
-const dirty = new Set<string>()
+const dirty = new Map<string, number>()
 const nameOn = (day: string) => (day === localDate(Date.now()) ? ownName() : log.read(day).findLast((m) => m.summoned && m.for)?.for ?? ownName())
 function catchUp() {
   if (caught === plugin.vault.path) return
   caught = plugin.vault.path
-  const through = plugin.kept<{ day: string }>("talk-through", { day: "" }).day
-  for (const day of log.days()) if (day >= through) writeDay(day, nameOn(day))
+  const through = plugin.kept<{ day: string }>("talk-through", { day: "" }).day, from = through && dayBefore(through)
+  for (const day of log.days()) if (day >= from) writeDay(day, nameOn(day))
   plugin.keep("talk-through", { day: localDate(Date.now()) })
 }
+const answersYesterday = (day: string, t: number) => !log.read(day).some((m) => m.t <= t && ASKS.has(m.kind))
 export function written() {
   if (due) clearTimeout(due)
   due = null
   try {
     catchUp()
-    const days = new Set([...dirty, localDate(Date.now())])
+    const days = [...dirty]
     dirty.clear()
-    for (const day of days) writeDay(day, nameOn(day))
+    for (const [day, t] of days) {
+      if (answersYesterday(day, t)) writeDay(dayBefore(day), nameOn(dayBefore(day)))
+      writeDay(day, nameOn(day))
+    }
   } catch (e) { said.error("the talk's log", e) }
   return talk
 }
 function soon(t: number) {
-  dirty.add(localDate(t))
+  const day = localDate(t)
+  dirty.set(day, Math.min(t, dirty.get(day) ?? t))
   due ??= setTimeout(written, WRITE_MS)
   due.unref?.()
 }

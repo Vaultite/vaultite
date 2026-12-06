@@ -1,12 +1,14 @@
+import path from "node:path"
 import { addTalk, machineName, talk } from "./talkwriter.ts"
 import { sessions } from "./alwayson.ts"
 import { cardOf, type Job } from "./jobs.ts"
 import { COMPANION, THEM } from "./jobtold.ts"
 import { plugin } from "./self.ts"
+import { hidden, privates } from "./settings.ts"
 import { type Entry, SessionSeen, type SessionState } from "./talkentry.ts"
 import { atRest } from "./talkfold.ts"
 
-type Known = { state: SessionState; started: number; title: string; at: number; lines?: number }
+type Known = { state: SessionState; started: number; title: string; at: number; lines?: number; by?: SessionSeen["by"] }
 const KEY = "talk-sessions", KEEP_MS = 7 * 86_400_000
 let known: { vault: string; by: Map<string, Known> } | null = null
 function knownNow() {
@@ -28,14 +30,23 @@ export function linesUp(was: SessionState | undefined, to: SessionState, loud: b
 }
 
 const nextKnown = (was: Known | undefined, s: SessionSeen, at: number): Known => ({ state: s.state, started: was?.started ?? s.started ?? at,
-  title: (s.title || was?.title || s.agent || "A session").slice(0, 300), at, lines: (was?.lines ?? 0) + 1 })
+  title: (s.title || was?.title || s.agent || "A session").slice(0, 300), at, lines: (was?.lines ?? 0) + 1, by: s.by })
 const lineOf = (s: SessionSeen, k: Known, t: number): Entry => ({ id: `${talk.origin()}.s.${s.session}.${k.started.toString(36)}.${k.lines}`, t, kind: "session", session: s.session, state: s.state,
   title: k.title, where: (s.where || machineName()).slice(0, 200), by: s.by, started: k.started, agent: s.agent?.slice(0, 60), text: s.text?.slice(0, 2000) || undefined,
   why: s.why?.slice(0, 400) || undefined, link: s.link ? { kind: "session", to: s.link } : undefined })
 
-export function sessionSeen(s: SessionSeen, loud = false, at = Date.now()): Entry | null {
-  const by = knownNow(), was = by.get(s.session)
-  if (s.parent || !linesUp(was?.state, s.state, loud)) return null
+function inVault(cwd: string) {
+  const rel = path.relative(plugin.vault.path, cwd)
+  return rel && !rel.startsWith("..") && !path.isAbsolute(rel) ? rel.split(path.sep).join("/") : ""
+}
+export function privateSession(s: SessionSeen) {
+  const p = privates(), rel = s.cwd ? inVault(s.cwd) : "", words = `${s.title}\n${s.text ?? ""}`.toLowerCase()
+  return (!!rel && hidden(rel)) || [...p.folders, ...p.sites, ...p.apps].some((x) => x.trim().length > 2 && words.includes(x.trim().toLowerCase()))
+}
+export function sessionSeen(said: SessionSeen, loud = false, at = Date.now()): Entry | null {
+  const by = knownNow(), was = by.get(said.session)
+  if (said.parent || !linesUp(was?.state, said.state, loud)) return null
+  const s = privateSession(said) ? { ...said, title: "", text: undefined, why: undefined } : said
   const k = nextKnown(was, s, at)
   by.set(s.session, k)
   keep(by, at)
@@ -59,3 +70,21 @@ export function jobLines(list: Job[]) {
       text: c.waits?.question || (rests ? c.result : ""), link: c.link || undefined }, true, atRest(c.state) ? j.at : undefined)
   }
 }
+
+const STALE_MS = 86_400_000, CHECK_MS = 3_600_000
+async function gone(id: string, k: Known, now: number) {
+  const kind = id.slice(0, id.indexOf(":")), ref = id.slice(id.indexOf(":") + 1)
+  if (kind === "terminal") return !(await plugin.ask<boolean>("terminal:runs", true, ref))
+  return kind === "job" ? !from.jobs().some((j) => j.id === ref) : now - k.at > STALE_MS
+}
+export async function reconcile(now = Date.now()) {
+  for (const [id, k] of knownNow()) {
+    if (atRest(k.state) || !(await gone(id, k, now))) continue
+    sessionSeen({ session: id, state: "stopped", title: k.title, by: k.by ?? "agent" }, true, now)
+  }
+}
+const check = () => { if (plugin.loaded) void reconcile().catch(() => {}) }
+const first = setTimeout(check, 20_000), every = setInterval(check, CHECK_MS)
+first.unref?.()
+every.unref?.()
+plugin.onUnload(() => { clearTimeout(first); clearInterval(every) })

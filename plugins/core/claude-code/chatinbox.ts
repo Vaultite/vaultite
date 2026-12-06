@@ -13,7 +13,7 @@ const starter = (by: string) => (by === "app" ? "user" : by === "companion" ? "c
 function sessionSeen(plugin: Plugin, s: Summary, title: string) {
   if (s.quiet) return
   plugin.service("sessions:seen")?.({ session: `chat:${s.id}`, state: s.asks.length ? "needs you" : SEEN.get(s.state), title: title || s.turn?.prompt.trim().split("\n")[0].slice(0, 120) || "",
-    by: starter(s.by), agent: "Claude Code", started: s.started, text: s.state === "error" ? s.error?.slice(0, 400) : undefined, link: `view:claude-session/${s.id}` })
+    by: starter(s.by), agent: "Claude Code", started: s.started, cwd: s.cwd, text: s.state === "error" ? s.error?.slice(0, 400) : undefined, link: `view:claude-session/${s.id}` })
 }
 export function chatInbox(plugin: Plugin, c: Needs) {
   const inbox = inboxTold(plugin, c)

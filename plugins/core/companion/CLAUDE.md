@@ -25,5 +25,7 @@ logged, so a reader calls `written()` first. An answer grows by entries (a delta
 before), a summary is an entry beside what it sums up, and what's drawn folds them (`talkfold.ts`, the client's too).
 A session's lines come through the service `sessions:seen` (`talksessions.ts`): a source says where a session stands,
 `linesUp` decides whether that's a line. A session's own worker (`parent`) and the companion's own sessions get none.
-Machines serving the vault share it (`talkshare.ts`): each keeps the whole log and sends what it makes, and asks the
-others for what arrived there after its cursor (the store's arrivals journal), so an id either has is kept once.
+Machines serving the vault share it (`talkshare.ts`): each keeps the whole log, and the store's arrivals journal (a line
+an entry, in the order it came; its index holds every id, so one is kept once whatever day it lands on) is what it sends
+from. Per peer it keeps "sent up to" and "got up to", moved only by the peer's answer, so what was made while one was
+away, or sent with no answer back, goes again. A day's file is named by its UTC day; every day a reader gives is local.

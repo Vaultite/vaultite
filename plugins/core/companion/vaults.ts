@@ -18,8 +18,8 @@ export function talkElsewhere(since: number, t: number): Exchange[] {
 }
 
 const RECENT = 300
-export function recapAt(t: number, channels?: string[], budget?: number) {
+export function recapAt(t: number, o: { channels?: string[]; budget?: number; onlyHere?: boolean } = {}) {
   const log = written(), sum = log.page({ limit: 1, filter: { kinds: ["summary"], to: t } }).entries
-  const said = log.page({ limit: RECENT, filter: { to: t - 1, kinds: ["ask", "reply", "react", "answer"], channels }, elsewhere: elsewhere() }).entries
-  return recapText([...sum, ...said], t, budget)
+  const said = log.page({ limit: RECENT, filter: { to: t - 1, kinds: ["ask", "reply", "react", "answer"], channels: o.channels }, elsewhere: o.onlyHere ? [] : elsewhere() }).entries
+  return recapText([...sum, ...said], t, o.budget)
 }
