@@ -155,15 +155,21 @@ export class DiskStore implements Store {
     fs.writeFileSync(`${to}.tmp`, JSON.stringify({ path: abs, size: st.size, mtime: Math.round(st.mtimeMs) }))
     fs.renameSync(`${to}.tmp`, to)
   }
-  hasBlob(h: string) { return fs.existsSync(this.blobPath(h)) || this.pointer(h) !== null }
+  private onDisk = new Set<string>()
+  private isFile(h: string) {
+    if (!this.onDisk.has(h) && fs.existsSync(this.blobPath(h))) this.onDisk.add(h)
+    return this.onDisk.has(h)
+  }
+  private gone(h: string) { this.onDisk.delete(h); fs.rmSync(this.blobPath(h), { force: true }) }
+  hasBlob(h: string) { return this.isFile(h) || this.pointer(h) !== null }
   blob(h: string) {
     for (const p of [this.blobPath(h), this.pointer(h)]) {
       if (!p) continue
       try {
         const b = new Uint8Array(fs.readFileSync(p))
         if (sha(b) === h) return b
-        if (p === this.blobPath(h)) fs.rmSync(p, { force: true })
-      } catch {}
+        if (p === this.blobPath(h)) this.gone(h)
+      } catch { this.onDisk.delete(h) }
     }
     return null
   }
@@ -193,7 +199,7 @@ export class DiskStore implements Store {
     if (!(folder instanceof DiskFolder)) return
     try { if (fs.statSync(this.blobPath(h)).size < BIG) return } catch { return }
     this.point(h, folder.abs(p))
-    fs.rmSync(this.blobPath(h), { force: true })
+    this.gone(h)
   }
   blobFile(h: string) { const p = this.blobPath(h); return fs.existsSync(p) ? p : this.pointer(h) }
   blobSize(h: string) { try { return fs.statSync(this.blobPath(h)).size } catch { return -1 } }

@@ -10,7 +10,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   vault before it's answered: the
   server asks its file watcher instead, and what an agent just wrote to disk is still read by its next command. It
   also works with 32 threads instead of 128, which terminals and agents started from it no longer inherit, and
-  looks at the vault's plugins' folders only when something changed, not at every request and write.
+  looks at the vault's plugins' folders only when something changed, not at every request and write. Device sync
+  remembers which blobs it has instead of asking the disk about each one at every exchange.
 - Settings > Animations: pointing at Natural or Snappy plays its preview even with animations off; only the system's
   reduced motion keeps it still.
 - Plugins: Search everywhere opens Get plugins with your search already in it and its results shown, where the
