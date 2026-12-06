@@ -30,8 +30,8 @@ pages and a knowledge graph of what links to what.
 
 - **Plain files, no database.** Open the vault in another Markdown app, grep it, sync it with iCloud or keep it in git.
 - **Your Obsidian vault, as is.** Open it and its notes, links, properties and hotkeys carry over; with the Obsidian
-  plugins add-on (Plugins, Get), 105 of the 126 community plugins checked work: Dataview, Templater, Tasks, Excalidraw,
-  Kanban...
+  plugins add-on (Settings, Get plugins), 105 of the 126 community plugins checked work: Dataview, Templater, Tasks,
+  Excalidraw, Kanban...
 - **Made for agents.** Claude Code, Codex and any MCP client share one set of operations (the `vau` CLI, MCP, HTTP).
 - **Everything is a plugin**, even the file tree, hot-reloaded. People, logs and notes come with it, off until a bundle
   or you turn them on. Write your own in the vault.
@@ -54,7 +54,7 @@ pages and a knowledge graph of what links to what.
    Codex in Vaultite's terminals already know the vault.
 
 Then try "log a 30 minute run this morning" or "what did I tell you about Alice?". Layouts and packs add more: the Browser
-layout (Settings, Appearance) makes it a web browser first; in Plugins' Get, Life OS for your days, people and health,
+layout (Settings, Appearance) makes it a web browser first; in Get plugins, Life OS for your days, people and health,
 and Agents for your coding agents.
 
 Agents outside Vaultite: `claude mcp add vaultite -- vau mcp`. Skills that teach any agent the vault's rules and how to
