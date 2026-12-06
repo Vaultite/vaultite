@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { mock } from "node:test"
 import type { Any, VaultTest } from "./harness.ts"
 import { request } from "../fakes.ts"
 import { looks } from "../../../core/listing.ts"
@@ -92,6 +93,23 @@ async function unknown($: VaultTest, told: string) {
   check(`stale${told}: a watcher that can't say what changed (Windows' buffer ran over) is a walk`, looks.walks - walks === 1, looks.walks - walks)
 }
 
+async function joined($: VaultTest, told: string) {
+  const { vault, check, write, sleep } = $, rel = "Stale joined.md"
+  await asked($)
+  const listings = mock.method(fs.promises, "readdir")
+  let late: Promise<unknown> | null = null
+  try {
+    const walk = vault.synced()
+    while (listings.mock.callCount() < 2) await sleep(0)
+    write(rel, "Written while a walk was past its folder.\n")
+    late = vault.synced({ drained: true })
+    await Promise.all([walk, late])
+  } finally { listings.mock.restore() }
+  const had = vault.entries.has(rel)
+  fs.rmSync(path.join($.VAULT, rel), { force: true })
+  check(`stale${told}: a request that comes while a walk is under way doesn't take that walk's answer: what was written before it is there`, late !== null && had, late !== null)
+}
+
 async function watched($: VaultTest, late: boolean) {
   const told = late && process.platform === "linux" ? ", told late" : ""
   const { Live } = await import("../../../core/live.ts")
@@ -100,7 +118,7 @@ async function watched($: VaultTest, late: boolean) {
   try {
     $.write("Stale/Probe.md", "probe.\n")
     await $.vault.synced()
-    for (const part of [kinds, folders, links, unknown]) await part($, told)
+    for (const part of [kinds, folders, links, unknown, joined]) await part($, told)
   } finally {
     live.close()
     await $.removeFolder("Stale")
