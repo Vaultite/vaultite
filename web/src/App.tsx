@@ -22,7 +22,7 @@ import { keepPlaceAcrossWidths } from "@/core/anchor"
 import { phoneApp, phoneOs, takeLinks } from "@/core/phoneapp"
 import { GrantAsker } from "@/components/GrantAsker"
 import { isProtected, inVault, isReadOnly, openFile, stem } from "@/core/files"
-import { activeTab, askRename, canClosePane, closePane, closeTab, closeTabs, closeWholePane, currentFile, cycleTab, placesHere, fillFirstTab, onWorkspaceChange, followHash, go, hashOf, tabsHere, navigate, selectTabAt, togglePinTab, activePane, isPopout, popOut, targetOf, useWorkspace } from "@/core/workspace"
+import { activeTab, askRename, canClosePane, closePane, closeTab, closeTabs, closeWholePane, currentFile, cycleTab, placesHere, fillFirstTab, onWorkspaceChange, followHash, go, hashOf, tabsHere, navigate, selectTabAt, togglePinTab, activePane, isPopout, popOut, reopenWindows, targetOf, useWorkspace } from "@/core/workspace"
 import { barsHidden, closedTabs, hideBars, reopenClosed, restTab, setClosedTogether, tabsInWorkspace, useBarsHidden } from "@/core/workspace"
 import { canNudge, evenOutAll, focusByOrder, focusLastPane, hasLastPane, hasNeighbour, severalPanes, movePane, moveTabBy, nudgePane, paneToTab, splitPane, splitToFit, canFloat, canZoom, isFloating, isZoomed, toggleFloat, zoomPane } from "@/core/splits"
 import { Maximize2, PictureInPicture2 } from "lucide-react"
@@ -313,7 +313,7 @@ export default function App() {
   const isNewTab = tab === "new"
   const desktop = useDesktop()
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once the store arrives, not on each store change
-  useEffect(() => { if (store) { shellDrawn(); whenIdle(() => { preloadEditor(); preloadSoon() }) } }, [!!store])
+  useEffect(() => { if (store) { shellDrawn(); reopenWindows(); whenIdle(() => { preloadEditor(); preloadSoon() }) } }, [!!store])
   useEffect(() => {
     if (!safeMode) return
     const why = lastStartUnfinished ? "Vault plugins are off: the app didn't finish starting last time" : "Vault plugins are off for now"
