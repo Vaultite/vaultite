@@ -2,6 +2,7 @@ import type { Condition, Target as UiTarget } from "../../../core/desktop/uimode
 import type { CursorState } from "../../../core/desktop/cursor.ts"
 import type { Target } from "../../../core/desktop/places.ts"
 import type { Agent, Boxed, EditAsk, Follow, Harness, How, Mode, Note, Reply } from "./live.ts"
+import type { Entry } from "./talkentry.ts"
 import type { Change } from "./text.ts"
 
 /* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- the live socket's parser in the app's first load, where zod would add ~90 KB */
@@ -86,3 +87,7 @@ export const conditionOf = (v: unknown): Condition | undefined => objOf(v, (o) =
   const kind = oneOf(CONDITIONS, o.kind)
   return kind ? defined({ kind, not: bool(o.not), target: objOf(o.target, uiTarget), text: str(o.text) }) : null
 })
+
+const ENTRY_KINDS = ["ask", "reply", "react", "answer", "session", "summary"] as const satisfies readonly Entry["kind"][]
+const isEntry = (v: unknown): v is Entry => isRec(v) && str(v.id) !== undefined && num(v.t) !== undefined && !!oneOf(ENTRY_KINDS, v.kind)
+export const talkOf = (m: Rec): Entry[] => (Array.isArray(m.entries) ? m.entries.filter(isEntry) : [])
