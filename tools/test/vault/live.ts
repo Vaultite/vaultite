@@ -49,6 +49,21 @@ export default async ($: VaultTest) => {
     deaf.close()
   }
   {
+    const going = new Live(vault), got: Any[] = [], hear = vault.hear
+    going.listen((c) => got.push(c))
+    let heardNow = false
+    vault.hear = function (...a) { heardNow = true; going.close(); return hear.apply(this, a) }
+    try {
+      write("Notes/Live closing.md", "Heard as its watcher closes.\n")
+      going.add("Notes/Live closing.md")
+      await wait(() => heardNow, 3000)
+      await new Promise((r) => setTimeout(r, 200))
+    } finally { vault.hear = hear }
+    check("live: closed while it hears a change, it tells nobody", heardNow && got.length === 0, got)
+    fs.rmSync(path.join(VAULT, "Notes/Live closing.md"), { force: true })
+    await vault.walkNow()
+  }
+  {
     // While the watcher hears nothing, the app's reads don't walk the vault; an agent's always do (it may have just
     // written a file the watcher hasn't told of yet).
     await wait(() => !vault.waiting(), 10_000) // (a folder an area before deleted is let go of seconds later, walking)

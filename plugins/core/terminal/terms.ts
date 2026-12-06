@@ -23,6 +23,8 @@ export const progressOf = (id: string): string | null => { try { const p: unknow
 export type StateChange = { terminal: string; agent: string; state: SessionState; kind?: Kind; msg?: string; from: Source; was?: SessionState; at: number }
 
 export const terms = new Map<string, Term>()
+const isBusy = (t: Term | undefined) => t?.phase.state === "working" || t?.phase.state === "blocked"
+let looker: ReturnType<typeof setInterval> | null = null
 export const sighted = new Set<string>()
 export const agentHere = (id: string) => terms.get(id)?.here || agentOf(id)?.name || null
 export const current = (id: string) => { const t = terms.get(id); return t ? nowOf(t) : null }
@@ -36,6 +38,7 @@ export function apply(id: string, ev: Event, o: { quiet?: boolean } = {}): Term 
   const was = terms.get(id) ?? fresh(agentOf(id)?.name ?? ""), t = step(was, ev, Date.now())
   if (t === was) return t
   terms.set(id, t)
+  if (isBusy(t)) lookWhileBusy()
   if (closes(t) !== closes(was)) keepClosed()
   if (terms.size > 500) {
     const old = [...terms].find(([k, x]) => k !== id && x.phase.state === "ended")?.[0] ?? terms.keys().next().value!
@@ -274,8 +277,9 @@ export function sight(x: Shell) {
 const LOOK = 2000
 let looked = false, looking = false
 async function lookAtBusy() {
-  const busy = (id: string) => { const s = terms.get(id)?.phase.state; return s === "working" || s === "blocked" }
-  if (looking || (looked && ![...terms.keys()].some(busy))) return
+  const busy = (id: string) => isBusy(terms.get(id))
+  if (looking) return
+  if (looked && ![...terms.keys()].some(busy)) { if (looker) clearInterval(looker); looker = null; return }
   looking = true
   try {
     const seen = Date.now() - FRONT_AGE
@@ -289,9 +293,13 @@ async function lookAtBusy() {
     looked = true
   } finally { looking = false }
 }
-const looker = setInterval(() => void lookAtBusy(), LOOK)
-looker.unref?.()
-plugin.onUnload(() => clearInterval(looker))
+function lookWhileBusy() {
+  if (looker) return
+  looker = setInterval(() => void lookAtBusy(), LOOK)
+  looker.unref?.()
+}
+lookWhileBusy()
+plugin.onUnload(() => { if (looker) clearInterval(looker); looker = null })
 
 const MISSING = "missing"
 export function markMissing(command: string, file: string, sh = shell(), say = "") {

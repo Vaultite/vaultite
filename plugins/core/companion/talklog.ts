@@ -8,7 +8,7 @@ export type Filter = { channels?: string[]; kinds?: string[]; from?: number; to?
 export type Elsewhere = { dir: string; vault: string }
 type Day = { size: number; entries: Entry[]; ids: Map<string, Entry> }
 type Arrival = { t: number; id: string; from: string; at: number }
-type Index = { size: number; clean: boolean; old: boolean; arrivals: Arrival[]; ids: Map<string, number>; marks: Map<string, Set<string>> }
+type Index = { size: number; clean: boolean; old: boolean; arrivals: Arrival[]; ids: Set<string>; marks: Map<string, Set<string>> }
 
 const DAY = /^(\d{4}-\d\d-\d\d)\.jsonl$/
 const Cursor = z.tuple([z.number(), z.string()])
@@ -75,7 +75,7 @@ function addLine(file: string, line: string) {
 const channelOf = (e: Entry) => ("channel" in e && e.channel) || ""
 function note(ix: Index, a: Arrival, kind: string, channel: string) {
   ix.arrivals.push(a)
-  ix.ids.set(a.id, a.t)
+  ix.ids.add(a.id)
   const day = utcDay(a.t), has = ix.marks.get(day) ?? new Set<string>()
   has.add(`k:${kind}`)
   if (channel) has.add(`c:${channel}`)
@@ -85,7 +85,7 @@ const lineIn = (l: string) => { try { return JSON.parse(l) } catch { return null
 function indexIn(file: string): Index | null {
   let text = ""
   try { text = fs.readFileSync(file, "utf8") } catch { return null }
-  const ix: Index = { size: Buffer.byteLength(text), clean: !text || text.endsWith("\n"), old: false, arrivals: [], ids: new Map(), marks: new Map() }
+  const ix: Index = { size: Buffer.byteLength(text), clean: !text || text.endsWith("\n"), old: false, arrivals: [], ids: new Set(), marks: new Map() }
   let at = 0
   for (const l of text.split("\n")) {
     const raw = lineIn(l), a = Line.safeParse(raw).data
@@ -188,10 +188,6 @@ function sinceIn(dir: string, after: number, limit: number, notFrom: string) {
   return { seq: i < all.length ? all[i].at : ix.size, entries, more: i < all.length }
 }
 
-function entryIn(dir: string, id: string): Entry | undefined {
-  const t = own(dir).ids.get(id)
-  return t === undefined ? undefined : read(fileOf(dir, utcDay(t))).ids.get(id)
-}
 type Asked = { before?: string; limit: number; filter?: Filter; elsewhere?: Elsewhere[] }
 type Place = Elsewhere & { marks: Map<string, Set<string>> | null }
 function daysOf(places: Place[], f: Filter, endT: number) {
@@ -224,7 +220,7 @@ export function talkLog(dir: () => string) {
   }
   const page = (o: Asked) => pageIn(dir(), o)
   return { origin: () => storeIn(dir()).id, space: () => { own(dir()); return `${storeIn(dir()).id}.${storeIn(dir()).journal}` }, append, page,
-    has: (id: string) => own(dir()).ids.has(id), get: (id: string) => entryIn(dir(), id), size: () => own(dir()).size,
+    has: (id: string) => own(dir()).ids.has(id), size: () => own(dir()).size,
     between: (from: number, to: number, f: Filter = {}, elsewhere?: Elsewhere[]) => page({ limit: Infinity, filter: { ...f, from, to }, elsewhere }).entries,
     since: (after: number, limit: number, notFrom = "") => sinceIn(dir(), after, limit, notFrom),
     days: () => listed(dir()), onAppend: (fn: (added: Entry[], from: string) => void) => { heard.add(fn); return () => { heard.delete(fn) } } }
