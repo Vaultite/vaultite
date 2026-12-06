@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The server's log no longer keeps one-time values (a passkey's token, a sign-in's grant, a code, a key) from a call's
+  address.
 - A guest whose share ended (expired, or taken back) no longer changes a shared page through a view they left open:
   the next change they send closes it.
 - Security: for an AI app on the internet, the relay's word on who is calling counts before a header the caller sent,

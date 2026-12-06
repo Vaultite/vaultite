@@ -2,6 +2,7 @@ import "./core/winspawn.ts"
 import "./electron/inheritedclose.ts"
 import { errorContext, onServerError, startServerLog } from "./core/serverlog.ts"
 import { logger } from "./core/log.ts"
+import { loggedUrl } from "./core/loggedurl.ts"
 import { execFile, spawn } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
@@ -629,7 +630,7 @@ const server = http.createServer(async (req, res) => {
       await ready
       const t = performance.now(), end = started(req, url), id = (++requests).toString(36)
       try { await errorContext.run(`#${id} ${req.method} ${url.pathname}`, () => api(req, res, url)) } finally { end({ status: res.statusCode, ms: performance.now() - t, body: bodies.get(req), error: failures.get(req) }) }
-      process.stderr.write(`#${id} "${req.method} ${req.url} HTTP/${req.httpVersion}" ${res.statusCode} ${Math.round(performance.now() - t)}ms\n`)
+      process.stderr.write(`#${id} "${req.method} ${loggedUrl(req.url ?? "")} HTTP/${req.httpVersion}" ${res.statusCode} ${Math.round(performance.now() - t)}ms\n`)
     } else if (!(await served(req, res, url))) await file(req, res, url)
   } catch (e) {
     // (a client gone mid-request, its body cut off: ECONNRESET "aborted", not the server's error)

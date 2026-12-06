@@ -275,4 +275,10 @@ import { plugin, type Any } from "./lib.ts"
   check("Browser: a tab gone with the app's restart is opened again at the address an op last answered for it",
     goneTab(why, at).endsWith("`vau browser open https://chat.example/inbox`") && at.get(7) === "https://example.com/" && !at.has(8))
   check("Browser: …a tab no op answered, or another error, as it was", goneTab(why.replace("1040", "99"), at) === why.replace("1040", "99") && goneTab("the page is loading", at) === "the page is loading")
+  const { loggedUrl } = await import("../../../core/loggedurl.ts")
+  check("server log: a one-time token, grant, code or key in a call's address is left out of its line, the rest kept",
+    loggedUrl("/api/web-viewer/passkey/options?token=abc123&name=Alice") === "/api/web-viewer/passkey/options?token=...&name=Alice"
+    && loggedUrl("/api/web-viewer/approve/options?grant=g9") === "/api/web-viewer/approve/options?grant=..."
+    && loggedUrl("/api/x?a=1&code=c&KEY=k#top") === "/api/x?a=1&code=...&KEY=...#top"
+    && loggedUrl("/api/files?path=Notes/token=1.md&keyword=grant") === "/api/files?path=Notes/token=1.md&keyword=grant")
 }
