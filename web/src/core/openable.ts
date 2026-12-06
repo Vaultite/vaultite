@@ -25,7 +25,7 @@ function openables(): Openable[] {
 
 const said = (o: Openable) => `${o.title}: ${o.target}${o.panel ? ` (the sidebar panel ${o.panel})` : ""}${o.off ? ", its plugin is off" : ""}`
 
-export function openableTarget(path: string): string {
+function openableTarget(path: string): string {
   const bare = isViewTarget(path) ? viewSaid(path) : path
   if (/^[\w-]+:[\w-]+$/.test(bare)) {
     const [plugin, name] = bare.split(":"), view = PLUGINS.find((p) => p.id === plugin)?.sidebar?.[name]?.view
@@ -47,7 +47,7 @@ function textIn(e: Element): string {
   return out
 }
 
-export function paneBlank(pane: string): string | null {
+function paneBlank(pane: string): string | null {
   const box = document.querySelector(`[data-pane="${CSS.escape(pane)}"]`)
   if (!box) return null
   const holder = box.querySelector("[data-placeholder]")
@@ -55,7 +55,7 @@ export function paneBlank(pane: string): string | null {
   return box.querySelector(DRAWS) || textIn(box).trim() ? null : "nothing but its title: an empty page"
 }
 
-export async function blankAfterDrawing(pane: string | null, ms = 1500): Promise<string | null> {
+async function blankAfterDrawing(pane: string | null, ms = 1500): Promise<string | null> {
   if (!pane) return null
   for (const until = Date.now() + ms; ;) {
     await new Promise((done) => setTimeout(done, 100))

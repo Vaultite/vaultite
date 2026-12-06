@@ -13,7 +13,6 @@ import { compareVersions, tagVersion } from "../version.ts"
 import { settingsFile } from "../rules.ts"
 import { digestOf, DIR } from "../vaultplugins.ts"
 import { notHereYet } from "../writegate.ts"
-import { strings } from "../values.ts"
 import { readJson } from "../jsonfile.ts"
 import { z } from "zod"
 
@@ -66,7 +65,7 @@ export function installOps(app: App): Op[] {
    *  applied, allowed here if this machine allowed them before (a version it skips or rolled back from is left). */
   const updates = async (only: string | null, apply: boolean, force: boolean, auto = false) => {
     const lock = readLock(app.vault)
-    const ids = (only ? [only] : Object.keys(lock).sort()).filter((id) => !auto || (lock[id] && autoUpdates(app.vault.config("plugins"), id, lock[id].source)))
+    const ids = (only ? [only] : Object.keys(lock).sort()).filter((id) => !auto || (lock[id] && autoUpdates(app.vault.pluginsConfig(), id, lock[id].source)))
     if (only && !lock[only]) throw new OpError(`'${only}' wasn't installed from a repository (${Object.keys(lock).join(", ") || "none was"})`, 404)
     const out: UpdateRow[] = []
     for (const id of ids) {
@@ -283,7 +282,7 @@ update by hand takes it. Allowed on this machine if it was before.
     run: async ({ id }) => {
       const rel = `${DIR}/${id}`
       if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !fs.existsSync(app.vault.abs(rel)) || !app.vaultPlugins.found.has(id)) throw new OpError(`there's no vault plugin '${id}'`, 404)
-      const enabled = strings(app.vault.config("plugins").enabled)
+      const { enabled } = app.vault.pluginsConfig()
       if (enabled.includes(id)) app.vault.patchConfig("plugins", { enabled: enabled.filter((x) => x !== id) })
       const installed = !!readLock(app.vault)[id]
       const kept = installed ? fs.readdirSync(app.vault.abs(rel)).filter(settingsFile).map((f) => [f, fs.readFileSync(app.vault.abs(`${rel}/${f}`))] as const) : []

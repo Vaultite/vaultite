@@ -15,7 +15,7 @@ const log = logger("dev")
 
 export type Worktree = { worktree: string; branch: string; commit: string; dirty: boolean }
 /** What the instance needs of the app (vaultwindow.ts startWorktree). */
-export type DevHost = {
+type DevHost = {
   root: string; userData: string; headless: boolean; debugPort: number | null
   /** The shell's fingerprint: a worktree that no longer matches it needs a new shell (npm run app:dev builds it). */
   shellPrint: string | undefined

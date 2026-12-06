@@ -62,7 +62,7 @@ type Step = { to: Updates; do: Effect[]; ignored?: true }
 
 export const AWAY_S = 10 * 60
 export const FAILURES_TOLD_AFTER = 3
-export const PREPARING = "an update is being prepared"
+const PREPARING = "an update is being prepared"
 
 export function restartWaitsOn(s: { othersOpen: boolean; pages: number; safe: number; idle: number; talked: number }): string | null {
   if (s.othersOpen) return "another machine's window is open"

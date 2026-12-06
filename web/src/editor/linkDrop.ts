@@ -4,7 +4,7 @@ import { dropInto, markDrop, pointAt, type DropSpot } from "./filedrop"
 
 export const takesDrops = (view: EditorView) => view.state.facet(EditorView.editable) && !!view.dom.parentElement?.hasAttribute("data-file-drop")
 
-export function draggedFiles(item: DragItem, isFile: (path: string) => boolean): string[] {
+function draggedFiles(item: DragItem, isFile: (path: string) => boolean): string[] {
   if (item.tab || item.pane || item.group || item.folder) return []
   const paths = item.paths?.length ? item.paths : item.path ? [item.path] : []
   return paths.every(isFile) ? paths : []

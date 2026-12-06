@@ -137,7 +137,7 @@ export function pluginModules(dirs: string[]): Plugin {
 
 /** `import { X } from "lucide-react"` as X's own file: the whole set (imported lazily, core/icons.tsx) stays out of
  *  what a page's code reaches (bootChunks), as tree-shaking keeps it out of the bundle. */
-export function lucideByFile(): Plugin {
+function lucideByFile(): Plugin {
   const at = path.resolve(import.meta.dirname, 'node_modules/lucide-react/dist/esm')
   const file = new Map<string, string>()
   for (const [, names, f] of fs.readFileSync(path.join(at, 'lucide-react.mjs'), 'utf8').matchAll(/export \{([^}]*)\} from '\.\/icons\/([\w-]+\.mjs)'/g))
@@ -248,7 +248,7 @@ function cut(mods: { id: string; bytes: number; key: string }[], at: string) {
   cut(mods.filter((m) => m.key[at.length] === '0'), `${at}0`)
   cut(mods.filter((m) => m.key[at.length] === '1'), `${at}1`)
 }
-export const appGroups = bootGroups.map((g) => typeof g.name !== 'function'
+const appGroups = bootGroups.map((g) => typeof g.name !== 'function'
   ? { ...g, name: (id: string) => `${g.name}-${isLib(id) ? 'lib' : folderOf(id)}` }
   : { ...g, name: (id: string) => { const n = (g.name as (id: string) => string)(id); return n === 'app' ? boot.parts.get(id) ?? `app-${folderOf(id)}` : n } })
 const indexBoot = (file: string) => /^(app|vendor)-/.test(path.basename(file))
@@ -257,7 +257,7 @@ const grouped = (name: string) => /^(app|vendor|editor|terminal|chat)([~-]|$)/.t
 /** Vite's preload lists (`__vite__mapDeps`) in an order of their own: Vite's follows files' content hashes, so one file
  *  changing would move it in the lists of every chunk that preloads it. Scripts by name; style sheets in their order. */
 const MAP_DEPS = /(const __vite__mapDeps=\(i,m=__vite__mapDeps,d=\(m\.f\|\|\(m\.f=)(\[[^\]]*\])/
-export function steadyDeps(code: string) {
+function steadyDeps(code: string) {
   const m = MAP_DEPS.exec(code)
   if (!m) return code
   const was = JSON.parse(m[2]) as string[], uses = new Map<string, number>()
@@ -274,7 +274,7 @@ export function steadyDeps(code: string) {
 
 /** A deploy re-downloads only the files that changed: each chunk imports the others by a name that stays (its group, or
  *  its entry module), which each page's import map points at the file of the moment, named by its content alone. */
-export function stableChunks(): Plugin {
+function stableChunks(): Plugin {
   const hash = (s: string) => crypto.createHash('sha256').update(s).digest('base64url').slice(0, 8)
   return {
     name: 'vaultite-stable-chunks',
@@ -344,7 +344,7 @@ export function stableChunks(): Plugin {
 }
 
 /** virtual:official-plugins: Vaultite's own plugins the demo builds in as the app's (vite.demo.config.ts); none here. */
-export function noOfficialPlugins(): Plugin {
+function noOfficialPlugins(): Plugin {
   const ID = 'virtual:official-plugins'
   return {
     name: 'vaultite-official-plugins',

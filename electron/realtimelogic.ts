@@ -15,7 +15,7 @@ export const LOOK_TOOL = {
 } as const
 
 /** The languages the user speaks (two letters, likeliest first), in words: "English and Portuguese". */
-export function languagesSaid(codes: string[]) {
+function languagesSaid(codes: string[]) {
   const names = new Intl.DisplayNames(["en"], { type: "language" })
   const said = [...new Set(codes)].slice(0, 3).map((c) => { try { return names.of(c) ?? "" } catch { return "" } }).filter((x) => x && !/^[a-z]{2}$/.test(x))
   return said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said.at(-1)}` : said[0] ?? ""
@@ -34,11 +34,11 @@ ${spoken ? `They speak ${spoken}, maybe mixed: answer` : "Answer"} in the langua
 }
 
 /** OpenAI's list prices for gpt-realtime-2.1 and its mini, USD per million tokens (developers.openai.com, 2026-11). */
-export const PRICES: Record<string, { audioIn: number; audioCached: number; audioOut: number; textIn: number; textCached: number; textOut: number }> = {
+const PRICES: Record<string, { audioIn: number; audioCached: number; audioOut: number; textIn: number; textCached: number; textOut: number }> = {
   "gpt-realtime-mini": { audioIn: 10, audioCached: 0.3, audioOut: 20, textIn: 0.6, textCached: 0.06, textOut: 2.4 },
   "gpt-realtime": { audioIn: 32, audioCached: 0.4, audioOut: 64, textIn: 4, textCached: 0.4, textOut: 24 },
 }
-export const priceOf = (model: string) => PRICES[/mini/.test(model) ? "gpt-realtime-mini" : "gpt-realtime"]
+const priceOf = (model: string) => PRICES[/mini/.test(model) ? "gpt-realtime-mini" : "gpt-realtime"]
 
 /** A response's usage (response.done's `usage`). */
 export type Usage = { input_tokens?: number; output_tokens?: number

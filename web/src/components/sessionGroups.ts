@@ -1,6 +1,6 @@
 import type { Entry, Said, Tool } from "@/components/AgentSession"
 
-export type SessionGroup = { at: number; kind: "tools"; tools: Tool[] } | { at: number; kind: "said"; said: Said }
+type SessionGroup = { at: number; kind: "tools"; tools: Tool[] } | { at: number; kind: "said"; said: Said }
 
 export function groupsOf(entries: Entry[], start: number): SessionGroup[] {
   const groups: SessionGroup[] = []

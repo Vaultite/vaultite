@@ -48,7 +48,7 @@ export type OpAction = {
   menu?: boolean
 }
 
-export const OP_KINDS = ["read", "write", "destructive"] as const
+const OP_KINDS = ["read", "write", "destructive"] as const
 export type OpKind = typeof OP_KINDS[number]
 
 /** An op as the catalog lists it (no functions); what a server leaves out reads as none. */

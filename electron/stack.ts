@@ -35,7 +35,7 @@ export const PASSED = z.object({
   keys: z.array(z.string()).catch([]).transform((ks) => KEYS.filter((k) => ks.includes(k))),
 }).transform(({ type, ...rest }) => ({ kind: type, ...rest }))
 export type Passed = z.infer<typeof PASSED>
-export type PointerKind = Passed["kind"]
+type PointerKind = Passed["kind"]
 export type Button = Passed["button"]
 
 /** A window's pointer: how its page is raised, whether a pinch goes to the page under the pointer, and the buttons a
@@ -51,7 +51,7 @@ export type PointerEvent =
 
 /** `hover`: the pointer told to the window's page where it rests, so it says what's under it. `send`: with the buttons
  *  held after it; `leave` has no protocol event, so it goes as a plain one. */
-export type PointerEffect =
+type PointerEffect =
   | { do: "restack" }
   | { do: "pinch"; on: boolean }
   | { do: "hover" }
@@ -67,7 +67,7 @@ export function protocolAt(at: { x: number; y: number }, windowZoom: number, pag
 
 const BITS: Record<Button, number> = { left: 1, right: 2, middle: 4 }
 
-export type PointerMove = { to: Pointer; do: PointerEffect[] }
+type PointerMove = { to: Pointer; do: PointerEffect[] }
 
 export function pointerStep(s: Pointer, e: PointerEvent): PointerMove {
   const pinch = (on: boolean): PointerEffect[] => (s.pinch === on ? [] : [{ do: "pinch", on }])

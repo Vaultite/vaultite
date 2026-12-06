@@ -147,7 +147,7 @@ async function deleteForGood(path: string) {
 
 export const remove = (path: string) => (path === ".trash" || inTrash(path) ? deleteForGood(path) : trash(path))
 
-export type PluginGroups = { navigate: MenuItem[]; share: MenuItem[]; more: MenuItem[]; away: MenuItem[]; rest: MenuItem[][] }
+type PluginGroups = { navigate: MenuItem[]; share: MenuItem[]; more: MenuItem[]; away: MenuItem[]; rest: MenuItem[][] }
 export const noGroups: PluginGroups = { navigate: [], share: [], more: [], away: [], rest: [] }
 
 /** Plugins' `fileMenu` items (a folder's: `folderMenu`) for the plugins that are on (but `skip`: a plugin's own menu), by

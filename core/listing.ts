@@ -4,7 +4,7 @@ import { ARCHIVE_DIR } from "./fileprops.ts"
 
 export type Stat = { ns: bigint; size: number; born: number }
 export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; linkedOut: boolean; seen: string }
-export type Evicted = (abs: string, st: fs.BigIntStats) => boolean
+type Evicted = (abs: string, st: fs.BigIntStats) => boolean
 export const CACHES = new Set(["node_modules", "__pycache__"])
 /** The watcher's echoes (vaultwatch.ts): iCloud Drive leaves a folder named `.nosync` alone, device sync a name starting `.~`. */
 export const ECHO_DIR = ".vaultite/echo.nosync"

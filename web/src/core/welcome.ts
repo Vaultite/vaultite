@@ -13,7 +13,7 @@ let shown: WelcomeAsk | null = null
 const subs = signal()
 export const useWelcome = () => subs.use(() => shown)
 
-export function openWelcome(a: Partial<WelcomeAsk> = {}) {
+function openWelcome(a: Partial<WelcomeAsk> = {}) {
   shown = { firstRun: !!a.firstRun, newVault: !!a.newVault || !!getStore()?.bundles?.onboarding }
   subs.notify()
 }

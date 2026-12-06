@@ -13,7 +13,7 @@ import { trackSoon } from "@/core/unsaved"
 
 export type { Heading }
 
-export type DocView = {
+type DocView = {
   path: string
   text: () => string
   scrollTo: (line: number) => void

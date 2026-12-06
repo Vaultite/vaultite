@@ -89,7 +89,7 @@ function tabMenu(tab: Tab): MenuItem[] {
   ]
 }
 
-export function separatePanes(id: string) {
+function separatePanes(id: string) {
   const tab = tabById(id), l = here(), at = l.tabs.findIndex((t) => t.id === id)
   if (!tab || panesOf(tab).length < 2) return
   const tabs = placesIn(tab).map((p): Tab => (p.id === tab.focus ? { ...tab, root: tabWith(p).root, focus: p.id, zoom: undefined } : { ...tabWith(p), ...(tab.group ? { group: tab.group } : {}) }))
@@ -567,7 +567,7 @@ export function dragTab(e: React.PointerEvent<HTMLElement>, tab: Tab, opts?: { t
   const item: DragItem = { from: "tab", tab: tab.id, to, path: panesOf(tab).length === 1 ? vaultPath(to) ?? undefined : undefined, drawn: opts?.drawn }
   startDrag(e, ids && ids.length > 1 ? { ...item, tabs: ids, label: `${ids.length} tabs` } : item, { touch: opts?.touch })
 }
-export function dragPane(e: React.PointerEvent<HTMLElement>, id: string, label?: string) {
+function dragPane(e: React.PointerEvent<HTMLElement>, id: string, label?: string) {
   const p = paneById(id)
   if (p) startDrag(e, { from: "pane", pane: id, to: p.to, label })
 }

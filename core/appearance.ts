@@ -5,8 +5,8 @@ import { HTTPError, Text } from "./plugins.ts"
 import type { Vault } from "./vault.ts"
 import { messageOf } from "./values.ts"
 
-export type ThemeInfo = { name: string; author: string; version: string; modes: Mode[]; mtime: number; problem?: string }
-export type SnippetInfo = { name: string; mtime: number; path: string }
+type ThemeInfo = { name: string; author: string; version: string; modes: Mode[]; mtime: number; problem?: string }
+type SnippetInfo = { name: string; mtime: number; path: string }
 type Mode = "light" | "dark"
 type Vars = Record<string, string>
 

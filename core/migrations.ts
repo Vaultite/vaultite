@@ -396,7 +396,7 @@ export async function migrate(v: Vault, fresh: boolean) {
   v.patchConfig(FILE, { done, later: Object.keys(later).length ? later : null })
 }
 
-export type Installer = { vault: Vault; has: (id: string) => boolean; install: (source: string) => Promise<unknown> }
+type Installer = { vault: Vault; has: (id: string) => boolean; install: (source: string) => Promise<unknown> }
 
 export async function migrateMoved(app: Installer) {
   let done: string[], conf: Record<string, unknown>

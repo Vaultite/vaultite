@@ -121,7 +121,7 @@ async function importBundle(info: VaultPluginInfo, version: string): Promise<Bun
   }
 }
 
-export const tooNew = (info: Pick<VaultPluginInfo, "apiVersion">, api = API_VERSION) => typeof info.apiVersion === "number" && info.apiVersion > api
+const tooNew = (info: Pick<VaultPluginInfo, "apiVersion">, api = API_VERSION) => typeof info.apiVersion === "number" && info.apiVersion > api
 const RELOADED = "vaultite.reloadedForApi"
 function reloadForApi(v: number) {
   try { if (sessionStorage.getItem(RELOADED) === String(v)) return; sessionStorage.setItem(RELOADED, String(v)) } catch { return }

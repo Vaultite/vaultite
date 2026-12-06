@@ -63,7 +63,7 @@ async function askPage(wc: WebContents | undefined, code: string, ms: number) {
 }
 const frameIn = async (wc: WebContents | undefined, ms: number) => (await askPage(wc, "new Promise((done) => requestAnimationFrame(() => done(true)))", ms)) === true
 const SEEN_MS = 5000
-export const seeDraws = (p: Page) => (p.seeing ??= drawing(p).finally(() => { p.seeing = undefined }))
+const seeDraws = (p: Page) => (p.seeing ??= drawing(p).finally(() => { p.seeing = undefined }))
 const seenDrawing = (p: Page) => { p.drew = Date.now(); p.mayBeStale = false; p.drewOwnPage = true }
 /** A page that stopped drawing for good (Electron on a Mac keeps its widget shown, not its compositor; one that came in out
  *  of sight or moved windows) shows its last picture, maybe the site before: it's hidden, then shown again, which shows both. */

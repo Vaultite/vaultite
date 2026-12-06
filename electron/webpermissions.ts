@@ -10,7 +10,7 @@ import { logger } from "../core/log.ts"
 
 const log = logger("browser")
 
-export const FREE = new Set(["clipboard-sanitized-write", "fullscreen", "pointerLock", "keyboardLock", "speaker-selection",
+const FREE = new Set(["clipboard-sanitized-write", "fullscreen", "pointerLock", "keyboardLock", "speaker-selection",
   "storage-access", "top-level-storage-access"])
 const UNLESS_BLOCKED = new Set(["notifications"])
 const ASKED: Record<string, string> = {
@@ -30,7 +30,7 @@ export function loadAnswers(): Answers {
 export const permissionOf = (profile: string, site: string, kind: string): boolean | undefined => loadAnswers()[profile]?.[site]?.[kind]
 export const allowedNow = (profile: string, site: string, kind: string) =>
   FREE.has(kind) || (UNLESS_BLOCKED.has(kind) ? permissionOf(profile, site, kind) !== false : permissionOf(profile, site, kind) === true)
-export type SiteChoice = "allow" | "block" | "ask"
+type SiteChoice = "allow" | "block" | "ask"
 export function choiceOf(profile: string, site: string, kind: string): SiteChoice {
   const said = permissionOf(profile, site, kind)
   return said === true || (said === undefined && (FREE.has(kind) || UNLESS_BLOCKED.has(kind))) ? "allow" : said === false ? "block" : "ask"

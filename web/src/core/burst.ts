@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
 import { trackSoon } from "@/core/unsaved"
 
-export const BURST_MS = 100
+const BURST_MS = 100
 
 export function useBurst(run: ((signal: AbortSignal) => void) | null, deps: unknown[], what: string, { wait = BURST_MS, leading = true } = {}) {
   const last = useRef(-Infinity)

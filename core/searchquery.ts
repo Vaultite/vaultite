@@ -331,7 +331,7 @@ export function highlighter(n: Node, where: "text" | "name" = "text"): (s: strin
   }
 }
 
-export type LineFinder = { lines: (text: string) => number[]; count: (text: string) => number }
+type LineFinder = { lines: (text: string) => number[]; count: (text: string) => number }
 export function lineFinder(n: Node, where: "text" | "name" = "text"): LineFinder {
   const ms = markers(n, where), marks = highlighter(n, where)
   if (!ms.every((m) => m.re)) {

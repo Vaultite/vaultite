@@ -5,6 +5,8 @@ import { panelsOf, sectionsOf, type PluginDir } from "../appsource.ts"
 import { readNewTab } from "../newtab.ts"
 import { defineOp, checkParams, type Op, type OpCtx, OpError, type Param } from "../ops.ts"
 import { switched } from "../pluginmeta.ts"
+import { PluginsConfig } from "../contracts/plugins.ts"
+import { isOn, optsIn, switchedOn, type Switches } from "../pluginson.ts"
 import { checkVaultPlugin, digestOf } from "../vaultplugins.ts"
 import { placePanel, readSidebars, sideOf } from "../sidebars.ts"
 import { API_VERSION } from "../version.ts"
@@ -37,19 +39,13 @@ export function pluginList(app: App): PluginInfo[] {
   const own = app.vaultPlugins.list().map((v): PluginInfo => ({ id: String(v.id), tier: "vault", dir: app.vault.abs(String(v.folder)), name: String(v.name),
     description: String(v.description ?? ""), requires: strings(v.requires), optIn: true, waiting: !!v.approval, edits: !!v.edits, ...(v.ai === true ? { ai: true } : {}) }))
   return [...app.app.map((p): PluginInfo => ({ id: p.id, tier: p.tier, dir: p.dir, name: p.manifest.name ?? p.id,
-    description: p.manifest.description ?? "", requires: p.manifest.requires ?? [], optIn: p.manifest.offByDefault === true,
+    description: p.manifest.description ?? "", requires: p.manifest.requires ?? [], optIn: optsIn(p.tier, p.manifest.offByDefault),
     ...(p.manifest.alwaysOn === true ? { alwaysOn: true } : {}), ...(p.manifest.ai === true ? { ai: true } : {}) })), ...own]
 }
 
-export function onOff(list: PluginInfo[], conf: Item) {
-  const disabled = strings(conf.disabled), enabled = strings(conf.enabled), aiOff = conf.ai === false
+export function onOff(list: PluginInfo[], conf: Switches) {
   const by = new Map(list.map((p) => [p.id, p]))
-  const own = (p: PluginInfo) => (p.alwaysOn || (p.optIn ? enabled.includes(p.id) : !disabled.includes(p.id)))
-  const on = (id: string, seen: string[] = []): boolean => {
-    const p = by.get(id)
-    return !!p && !seen.includes(id) && !(aiOff && p.ai) && own(p) && p.requires.every((r) => on(r, [...seen, id]))
-  }
-  return { own, on, aiOff }
+  return { own: (p: PluginInfo) => switchedOn(p, conf), on: (id: string) => isOn(by.get(id), conf, by), aiOff: !conf.ai }
 }
 
 function findPlugin(list: PluginInfo[], q: string) {
@@ -97,9 +93,9 @@ export function pluginOps(app: App): Op[] {
     if (want && p.tier === "vault" && !(await ctx?.refusal?.("allowing a vault plugin to run on this machine"))) {
       try { app.vaultPlugins.allow(p.id); allowed = true } catch { /* can't be read yet */ }
     }
-    const was = app.vault.config("plugins"), lists = { disabled: strings(was.disabled), enabled: strings(was.enabled) }
+    const was = app.vault.pluginsConfig(), lists = { disabled: was.disabled, enabled: was.enabled }
     const next = switched(lists, p.id, want, p.optIn)
-    const conf = app.vault.patchConfig("plugins", Object.fromEntries((["disabled", "enabled"] as const).filter((k) => next[k].join() !== lists[k].join()).map((k) => [k, next[k]])))
+    const conf = PluginsConfig.parse(app.vault.patchConfig("plugins", Object.fromEntries((["disabled", "enabled"] as const).filter((k) => next[k].join() !== lists[k].join()).map((k) => [k, next[k]]))))
     const saved = readSidebars(app.vault.config("sidebars"))
     const add = want && saved ? panelsOf(p).filter((d) => !d.hidden && !sideOf(saved, d.key)) : []
     if (add.length) {
@@ -130,7 +126,7 @@ off until turned on (they run code). Those marked "app" are part of the app: alw
     kind: "read",
     run: () => {
       const ps = pluginList(app)
-      const { own, on, aiOff } = onOff(ps, app.vault.config("plugins"))
+      const { own, on, aiOff } = onOff(ps, app.vault.pluginsConfig())
       return ps.map((p) => ({ id: p.id, name: p.name, tier: p.tier, on: on(p.id) && !p.waiting, switchedOn: own(p), requires: p.requires, description: p.description,
         ...(p.alwaysOn ? { alwaysOn: true } : {}), ...(p.ai ? { ai: true } : {}), ...(p.ai && aiOff ? { aiOff: true } : {}), ...(p.waiting ? { waiting: true } : {}), ...(p.edits ? { edits: true } : {}) }))
     },

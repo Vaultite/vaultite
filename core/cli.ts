@@ -95,8 +95,8 @@ export function homeEnv(env: Record<string, string | undefined>, e: { home?: tru
   return { ...env, VAULTITE_URL: home, ...(t && as && !t.includes("@") ? { VAULTITE_TERMINAL: `${t}@${as}` } : {}) }
 }
 
-export type Stdin = (implicit?: boolean) => Promise<string>
-export type CtxOptions = { url?: string; api?: Api; env?: Record<string, string | undefined>; stdin?: Stdin
+type Stdin = (implicit?: boolean) => Promise<string>
+type CtxOptions = { url?: string; api?: Api; env?: Record<string, string | undefined>; stdin?: Stdin
   client?: string; agent?: string }
 
 export class Ctx {

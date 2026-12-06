@@ -117,7 +117,7 @@ export function phoneOf(wid: string) {
   return n ? `+${n}` : ""
 }
 
-export function facebookName(html: string, id: string) {
+function facebookName(html: string, id: string) {
   const i = html.indexOf('"CurrentUserInitialData"')
   if (i < 0 || !/^\d+$/.test(id)) return null
   const data = html.slice(i, i + 3000)
@@ -126,7 +126,7 @@ export function facebookName(html: string, id: string) {
   try { return name ? nonempty(JSON.parse(`"${name}"`)) || null : null } catch { return null }
 }
 
-export function productHuntViewer(html: string): Who | null {
+function productHuntViewer(html: string): Who | null {
   const i = html.indexOf('"viewer":{"__typename":"Viewer"')
   if (i < 0) return null
   const viewer = html.slice(i, i + 20_000)

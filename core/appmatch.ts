@@ -24,7 +24,7 @@ function alike(said: string, word: string) {
   return said.length >= 5 && word.length >= 5 && edits(said, word, 2) <= (said.length >= 8 ? 2 : 1)
 }
 
-export function matchScore(said: string, f: Findable): number {
+function matchScore(said: string, f: Findable): number {
   const all = wordsOf(said), asked = all.filter((w) => !STOP.has(w))
   const qs = asked.length ? asked : all
   if (!qs.length) return 0

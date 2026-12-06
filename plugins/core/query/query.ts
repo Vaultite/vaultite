@@ -299,7 +299,7 @@ export function byKeys<T extends { path: string }>(sort: SortKey[], get: (x: T, 
 }
 
 export type Typed = (type: string, v: unknown) => unknown
-export function comparer(type: string | null | undefined, typed?: Typed): (a: unknown, b: unknown) => number {
+function comparer(type: string | null | undefined, typed?: Typed): (a: unknown, b: unknown) => number {
   if (!type) return compare
   if (type === "text") return (a, b) => (blank(a) || blank(b) ? compare(a, b) : byText.compare(text(unlink(a)), text(unlink(b))))
   if (!typed) return compare

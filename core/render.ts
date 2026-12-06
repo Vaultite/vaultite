@@ -106,7 +106,7 @@ type BlockSource =
   | { kind: "files"; collection: string; type: string; paths: string[] }
   | { kind: "settings"; plugin: string; label: string; path: string }
   | { kind: "live"; plugin: string; label: string; folders: { path: string; label: string }[] }
-export type BlockSources = {
+type BlockSources = {
   name: string; plugin: string | null; pluginName: string | null; on: boolean; description: string
   options: Item
   /** `line`: where its fence opens, 0-based, frontmatter counted. */

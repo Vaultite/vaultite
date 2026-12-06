@@ -12,7 +12,7 @@ import { agentTint } from "../core/agenttint.ts"
 import type { Ask } from "./cursorplaces.ts"
 import { NOTCHES, WINDOWS } from "./screenwire.ts"
 
-export type KnockHost = {
+type KnockHost = {
   /** Tell the server (the companion's socket). */
   say: (m: object) => boolean
   /** Whether anyone talks now: the companion speaking or at work on an ask, the user holding its Talk key or dictating. */
