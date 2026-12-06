@@ -6,6 +6,7 @@ import type { BRIDGE, Bridged } from "../../../core/desktop/ipc.ts"
 import type { Lights, LightsFrame, Translucency } from "../../../core/desktop/ipcwindows.ts"
 export type { Lights, LightsFrame, Translucency }
 export type { UpdateMode } from "../../../core/desktop/ipcupdates.ts"
+export type { MenuSnapshot } from "../../../core/desktop/ipcapp.ts"
 
 export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
@@ -24,27 +25,13 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   welcome?: () => Promise<boolean>
   computerUse?: () => Promise<Record<string, string>>
   pathOf: (file: File) => string
-  ready: () => Promise<string[]>
-  drawn?: () => Promise<void>
   on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
-  syncMenu?: (snap: MenuSnapshot) => Promise<unknown>
-  /** macOS asks for the microphone once; later answers come from System Settings. */
-  microphone?: () => Promise<boolean>
-  permission?: (id: string) => Promise<unknown>
-  notify?: (title: string, body: string) => Promise<boolean>
-  dock?: { set: (png: string | null) => Promise<unknown>; custom: () => Promise<boolean>; pick: () => Promise<string | null> }
   web?: WebPages
   apps?: AppWindows
   interfaceSize?: { on: (fn: (zoom: number) => void) => void }
   translucent?: { on: (fn: (t: Translucency) => void) => void }
   dictation?: DictationSource
   onboarding?: SetupApi
-}
-
-export type MenuSnapshot = {
-  commands: { id: string; name: string; keys: string[]; custom: boolean; on: boolean; checked?: boolean }[]
-  pinned: { path: string; title: string }[]
-  recent: { path: string; title: string }[]
 }
 
 /** Where a web page is (its address), what it's called and what it can do now. */

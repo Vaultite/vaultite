@@ -2,7 +2,6 @@ import { app, dialog, ipcMain, nativeImage, Notification, type OpenDialogOptions
 import { AppWindow } from "./appwindow.ts"
 import fs from "node:fs"
 import path from "node:path"
-import type { MenuSnapshot } from "./menu.ts"
 import { MENU } from "./callwire.ts"
 import { stripKit, webHandlers } from "./web.ts"
 import { modeChanged, pageSafe, restartToUpdate, updatable, windowReady } from "./updates.ts"
@@ -24,6 +23,7 @@ import { folderName, handle, serve, serveSync, str, who } from "./handle.ts"
 import { DIALOGS, FILES } from "../core/desktop/ipcfiles.ts"
 import { WINDOWS } from "../core/desktop/ipcwindows.ts"
 import { UPDATES } from "../core/desktop/ipcupdates.ts"
+import { APP } from "../core/desktop/ipcapp.ts"
 import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
@@ -125,14 +125,6 @@ serveSync(DIALOGS, {
         : dialog.showMessageBoxSync(parent, { message: "", ...o })
   },
 })
-handle("app:ready", (w) => {
-  if (!w) return []
-  w.ready = true
-  windowReady(w)
-  shellReady(w)
-  return w.queue.splice(0)
-})
-handle("app:drawn", (w) => { if (w) pageDrawn(w.win) })
 serve(UPDATES, {
   "app:update-restart": () => restartToUpdate(true),
   "app:updates": () => ({ mode: updates, available: updatable() }),
@@ -149,34 +141,6 @@ serve(UPDATES, {
     setHelperPrefs({ ...helperPrefs, login: on })
     save()
   },
-})
-handle("menu:sync", (w, snap: MenuSnapshot) => {
-  const menu = MENU.safeParse(snap).data
-  if (!w || !menu) return
-  w.menu = menu
-  if (focusedVault() === w) buildMenu()
-})
-// macOS asks once whether Vaultite may use the microphone; the page's getUserMedia works only after.
-handle("media:microphone", async () => !MAC || systemPreferences.askForMediaAccess("microphone"))
-handle("app:permission", (_w, id: string) => { if (MAC) return macPermissions().then((p) => p.permissionAct(str(id))) })
-// A Notification nothing refers to is collected, and its click lost.
-const shown = new Set<Notification>()
-handle("dock:set", (_w, png: string | null) => {
-  if (png === null) fs.rmSync(DOCK_ICON(), { force: true })
-  else {
-    const img = nativeImage.createFromDataURL(str(png))
-    if (img.isEmpty()) throw new Error("not an image")
-    fs.writeFileSync(DOCK_ICON(), img.toPNG())
-  }
-  applyDockIcon()
-})
-handle("dock:custom", () => fs.existsSync(DOCK_ICON()))
-handle("dock:pick", async (w) => {
-  const opts = { properties: ["openFile"], filters: [{ name: "Images", extensions: Object.keys(IMAGE_TYPES) }] } satisfies OpenDialogOptions
-  const r = w ? await dialog.showOpenDialog(w.win, opts) : await dialog.showOpenDialog(opts)
-  const file = r.canceled ? null : r.filePaths[0]
-  const type = file && IMAGE_TYPES[path.extname(file).slice(1).toLowerCase()]
-  return file && type ? `data:${type};base64,${fs.readFileSync(file).toString("base64")}` : null
 })
 const CONTROLS_WIDTH = 138 // (three caption buttons of 46 DIP)
 serve(WINDOWS, {
@@ -251,22 +215,60 @@ serve(WINDOWS, {
   "window:zoom-step": (_, step) => zoomBy(step),
 })
 
-handle("app:notify", (w, title: string, body: string) => new Promise<boolean>((resolve) => {
-  if (!w || !Notification.isSupported()) return resolve(false)
-  const n = new Notification({ title: str(title).slice(0, 120), body: typeof body === "string" ? body.slice(0, 300) : "" })
-  const done = (clicked: boolean) => { shown.delete(n); resolve(clicked) }
-  n.on("click", () => {
-    if (w.win.isMinimized()) w.win.restore()
-    w.win.show()
-    w.win.focus()
-    app.focus({ steal: true })
-    done(true)
-  })
-  n.on("close", () => done(false))
-  n.on("failed", () => done(false))
-  shown.add(n)
-  n.show()
-}))
+// A Notification nothing refers to is collected, and its click lost.
+const shown = new Set<Notification>()
+serve(APP, {
+  "app:ready": ({ w }) => {
+    if (!w) return []
+    w.ready = true
+    windowReady(w)
+    shellReady(w)
+    return w.queue.splice(0)
+  },
+  "app:drawn": ({ w }) => { if (w) pageDrawn(w.win) },
+  "app:notify": ({ w }, title, body) => new Promise<boolean>((resolve) => {
+    if (!w || !Notification.isSupported()) return resolve(false)
+    const n = new Notification({ title: title.slice(0, 120), body: body.slice(0, 300) })
+    const done = (clicked: boolean) => { shown.delete(n); resolve(clicked) }
+    n.on("click", () => {
+      if (w.win.isMinimized()) w.win.restore()
+      w.win.show()
+      w.win.focus()
+      app.focus({ steal: true })
+      done(true)
+    })
+    n.on("close", () => done(false))
+    n.on("failed", () => done(false))
+    shown.add(n)
+    n.show()
+  }),
+  "app:permission": async (_, id) => { if (MAC) await (await macPermissions()).permissionAct(id) },
+  // macOS asks once whether Vaultite may use the microphone; the page's getUserMedia works only after.
+  "media:microphone": async () => !MAC || systemPreferences.askForMediaAccess("microphone"),
+  "menu:sync": ({ w }, snap) => {
+    const menu = MENU.safeParse(snap).data
+    if (!w || !menu) return
+    w.menu = menu
+    if (focusedVault() === w) buildMenu()
+  },
+  "dock:set": (_, png) => {
+    if (png === null) fs.rmSync(DOCK_ICON(), { force: true })
+    else {
+      const img = nativeImage.createFromDataURL(png)
+      if (img.isEmpty()) throw new Error("not an image")
+      fs.writeFileSync(DOCK_ICON(), img.toPNG())
+    }
+    applyDockIcon()
+  },
+  "dock:custom": () => fs.existsSync(DOCK_ICON()),
+  "dock:pick": async ({ w }) => {
+    const opts = { properties: ["openFile"], filters: [{ name: "Images", extensions: Object.keys(IMAGE_TYPES) }] } satisfies OpenDialogOptions
+    const r = w ? await dialog.showOpenDialog(w.win, opts) : await dialog.showOpenDialog(opts)
+    const file = r.canceled ? null : r.filePaths[0]
+    const type = file && IMAGE_TYPES[path.extname(file).slice(1).toLowerCase()]
+    return file && type ? `data:${type};base64,${fs.readFileSync(file).toString("base64")}` : null
+  },
+})
 handle("apps:reopen", (w) => {
   if (!w) throw new Error("no vault here")
   const p = w.vault.path, server = w.server

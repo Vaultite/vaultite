@@ -1,10 +1,11 @@
 import type { z } from "zod"
+import { APP } from "./ipcapp.ts"
 import { DIALOGS, FILES } from "./ipcfiles.ts"
 import type { Call, Row } from "./ipcrow.ts"
 import { UPDATES } from "./ipcupdates.ts"
 import { WINDOWS } from "./ipcwindows.ts"
 
-export const IPC = { ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES }
+export const IPC = { ...FILES, ...DIALOGS, ...WINDOWS, ...UPDATES, ...APP }
 export type Channel = keyof typeof IPC
 
 type Leaf = Channel | { sync: Channel }
@@ -34,6 +35,13 @@ export const BRIDGE = {
   learnWord: maybeMissing("text:learn"),
   restartToUpdate: "app:update-restart",
   updates: maybeMissing({ get: "app:updates", set: "app:updates-set", safe: "app:update-safe" }),
+  ready: "app:ready",
+  drawn: maybeMissing("app:drawn"),
+  notify: maybeMissing("app:notify"),
+  permission: maybeMissing("app:permission"),
+  microphone: maybeMissing("media:microphone"),
+  syncMenu: maybeMissing("menu:sync"),
+  dock: maybeMissing({ set: "dock:set", custom: "dock:custom", pick: "dock:pick" }),
   login: maybeMissing({ get: "app:login", set: "app:login-set" }),
 } satisfies Bridge
 
