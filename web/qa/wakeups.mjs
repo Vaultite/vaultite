@@ -10,9 +10,11 @@ const { args: [B0, CALLBACKS], browser, check, watch, done } = await qa(import.m
 const B = B0.endsWith("/") ? B0 : `${B0}/`
 const PRINT = process.argv.includes("--print")
 const SECS = { shown: 60, hidden: 30 }
-// Callbacks a minute (one note; the page's measured ~15 shown, ~3 hidden; the server's 1782, 163 of them timers, and 340, 106): a new poll shows here.
+// Callbacks a minute (one note; the page's ~15 shown, ~3 hidden; the server's 1782, 163 timers, and 340, 106; on macOS 2450 and 394, its 4 walks a minute shown): a new poll shows here.
 const LIMITS = { shown: 30, hidden: 30 }
-const SERVER = { shown: { all: 1900, timers: 175 }, hidden: { all: 355, timers: 115 } }
+const SERVER = process.platform === "darwin"
+  ? { shown: { all: 2600, timers: 175 }, hidden: { all: 420, timers: 115 } }
+  : { shown: { all: 1900, timers: 175 }, hidden: { all: 355, timers: 115 } }
 
 /** What the server's loop ran so far, by kind (tools/test/callbackcount.ts): its own count, the same on any machine, busy or not. */
 async function serverRan() {
