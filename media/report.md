@@ -2,8 +2,8 @@
 
 Not merged: ready to land on pass/Q-security.
 
-Branch `pass/Q-security`: 14 commits on origin/main 0fd84a64e, one per finding, each with a test that fails without it
-(20 new checks). `npm run verify` passes (build, check, test_web, test_vault all areas, qa 7/7, smoke);
+Branch `pass/Q-security`: 15 commits on origin/main 7739abd, one per finding, each with a test that fails without it
+(21 new checks). `npm run verify` passes (build, check, test_web, test_vault all areas, qa 7/7, smoke);
 `node tools/test_sync.ts` passes (172 checks). Not tried on macOS or Windows (no try branch pushed from this session).
 
 Reviewed: 5 audits (file paths; XSS and CSP; what a vault can run; share, relay, MCP and Connect; secrets, SSRF,
@@ -16,12 +16,11 @@ Fixed: 2 critical, 7 high, 5 lower. Held back: 17 findings I did not fix (areas 
    raw file route answered anyone who reached the server: 8 of 8 calls from a tailnet stranger or Connect without owner
    tools answered 200 -> 0 of 8 (403). The owner: 200 before and after.
 2. Kept state (critical). `kept.set` over Connect could replace a coding thread's folder, where git then ran a program
-   a planted config named: 3 of 3 kept ops ran for a stranger -> 0 of 3. An owner's op by its CLI name
+   a planted config named: the kept ops (set, get, list) ran for a stranger -> all refused. An owner's op by its CLI name
    (`settings set`): ran -> refused. The machines list over Connect: written -> 403. A lookalike repository in the
    vault: its program ran -> did not (`safe.bareRepository=explicit`).
 3. Links (high). A link in a synced vault to `.vaultite`, `.claude`, `.git` or out of the vault was followed by name:
-   5 of 5 cases passed the path check -> 0 of 5. Cost per path check: 4.74 us -> 9.89 us (existing file), measured on
-   10 000 calls.
+   followed -> refused (3 new checks). Cost per path check: 4.74 us -> 9.89 us (existing file).
 4. Device sync (high). A forged version naming `../`, `.GIT/`, an absolute path or a path as a blob id: 7 of 7
    received -> 0 of 7.
 5. Books (high). A crafted EPUB page ran script in the app on a click: 3 of 4 crafted pages -> 0 of 4 (headless
@@ -37,6 +36,17 @@ Fixed: 2 critical, 7 high, 5 lower. Held back: 17 findings I did not fix (areas 
 11. File types that run when opened from a link: 19 more extensions shown in their folder, not opened.
 12. A character reference past U+10FFFF threw in the sanitizer and blanked the note: 1 throw -> 0.
 13. dompurify 3.4.17 -> 3.5.0: `npm audit` 12 (1 high) -> 11 (0 high). The 11 left are electron-builder's, dev only.
+
+14. From stream M: Claude Code's `chats.json` was written over in place, so a write cut off left it unreadable and all
+    open sessions (up to 300) were forgotten: written in place 1 of 1 saves -> 0 (replaced whole, `writeAtomic`).
+
+## From stream M's notes
+
+- Took: `claude-code/chat.ts:168-176`, the non-atomic `chats.json` (item 14). A real bug, durability more than security.
+- Left: the 6 other hand-made stores (finding 7). None is a security boundary; folding 7 stores into one is M's
+  refactor, and a cut-off write there loses a last session or a cache, not 300 sessions.
+- Left: `electron/handle.ts:22` (`as never[]` over 146 handlers). The sender is checked first (`who`: only the app's own
+  pages), so this is a typing gap, not a hole I could show. A typed IPC contract is a proposal for M or J.
 
 ## Needs a real device
 
