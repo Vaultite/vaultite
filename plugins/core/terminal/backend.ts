@@ -196,7 +196,7 @@ export function serverFiles(name: string, v = PROTOCOL): ServerFiles {
 export type ServerFiles = { files: string; socket: string }
 /** Opening a Windows pipe to look would take one of its instances. */
 const markOf = (f: ServerFiles) => (WIN ? `${f.files}.pid` : f.socket)
-const there = (f: string) => new Promise<boolean>((ok) => fs.stat(f, (e) => ok(!e)))
+const there = (f: string) => fs.existsSync(f)
 function handedOver(socket: string): ServerFiles[] {
   if (WIN) return []
   const dir = path.dirname(socket), prefix = path.basename(oldSocket(socket, 0)).slice(0, -1)
@@ -260,7 +260,7 @@ export function termdBackend(name: string, o: { daemon: string; log?: (...a: unk
   }
   async function running(): Promise<Wire | null> {
     if (ctl) return ctl.catch(() => null)
-    if (!(await there(mark)) && !(await Promise.all(olds().map((f) => there(markOf(f))))).some(Boolean)) return null
+    if (!there(mark) && !olds().some((f) => there(markOf(f)))) return null
     return control().catch(() => null)
   }
 
@@ -353,7 +353,7 @@ export function localBackend(o: { log?: (...a: unknown[]) => void; oldServers?: 
     return w
   }
   const olds = o.oldServers ?? []
-  const adoptNow = async () => !!olds.length && (await Promise.all(olds.map((f) => there(markOf(f))))).some(Boolean) && !!(await o.adoptOld?.().catch(() => false))
+  const adoptNow = async () => olds.some((f) => there(markOf(f))) && !!(await o.adoptOld?.().catch(() => false))
   let ctl: Promise<Wire> | null = null
   const control = () => (ctl ??= open().then(async (w) => {
     client.follow(w)
