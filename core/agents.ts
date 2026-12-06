@@ -45,11 +45,11 @@ function daysOf(v: unknown) {
   return days
 }
 
-/** A JSON text (its bytes too) parsed as `schema`, or undefined when it isn't JSON or isn't one. */
-export function parseJson<T>(v: unknown, schema: z.ZodType<T>): T | undefined {
-  let json: unknown
-  try { json = JSON.parse(v instanceof Uint8Array ? Buffer.from(v).toString("utf8") : String(v)) } catch { return undefined }
-  return schema.safeParse(json).data
+/** A JSON text (its bytes too) as `schema`, else undefined; with no schema, its value, or null when it isn't JSON. */
+export function parseJson<T = ReturnType<typeof JSON.parse>>(v: unknown, schema?: z.ZodType<T>): T | undefined {
+  let json: ReturnType<typeof JSON.parse> = null
+  try { json = JSON.parse(v instanceof Uint8Array ? Buffer.from(v).toString("utf8") : String(v)) } catch { if (schema) return undefined }
+  return schema ? schema.safeParse(json).data : json
 }
 /** A number as stored, else 0. */
 export const numberOf = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0)

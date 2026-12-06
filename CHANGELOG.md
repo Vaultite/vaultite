@@ -6,6 +6,14 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugin API: a list that draws only the rows near the screen gives `useSelectable` its `order` (every key, in
+  order), and Select all and a shift-click's run reach the rows not drawn.
+- Claude Code: plan limits never hold a page while the `claude` program answers (a Today page took 17.6 s on one
+  machine): the block shows the last answer, kept across restarts, and the new one once it's in.
+- Plugins: a stylesheet a vault plugin imports loads with the part that imports it, not at every start: with
+  Excalidraw on, the app's start loads 248 KB less (its start bundle 248.8 KB before, 0.5 KB now).
+- Plugins: Cursor, Hermes, OpenClaw and OpenCode read usage and conversations again (their released versions
+  crashed since 0.15.0, when the agents API's `parseJson` began requiring a schema; a call without one works again).
 - The app loads 60 KB less code before it draws: the Files settings, the Dictations and Cloud sessions pages and the
   web viewer's Sites load when first opened.
 - Graph, databases and search on a big vault: after a change to the vault (an agent writing, a new or renamed note)
