@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Claude Code chats: a crash or power cut while the open sessions were being saved no longer forgets them all (the
+  file is replaced whole).
 - Security: a download by an AI app from outside this machine (the agents' browser) follows no redirect, and no
   public name, to this machine, its network or the tailnet.
 - Security: a folder or file elsewhere on this machine (`vau open ~/Projects`, a folder dragged in) is taken in, read
