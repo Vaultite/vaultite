@@ -255,7 +255,7 @@ function pluginTargets(b: Bundle, host: Host): Map<string, boolean> | null {
   return out
 }
 
-function switchedOn(conf: Item, id: string, optIn: boolean) {
+export function switchedOn(conf: Item, id: string, optIn: boolean) {
   return optIn ? strs(conf.enabled).includes(id) : !strs(conf.disabled).includes(id)
 }
 
