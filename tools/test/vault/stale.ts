@@ -66,8 +66,20 @@ async function links($: VaultTest, told: string) {
     check(`stale${told}: a note behind a link out of the vault, edited there, is read again at the next request`, !!vault.entries.get("Stale/Linked/Far.md")?.body.includes("edited"), vault.entries.get("Stale/Linked/Far.md")?.body)
     fs.rmSync(path.join(VAULT, "Stale/Linked"))
     await asked($)
+    const lamp = path.join(out, "stalelamp"), named = async () => (await asked($))[1].find((p: Any) => p.id === "stalelamp")?.name ?? null
+    const manifest = (name: string) => fs.writeFileSync(path.join(lamp, "manifest.json"), JSON.stringify({ id: "stalelamp", name, description: "Made up." }))
+    fs.mkdirSync(lamp)
+    manifest("Lamp")
+    fs.symlinkSync(lamp, path.join(VAULT, ".vaultite/plugins/stalelamp"))
+    const names = [await named()]
+    manifest("Lamp, renamed where no watcher looks")
+    names.push(await named())
+    check(`stale${told}: a vault plugin linked from outside the vault (one being written), edited there, is as edited at the next request`, JSON.stringify(names) === '["Lamp","Lamp, renamed where no watcher looks"]', names)
+    fs.rmSync(path.join(VAULT, ".vaultite/plugins/stalelamp"))
+    await asked($)
   } finally {
     fs.rmSync(path.join(VAULT, "Stale/Linked"), { force: true })
+    fs.rmSync(path.join(VAULT, ".vaultite/plugins/stalelamp"), { force: true })
     fs.rmSync(out, { recursive: true, force: true })
   }
 }
