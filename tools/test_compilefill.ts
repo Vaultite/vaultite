@@ -46,16 +46,19 @@ const CACHE = codeCacheDir(moved), filledAt = fs.existsSync(CACHE)
 const writable = (on: boolean) => { for (const f of fs.readdirSync(CACHE, { recursive: true, encoding: "utf8" }).map((f) => path.join(CACHE, f)).concat(CACHE)) fs.chmodSync(f, on ? 0o755 : 0o555) }
 if (filledAt) writable(false)
 const load = ["early.ts", "main.ts"].map((f) => pathToFileURL(path.join(moved, "electron", f)).href)
+const aFullPipeDropsLines_aFileKeepsThem = path.join(tmp, "launch-said.log"), keptLines = fs.openSync(aFullPipeDropsLines_aFileKeepsThem, "w")
 const launch = spawnSync(electron, ["--input-type=module", "-e", `import module from "node:module"
 import { ownCompileCache } from ${JSON.stringify(pathToFileURL(path.join(moved, "electron", "shell", "compilecache.mjs")).href)}
 const chosen = ownCompileCache(${JSON.stringify(moved)})
 console.log(JSON.stringify(chosen))
 if (chosen) module.enableCompileCache({ directory: chosen, portable: true })
 for (const u of ${JSON.stringify(load)}) try { await import("data:text/javascript," + encodeURIComponent("import " + JSON.stringify(u) + "; import { never } from 'node:path'")) } catch {}`],
-{ encoding: "utf8", env: { ...process.env, NODE_DISABLE_COMPILE_CACHE: undefined, ELECTRON_RUN_AS_NODE: "1", NODE_DEBUG_NATIVE: "COMPILE_CACHE" } })
+{ encoding: "utf8", stdio: ["ignore", "pipe", keptLines], env: { ...process.env, NODE_DISABLE_COMPILE_CACHE: undefined, ELECTRON_RUN_AS_NODE: "1", NODE_DEBUG_NATIVE: "COMPILE_CACHE" } })
+fs.closeSync(keptLines)
+const launchSaid = fs.readFileSync(aFullPipeDropsLines_aFileKeepsThem, "utf8")
 if (filledAt) writable(true)
 const chosen = launch.stdout.split("\n")[0]?.trim()
-const ours = launch.stderr.split(/\r?\n/).filter((l) => l.includes(`${pathToFileURL(fs.realpathSync(moved)).href}/electron/`))
+const ours = launchSaid.split(/\r?\n/).filter((l) => l.includes(`${pathToFileURL(fs.realpathSync(moved)).href}/electron/`))
 const said = (re: RegExp) => ours.filter((l) => re.test(l))
 const stripped = said(/retrieving transpile cache for StrippedTypeScript .*success/), compiled = said(/V8 code cache for ESM .* was accepted/)
 const missed = said(/no transpile cache|was rejected|no such file/)
@@ -63,6 +66,6 @@ if (process.getuid?.() === 0) skip("a root's filled cache is the one it ships on
 else {
   check("a root's filled cache is the one it ships once moved and read only (shell/compilecache.mjs)", filledAt && chosen === JSON.stringify(CACHE), { filledAt, chosen, CACHE })
   check("...and answers for every module the first window loads: none stripped or compiled again", stripped.length > 30 && !missed.length && compiled.length >= stripped.length,
-    { stripped: stripped.length, compiled: compiled.length, missed: missed.slice(0, 5), lines: ours.length, status: launch.status, signal: launch.signal, error: launch.error?.message, said: launch.stderr.slice(0, 300), end: launch.stderr.slice(-600) })
+    { stripped: stripped.length, compiled: compiled.length, missed: missed.slice(0, 5), lines: ours.length, status: launch.status, signal: launch.signal, error: launch.error?.message, said: launchSaid.slice(0, 300), end: launchSaid.slice(-600) })
 }
 await exit(summary("compilefill", began))
