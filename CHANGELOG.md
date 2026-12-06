@@ -34,6 +34,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   folder (`.vaultite`, `.claude`, `.git`) is refused like the folder itself, one out of the vault is followed only for
   the owner, and an AI app writing through one asks first. Over Vaultite Connect without owner tools, agents' and
   apps' hidden folders and vault plugins' code stay this Mac's even with hidden files shown.
+- Mac and desktop: a key you set in hotkeys.json takes ⌘R, ⇧⌘R or ⌥⌘I from the Developer menu's Reload, Force reload
+  and developer tools, so your command runs instead of the window reloading (#36).
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

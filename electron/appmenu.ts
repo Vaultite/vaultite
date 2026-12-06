@@ -81,6 +81,13 @@ function buildMenu() {
     maximize: () => { const f = AppWindow.getFocusedWindow(); if (f) { if (f.isMaximized()) f.unmaximize(); else f.maximize() } },
     showLogs: () => { fs.mkdirSync(app.getPath("logs"), { recursive: true }); void shell.openPath(app.getPath("logs")) },
     sandbox: () => { sandbox().catch(() => {}) },
+    dev: (what) => (_i, from) => {
+      const f = from ?? BaseWindow.getFocusedWindow()
+      if (!(f instanceof AppWindow)) return
+      if (what === "reload") f.webContents.reload()
+      else if (what === "forceReload") f.webContents.reloadIgnoringCache()
+      else f.webContents.toggleDevTools()
+    },
     onTop: (_i, from) => {
       const f = from ?? BaseWindow.getFocusedWindow()
       if (f instanceof AppWindow && ([...wins.values()].some((x) => x.win === f) || popouts.has(f.webContents))) f.webContents.send("vaultite", { type: "command", id: "window:on-top" })
