@@ -514,7 +514,6 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `optimistic(change, write, failed)`: A tap answered at once: change the store now, then write; a failed write brings the server's back and says so.
 - `orderRuns(list)`: The panel's order: needs you, then working, then at rest; the ones at rest newest first, the others oldest first (as they started: a new one doesn't push the rest down).
 - `otherMachines(list, plugin?)`: The other machines that are online and have `plugin` on (all online ones without it).
-- `outsidePath(to)`
 - `outsidePaths()`
 - `overConnect()`: Used through Vaultite Connect, without owner tools.
 - `PageCtx`: What a page view gets: the file as it is in the editor, the page's name, where it's drawn, and which plugins are off.
@@ -797,7 +796,6 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `takeSchemeLink(url, mod?)`: A plugin that's on takes this link of another app's scheme (`<app>://`): whether one did.
 - `takeSpans()`: The spans ended since the last call.
 - `Target`
-- `targetString(t)`
 - `TargetView({ store, to, close, setTarget })`: A tab's target drawn outside the panes, in a sheet (a glance): a file as a sheet shows one, a plugin's view as its tab draws it, filling the sheet when it fills a pane.
 - `TerminalAgent`
 - `terminalId(asked?)`: A new terminal session id: 8 letters and digits.
@@ -922,7 +920,6 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useWorkspaceVersion()`: Redraws when the current workspace or what's kept in it changes; answers a number that changes then.
 - `useZoomTarget(ref, zoom, { fit, keyboardIn }?)`: ⌘+ ⌘- ⌘0 zoom what `ref` draws while the keyboard is in it or (but for one part of a page: `keyboardIn`) it's in the focused pane (null: they don't).
 - `valueLabel(d, v)`
-- `vaultPath(to)`
 - `vaultSidebars(prefs?)`: sidebars.json's setup: as saved, or the default while it's unset (what a workspace without its own shows).
 - `viewArg(to, name?)`
 - `ViewCtx`
@@ -930,7 +927,6 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `viewImage(img, name?)`
 - `viewInfo(to, disabled?, pane?)`: A view as it shows in a tab (`view:terminal/abc`): its label, icon and state, as its tab draws them (a pinned one too); `pane`: the pane's id, for what's that pane's (its icon's action).
 - `viewMenuItems(target, disabled?)`: The items the plugins that are on add to a view's menus (`viewMenu`), for its tab's target.
-- `viewName(to)`
 - `viewOnScreen(target, disabled?)`: Whether what a view target shows is on screen in another form (its view's `onScreen`).
 - `viewPinLabel(target, disabled?)`: A pinned view's name now, when its view knows it (its `pinLabel`: a web page's title, once loaded), else null.
 - `viewSaid(to)`
@@ -950,7 +946,6 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `WebPageState`: Where a web page is (its address), what it's called and what it can do now.
 - `webPlace(to)`
 - `WebSite`
-- `webTarget(url, container?)`
 - `WeeksGrid({ tip, tint, goal, weeks, onOpen })`
 - `weekStart(s)`
 - `wheelScale(px)`

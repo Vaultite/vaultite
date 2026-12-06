@@ -1,3 +1,5 @@
+import { isOutside } from "./fileprops.ts"
+
 /** What a tab shows, read from its target string (a pane's `to`); a view's `arg` is all that follows its name, as its plugin reads it. */
 export type Target =
   | { kind: "file"; path: string }
@@ -5,12 +7,11 @@ export type Target =
   | { kind: "view"; name: string; arg?: string }
   | { kind: "page"; id: string }
 
-import { isOutside } from "./fileprops.ts"
-
 const FILE = "file:", VIEW = "view:"
+const outside = (path: string): boolean => isOutside(path)
 
 export function parseTarget(to: string): Target {
-  if (to.startsWith(FILE)) { const path = to.slice(FILE.length); return isOutside(path) ? { kind: "outside", abs: path } : { kind: "file", path } }
+  if (to.startsWith(FILE)) { const path = to.slice(FILE.length); return outside(path) ? { kind: "outside", abs: path } : { kind: "file", path } }
   if (!to.startsWith(VIEW)) return { kind: "page", id: to }
   const rest = to.slice(VIEW.length), at = rest.indexOf("/")
   return at < 0 ? { kind: "view", name: rest } : { kind: "view", name: rest.slice(0, at), arg: rest.slice(at + 1) }
@@ -33,18 +34,9 @@ export const isFileTarget = (to: string) => to.startsWith(FILE)
 export const isViewTarget = (to: string) => to.startsWith(VIEW)
 export const isViewOf = (to: string, name: string) => to === VIEW + name || to.startsWith(`${VIEW}${name}/`)
 
-export function tabPath(to: string) {
-  const t = parseTarget(to)
-  return t.kind === "file" ? t.path : t.kind === "outside" ? t.abs : null
-}
-export function vaultPath(to: string) {
-  const t = parseTarget(to)
-  return t.kind === "file" ? t.path : null
-}
-export function outsidePath(to: string) {
-  const t = parseTarget(to)
-  return t.kind === "outside" ? t.abs : null
-}
+export const tabPath = (to: string) => (to.startsWith(FILE) ? to.slice(FILE.length) : null)
+export function vaultPath(to: string) { const p = tabPath(to); return p === null || outside(p) ? null : p }
+export function outsidePath(to: string) { const p = tabPath(to); return p !== null && outside(p) ? p : null }
 export function viewName(to: string) {
   const t = parseTarget(to)
   return t.kind === "view" ? t.name : null
@@ -65,10 +57,7 @@ export function webPlace(to: string): { url: string; container?: string } | null
 
 const enc = encodeURIComponent
 const decoded = (s: string) => { try { return decodeURIComponent(s) } catch { return s } }
-export function hashOf(to: string) {
-  const t = parseTarget(to)
-  return t.kind === "page" ? t.id : `${t.kind === "view" ? "view" : "file"}/${enc(to.slice(5))}`
-}
+export const hashOf = (to: string) => (to.startsWith(FILE) ? `file/${enc(to.slice(5))}` : to.startsWith(VIEW) ? `view/${enc(to.slice(5))}` : to)
 export function targetOf(hash: string) {
   if (hash.startsWith("file/")) return FILE + decoded(hash.slice(5))
   if (hash.startsWith("view/")) return VIEW + decoded(hash.slice(5))
