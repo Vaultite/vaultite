@@ -6,6 +6,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Export to PDF in the desktop app keeps a long note's end: a note whose last page was full lost its last lines.
 - The companion's log replaces Conversations: one stream across days in the right sidebar and its own page, named after
   the companion (Vaulty unless you set its Name), its face in the heading. What you said, from where when it wasn't
   here, what it did on one line that unfolds, its answer; each session as a card where it started, a line when it

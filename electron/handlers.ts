@@ -99,6 +99,8 @@ serve(VAULTS, {
     return failed
   },
 })
+// Electron's printToPDF margins (1 cm) on top of the page's @page ones cut the end of a full last page (issue #101).
+const NO_MARGINS = { top: 0, bottom: 0, left: 0, right: 0 }
 serve(FILES, {
   "files:copy-in": ({ w }, paths, folder, move) => {
     if (!w) throw new Error("no vault here")
@@ -114,7 +116,7 @@ serve(FILES, {
     const r = await dialog.showSaveDialog(w.win, { defaultPath: path.join(app.getPath("downloads"), file), filters: [{ name: "PDF", extensions: ["pdf"] }] })
     if (r.canceled || !r.filePath) return null
     const letter = ["US", "CA", "MX", "PH"].includes(app.getLocaleCountryCode())
-    const pdf = await w.win.webContents.printToPDF({ printBackground: true, pageSize: letter ? "Letter" : "A4", preferCSSPageSize: true })
+    const pdf = await w.win.webContents.printToPDF({ printBackground: true, pageSize: letter ? "Letter" : "A4", preferCSSPageSize: true, margins: NO_MARGINS })
     fs.writeFileSync(r.filePath, pdf)
     return r.filePath
   },

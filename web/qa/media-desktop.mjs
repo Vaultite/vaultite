@@ -6,6 +6,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { ROOT, qa, until, wait } from "./lib/qa.mjs"
+import { app as appOf } from "./lib/app.mjs"
 
 const { args: [VAULT], check, watch, done } = await qa(import.meta.url, { chrome: false })
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "vau-media-desktop-"))
@@ -29,7 +30,6 @@ const palette = async (name) => {
   await win.keyboard.press("Enter"); await wait(600)
 }
 
-// Export to PDF: the save dialog answered with a path here.
 const pdf = path.join(TMP, "Printed.pdf")
 await app.evaluate(({ dialog }, pdf) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: pdf }) }, pdf)
 await win.goto(`${origin}/#file/${encodeURIComponent("Qa media/Printed.md")}`); await wait(1500)
@@ -38,6 +38,24 @@ check("Export to PDF saves the file the dialog names", await until(() => fs.exis
 check("a PDF", fs.existsSync(pdf) && fs.readFileSync(pdf).subarray(0, 5).toString() === "%PDF-")
 check("then the window is as it was", await until(async () => (await win.locator("#vau-print").count()) === 0, 10000) && await win.title() !== "Printed")
 check("a toast says where it went", await until(async () => (await win.getByText("Saved Printed.pdf").count()) > 0, 10000))
+
+const WORDS = "the lighthouse keeper wrote down every ship that passed and the weather it brought along with the time".split(" ")
+const para = (n) => Array.from({ length: 40 + (n * 7) % 50 }, (_, i) => WORDS[(n * 3 + i) % WORDS.length]).join(" ")
+const cut = []
+for (let n = 0; n < 14; n++) {
+  const name = `Long ${n}`, file = path.join(TMP, `${name}.pdf`)
+  const body = Array.from({ length: 16 + n }, (_, i) => para(i)).join("\n\n")
+  fs.writeFileSync(path.join(VAULT, "Qa media", `${name}.md`), `${body}\n\nThe [end](https://example.com/the-end-${n}).\n`)
+  await app.evaluate(({ dialog }, file) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: file }) }, file)
+  await win.goto("about:blank")
+  await win.goto(`${origin}/#file/${encodeURIComponent(`Qa media/${name}.md`)}`)
+  await win.locator(".cm-content").filter({ hasText: "the lighthouse keeper wrote" }).waitFor({ timeout: 15000 })
+  await appOf(win).idle()
+  await palette("Export to PDF")
+  await until(async () => fs.existsSync(file) && (await win.locator("#vau-print").count()) === 0, 15000)
+  if (!fs.existsSync(file) || !fs.readFileSync(file).includes(`the-end-${n}`)) cut.push(name)
+}
+check("a long note's PDF keeps its end (a link: in the PDF only if its page was), wherever it falls on the last page", !cut.length, cut.join(", "))
 
 // Recording, when macOS already answered for the microphone (Linux has no such permission: the fake one is there).
 const mic = await app.evaluate(({ systemPreferences }) => systemPreferences.getMediaAccessStatus?.("microphone") ?? "granted")
