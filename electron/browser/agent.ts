@@ -897,6 +897,7 @@ serve("agent:close", async (_win, tab) => {
   return { tab: p.id }
 })
 const SHOT_WIDTH = 1280
+const CHROME_DEFAULT_MARGINS = "@page { margin: 1cm }"
 async function unexposed(p: EnginePage) {
   await p.wake()
   if (await exposed(p)) throw new Error("the page shows a secret the app filled (a password shown, a one-time code): no picture of it now")
@@ -911,7 +912,8 @@ serve("agent:screenshot", async (_win, tab) => {
 })
 serve("agent:pdf", async (_win, tab, by) => {
   const p = await unexposed(pageFor(tab, "read"))
-  const pdf = await p.wc.printToPDF({ printBackground: true })
+  const key = await p.wc.insertCSS(CHROME_DEFAULT_MARGINS)
+  const pdf = await p.wc.printToPDF({ printBackground: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }).finally(() => p.wc.removeInsertedCSS(key).catch(() => {}))
   if (pdf.length > 50 << 20) throw new Error("the page makes a PDF over 50 MB")
   void record(p, BY.parse(by), { action: "pdf" })
   return { tab: p.id, url: p.wc.getURL(), title: p.wc.getTitle(), pdf: pdf.toString("base64") }
