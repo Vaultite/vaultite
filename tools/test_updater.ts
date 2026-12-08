@@ -106,6 +106,16 @@ await section("githubCi: a red verdict checked again on the branch's runs, a fai
   check("the branch's runs not answering: not yet, and no commit asked of on its own", down.ok === null && /502/.test(down.why) && asked.length === 4, { down, asked })
 })
 
+await section("githubCi with a gate: a run cancelled then re-run is taken once its next attempt passes", async () => {
+  let clock = 0, jobs: CiJob[] = [job(MAC, "in_progress")], runs = [{ ...run("push", "in_progress", null, CI_WORKFLOW, "c"), id: 9 }]
+  const ci = githubCi("main", async (api) => (api.includes("/jobs") ? { jobs } : body(runs)), { budget: callBudget(100, () => clock), now: () => clock, gate: mac })
+  const look = async (by: number, r: typeof runs, j: CiJob[]) => { clock += by; runs = r; jobs = j; return ci("Alice/lighthouse", "c") }
+  const states = [(await ci("Alice/lighthouse", "c")).state, (await look(LOOK_EVERY, runs, [job(MAC, "completed", "cancelled")])).state,
+    (await look(LIST_GONE, [{ ...runs[0], run_attempt: 2 }], [job(MAC, "in_progress")])).state,
+    (await look(LIST_GONE, [{ ...run("push", "completed", "success", CI_WORKFLOW, "c"), id: 9, run_attempt: 2 }], [job(MAC, "completed", "success")])).state]
+  check("running, cancelled, its re-run running (not the first attempt's cancel), then taken once it passed", states.join() === "running,cancelled,running,passed", states)
+})
+
 await section("githubCi with a gate: a run's jobs while they may change, once when they've ended", async () => {
   let clock = 0, jobs: CiJob[] = [job(MAC, "in_progress"), job(LINUX, "in_progress")]
   let runs = [{ ...run("push", "in_progress", null, CI_WORKFLOW, "t"), id: 7 }]

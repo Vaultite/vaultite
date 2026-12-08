@@ -116,14 +116,14 @@ export function githubCi(branch: string, get: (api: string) => Promise<unknown> 
     return (budget.take() ? get(api) : `GitHub's API was asked ${budget.max()} times this hour, the most the updates ask: CI is asked again later`) as T | string
   }
   const runsOf = (body: { workflow_runs?: CiRun[] } | string) => typeof body === "string" ? body : body.workflow_runs ?? []
-  const known = new Map<string, { r: CiResult; at: number }>(), seen = new Map<string, CiRun[]>(), ended = new Map<number, CiJob[]>()
+  const known = new Map<string, { r: CiResult; at: number }>(), seen = new Map<string, CiRun[]>(), ended = new Map<string, CiJob[]>()
   let list: { at: number; runs: Promise<CiRun[] | string> } | null = null
   return async (repo, sha, { superseded = false } = {}) => {
     const k = known.get(sha)
     if (k && (k.r.ok === true || (k.r.ok === false && now() - k.at < redRecheck(budget)))) return k.r
     const was = k ? seen.get(sha) : undefined
     if (was) seen.delete(sha)
-    let runs = gate && !seen.get(sha)?.some(waiting) ? seen.get(sha) : undefined
+    let runs = gate && !seen.get(sha)?.some((r) => waiting(r) || r.status === "completed" || ended.has(attemptOf(r))) ? seen.get(sha) : undefined
     if (!runs?.length) {
       if (!list || now() - list.at >= LIST_FOR) list = { at: now(), runs: ask<{ workflow_runs?: CiRun[] }>(`repos/${repo}/actions/workflows/${path.basename(CI_WORKFLOW)}/runs?branch=${branch}&per_page=100`).then(runsOf) }
       const all = await list.runs
@@ -137,25 +137,26 @@ export function githubCi(branch: string, get: (api: string) => Promise<unknown> 
       seen.set(sha, runs = ours(runs))
     }
     if (k && was && sameRuns(runs, was)) return (k.at = now(), k.r)
-    if (k) { known.delete(sha); for (const r of was ?? []) if (r.id) ended.delete(r.id) }
+    if (k) { known.delete(sha); for (const r of was ?? []) ended.delete(attemptOf(r)) }
     const jobs = new Map<number, CiJob[] | string>()
     for (const run of runs) {
       if (!run.id || !needsJobs(run, gate)) continue
-      const done = ended.get(run.id)
+      const done = ended.get(attemptOf(run))
       if (done) { jobs.set(run.id, done); continue }
       const got = await ask<{ jobs?: CiJob[] }>(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=50`)
       const js = typeof got === "string" ? got : got.jobs ?? []
       jobs.set(run.id, js)
-      if (typeof js !== "string" && js.length && js.every((j) => j.status === "completed")) ended.set(run.id, js)
+      if (typeof js !== "string" && js.length && js.every((j) => j.status === "completed")) ended.set(attemptOf(run), js)
       if (typeof js !== "string" && verdictOf(run, js, gate).state === "passed") break
     }
-    const r = ciOf(runs, { gate, jobs: (run) => (run.id ? jobs.get(run.id) ?? ended.get(run.id) : undefined) })
+    const r = ciOf(runs, { gate, jobs: (run) => (run.id ? jobs.get(run.id) ?? ended.get(attemptOf(run)) : undefined) })
     if (r.ok !== null) known.set(sha, { r, at: now() })
     if (known.size + seen.size + ended.size > 1500) { known.clear(); seen.clear(); ended.clear() }
     return r
   }
 }
 
+const attemptOf = (run: CiRun) => `${run.id}:${run.run_attempt ?? 1}`
 const ours = (runs: CiRun[]) => runs.filter((r) => (r.path ?? "").startsWith(CI_WORKFLOW) && (r.event === "push" || r.event === "schedule") && !r.head_branch?.startsWith(TRY_PREFIX))
 
 const WAITING = new Set(["queued", "pending", "waiting", "requested"])
