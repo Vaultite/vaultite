@@ -11,7 +11,7 @@ import { SAMPLE_DIR } from "./sample.ts"
 
 export type Account = { id: string; dir: string; label: string; private: boolean }
 type Needs = { defaultDir: string; accountJson: (a: Account) => string; scanOf: (a: Account) => { resp: Map<string, { ts: number }> }
-  ask?: (dir: string) => Promise<Item | null> }
+  ask?: (dir: string) => Promise<Item | null>; appHistory?: string }
 type Asked = { at: number; got: Item | null }
 
 const APP_HISTORY = path.join(HOME, "Library", "Application Support", "Claude", "plan-usage-history.json")
@@ -78,9 +78,9 @@ function statusLineLimits(now: number, a: Account) {
 
 const hour = (ts: number) => ts - (ts % 3600) // allowances renew on the hour, in UTC
 
-function appLimits(now: number, org: string | null, scan: { resp: Map<string, { ts: number }> }) {
+function appLimits(history: string, now: number, org: string | null, scan: { resp: Map<string, { ts: number }> }) {
   let data: Item
-  try { data = JSON.parse(fs.readFileSync(APP_HISTORY, "utf8")) } catch { return null }
+  try { data = JSON.parse(fs.readFileSync(history, "utf8")) } catch { return null }
   if (data.version !== 1 && data.version !== 2) return null
   const samples: [number, Record<string, number>][] = []
   for (const e of data.samples || []) {
@@ -175,7 +175,7 @@ function claudeAnswers(plugin: Plugin, ask: (dir: string) => Promise<Item | null
   return { onceAnswered, lastWithoutWaiting }
 }
 
-export function limitsOf(plugin: Plugin, { defaultDir, accountJson, scanOf, ask = askClaude }: Needs) {
+export function limitsOf(plugin: Plugin, { defaultDir, accountJson, scanOf, ask = askClaude, appHistory = APP_HISTORY }: Needs) {
   const claude = claudeAnswers(plugin, ask)
 
   async function accountLimits(now: number, dir: string, wait: boolean) {
@@ -195,7 +195,7 @@ export function limitsOf(plugin: Plugin, { defaultDir, accountJson, scanOf, ask 
     const now = Date.now() / 1000
     const live = await accountLimits(now, a.dir, waitForClaude)
     if (live && !live.fromEarlierRun) return { source: live.source, observed: isoOf(live.observed * 1000), windows: live.windows }
-    const found = [live, statusLineLimits(now, a), appLimits(now, (await plugin.memo(300, login, accountJson(a))).organizationUuid ?? null, scanOf(a))]
+    const found = [live, statusLineLimits(now, a), appLimits(appHistory, now, (await plugin.memo(300, login, accountJson(a))).organizationUuid ?? null, scanOf(a))]
       .filter((x) => x !== null)
     if (!found.length) return null
     const best = found.reduce((x, y) => (y.observed > x.observed ? y : x))

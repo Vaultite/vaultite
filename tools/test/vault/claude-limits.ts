@@ -15,7 +15,7 @@ export default async ({ check }: VaultTest) => {
     let asks = 0, answer = (_: Item | null) => {}
     const claude = new Promise<Item | null>((resolve) => { answer = resolve })
     const plugin = new Plugin(path.join(home, "manifest.json"))
-    const { limits } = limitsOf(plugin, { defaultDir: dir, accountJson: () => path.join(home, ".claude.json"), scanOf: () => ({ resp: new Map() }),
+    const { limits } = limitsOf(plugin, { defaultDir: dir, accountJson: () => path.join(home, ".claude.json"), scanOf: () => ({ resp: new Map() }), appHistory: path.join(home, "plan-usage-history.json"),
       ask: () => { asks++; return claude } })
     return { plugin, limits, answer, asks: () => asks }
   }
