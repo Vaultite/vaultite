@@ -1,43 +1,36 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
-import { keepAnchored, type Virtual } from "@vaultite"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { keepAnchored, useFollowEnd, type Virtual } from "@vaultite"
 
-const END = 48, LATEST = 320, NEAR_TOP = 900, PILL_ROOM = 36
+const NEAR_TOP = 900, PILL_ROOM = 36
 
 function scrollerOf(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p
   return null
 }
 const boxOf = (root: HTMLElement | null) => (root ? scrollerOf(root) : null)
-const below = (box: HTMLElement, root: HTMLElement) => root.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom
 const above = (box: HTMLElement, root: HTMLElement) => box.getBoundingClientRect().top - root.getBoundingClientRect().top
-const toEnd = (box: HTMLElement, root: HTMLElement) => box.scrollBy({ top: Math.max(0, below(box, root)) })
 
-export function useAnchored(root: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>, key: string, more: () => boolean, drawn: boolean) {
-  const end = useRef(true), asks = useRef(more), [away, setAway] = useState(false), look = useRef(() => {})
+export function useAnchored(root: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>, key: string, fresh: string, more: () => boolean, drawn: boolean) {
+  const asks = useRef(more), look = useRef(() => {})
+  const end = useFollowEnd(() => boxOf(root.current), root, true, { end: "sharedBoxContent" })
   useLayoutEffect(() => { asks.current = more })
   useEffect(() => {
     const el = root.current, box = boxOf(el)
     if (!box || !el) return
-    look.current = () => {
-      const d = below(box, el)
-      end.current = d < END
-      setAway(d > LATEST)
-      if (above(box, el) < NEAR_TOP) asks.current()
-    }
+    look.current = () => { if (above(box, el) < NEAR_TOP) asks.current() }
     const on = () => look.current()
     box.addEventListener("scroll", on, { passive: true })
-    const ro = new ResizeObserver(() => { if (end.current) toEnd(box, el) })
-    ro.observe(box)
-    ro.observe(el)
-    return () => { box.removeEventListener("scroll", on); ro.disconnect() }
+    return () => box.removeEventListener("scroll", on)
   }, [root])
-  useEffect(() => (drawn && list.current ? keepAnchored(list.current, "[data-vi], [data-spacer]") : undefined), [list, drawn])
+  const { following, stickFromNextChange, followNow } = end
+  useEffect(() => (drawn && list.current ? keepAnchored(list.current, "[data-vi], [data-spacer]", following) : undefined), [list, drawn, following])
+  const was = useRef(fresh)
   useLayoutEffect(() => {
-    const el = root.current, box = boxOf(el)
-    if (box && el && end.current) toEnd(box, el)
-  }, [key, root])
-  const latest = () => { const el = root.current, box = boxOf(el); if (box && el) { end.current = true; box.scrollBy({ top: below(box, el), behavior: "smooth" }) } }
-  return { away, latest, look: () => look.current() }
+    if (was.current !== fresh) { was.current = fresh; stickFromNextChange() }
+    followNow()
+  }, [key, fresh, stickFromNextChange, followNow])
+  const lookNow = useCallback(() => look.current(), [])
+  return { away: end.away, latest: end.latest, leave: end.leaveForAbove, look: lookNow }
 }
 
 function pillAt(rows: HTMLElement[], at: number) {

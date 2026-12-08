@@ -78,7 +78,7 @@ function Stream({ fit, show, query }: { fit: Fit; show: Show; query: string }) {
   const more = useCallback(() => (searching ? olderFound() : older()), [searching])
   const { ringed, ring } = useRing(root)
   const v = useVirtual(list, rows.keys, { estimate: 90, keep: [rows.keys.at(-1), ringKeyOf(rows.all, ringed)] })
-  const { away, latest, look } = useAnchored(root, list, `${rows.keys.length}:${rows.keys.at(-1)}`, more, shown)
+  const { away, latest, leave, look } = useAnchored(root, list, `${rows.keys.length}:${rows.keys.at(-1)}`, `${show}\n${query}`, more, shown)
   useEffect(() => { if (src.ready) look() }, [src.ready, items, look])
   const day = useDayInView(root, PIN_TOP[fit])
   useHighlight(list, query, v.slots)
@@ -102,7 +102,7 @@ function Stream({ fit, show, query }: { fit: Fit; show: Show; query: string }) {
           const it = rows.all[i]
           return (
             <div key={it.key} data-vi={i} data-entry={it.key} data-gap={gapOf(rows.all, i)} data-day-of={dayLabel(localDay(it.t))} data-day-row={it.k === "day" || undefined}>
-              <ItemBody it={it} next={rows.next[i]} now={now} thinking={it.key === rows.thinkingKey} ringed={ringed} ring={ring} />
+              <ItemBody it={it} next={rows.next[i]} now={now} thinking={it.key === rows.thinkingKey} ringed={ringed} ring={(id) => { leave(); ring(id) }} />
             </div>
           )
         }} />

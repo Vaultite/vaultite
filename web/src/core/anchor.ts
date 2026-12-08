@@ -13,8 +13,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return null
 }
 
-/** Keep `cards` (the elements `grid` is made of, `selector`) anchored while `grid` is on the page. Returns a stop. */
-export function keepAnchored(grid: HTMLElement, selector: string): () => void {
+export function keepAnchored(grid: HTMLElement, selector: string, held?: () => boolean): () => void {
   const box = scrollerOf(grid)
   const top = () => (box ? box.getBoundingClientRect().top : 0)
   const scrolled = () => (box ? box.scrollTop : scrollY)
@@ -35,7 +34,7 @@ export function keepAnchored(grid: HTMLElement, selector: string): () => void {
   const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; pick() }) }
   ;(box ?? window).addEventListener("scroll", onScroll, { passive: true })
   const sizes = new ResizeObserver(() => {
-    if (!anchor?.isConnected || !grid.getClientRects().length) return pick()
+    if (!anchor?.isConnected || !grid.getClientRects().length || held?.()) return pick()
     const now = anchor.getBoundingClientRect().top - top()
     const d = now - (offset - (scrolled() - at))
     if (Math.abs(d) < 1) return

@@ -1,9 +1,8 @@
-// Claude Code's chat tab pictured, each scene at desktop and phone sizes, light and dark; checks only that it draws.
-// A made-up session over its socket: no session runs.
+// Claude Code's chat tab pictured at desktop and phone sizes, light and dark, from a made-up session over its socket.
 //   node web/qa/chatshots.mjs <base url> [out dir] [scene,scene...] [size,size...]
 import { mkdirSync } from "node:fs"
 import { deflateSync } from "node:zlib"
-import { qa } from "./lib/qa.mjs"
+import { qa, until } from "./lib/qa.mjs"
 import { app } from "./lib/app.mjs"
 import { routeSocket } from "./lib/sockets.mjs"
 const { args: [B, OUT = "/tmp/chatshots/", ONLY = "", SIZES_ONLY = ""], browser, check, watch, done } = await qa(import.meta.url)
@@ -145,6 +144,24 @@ async function stream(ws, page, ui, shot, end = () => {}) {
   await ui.idle(); await shot("08-done")
 }
 
+const gapOf = (page) => page.evaluate(() => { const s = document.querySelector("[data-chat] .overflow-y-auto"); return s ? Math.round(s.scrollHeight - s.scrollTop - s.clientHeight) : -1 })
+async function followsEnd(page, ui, label) {
+  const long = await page.evaluate(() => { const s = document.querySelector("[data-chat] .overflow-y-auto"); return !!s && s.scrollHeight > s.clientHeight * 2 })
+  if (!long) return false
+  check(`${label}: it opens at its end`, await until(async () => { const g = await gapOf(page); return g >= 0 && g <= 4 }, 4000), await gapOf(page))
+  const box = await page.locator("[data-chat] .overflow-y-auto").first().boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -900)
+  let was = -1
+  await until(async () => { const g = await gapOf(page), still = g === was; was = g; return still }, 5000, 250)
+  check(`${label}: scrolled up, Jump to latest shows`, await until(async () => (await page.locator("[data-jump-latest]").count()) > 0, 4000), await gapOf(page))
+  await page.locator("[data-jump-latest]").click()
+  check(`${label}: one press of Jump to latest lands at its end`, await until(async () => (await gapOf(page)) <= 4, 4000), await gapOf(page))
+  await ui.idle()
+  return true
+}
+const followed = new Set()
+
 for (const size of SIZES) {
   const ctx = await browser.newContext({ viewport: size.viewport, colorScheme: size.scheme, deviceScaleFactor: size.phone ? 2 : 1, ...(size.phone ? { isMobile: true, hasTouch: true } : {}) })
   for (const [name, sc] of Object.entries(SCENES)) {
@@ -160,6 +177,7 @@ for (const size of SIZES) {
     check(`${size.name} ${name}: drawn`, drawn)
     await page.addStyleTag({ content: "[data-sonner-toaster]{display:none!important}" })
     await ui.idle()
+    if (!sc.stream && !sc.silent && !followed.has(size.name) && await followsEnd(page, ui, `${size.name} ${name}`)) followed.add(size.name)
     for (const sel of sc.open ?? []) { await page.locator(sel).first().click().catch(() => {}); await ui.idle() }
     if (sc.then) { await sc.then(page, sock); await ui.idle() }
     const file = (n) => `${OUT}${size.name}-${name}${n ? `-${n}` : ""}.png`
@@ -185,6 +203,7 @@ for (const size of SIZES) {
   }
   await ctx.close()
 }
+if (!ONLY) check("a long chat was tried for following its end", followed.size > 0)
 if (!ONLY || ONLY.split(",").includes("motion")) {
   const { execFileSync } = await import("node:child_process")
   const { readdirSync, renameSync, writeFileSync } = await import("node:fs")

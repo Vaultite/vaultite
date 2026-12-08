@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown, History } from "lucide-react"
-import { Arriving, cn, glide, moves, notifyError, trackSoon, useDesktop, useSizedText } from "@vaultite"
+import { Arriving, cn, notifyError, trackSoon, useDesktop, useFollowEnd, useSizedText } from "@vaultite"
 import "./chat.css"
 import { type Driven, drivenOf } from "./driven"
 import { nameTab, NEW } from "./titles"
@@ -147,47 +147,15 @@ function ChatOf({ id, setArg, c, d, back }: { id: string; setArg: (arg: string) 
 }
 
 function useFollow(ready: boolean) {
-  const scroller = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null)
-  const stuck = useRef(true), mine = useRef(-1), frame = useRef(0), held = useRef(0), began = useRef(false)
-  const [away, setAway] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null), began = useRef(false)
   const [scrolled, setScrolled] = useState(false)
-  const set = (el: HTMLElement, top: number) => { el.scrollTop = top; mine.current = el.scrollTop }
-  const follow = () => {
-    const el = scroller.current
-    if (!el || !stuck.current || Date.now() < held.current) return
-    const goal = el.scrollHeight - el.clientHeight
-    if (!began.current || !moves()) { if (ready) began.current = true; set(el, goal); return }
-    if (frame.current) return
-    const step = () => {
-      frame.current = 0
-      const to = el.scrollHeight - el.clientHeight, d = to - el.scrollTop
-      if (!stuck.current || (mine.current >= 0 && Math.abs(el.scrollTop - mine.current) > 2)) return
-      if (d <= 1) { if (d > 0) set(el, to); return }
-      set(el, el.scrollTop + Math.max(1, d * 0.18))
-      frame.current = requestAnimationFrame(step)
-    }
-    mine.current = el.scrollTop
-    frame.current = requestAnimationFrame(step)
-  }
-  useEffect(() => {
-    const el = content.current
-    if (!el) return
-    const ro = new ResizeObserver(() => { follow(); const s = scroller.current; if (s) setAway(!stuck.current && s.scrollHeight - s.scrollTop - s.clientHeight > 240) })
-    ro.observe(el)
-    return () => { ro.disconnect(); cancelAnimationFrame(frame.current) }
-  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
-  const onScroll = () => {
-    const el = scroller.current
-    if (!el) return
-    setScrolled(el.scrollTop > 4)
-    const gap = el.scrollHeight - el.scrollTop - el.clientHeight
-    if (Math.abs(el.scrollTop - mine.current) >= 2) stuck.current = gap < 80
-    setAway(!stuck.current && gap > 240)
-  }
+  const end = useFollowEnd(() => scroller.current, content, ready, { away: 240, glide: () => began.current })
   return {
-    scroller, content, away, scrolled, onScroll, follow,
-    hold: () => { held.current = Date.now() + 450 },
-    stick: () => { stuck.current = true; held.current = 0 },
-    jump: () => { const el = scroller.current; if (!el) return; stuck.current = true; setAway(false); el.scrollTo({ top: el.scrollHeight, behavior: glide() }) },
+    scroller, content, away: end.away, scrolled,
+    onScroll: () => setScrolled((scroller.current?.scrollTop ?? 0) > 4),
+    follow: () => { end.followNow(); if (ready) began.current = true },
+    hold: () => end.holdGrowthFor(450),
+    stick: end.stickFromNextChange,
+    jump: end.latest,
   }
 }

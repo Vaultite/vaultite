@@ -77,6 +77,8 @@
 - Text sizes: a plugin declares `textSizes` and uses `useTextSize` (`core/textsize.ts`), never a setting of its own.
 - Long lists (thousands of rows: the file tree) draw only what's near the screen: `useVirtual` (`core/virtual.ts`),
   with the rows the keyboard needs kept drawn, and the whole order given to `core/select.ts` (`listOrders`).
+- A stream that grows at its end (a chat, a log) follows it with `useFollowEnd` (`core/followend.ts`), never a scroll
+  listener of its own: only the user's input lets go of the end.
 - Steadiness: nothing moves that the user didn't move (`core/heights.ts`, `core/anchor.ts`, `core/viewstate.ts`).
 - Speed: live updates do nothing while hidden and patch the store at most once a second, unchanged slices keeping their
   objects (key memos on them). Per row: `dateText` / `numberText`, never `toLocale*String` with options; one

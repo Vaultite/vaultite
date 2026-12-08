@@ -362,7 +362,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `isViewTarget(to)`
 - `isWindows`: A Windows computer.
 - `joinText(before, text)`: `text` said after `before` (what precedes where it goes): a space between words, none before punctuation or at a line's start.
-- `keepAnchored(grid, selector)`: Keep `cards` (the elements `grid` is made of, `selector`) anchored while `grid` is on the page.
+- `keepAnchored(grid, selector, held?)`
 - `keepLive(path)`: A live session takes `path`'s saving (joining it): `live` once typed in, `handBack` on `base` (the server's text then; none: unknown) and `shown` (its editors' text then).
 - `keptLive(path)`: Whether a live session keeps `path` now (joining it or typed in): its editors' autosave stands down.
 - `keptZoom(path)`
@@ -853,6 +853,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useEnabled()`
 - `useFileIcon(store)`: A file's icon as the file tree draws it (its own, a dashboard's or a person's, in its colour), by path.
 - `useFocusedFile()`
+- `useFollowEnd(box, content, drawn, options?)`
 - `useGiveKeys(k)`
 - `useGlide(box, order)`: The rows in `box` that change places (each `data-glide`, its key) glide there, so the eye can follow where one went.
 - `useGroupIn(ref, id)`: A tab group's chip or row, made just now: it comes in where it stays (its editor opens under it at once).

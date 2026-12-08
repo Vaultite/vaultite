@@ -298,6 +298,8 @@ export { useNearEnd, useNearScreen, useRowsNear } from "@/core/near"
 export { useVirtual, type Virtual } from "@/core/virtual"
 // A page of cards keeps what's at the top of the screen in place when cards above it change size.
 export { keepAnchored } from "@/core/anchor"
+// A stream that grows at its end (a chat, a log) follows that end until the user scrolls up from it, as chat apps do.
+export { useFollowEnd } from "@/core/followend"
 export { SortableList } from "@/components/SortableList"
 export { Resizer } from "@/components/Resizer"
 export { coarse, haptic, type Haptic } from "@/core/haptics"
