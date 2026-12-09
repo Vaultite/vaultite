@@ -8,6 +8,17 @@ Vaultite has **no accounts and no login**: whoever can reach the server can read
   proxy headers) or, through Tailscale Serve, the machine owner's Tailscale login and logins listed in its
   settings on that machine (`allowUsers`, kept on the machine for every plugin, never in the vault). Other origins are always refused. Another machine's shell
   (Machines) is checked on the machine you asked, then again on the one that runs it.
+- A sign-in proxy of your own (Pangolin, Authelia, oauth2-proxy) can stand where Tailscale Serve does. It's off until
+  `signin` in `data/config.json` on that machine names it: `{"host": "vaultite.example.com", "header": "Remote-Email",
+  "owner": "alice@example.com"}`. A request for that host from loopback (the proxy, or its tunnel's agent, runs on this
+  machine and passes the Host on) whose header is the owner's is the owner's, as a Tailscale login is; from any other
+  machine, for any other host, or through the guests' door, Connect or the Cloud relay (which drop the header) it's no
+  one's. The proxy must remove that header from what a visitor sends and set it after their sign-in, or anyone is the
+  owner. A machine reachable only through such a proxy is listed in Machines and synced with by its https address once
+  this machine's `signin.peers` names it (`{"https://studio.example.com": "<token>"}`); the token, at least 32
+  characters (`openssl rand -hex 32`), is one of `signin.tokens` on that machine, and is good there for sync only,
+  never a shell. Let `/api/machines/self` and `/api/sync/` through the proxy without a sign-in (Pangolin: a rule for
+  those paths): Vaultite checks the token itself.
 - The MCP server (`POST /api/mcp`) reads and writes the whole vault, so it answers like the terminal: this machine,
   or the owner's tailnet login through Tailscale Serve (and its `allowUsers`), never
   another site's page. `vau mcp` reaches the server like any `vau` command. The Inbox's events (which become toasts

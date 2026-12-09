@@ -27,7 +27,8 @@ export { gitEnv } from "./gitenv.ts"
 export { logger } from "./log.ts"
 export { readableImage } from "./heic.ts"
 export { pageFiles } from "./pagefiles.ts"
-export { CONNECT_HEADER, fromInternet, GUEST_HEADER, onTailnet, ownerPathRefusal, servedAt } from "./owner.ts"
+export { CONNECT_HEADER, fromInternet, GUEST_HEADER, onTailnet, ownerPathRefusal, servedAt, signinHeader, trustedPeer } from "./owner.ts"
+export { peerToken } from "./signinproxy.ts"
 export { outliving, runtimeDir, whenListening } from "./runtime.ts"
 export { vauDir, vauEntry } from "./appentry.ts"
 export { vauShims } from "./vaushims.ts"
@@ -314,6 +315,9 @@ export type Machine = { id: string; label: string; url: string; online: boolean;
   /** What it said of itself when last asked: its OS (process.platform), cores, load over the last minute, memory (MB, %
    *  free), whether it has a desktop to show windows on. */
   platform?: string; cores?: number; load?: number; memory?: { total: number; free: number }; display?: boolean }
+/** `peers`: another machine of the owner's will do too, through the sign-in proxy with its token (data/config.json's
+ *  `signin.tokens`): only for what machines trade (sync), never a shell. */
+export type OwnerOptions = { peers?: boolean }
 /** How this server says who it is when it asks another machine (Activity shows it). */
 export const MACHINE_CLIENT = { "X-Vaultite-Client": `machine/${os.hostname().replace(/\.local$/, "")}` }
 /** "claude-k3j2@studio" -> ["claude-k3j2", "studio"]; an id of this machine's -> [id, ""]. */
@@ -957,15 +961,15 @@ export class Plugin {
 
   /** Why this request may not have what only this machine's owner may (a shell, the screen), or "" (core/owner.ts). Reads the
    *  plugin's `allowUsers` and `allowRemote` from this machine only (core/trust.ts): a vault's never lets anyone in. */
-  refusal(req: IncomingMessage, what = this.manifest.name ?? this.id): Promise<string> {
+  refusal(req: IncomingMessage, what = this.manifest.name ?? this.id, { peers = false }: OwnerOptions = {}): Promise<string> {
     const set = this.localPart("data")
-    return ownerRefusal(req, { allowRemote: set.allowRemote === true, allowUsers: Array.isArray(set.allowUsers) ? set.allowUsers : [] }, what)
+    return ownerRefusal(req, { allowRemote: set.allowRemote === true, allowUsers: Array.isArray(set.allowUsers) ? set.allowUsers : [], peers }, what)
   }
 
 
   /** Throw 403 unless this request is this machine's owner's (refusal); one made in-process (no `http`) is. */
-  async ownerOnly(req: Request, what?: string) {
-    const why = req.http ? await this.refusal(req.http, what) : ""
+  async ownerOnly(req: Request, what?: string, options: OwnerOptions = {}) {
+    const why = req.http ? await this.refusal(req.http, what, options) : ""
     if (why) throw new HTTPError(403, why)
   }
 

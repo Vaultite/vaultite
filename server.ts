@@ -13,7 +13,7 @@ import type { Duplex } from "node:stream"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import zlib from "node:zlib"
-import { CONNECT_HEADER, fromThisMachine, hostName, originHost, overNetwork, ownerPathRefusal, tailnetNames } from "./core/owner.ts"
+import { CONNECT_HEADER, fromThisMachine, hostName, originHost, overNetwork, ownerPathRefusal, signinHost, tailnetNames } from "./core/owner.ts"
 import type { App } from "./core/app.ts"
 import type { FileAnswer as Answered } from "./core/plugins.ts"
 import type { Live as LiveType } from "./core/live.ts"
@@ -400,12 +400,15 @@ async function foreign(req: http.IncomingMessage, origin = true) {
   if (origin && site !== undefined && site !== "same-origin" && site !== "none" && !(h["sec-fetch-mode"] === "navigate" && h["sec-fetch-dest"] === "document")) return "the page asking isn't this app"
   for (const host of hosts.filter(Boolean)) {
     const name = hostName(host)
-    if (net.isIP(name) || name === "localhost" || name.endsWith(".localhost")) continue
-    const me = os.hostname().toLowerCase().replace(/\.local$/, "")
-    if (name === me || name === `${me}.local` || EXTRA_HOSTS.includes(name) || (await tailnetNames()).includes(name)) continue
-    return `this app doesn't answer for ${name}`
+    if (!await answersFor(name)) return `this app doesn't answer for ${name}`
   }
   return ""
+}
+
+async function answersFor(name: string) {
+  if (net.isIP(name) || name === "localhost" || name.endsWith(".localhost")) return true
+  const me = os.hostname().toLowerCase().replace(/\.local$/, "")
+  return [me, `${me}.local`, ...EXTRA_HOSTS, signinHost()].includes(name) || (await tailnetNames()).includes(name)
 }
 
 async function openHere(req: http.IncomingMessage, res: http.ServerResponse) {

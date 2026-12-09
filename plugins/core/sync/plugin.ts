@@ -4,7 +4,8 @@ import os from "node:os"
 import path from "node:path"
 import { pipeline } from "node:stream/promises"
 import { setImmediate as turn } from "node:timers/promises"
-import { type Conflict, type Entry, FileAnswer, HTTPError, LOCAL, localDate, localTime, logger, MACHINE_CLIENT, onTailnet, Plugin, Replica, sha256hex as sha, SYNC_PROTOCOL as PROTOCOL, unsynced, type Vector } from "../../../core/plugins.ts"
+import { z } from "zod"
+import { type Conflict, type Entry, FileAnswer, HTTPError, LOCAL, localDate, localTime, logger, MACHINE_CLIENT, peerToken, Plugin, Replica, trustedPeer, sha256hex as sha, SYNC_PROTOCOL as PROTOCOL, unsynced, type Vector } from "../../../core/plugins.ts"
 import { DiskFolder, DiskStore } from "./disk.ts"
 import { Mailbox } from "./mailbox.ts"
 import { Mirror, snapshot } from "./hub.ts"
@@ -28,6 +29,8 @@ type PeerState = { vector: Vector | null; ok: number; tried: number; error: stri
 export type { Compare }
 
 const MACHINES = "machines"
+const ListedMachine = z.object({ id: z.string(), url: z.string(), label: z.string().optional().catch(undefined), via: z.unknown().optional() })
+const ListedMachines = z.array(z.unknown()).catch([]).transform((a) => a.flatMap((v) => { const e = ListedMachine.safeParse(v); return e.success ? [e.data] : [] }))
 const ICLOUD = path.join(os.homedir(), "Library", "Mobile Documents", "com~apple~CloudDocs")
 const FAST = Number(process.env.VAULTITE_SYNC_MS) || 0
 const PULL_MS = FAST || 20_000, SCAN_MS = FAST || 5 * 60_000, MAIL_MS = FAST || 30_000, GIT_MS = 60 * 60_000, COMPARE_MS = 60 * 60_000
@@ -182,9 +185,8 @@ class SyncSet {
     if (this.cfg.peers) return this.cfg.peers.map((p) => ({ ...p, label: p.id }))
     const out = new Map<string, Peer>()
     const listed = (folder: string) => {
-      const ms = settingsIn(folder, MACHINES)?.machines
-      return (Array.isArray(ms) ? ms : []).filter((m) => typeof m?.id === "string" && typeof m.url === "string" && !m.via && onTailnet(m.url))
-        .map((m) => ({ id: String(m.id), url: String(m.url).replace(/\/+$/, ""), label: String(m.label || m.id) }))
+      return ListedMachines.parse(settingsIn(folder, MACHINES)?.machines).filter((m) => !m.via && trustedPeer(m.url))
+        .map((m) => ({ id: m.id, url: m.url.replace(/\/+$/, ""), label: m.label || m.id }))
     }
     for (const p of [...await machineList(), ...listed(plugin.vault.path), ...listed(this.folder.root)]) if (!out.has(p.id)) out.set(p.id, p)
     out.delete(this.device)
@@ -210,7 +212,7 @@ class SyncSet {
       let got = 0
       for (let round = 0; round < 20; round++) {
         const send = st.vector ? this.replica.missing(st.vector, 2000) : []
-        const r = await fetch(`${p.url}/api/sync/exchange`, { method: "POST", headers: { ...MACHINE_CLIENT, "Content-Type": "application/json" },
+        const r = await fetch(`${p.url}/api/sync/exchange`, { method: "POST", headers: { ...MACHINE_CLIENT, ...peerToken(p.url), "Content-Type": "application/json" },
           body: JSON.stringify({ set: this.cfg.id, device: this.device, protocol: PROTOCOL, vector: this.replica.vector(), entries: send, blobs: this.inline(send) }),
           signal: AbortSignal.timeout(30_000) })
         if (r.status === 404) { st.hosts = false; st.error = "doesn't sync this vault"; return false }
@@ -256,7 +258,7 @@ class SyncSet {
       while (i < want.length) {
         const h = want[i++]
         try {
-          const r = await fetch(`${p.url}/api/sync/blob?set=${encodeURIComponent(this.cfg.id)}&hash=${h}`, { headers: MACHINE_CLIENT, signal: AbortSignal.timeout(600_000) })
+          const r = await fetch(`${p.url}/api/sync/blob?set=${encodeURIComponent(this.cfg.id)}&hash=${h}`, { headers: { ...MACHINE_CLIENT, ...peerToken(p.url) }, signal: AbortSignal.timeout(600_000) })
           if (!r.ok || !r.body) continue
           const to = this.store.blobPath(h), tmp = `${to}.${process.pid}.part`
           fs.mkdirSync(path.dirname(to), { recursive: true })
@@ -399,7 +401,7 @@ const setOf = (id: unknown) => {
 }
 
 plugin.route("POST", "sync/exchange", async (req) => {
-  await plugin.ownerOnly(req, "Device sync")
+  await plugin.ownerOnly(req, "Device sync", { peers: true })
   const b = ExchangeAsk.parse(req.body ?? {})
   const s = setOf(b.set)
   if (b.protocol !== PROTOCOL) throw new HTTPError(409, `sync protocol ${String(b.protocol)} here is ${PROTOCOL}: update the older app (nothing is dropped meanwhile)`)
@@ -416,7 +418,7 @@ plugin.route("POST", "sync/exchange", async (req) => {
 }, { lock: false, sync: false })
 
 plugin.route("GET", "sync/blob", async (req) => {
-  await plugin.ownerOnly(req, "Device sync")
+  await plugin.ownerOnly(req, "Device sync", { peers: true })
   const s = setOf(req.query.set), h = String(req.query.hash ?? "")
   if (!/^[0-9a-f]{64}$/.test(h)) throw new HTTPError(400, "hash: a blob's sha-256")
   const file = s.store.blobFile(h)
@@ -426,7 +428,7 @@ plugin.route("GET", "sync/blob", async (req) => {
 }, { lock: false, sync: false })
 
 plugin.route("POST", "sync/blob", async (req) => {
-  await plugin.ownerOnly(req, "Device sync")
+  await plugin.ownerOnly(req, "Device sync", { peers: true })
   const s = setOf(req.query.set), h = String(req.query.hash ?? "")
   if (!/^[0-9a-f]{64}$/.test(h) || !req.http) throw new HTTPError(400, "hash: a blob's sha-256, with its bytes")
   if (s.store.hasBlob(h)) { req.http.resume(); return { have: true } }
@@ -441,7 +443,7 @@ plugin.route("POST", "sync/blob", async (req) => {
 }, { lock: false, sync: false, stream: true })
 
 plugin.route("POST", "sync/blobs", async (req) => {
-  await plugin.ownerOnly(req, "Device sync")
+  await plugin.ownerOnly(req, "Device sync", { peers: true })
   const ask = BlobsAsk.parse(req.body ?? {}), s = setOf(ask.set), out: Record<string, string> = {}
   let total = 0
   for (const h of ask.hashes.slice(0, 2000)) {
