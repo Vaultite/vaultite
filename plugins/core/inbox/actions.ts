@@ -154,6 +154,7 @@ hold on now, if any. label says what for ("Practice guitar"), in the line at its
   vau inbox hold 30m --label "Practice guitar"
   vau inbox hold off`,
   kind: "write",
+  sync: false,
   params: {
     until: { type: "string", description: "when it ends: 30m, 2h, 07:30, 2026-10-24 09:00, or off; left out: the hold on now" },
     label: { type: "string", description: "what it's for, a few words" },

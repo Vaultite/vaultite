@@ -111,7 +111,7 @@ export function splitTags(s: unknown): string[] {
 
 let tmpN = 0
 const HELD_LONG = 30_000
-const VOUCH = 10_000
+const VOUCH = 10_000, VOUCH_WALKS_ON_A_SLOW_WALK = 50
 
 /** A new file, whole or not at all (a full disk or a crash mid-write leaves no cut-off file to be refused as "already
  *  exists"); false if one came at `p` meanwhile. Renamed, not hard-linked: iCloud Drive's folders may not take links. */
@@ -760,8 +760,16 @@ export class Vault {
   }
   strangers = 0
   walked = 0
-  private linkedOut = false
-  private notesLinked = false
+  private settingsLinked = false
+  symlinks: string[] = []
+  private linksHeard = new Set<string>()
+  private linkHooks = new Set<(links: string[]) => void>()
+  onSymlinks(fn: (symlinks: string[]) => void) { return added(this.linkHooks, fn) }
+  hearingSymlinks(heard: Set<string>) {
+    if ([...heard].some((l) => !this.linksHeard.has(l))) this.stale("watcher started")
+    this.linksHeard = heard
+  }
+  private linksUnheard() { return this.settingsLinked || this.symlinks.some((l) => !this.linksHeard.has(l)) }
 
   watching(on: boolean, untold?: () => boolean, echo?: () => Promise<boolean>) {
     this.watched = on
@@ -894,13 +902,16 @@ export class Vault {
   }
 
   private rewalk: ReturnType<typeof setTimeout> | null = null
-  vouched(within = VOUCH) {
+  private listedMs = 0
+  private vouchFor() { return Math.max(VOUCH, this.listedMs * VOUCH_WALKS_ON_A_SLOW_WALK) }
+
+  vouched(within = this.vouchFor()) {
     return this.filesVouched(within) && !this.settingsStale
   }
 
-  filesVouched(within = VOUCH) {
+  filesVouched(within = this.vouchFor()) {
     const since = Date.now() - this.walked
-    return this.watched && !this.isStale && !this.linkedOut && !this.missing.size && since >= 0 && since < within
+    return this.watched && !this.isStale && !this.linksUnheard() && !this.missing.size && since >= 0 && since < within
   }
 
   private settingsStale = false
@@ -949,7 +960,7 @@ export class Vault {
   }
 
   synced({ trusting = false, drained = false, since = Infinity } = {}): Promise<boolean> {
-    if (trusting && (!this.next || this.checking) && this.vouched(this.checking ? Infinity : VOUCH)) return Promise.resolve(false)
+    if (trusting && (!this.next || this.checking) && this.vouched(this.checking ? Infinity : this.vouchFor())) return Promise.resolve(false)
     const trusted = trusting && !this.toldLate() ? this.trustedNow() : null
     if (trusted) return trusted
     if (drained) return this.heardAll(trusting, since).then((ok) => (ok ? false : this.undrained(trusting)))
@@ -981,7 +992,7 @@ export class Vault {
       const away: string[] = [], { seen, linked } = await settingsStats(this.path, away, evicted), notes = this.evicted.filter((r) => !SETTINGS_FILE.test(r))
       const found = new Map([...this.entries].map(([r, e]) => [r, e.stat]))
       return await this.walk({ t0: Date.now(), locks: this.locks, heard: this.heardCount, settingsHeard: this.settingsHeard, wrote: this.wrote, texts: new Map(), late: this.downloading,
-        listed: { found, others: this.others, folders: this.folders, away: [...notes, ...away], linkedOut: this.notesLinked, settingsLinked: linked, seen } })
+        listed: { found, others: this.others, folders: this.folders, away: [...notes, ...away], symlinks: this.symlinks, settingsLinked: linked, seen } })
     } catch (e) {
       this.settingsStale = true
       throw e
@@ -1389,14 +1400,14 @@ export class Vault {
     return this.folderSet("dashboards") ?? homeFolder(mine, "Dashboards") ?? "Dashboards"
   }
 
-  private adopt({ found, others, folders, away, linkedOut, settingsLinked, seen }: Listed) {
+  private adopt({ found, others, folders, away, symlinks, settingsLinked, seen }: Listed) {
     if (others.size !== this.others.size || folders.length !== this.folders.length || folders.some((f, i) => f !== this.folders[i]) ||
       [...others].some(([r, st]) => { const was = this.others.get(r); return !was || !sameStat(was, st) })) this.version++
     this.others = others
     this.folders = folders
     this.evicted = away
-    this.notesLinked = linkedOut
-    this.linkedOut = linkedOut || settingsLinked
+    this.settingsLinked = settingsLinked
+    if (symlinks.join("\n") !== this.symlinks.join("\n")) { this.symlinks = symlinks; for (const fn of this.linkHooks) fn(symlinks) }
     if (seen !== this.settingsSeen) this.settingsVersion++
     this.settingsSeen = seen
     return found
@@ -1425,7 +1436,9 @@ export class Vault {
     const t0 = Date.now(), locks = this.locks, heard = this.heardCount, settingsHeard = this.settingsHeard, wrote = this.wrote
     if (!ahead) this.isStale = this.settingsStale = false
     if (!ahead) this.doing = "listing the vault's files"
+    const listing = performance.now()
     const listed = (this.startTexts ? await this.reading?.listing() : null) ?? await listVault(this.path, evicted)
+    this.listedMs = performance.now() - listing
     await this.startRead
     const start = this.startTexts, evictedNow = new Set(listed.away)
     const stale = (r: string, st: Stat) => { const e = this.entries.get(r); return !e || !sameStat(e.stat, st) || e.broken }

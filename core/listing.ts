@@ -3,7 +3,7 @@ import path from "node:path"
 import { ARCHIVE_DIR } from "./fileprops.ts"
 
 export type Stat = { ns: bigint; size: number; born: number }
-export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; linkedOut: boolean; settingsLinked: boolean; seen: string }
+export type Listed = { found: Map<string, Stat>; others: Map<string, Stat>; folders: string[]; away: string[]; symlinks: string[]; settingsLinked: boolean; seen: string }
 type Evicted = (abs: string, st: fs.BigIntStats) => boolean
 export const CACHES = new Set(["node_modules", "__pycache__"])
 /** The watcher's echoes (vaultwatch.ts): iCloud Drive leaves a folder named `.nosync` alone, device sync a name starting `.~`. */
@@ -27,7 +27,6 @@ export async function statsOf(paths: (string | null)[]): Promise<(fs.BigIntStats
   return out
 }
 
-/** What the index keeps of a file's stat. */
 export function statFrom(st: fs.BigIntStats): Stat {
   const born = st.birthtimeNs > 0n ? st.birthtimeNs : st.ctimeNs < st.mtimeNs ? st.ctimeNs : st.mtimeNs
   return { ns: st.mtimeNs, size: Number(st.size), born: ms(born) }
@@ -42,8 +41,7 @@ export const statsNow: Stats = (paths) => Promise.resolve(paths.map((p) => {
 
 export async function listVault(vaultPath: string, evicted: Evicted, statAll = statsOf): Promise<Listed> {
   looks.walks++
-  const away: string[] = []
-  let linkedOut = false
+  const away: string[] = [], symlinks: string[] = []
   const found = new Map<string, Stat>()
   const others = new Map<string, Stat>()
   const folders: string[] = []
@@ -65,14 +63,15 @@ export async function listVault(vaultPath: string, evicted: Evicted, statAll = s
     for (const [i, d] of listed.entries()) {
       const name = d.name, rel = sub ? `${sub}/${name}` : name, st = stats[i]
       if (st === undefined) continue
-      if (d.isSymbolicLink()) linkedOut = true
       if (st === null || st.isDirectory()) {
         if (CACHES.has(name)) continue
         if (st) { const key = `${st.dev}:${st.ino}`; if (linked.has(key)) continue; linked.add(key) }
+        if (d.isSymbolicLink()) symlinks.push(rel)
         folders.push(rel)
         stack.push(rel)
         continue
       }
+      if (d.isSymbolicLink()) symlinks.push(rel)
       const stat = statFrom(st)
       if (name.endsWith(".md") && !name.includes(".tmp-")) { found.set(rel, stat); if (evicted(root + rel, st)) away.push(rel) }
       else others.set(rel, stat)
@@ -80,7 +79,8 @@ export async function listVault(vaultPath: string, evicted: Evicted, statAll = s
   }
   const { seen, linked: settingsLinked } = await settingsStats(vaultPath, away, evicted, statAll)
   folders.sort()
-  return { found, others, folders, away, linkedOut, settingsLinked, seen }
+  symlinks.sort()
+  return { found, others, folders, away, symlinks, settingsLinked, seen }
 }
 
 const isLink = (abs: string) => fs.promises.lstat(abs).then((st) => st.isSymbolicLink(), () => false)

@@ -11,6 +11,7 @@ type LiveState = { mode: string; name: string; agents: Map<string, Agent>; notes
   said: Note[]
   /** What it handed off (null till the server says): the menu's Jobs. */
   jobs: HelperJob[] | null }
+const RETRY_OFF_PLUGIN_MS = 60_000
 /** The companion's socket, as the helper (?screen=1): the agents and their bubbles, and what the user asks on screen. */
 export const live = (() => {
   let ws: WebSocket | null = null, port: number | null = null, wait = 1000, timer: ReturnType<typeof setTimeout> | null = null
@@ -18,15 +19,16 @@ export const live = (() => {
   const connect = () => {
     timer = null
     if (port === null) return
-    const s = new WebSocket(`ws://127.0.0.1:${port}/api/companion/live?screen=1`)
+    const s = new WebSocket(`ws://127.0.0.1:${port}/api/companion/live?screen=1`, { headers: { "X-Vaultite-Client": "app/desktop" } })
     ws = s
+    s.on("unexpected-response", (_req, res) => { if (res.statusCode === 404) wait = RETRY_OFF_PLUGIN_MS; s.terminate() })
     s.on("open", () => { wait = 1000; on.opened(s) })
     s.on("message", (d) => {
       const m = heardFrom(String(d))
       if (m) on.heard(m)
     })
     s.on("error", () => {})
-    s.on("close", () => { if (ws === s) { ws = null; if (port !== null) { timer = setTimeout(connect, wait); wait = Math.min(wait * 2, 5000) } } })
+    s.on("close", () => { if (ws === s) { ws = null; if (port !== null) { timer = setTimeout(connect, wait); wait = wait >= RETRY_OFF_PLUGIN_MS ? wait : Math.min(wait * 2, 5000) } } })
   }
   return {
     state,
