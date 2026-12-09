@@ -4,6 +4,7 @@ import { execFile } from "node:child_process"
 import fs from "node:fs"
 import type { IncomingMessage } from "node:http"
 import os from "node:os"
+import { hasToken, signin, type Signin, signinPeer, TOKEN_HEADER } from "./signinproxy.ts"
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"])
 const PROXY_HEADERS = ["x-forwarded-for", "x-forwarded-host", "forwarded", "x-real-ip"]
@@ -35,6 +36,8 @@ export function onTailnet(url: string) {
   if (v4) return v4[1] === "127" || (v4[1] === "100" && Number(v4[2]) >= 64 && Number(v4[2]) <= 127)
   return h.endsWith(".ts.net") || h === "localhost" || h === "::1" || h.startsWith("fd7a:115c:a1e0:")
 }
+
+export const trustedPeer = (url: string) => onTailnet(url) || signinPeer(url)
 
 async function ownerLogin(): Promise<string> {
   const st = await tailscale()
@@ -80,7 +83,7 @@ export const fromThisMachine = (req: IncomingMessage) =>
   !overNetwork(req) && localName(hostName(req.headers.host)) && originHost(req) === String(req.headers.host ?? "").toLowerCase()
 
 /** `tailnet`: this machine's tailnet names (tailnetNames), the Host a login through Tailscale Serve comes with. */
-export type Access = { allowRemote?: boolean; allowUsers?: string[]; owner: string; tailnet?: string[] }
+export type Access = { allowRemote?: boolean; allowUsers?: string[]; owner: string; tailnet?: string[]; signin?: Signin; peers?: boolean }
 
 /** Requests from apps on the internet (MCP's public listener): never the owner, whatever their headers say. */
 const internet = new WeakSet<IncomingMessage>()
@@ -103,23 +106,13 @@ export function ownerPathRefusal(pathname: string): string {
 export const GUEST_HEADER = "x-vaultite-guest"
 
 /** Why this request may not have what `what` ("the terminal") hands out, or "" when it may. */
-export function refusal(req: IncomingMessage, { allowRemote, allowUsers, owner, tailnet = [] }: Access, what = "this"): string {
-  if (internet.has(req)) return `${what} only answers this machine's owner, not an app on the internet`
-  if (CONNECT_HEADER in req.headers) return `${what} is off over Vaultite Connect (turn on owner tools in Connections on this Mac)`
-  if (GUEST_HEADER in req.headers) return `${what} only answers its machine's owner, not someone asking through another machine`
-  const h = req.headers
-  if (h.origin !== undefined && originHost(req) !== String(h.host ?? "").toLowerCase()) return "the page asking isn't this app"
-  if (allowRemote) return ""
-  const local = LOOPBACK.has(req.socket.remoteAddress ?? "")
-  const login = h["tailscale-user-login"]
-  if (typeof login === "string" && login) {
-    // Through Tailscale Serve (it runs on this machine, so it connects from loopback, for its own name): another proxy
-    // on loopback (a tunnel, a reverse proxy for VAULTITE_HOSTS) passes on what its client sent.
-    const who = login.toLowerCase()
-    const users = (allowUsers ?? []).map((u) => String(u).toLowerCase())
-    if (local && tailnet.includes(hostName(h.host)) && ((owner && who === owner) || users.includes(who))) return ""
-    return `${what} only answers this machine's owner on the tailnet, not ${login} (add them to allowUsers in its settings)`
-  }
+export function refusal(req: IncomingMessage, access: Access, what = "this"): string {
+  const marked = markRefusal(req, what)
+  if (marked || access.allowRemote) return marked
+  const h = req.headers, local = LOOPBACK.has(req.socket.remoteAddress ?? ""), proxy = access.signin
+  const login = oneValue(h["tailscale-user-login"])
+  if (login) return servedLogin(login, hostName(h.host), local, access, what)
+  if (proxy?.host && hostName(h.host) === proxy.host) return signedIn(req, proxy, local, access, what)
   if (PROXY_HEADERS.some((k) => k in h) || Object.keys(h).some((k) => k.startsWith("tailscale-"))) {
     return `${what} only answers this machine, or its owner through Tailscale Serve (this came through another proxy, a tagged device or Funnel)`
   }
@@ -128,7 +121,42 @@ export function refusal(req: IncomingMessage, { allowRemote, allowUsers, owner, 
   return localName(name) ? "" : `${what} doesn't answer for ${name || "no host"}`
 }
 
-export async function ownerRefusal(req: IncomingMessage, access: Omit<Access, "owner">, what = "this") {
-  const needs = typeof req.headers["tailscale-user-login"] === "string" && !access.allowRemote
-  return refusal(req, { ...access, owner: needs ? await ownerLogin() : "", tailnet: needs ? await tailnetNames() : [] }, what)
+function markRefusal(req: IncomingMessage, what: string) {
+  if (internet.has(req)) return `${what} only answers this machine's owner, not an app on the internet`
+  if (CONNECT_HEADER in req.headers) return `${what} is off over Vaultite Connect (turn on owner tools in Connections on this Mac)`
+  if (GUEST_HEADER in req.headers) return `${what} only answers its machine's owner, not someone asking through another machine`
+  if (req.headers.origin !== undefined && originHost(req) !== String(req.headers.host ?? "").toLowerCase()) return "the page asking isn't this app"
+  return ""
 }
+
+const oneValue = (v: string | string[] | undefined) => (Array.isArray(v) ? "" : v ?? "")
+const listedUser = (who: string, users: string[] = []) => users.some((u) => String(u).toLowerCase() === who)
+
+function servedLogin(login: string, host: string, local: boolean, { allowUsers, owner, tailnet = [] }: Access, what: string) {
+  // Through Tailscale Serve (it runs on this machine, so it connects from loopback, for its own name): another proxy
+  // on loopback (a tunnel, a reverse proxy for VAULTITE_HOSTS) passes on what its client sent.
+  const who = login.toLowerCase()
+  if (local && tailnet.includes(host) && ((owner && who === owner) || listedUser(who, allowUsers))) return ""
+  return `${what} only answers this machine's owner on the tailnet, not ${login} (add them to allowUsers in its settings)`
+}
+
+function signedIn(req: IncomingMessage, proxy: Signin, local: boolean, { allowUsers, peers }: Access, what: string) {
+  if (!local) return `${what} only answers its owner through the sign-in proxy on this machine, not from another one`
+  const said = oneValue(req.headers[proxy.header])
+  if (said) {
+    const who = said.trim().toLowerCase()
+    if (who === proxy.owner || listedUser(who, allowUsers)) return ""
+    return `${what} only answers this machine's owner through ${proxy.host}, not ${said} (add them to allowUsers in its settings)`
+  }
+  if (peers && hasToken(req.headers[TOKEN_HEADER], proxy.tokens)) return ""
+  return `${what} only answers this machine's owner, signed in through ${proxy.host}`
+}
+
+export async function ownerRefusal(req: IncomingMessage, access: Omit<Access, "owner" | "signin">, what = "this") {
+  const needs = typeof req.headers["tailscale-user-login"] === "string" && !access.allowRemote
+  return refusal(req, { ...access, owner: needs ? await ownerLogin() : "", tailnet: needs ? await tailnetNames() : [], signin: signin() }, what)
+}
+
+export const signinHeader = (header: string) => { const h = signin().header; return !!h && header.toLowerCase() === h }
+
+export const signinHost = () => signin().host

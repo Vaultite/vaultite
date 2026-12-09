@@ -3,7 +3,7 @@ import http from "node:http"
 import os from "node:os"
 import WebSocket from "ws"
 import { z } from "zod"
-import type { Plugin } from "../../../core/plugins.ts"
+import { type Plugin, signinHeader } from "../../../core/plugins.ts"
 import { MISSED, type Missed } from "./missed.ts"
 import { RELAY_HEADER, RELAYED, RELAYED_GUEST } from "./public.ts"
 
@@ -277,7 +277,7 @@ export class Cloud {
     const headers: Record<string, string | string[]> = {}
     for (const [k, v] of Array.isArray(f.headers) ? f.headers : []) {
       const key = String(k).toLowerCase()
-      if (HOP.has(key) || OURS.test(key) || (f.guest && key === "x-vaultite-cloud")) continue
+      if (HOP.has(key) || OURS.test(key) || signinHeader(key) || (f.guest && key === "x-vaultite-cloud")) continue
       const prev = headers[key]
       headers[key] = prev === undefined ? String(v) : [prev, String(v)].flat()
     }

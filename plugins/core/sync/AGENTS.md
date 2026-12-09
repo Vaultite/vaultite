@@ -9,4 +9,6 @@ the same lines the later change stays and the note offers the other side (its ba
 - The phone keeps notes in full and media by rules: `vau sync keep "Inbox/Clips" --kind video --since 7d` (a file, a
   note's media, or a folder; `--all`, `--cap 3GB`, `--off`). Ask before keeping a lot: it's the phone's storage.
 - The switch off iCloud and back: `node tools/sync_switch.ts` (move, join, back), with every server stopped.
+- Peers are the Machines a machine lists on the tailnet, or behind a sign-in proxy with a token (`signin.peers` here,
+  `signin.tokens` there: `SECURITY.md`).
 - Its state is the machine's (`<LOCAL>/sync/`), never the vault's. Don't edit sets.json or the store by hand.

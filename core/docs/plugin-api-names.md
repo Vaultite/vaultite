@@ -1063,6 +1063,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `OpsHost`: What the core gives plugins for operations and events (the App sets it for its vault: core/app.ts `host`).
 - `outliving(cmd, args, name)`: Under a systemd unit (`vau service` on Linux) restarting it kills its whole cgroup, detached children too (launchd leaves a new session alone): what a process that must outlive the server runs as,…
 - `outsidePath(p)`: An outside path the app may read (its bytes, its info), or a 404.
+- `OwnerOptions`: `peers`: another machine of the owner's will do too, through the sign-in proxy with its token (data/config.json's `signin.tokens`): only for what machines trade (sync), never a shell.
 - `ownerPathRefusal(pathname)`
 - `pageFiles(vaultOrMachinePaths, absInVault, refusal?)`
 - `pageText(type, body)`: A page's bytes as text, in the charset its header (`type`) or its <meta> names, else UTF-8.
@@ -1071,6 +1072,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `parseSearch(q, opts?)`: A query as a tree (throws SearchError).
 - `parseTarget(to)`
 - `pathAsSaid(tree, raw, at?)`: A path as the user says it ("Today", "notes/idea") made a vault path: exact, with .md, any case, a file's name, or (not `exact`, a write's) one from before a folder moved; a web address is its web…
+- `peerToken(url, s?)`
 - `pinFile(entry)`: The file an entry is in (null: a search or a view).
 - `pinKind(entry)`: What an entry is: a path (`file`: a file or a folder), a heading (or block) in a note, a search, or a view (its tab's target: a web page, Inbox, a coding agent's conversation).
 - `pinProblem(vault, entry)`: Why `entry` can't be pinned (a file or folder that isn't in the vault, an empty search), or null.
@@ -1112,6 +1114,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `serviceFor(plugins, kind, rel)`: The service `<kind>:<ext>` a plugin offers for a file by its extension (a double one first: "excalidraw.md"), or null.
 - `settingDefaults(vault, plugins?)`: The defaults other apps' settings give the vault's settings files, by file ("files", "plugins/<id>/data"): each plugin that's on answers `setting-defaults` (Vaults from other apps: .obsidian/);…
 - `sha256hex(b)`
+- `signinHeader(header)`
 - `Socket`
 - `SocketAccept`: Runs before the upgrade: throw an HTTPError to refuse it.
 - `SocketHandler`: Runs once the socket is open: a WebSocket of its own, or a channel of the app window's one (core/mux.ts), the same to it.
@@ -1131,6 +1134,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `TextBlock`
 - `today()`: Today on this machine, YYYY-MM-DD.
 - `toWsl(p, distro?)`: A Windows path as WSL sees it: C:\x is /mnt/c/x, \\wsl.localhost\<distro>\x (or \\wsl$\...) is /x in that distro; null for one it can't reach (another distro's, a network share).
+- `trustedPeer(url)`
 - `typedValue(type, v)`: A value as its type sorts and compares it: numbers and dates as numbers (ms), checkboxes as true or false; undefined when the type doesn't change how it compares.
 - `typeNotes(types, fm)`: What's wrong with a file's properties for the vault's types: one quiet note per key ("`due` is a date...").
 - `typeOf(types, key)`: The type of `key`: declared (exactly, else in any case), else implied, else null (the value's own).

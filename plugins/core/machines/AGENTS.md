@@ -1,7 +1,8 @@
 ## Machines
 Your other computers running Vaultite (one vault, many machines: the vault is the data, a machine is where things
 run). The list is `.vaultite/plugins/machines/data.json`: `{"machines": [{"id": "studio", "label": "Studio", "url":
-"https://studio.example.ts.net:8447"}]}` (`id`: lowercase letters, digits and -; `url`: where its app answers, on the tailnet: a .ts.net name or a tailnet address). A server
+"https://studio.example.ts.net:8447"}]}` (`id`: lowercase letters, digits and -; `url`: where its app answers, on the tailnet: a .ts.net name or a tailnet address, or an https address behind a
+sign-in proxy that this machine's `signin.peers` in data/config.json names, `SECURITY.md`). A server
 served through Tailscale Serve adds itself once (with the Tailscale plugin on; `added` remembers it, so one you remove
 stays removed); edit the labels freely. A machine without Vaultite that tries run on (a Windows VM) is `{"id": "lab",
 "label": "Lab VM", "ssh": "lab"}` (`ssh`: a host or an ssh config's Host, key login, Node and git there), which the app doesn't

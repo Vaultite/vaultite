@@ -59,8 +59,8 @@ Written from the code's own doc comments (tools/plugin_api_doc.ts), so it's what
 - `plugin.writeCache(data, { here)`: Replace its cache; `here`: only this machine's (what each machine works out itself, like what files' bytes say).
 - `plugin.secrets()`: This machine's data/config.json (private URLs, keys). Never copy these into the vault.
 - `plugin.saveSecrets(data)`: Sets this plugin's own key in data/config.json (`secrets()[plugin.id]`; null removes it), the rest as it is. The file is readable by this machine's user only.
-- `plugin.refusal(req, what)`: Why this request may not have what only this machine's owner may (a shell, the screen), or "" (core/owner.ts). Reads the plugin's `allowUsers` and `allowRemote` from this machine only (core/trust.ts): a vault's never lets anyone in.
-- `plugin.ownerOnly(req, what?)`: Throw 403 unless this request is this machine's owner's (refusal); one made in-process (no `http`) is.
+- `plugin.refusal(req, what, { peers)`: Why this request may not have what only this machine's owner may (a shell, the screen), or "" (core/owner.ts). Reads the plugin's `allowUsers` and `allowRemote` from this machine only (core/trust.ts): a vault's never lets anyone in.
+- `plugin.ownerOnly(req, what?, options)`: Throw 403 unless this request is this machine's owner's (refusal); one made in-process (no `http`) is.
 - `plugin.allows(what)`: Whether this machine's owner said yes to `what` (a command a vault setting names: a synced or shared vault mustn't choose what runs here). Kept on this machine, never in the vault (core/trust.ts).
 - `plugin.allow(what)`: Remember this machine's owner said yes to `what` (only after asking them: plugin.refusal).
 - `plugin.memo(ttl, fn, ...args)`: fn(...args), remembered in memory for ttl seconds (live data: fetched again when it's stale). A failure isn't.

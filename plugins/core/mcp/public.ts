@@ -5,7 +5,7 @@ import path from "node:path"
 import { z } from "zod"
 import type { OpEntry } from "../../../core/contracts/ops.ts"
 import { whoOf } from "../../../core/ops.ts"
-import { agentLines, APP_VERSION, fromInternet, landing, logger, OpError, type Plugin, type Who } from "../../../core/plugins.ts"
+import { agentLines, APP_VERSION, fromInternet, landing, logger, OpError, type Plugin, signinHeader, type Who } from "../../../core/plugins.ts"
 import { ARCHIVE_DIR } from "../../../core/fileprops.ts"
 import { disclosed, disclosuresOf } from "../../../core/pluginmeta.ts"
 import { portOf } from "../../../core/listening.ts"
@@ -373,7 +373,7 @@ export class PublicMcp {
       const host = String(req.headers["x-forwarded-host"] ?? "").toLowerCase()
       req.headers.host = /^[a-z0-9.-]+(:\d+)?$/.test(host) ? host : ""
     }
-    for (const k of Object.keys(req.headers)) if (/^(tailscale-|x-vaultite-)/.test(k)) delete req.headers[k]
+    for (const k of Object.keys(req.headers)) if (/^(tailscale-|x-vaultite-)/.test(k) || signinHeader(k)) delete req.headers[k]
     fromInternet(req)
   }
 

@@ -3,7 +3,7 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http"
 import net from "node:net"
 import type { Duplex } from "node:stream"
 import { z } from "zod"
-import { CONNECT_HEADER, ownerPathRefusal } from "../../../core/plugins.ts"
+import { CONNECT_HEADER, ownerPathRefusal, signinHeader } from "../../../core/plugins.ts"
 
 export const SIGNED_HEADER = "x-vaultite-cloud"
 const ConnectClaims = z.looseObject({ handle: z.string(), role: z.string(), exp: z.number() })
@@ -37,7 +37,7 @@ export type ConnectOptions = { appPort: () => number; publicHost: () => string |
 
 function headersFor(req: IncomingMessage, o: ConnectOptions) {
   const out: Record<string, string | string[]> = {}
-  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && !HOP.has(k) && !OURS.test(k) && k !== "origin") out[k] = v
+  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && !HOP.has(k) && !OURS.test(k) && !signinHeader(k) && k !== "origin") out[k] = v
   out.host = `127.0.0.1:${o.appPort()}`
   if (!o.ownerTools()) { out["x-forwarded-for"] = o.from(req) || "unknown"; out[CONNECT_HEADER] = MARK }
   return out

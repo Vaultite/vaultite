@@ -1,7 +1,7 @@
 import crypto from "node:crypto"
 import { z } from "zod"
 import os from "node:os"
-import { API_VERSION, APP_VERSION, bullets, HTTPError, inDesktop, LOADED, localDate, logger, noDesktop, MACHINE_CLIENT, onTailnet, Plugin, replyWithin, reply, running, section, Text } from "../../../core/plugins.ts"
+import { API_VERSION, APP_VERSION, bullets, HTTPError, inDesktop, LOADED, localDate, logger, noDesktop, MACHINE_CLIENT, peerToken, Plugin, replyWithin, reply, running, section, Text, trustedPeer } from "../../../core/plugins.ts"
 import { dialIn, type DialEntry, Entries } from "./dial.ts"
 import { shareKept } from "./kept.ts"
 import { alerts, duration, EVERY, KEEP_DAYS, machineNow, type Now, report, reportText, sample, SampleRow, watch, type Report, type Sample } from "./health.ts"
@@ -35,7 +35,7 @@ function listed(): DialEntry[] {
   for (const m of Entries.parse(raw)) {
     const id = String(m?.id ?? "").toLowerCase(), url = String(m?.url ?? "").replace(/\/+$/, "")
     const via = typeof m.via === "string" && ID.test(m.via) && m.via !== id ? m.via : undefined
-    if (!ID.test(id) || (!via && !onTailnet(url)) || out.some((o) => o.id === id)) continue
+    if (!ID.test(id) || (!via && !trustedPeer(url)) || out.some((o) => o.id === id)) continue
     out.push({ id, label: String(m.label || id), url: via ? "" : url, ...(via ? { via } : {}) })
   }
   return out
@@ -91,7 +91,7 @@ async function probeDirect(m: DialEntry, own: string): Promise<Probed> {
       vault: s.vault || undefined, desktop: s.desktop, standalone: s.standalone, cores: s.cores, load: s.load, memory: s.memory, display: s.display } }
   }
   try {
-    const r = await fetch(`${m.url}/api/machines/self`, { headers: MACHINE_CLIENT, signal: AbortSignal.timeout(3000) })
+    const r = await fetch(`${m.url}/api/machines/self`, { headers: { ...MACHINE_CLIENT, ...peerToken(m.url) }, signal: AbortSignal.timeout(3000) })
     if (!r.ok) return { machine: { ...m, online: false, self: false, error: `answered ${r.status}` } }
     const { instance, dialed, ...s } = SELF.parse(await r.json())
     if (instance === INSTANCE) knownOwn.add(m.url)
