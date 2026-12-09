@@ -4,9 +4,11 @@
 - The only store. The server indexes every Markdown file in memory (`vault.ts`), re-reads changed files before each
   request, and API writes go straight to the files. Back it up before bulk changes.
 - A file an agent wrote straight to disk is in the index by its next request: never weaken that. The app's own
-  requests trust the watcher between walks (`Vault.vouched`, 10 s); any other waits for the watcher's word that it told
-  of everything written so far (`Vault.drain`: at once on Linux, an echo file heard on macOS and Windows, `Live.echo`),
-  and walks the vault only when that word doesn't come. An op that reads and writes no vault file says `sync: false`: no look at the vault, never held.
+  requests trust the watcher between walks (`Vault.vouched`: 10 s, or 50 walks' time on a vault whose walk is slow);
+  any other waits for the watcher's word that it told of everything written so far (`Vault.drain`: at once on Linux, an
+  echo file heard on macOS and Windows, `Live.echo`), and walks the vault only when that word doesn't come. A symlink
+  the walk followed has a watcher of its own (`linkwatch.ts`). An op that reads and writes no vault file says
+  `sync: false`: no look at the vault, never held. A read op never calls `vault.sync()` itself: its request synced it.
 - What changes the index's right answer with no file event the watcher tells (kinds, a watcher that can't say which
   file) says so through one door, `Vault.stale(why)`: the next request walks. Never a walk of your own where it
   changed; `tools/test/vault/stale.ts` has a check per way, and a new way gets one.

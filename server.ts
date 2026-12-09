@@ -663,11 +663,13 @@ async function socketAt(req: http.IncomingMessage, url: URL): Promise<(ws: Serve
   const parts = url.pathname.split("/").filter(Boolean).slice(1).map(decode)
   const trusting = fromApp(req)
   await app.syncPlugins({ trusting })
-  await vault.synced({ trusting })
   const hit = url.pathname.startsWith("/api/") ? matchSocket(app.plugins, parts) : null
   if (!hit) throw new HTTPError(404, "not found")
   const [plugin, sock, wild] = hit
-  if (vault.switchedOff().has(plugin.id)) throw new HTTPError(404, `${plugin.manifest.name} is off`)
+  const off = () => { if (vault.switchedOff().has(plugin.id)) throw new HTTPError(404, `${plugin.manifest.name} is off`) }
+  off()
+  await vault.synced({ trusting })
+  off()
   const params = { wild, query: queryOf(url.searchParams) }
   await sock.accept?.(req, params)
   return (ws) => {

@@ -239,7 +239,6 @@ closed ones too. The companion walks the user through these by voice.
   kind: "read",
   params: { recent: { type: "boolean", description: "the last day's answered and closed ones too" } },
   run: async ({ recent }) => {
-    await plugin.vault.sync()
     const open = sortBy(openDecisions(), (r) => `${r.blocking === true ? 1 : 0}${latest(r)}`, true)
     const since = stampOf(new Date(Date.now() - DAY))
     const past = recent ? plugin.vault.items("inbox").filter((r) => truthy(r.question) && str(r.status) === "done" && str(r.answered || r.modified || "") >= since) : []

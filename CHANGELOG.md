@@ -9,6 +9,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - A sign-in proxy of your own (Pangolin with Pocket ID, Authelia) can know you as the owner instead of Tailscale: set
   `signin` in data/config.json (its host, header and your sign-in), off until then. Machines and sync reach a machine
   behind one by its https address, with a token per machine.
+- The server stays quiet on a vault with symlinks to folders outside it: each link's folder is watched, so requests
+  no longer read the whole vault each time (a core's worth of CPU on a vault of 40,000 files). The menu bar's checks, a
+  turned-off Companion's socket and the inbox's decisions no longer read the vault either.
 - The companion's log and Claude Code chats open at their newest message and stay on it as more comes in until you
   scroll up; one press of Latest lands on the end. The log opened thousands of pixels short of it and took several presses.
 - Export to PDF in the desktop app keeps a long note's end: a note whose last page was full lost its last lines.

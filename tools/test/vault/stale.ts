@@ -76,9 +76,15 @@ async function links($: VaultTest, told: string) {
     fs.writeFileSync(path.join(out, "Far.md"), "Far away, first.\n")
     fs.symlinkSync(out, path.join(VAULT, "Stale/Linked"))
     await asked($)
-    fs.writeFileSync(path.join(out, "Far.md"), "Far away, edited where no watcher looks.\n")
     await asked($)
-    check(`stale${told}: a note behind a link out of the vault, edited there, is read again at the next request`, !!vault.entries.get("Stale/Linked/Far.md")?.body.includes("edited"), vault.entries.get("Stale/Linked/Far.md")?.body)
+    const walks = looks.walks, desktop = () => request({ "x-vaultite-client": "app/desktop" }, { remote: "127.0.0.1" })
+    for (let i = 0; i < 3; i++) for (const op of ["settings.get", "inbox.decisions", "inbox.hold"]) await $.app.run("POST", ["ops", op], {}, { name: "plugin/companion" }, desktop())
+    await asked($)
+    check(`stale${told}: with a link out of the vault, the menu bar's polls and an agent's request trust the watchers: no walk (issue 104)`, looks.walks === walks, looks.walks - walks)
+    fs.writeFileSync(path.join(out, "Far.md"), "Far away, edited behind the link.\n")
+    await asked($)
+    check(`stale${told}: a note behind a link out of the vault, edited there, is read again at the next request, heard, not walked`,
+      !!vault.entries.get("Stale/Linked/Far.md")?.body.includes("edited") && looks.walks === walks, [vault.entries.get("Stale/Linked/Far.md")?.body, looks.walks - walks])
     fs.rmSync(path.join(VAULT, "Stale/Linked"))
     await asked($)
     const lamp = path.join(out, "stalelamp"), named = async () => (await asked($))[1].find((p: Any) => p.id === "stalelamp")?.name ?? null

@@ -6,6 +6,7 @@ import path from "node:path"
 import type { ServedSocket as WebSocket } from "./mux.ts"
 import type { Vault } from "./vault.ts"
 import { watchVault } from "./vaultwatch.ts"
+import { watchLinks } from "./linkwatch.ts"
 import type { TreeWatcher } from "./treewatch.ts"
 import { keptOf } from "./kept.ts"
 import { isSplitTo, SPLITS } from "./splitto.ts"
@@ -29,6 +30,8 @@ export function ignored(rel: string) {
   return parts.includes(".git") || name === ".DS_Store" || name.endsWith(".icloud") || name.includes(".tmp-") ||
     rel === ".vaultite/artifacts" || rel.startsWith(".vaultite/artifacts/")
 }
+
+const ONE_STREAM_FOR_ALL_WATCHES = process.platform !== "win32"
 
 /** Linux leaves these unwatched: each folder is an inotify watch there. */
 const unwatched = (rel: string) => ignored(rel) || rel.split("/").includes("node_modules")
@@ -60,6 +63,7 @@ export class Live {
   private all = false
   private timer: ReturnType<typeof setTimeout> | null = null
   private watcher: fs.FSWatcher | TreeWatcher | null = null
+  private links: { close(): void } | null = null
   private pinger: ReturnType<typeof setInterval> | null = null
   private closed = false
   private sent = ""
@@ -98,7 +102,9 @@ export class Live {
       const { watcher, echo } = watchVault(fs.realpathSync(this.vault.path), unwatched, late, (rel) => this.add(rel))
       this.watcher = watcher
       this.watcher.on("error", (e) => this.restart(e))
-      this.vault.watching(true, () => this.flushing || (this.timer !== null && (this.all || !this.vault.told(this.pending))), echo)
+      this.links = watchLinks(this.vault, unwatched, (rel) => this.add(rel))
+      const echoes = echo && !ONE_STREAM_FOR_ALL_WATCHES ? () => (this.vault.symlinks.length ? Promise.resolve(false) : echo()) : echo
+      this.vault.watching(true, () => this.flushing || (this.timer !== null && (this.all || !this.vault.told(this.pending))), echoes)
     } catch (e) {
       this.restart(e)
     }
@@ -113,6 +119,8 @@ export class Live {
     if (!full || !this.full) log.error(`watching the vault failed (${messageOf(e)}); trying again in ${full ? "a minute" : "5 s"}` +
       (full ? ". Linux ran out of inotify watches: raise them with `sudo sysctl fs.inotify.max_user_watches=524288` (and in /etc/sysctl.d/)" : ""))
     this.full ||= full
+    this.links?.close()
+    this.links = null
     if (this.watcher) { this.watcher.close(); this.vault.watching(false) }
     this.watcher = null
     if (!this.closed) setTimeout(() => this.start(), full ? 60_000 : 5000).unref()
@@ -120,7 +128,6 @@ export class Live {
   private full = false
   private rootName = "" // the vault's real folder's name, as FSEvents names the folder itself
 
-  /** null when the watcher couldn't say which. */
   add(rel: string | null) {
     if (rel === null || ++this.burst >= FLOOD) this.all = true
     else if (!ignored(rel)) this.pending.add(rel)
@@ -399,6 +406,8 @@ export class Live {
     this.unwrote()
     this.unkept()
     if (this.keptTimer) clearTimeout(this.keptTimer)
+    this.links?.close()
+    this.links = null
     if (this.watcher) { this.watcher.close(); this.vault.watching(false) }
     if (this.timer) clearTimeout(this.timer)
     if (this.again) clearTimeout(this.again)
