@@ -4,7 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { MENU } from "./callwire.ts"
 import { stripKit, webHandlers } from "./web.ts"
-import { modeChanged, pageSafe, restartToUpdate, updatable, windowReady } from "./updates.ts"
+import { checkNow, modeChanged, pageSafe, restartToUpdate, updatable, updateSource, windowReady } from "./updates.ts"
 import { appHandlers } from "./apps.ts"
 import { dictationHandlers } from "./dictation.ts"
 import { setTranslucent } from "./translucency.ts"
@@ -124,7 +124,8 @@ serve(FILES, {
 })
 serve(UPDATES, {
   "app:update-restart": () => restartToUpdate(true),
-  "app:updates": () => ({ mode: updates, available: updatable() }),
+  "app:updates": () => ({ mode: updates, available: updatable(), ...updateSource() }),
+  "app:update-check": () => checkNow(),
   "app:updates-set": (_, mode) => {
     if (mode === updates) return
     setUpdates(mode)
