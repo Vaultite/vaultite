@@ -20,6 +20,7 @@ import { evaluateIn } from "./evaluate.ts"
 import { controlsIn, meant, redrawn } from "./actmeant.ts"
 import { noTab } from "./gonetabs.ts"
 import { forgetFrames, frameHash, keptFrame, looksNow, pruneRuns, PRUNE_EVERY_MS, repeatOf } from "./runstore.ts"
+import { pictureOf } from "./shade.ts"
 
 export const THUMB_WIDTH = 320
 
@@ -905,7 +906,7 @@ async function unexposed(p: EnginePage) {
 }
 serve("agent:screenshot", async (_win, tab) => {
   const p = await unexposed(pageFor(tab, "read"))
-  const img = await p.wc.capturePage(undefined, { stayHidden: true })
+  const img = await pictureOf(p.wc, () => p.wc.capturePage(undefined, { stayHidden: true }))
   if (img.isEmpty()) throw new Error("the page drew nothing yet")
   const { width } = img.getSize()
   return { tab: p.id, png: (width > SHOT_WIDTH ? img.resize({ width: SHOT_WIDTH }) : img).toPNG().toString("base64") }

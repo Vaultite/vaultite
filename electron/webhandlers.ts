@@ -24,6 +24,7 @@ import { go } from "./webgo.ts"
 import { make } from "./webpage.ts"
 import type { WEB } from "../core/desktop/ipcweb.ts"
 import type { Served } from "../core/desktop/ipcrow.ts"
+import { pictureOf } from "./browser/shade.ts"
 
 setOpener(async (win, url, profile) => {
   await engineLoaded()
@@ -139,7 +140,7 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
   "web:shot": async (win, id) => {
     const p = mine(win, id)
     if (!shown(p.spot)) return null
-    const img = await p.view.webContents.capturePage()
+    const wc = p.view.webContents, img = await pictureOf(wc, () => wc.capturePage())
     return img.isEmpty() ? null : img.toJPEG(90)
   },
   "web:html": async (win, id) => {

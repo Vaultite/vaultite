@@ -36,6 +36,7 @@ import { AgentWatch } from "./AgentWatch"
 import { framing } from "./framed"
 import FramedPage from "./FramedPage"
 import { useThumbs } from "./thumbs"
+import { usePageShade } from "./pageshade"
 export { WebPicture } from "./WebPicture"
 
 type Props = { arg: string; focused: boolean; setArg: (arg: string) => void }
@@ -79,6 +80,8 @@ const stillWeb = (id: string) => {
   const t = allPanes(getTabLayout()).find((x) => x.id === id)
   return !t || isViewOf(t.to, "web")
 }
+
+const HIDDEN_WINDOWS_GET_NO_ANIMATION_FRAMES_MS = 50
 
 function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: WebPages }) {
   const { pane: tab, hidden: tabHidden } = usePane(), group = tab
@@ -254,8 +257,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     }
     const run = (fx: PlaceEffect) => {
       switch (fx.do) {
-        // A hidden or covered window gets no animation frames.
-        case "ask": if (!raf) raf = document.hidden ? window.setTimeout(frame, 50) : requestAnimationFrame(frame); return
+        case "ask": if (!raf) raf = document.hidden ? window.setTimeout(frame, HIDDEN_WINDOWS_GET_NO_ANIMATION_FRAMES_MS) : requestAnimationFrame(frame); return
         case "cover": return setCover(id, fx.cover)
         case "hole": return setHole(id, el, fx.at, fx.radius)
         case "paint": return void painted().then(() => send({ type: "painted", n: fx.n }))
@@ -328,6 +330,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     }
   }, [id, web, away])
   useEffect(() => kick.current?.(), [state.error, state.crashed, !!passkey])
+  usePageShade(id, box, away || held)
   const [retried, setRetried] = useState(false)
   useEffect(() => {
     if (!id || !state.error) return

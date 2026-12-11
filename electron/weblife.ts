@@ -11,6 +11,7 @@ import { endSpare, spare } from "./websession.ts"
 import { addPage, raise, run } from "./webstack.ts"
 import { fit, keysBackIfUnseen, move, seeShown, stow } from "./webspot.ts"
 import { fromPlayer, leaveFull } from "./webplayer.ts"
+import { pictureOf } from "./browser/shade.ts"
 
 export function moveTo(p: Page, win: AppWindow) {
   const from = p.win
@@ -134,6 +135,6 @@ function keepFrame(p: Page, captureMs = FRAME_MS): Promise<void> | null {
   const f = { url: wc.getURL(), profile: p.profile, width: Math.round(b.width / z), height: Math.round(b.height / z) }
   if (b.width < 2 || b.height < 2) return null
   // (bounded: on Linux a page just back from its closing player never gets its capture, and its close waits on this)
-  const img = Promise.race([wc.capturePage(), new Promise<null>((r) => setTimeout(r, captureMs, null).unref())])
+  const img = Promise.race([pictureOf(wc, () => wc.capturePage()), new Promise<null>((r) => setTimeout(r, captureMs, null).unref())])
   return img.then(async (i) => { if (i) await (await restore()).keepFrame(tab, i, f) }).catch(() => {})
 }

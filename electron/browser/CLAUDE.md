@@ -104,3 +104,10 @@ a file here that adds itself through `engine.ts` and is imported by `index.ts`; 
 - Electron leaves several of Chrome's questions to the app, doing nothing without one: a page asking to stay (weblife.ts
   `mayLeave`, else the navigation's silently dropped), prompt() and a site's sign-in (sheet.ts), sharing the screen
   (screenshare.ts). Input events never come from a frame of another site: web-preload.cjs tells its presses.
+- A page in a pane without the focus is shaded as the app fades the pane (shade.ts, told by web-viewer's pageshade.ts
+  from index.css `--pane-fade`): the page is native, over the window's page, out of the fade's reach, and macOS draws no
+  plain Electron `View` over a page. Chromium draws the shade as DevTools' highlight (Overlay.highlightRect, which needs
+  the DOM domain on), over the top layer too, taking no input and seen by no script; a commit takes it away, so it's
+  drawn again at each. It's in the page's pictures: one shown in a pane, under the app's fade (web:shot, a kept frame),
+  or an agent's screenshot lifts it two frames (`pictureOf`); ones taken again and again (agents' steps, live views)
+  keep it, as lifting would flicker the pane.

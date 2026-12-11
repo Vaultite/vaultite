@@ -1369,13 +1369,16 @@ section[data-moving="up"] { z-index: 4; }
 [data-plate][data-dragging] { box-shadow: 0 0 0 0.5px var(--border), 0 24px 64px -12px rgb(0 0 0 / 0.45), 0 4px 14px -4px rgb(0 0 0 / 0.25); }
 /* Split, the panes without the focus fade a little (appearance `dimPanes`): their text toward the page, their surface a
    shade darker, cross-fading as the focus moves. Above what a pane draws, under a drop's zone (z-20); not under a zoomed
-   pane (inert), whose z-index is lower than its fade's. */
+   pane (inert), whose z-index is lower than its fade's. `--pane-fade` is how faded a pane is now, which what a pane
+   shows natively follows (web-viewer's pageshade.ts: a page is over the window's page, out of this fade's reach). */
+:root { --pane-fade-strength: 0.3; }
+:root.dark { --pane-fade-strength: 0.38; }
+section[data-pane-frame] { --pane-fade: 0; }
+:root[data-dim-panes] section[data-pane-frame]:not([data-focused], [inert]) { --pane-fade: var(--pane-fade-strength); }
 [data-pane-body]::after {
-  content: ""; position: absolute; inset: 0; z-index: 19; pointer-events: none; opacity: 0;
+  content: ""; position: absolute; inset: 0; z-index: 19; pointer-events: none; opacity: var(--pane-fade, 0);
   background: color-mix(in srgb, var(--background) 90%, black); transition: opacity var(--motion-fast) var(--ease-out);
 }
-:root[data-dim-panes] section[data-pane-frame]:not([data-focused], [inert]) > [data-pane-body]::after { opacity: 0.3; }
-:root.dark[data-dim-panes] section[data-pane-frame]:not([data-focused], [inert]) > [data-pane-body]::after { opacity: 0.38; }
 
 /* Panes as cards (appearance `paneCards`, desktop): each tiled pane an inset, rounded card, the sidebars' colour in the
    gaps around and between them (Workspace.tsx places panes and dividers by --pane-gap, the dividers in the gaps). The
