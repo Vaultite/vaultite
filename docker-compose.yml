@@ -1,0 +1,27 @@
+services:
+  vaultite:
+    image: ${VAULTITE_IMAGE:-ghcr.io/vaultite/vaultite:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # The server flushes kept state on SIGTERM; give it time before Docker kills it.
+    stop_grace_period: 30s
+    init: true
+    restart: unless-stopped
+    # Loopback by default: Vaultite has no accounts, so put a private network or sign-in proxy in front of it.
+    ports:
+      - "${VAULTITE_BIND:-127.0.0.1}:${VAULTITE_PORT:-8793}:8793"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8793
+      VAULTITE_VAULT: /vault
+      VAULTITE_LOCAL: /data
+    # Named volumes are the zero-config default. Set VAULTITE_VAULT_DIR / VAULTITE_LOCAL_DIR in .env
+    # (for example `./vault`) to bind-mount a folder on the host instead.
+    volumes:
+      - ${VAULTITE_VAULT_DIR:-vaultite-vault}:/vault
+      - ${VAULTITE_LOCAL_DIR:-vaultite-local}:/data
+
+volumes:
+  vaultite-vault:
+  vaultite-local:

@@ -73,7 +73,40 @@ No accounts: keep it on `127.0.0.1` or a private network like Tailscale ([SECURI
 iPhone and Android apps and the tests: [CONTRIBUTING.md](CONTRIBUTING.md). Your own plugin: `vau plugin new <id>`
 ([vault plugins](core/docs/vault-plugins.md)).
 
-## Run it on a server
+## Run with Docker
+
+The published image is `ghcr.io/vaultite/vaultite`, for `linux/amd64` and `linux/arm64`. Compose binds it to
+`127.0.0.1:8793`, persists the vault and machine-local state in separate volumes, and restarts it on failure:
+
+```sh
+docker compose up -d
+```
+
+Open <http://127.0.0.1:8793>; the first start creates a new vault. To use a folder you already have, put this in a
+`.env` file beside `docker-compose.yml` and start again:
+
+```dotenv
+VAULTITE_VAULT_DIR=/srv/vaultite/vault
+VAULTITE_LOCAL_DIR=/srv/vaultite/local
+```
+
+The container runs as UID 1000, so let that user write to those folders (`sudo chown -R 1000:1000 /srv/vaultite`).
+Relative paths such as `./vault` work too. The vault is all your data, as plain Markdown — back it up. Keep the local
+folder private: it holds this server's secrets.
+
+Upgrade with `docker compose pull && docker compose up -d`; build this checkout instead with
+`docker compose up --build -d`. `docker compose exec vaultite vau --help` runs the CLI in the container, and
+`docker compose logs -f vaultite` follows the server log.
+
+Tags: `edge` tracks `main`; `latest` and version tags track releases; `sha-<commit>` marks each build. If GHCR still
+lists the package as private after the first publish, set it to public once under GitHub > Packages > vaultite > Package
+settings: a workflow token cannot always change an organisation package's visibility.
+
+Vaultite has no accounts. The loopback bind keeps it on the host; to reach it from another machine, put Tailscale or a
+sign-in proxy in front and set `VAULTITE_BIND` to the address it listens on. Do not publish port 8793 directly to the
+internet ([SECURITY.md](SECURITY.md)).
+
+## Run it on a server without Docker
 
 On a box at home or a VPS (Linux, a Mac or Windows), next to your agents. Open it from the desktop app (Connect to a server) or
 a browser on your tailnet.
