@@ -4,7 +4,13 @@
 # Secrets: MAC_CERT_P12 (the Developer ID Application certificate and key, base64), NOTARY_KEY (an App Store Connect
 # API key's .p8, base64), SITE_DEPLOY_TOKEN (fine-grained: tkslucas/vaultite-site, Contents read and write), AUR_SSH_KEY
 # (the private key of the AUR account that maintains vaultite-bin); ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD
-# (android.yml).
+# (android.yml). Windows' signing, by which of these are set (none: unsigned, with a warning; a half set: a release error;
+# .github/windows/signing.sh): variable WIN_SIGN_PUBLISHER (the certificate's CN exactly: the app takes only updates signed
+# by it, so changing it later strands installed apps), and either Azure Artifact Signing's secrets AZURE_TENANT_ID,
+# AZURE_CLIENT_ID, AZURE_CLIENT_SECRET (an app registration with the Artifact Signing Certificate Profile Signer role on the
+# profile; its secret expires, 2 years out at most) and variables AZURE_SIGN_ENDPOINT (the account's region URI),
+# AZURE_SIGN_ACCOUNT, AZURE_SIGN_PROFILE; or SSL.com eSigner's secrets SSL_COM_USERNAME, SSL_COM_PASSWORD,
+# SSL_COM_CREDENTIAL_ID, SSL_COM_TOTP_SECRET (the certificate's automated signing secret), which sign releases only.
 name: Release
 on:
   push:
@@ -34,13 +40,17 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           v=$(node -p 'require("./package.json").version')
           if [ "$STABLE" = true ]; then
             [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::package.json's version is $v, the tag $GITHUB_REF_NAME"; exit 1; }
             echo "version=$v" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::a nightly is built from main"; exit 1; }
+          # (a dispatched run that doesn't publish may build any branch, to try a change to this file)
+          if [ "$GITHUB_REF" != refs/heads/main ] && { [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || [ "$PUBLISH" != false ]; }; then
+            echo "::error::a nightly is built from main"; exit 1
+          fi
           last=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
             echo "main hasn't changed since the last nightly"; echo "build=false" >> "$GITHUB_OUTPUT"; exit 0
@@ -167,24 +177,41 @@ jobs:
       - run: npx playwright-core install chromium
       - if: env.STABLE != 'true'
         run: npm pkg set version=${{ needs.plan.outputs.version }}
-      # Signed only when Azure Trusted Signing is set up (electron-builder's azureSignOptions; it signs the app's .exe
-      # files and the installer, and the app then checks its updates are signed by the same publisher).
-      - name: Signing, when Azure Trusted Signing is set up
+      - name: Signing, when set up
         env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          ENDPOINT: ${{ vars.AZURE_SIGN_ENDPOINT }}
-          ACCOUNT: ${{ vars.AZURE_SIGN_ACCOUNT }}
-          PROFILE: ${{ vars.AZURE_SIGN_PROFILE }}
-          PUBLISHER: ${{ vars.AZURE_SIGN_PUBLISHER }}
-        run: |
-          if [ -z "$AZURE_CLIENT_ID" ]; then echo "::warning::Windows' installer isn't signed (no Azure Trusted Signing: see the top of release.yml)"; exit 0; fi
-          npm pkg set "build.win.azureSignOptions.endpoint=$ENDPOINT" "build.win.azureSignOptions.codeSigningAccountName=$ACCOUNT" \
-            "build.win.azureSignOptions.certificateProfileName=$PROFILE" "build.win.azureSignOptions.publisherName=$PUBLISHER"
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGN_ENDPOINT: ${{ vars.AZURE_SIGN_ENDPOINT }}
+          AZURE_SIGN_ACCOUNT: ${{ vars.AZURE_SIGN_ACCOUNT }}
+          AZURE_SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE }}
+          SSL_COM_USERNAME: ${{ secrets.SSL_COM_USERNAME }}
+          SSL_COM_PASSWORD: ${{ secrets.SSL_COM_PASSWORD }}
+          SSL_COM_CREDENTIAL_ID: ${{ secrets.SSL_COM_CREDENTIAL_ID }}
+          SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
+          WIN_SIGN_PUBLISHER: ${{ vars.WIN_SIGN_PUBLISHER }}
+        run: bash .github/windows/signing.sh
+      - if: env.WIN_SIGNER == 'esigner'
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 21
       - run: npm run ${{ env.STABLE == 'true' && 'release:win' || 'release:win:nightly' }}
         env:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SSL_COM_USERNAME: ${{ secrets.SSL_COM_USERNAME }}
+          SSL_COM_PASSWORD: ${{ secrets.SSL_COM_PASSWORD }}
+          SSL_COM_CREDENTIAL_ID: ${{ secrets.SSL_COM_CREDENTIAL_ID }}
+          SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
+      # Signed, the installers and the app's .exe must carry a timestamped signature by the publisher (an Artifact Signing
+      # certificate lasts 3 days, so one without a timestamp stops being valid then); unsigned, it lists what isn't.
+      - name: Signatures checked
+        shell: pwsh
+        env:
+          PUBLISHER: ${{ vars.WIN_SIGN_PUBLISHER }}
+        run: ./.github/windows/signatures.ps1
       # (its update list names only its installer: kept under its arch, for publish to merge with the other's)
       - run: |
           arch=$(echo "${{ runner.arch }}" | tr '[:upper:]' '[:lower:]')
