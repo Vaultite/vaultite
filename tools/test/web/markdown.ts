@@ -283,6 +283,22 @@ const styled = md.renderMarkdown('<div style="color: red; posit\\69on:fixed;ins\
 check("markdown: raw HTML's style keeps no declaration written with CSS escapes or comments", styled.includes('<div style="color: red">x</div>'), styled)
 check("embeds: a note, a section, a block, a heading here", same([formats.embedOf("![[Idea]]"), formats.embedOf("![[Idea#Plans]]"), formats.embedOf("![[Idea#^b1]]"), formats.embedOf("![[#Top]]")].map((e) => e?.note),
   [true, true, true, true]) && formats.embedOf("![[photo.png]]") === null && formats.embedOf("![[v1.2 notes]]")?.note === true)
+{
+  const files = /^(\.\/)?(_resources\/doc\.pdf|Clips\/talk one\.mp3|clip\.mp4|Idea\.md)(#.*)?$/
+  const o = { resolves: (t: string) => (files.test(t) ? { kind: "file" } : null), asset: (n: string) => (/\.(pdf|mp3|mp4|md)$/.test(n) ? `/api/raw?path=${n}` : null) }
+  const out = md.renderMarkdown("![document](_resources/doc.pdf)\n\nHear ![](Clips/talk%20one.mp3) and ![](<clip.mp4>) and ![](Idea.md#Plans)\n\n![gone](missing.pdf) ![x|200](photo.png)\n", { ...o, resolves: (t: string) => vopts.resolves(t) ?? o.resolves(t), asset: (n: string) => vopts.asset(n) ?? o.asset(n) })
+  const span = (t: string, label: string) => `<span class="md-embed" data-md-embed="${t}"><a class="wikilink" data-wiki="${t}" data-wiki-embed>${label}</a></span>`
+  check("markdown: ![text](file) of a PDF, audio, video or note is an embed, as ![[file]] is",
+    out.includes(span("./_resources/doc.pdf", "document")) && out.includes(span("./Clips/talk one.mp3", "talk one.mp3")) && out.includes(span("clip.mp4", "clip.mp4"))
+    && out.includes(span("Idea.md#Plans", "Idea.md")) && !/<img[^>]*(pdf|mp3|mp4|Idea)/.test(out), out)
+  check("markdown: ![text](file) of a missing file is a missing link; an image is still an image",
+    out.includes('<a class="wikilink missing" data-wiki="missing.pdf" data-wiki-embed>gone</a>') && out.includes('<img src="/api/raw?path=Img/photo.png" alt="x" width="200"'), out)
+  check("embeds: ![text](file) alone on its line is a block embed, as ![[file]] is",
+    same([formats.embedOf("![document](_resources/doc.pdf)"), formats.embedOf("![|300](<My clip.mp4>)"), formats.embedOf("![](Idea.md)"), formats.embedOf("![](Other%20note.md#Plans)")],
+      [{ target: "./_resources/doc.pdf", height: undefined }, { target: "My clip.mp4", height: 300 }, { target: "Idea.md", note: true }, { target: "Other note.md#Plans", note: true }])
+    && formats.embedOf("![x](photo.png)") === null && formats.embedOf("![x](https://example.com/a.pdf)") === null && formats.embedOf("![x](a.pdf) and more") === null,
+    [formats.embedOf("![document](_resources/doc.pdf)"), formats.embedOf("![|300](<My clip.mp4>)"), formats.embedOf("![](Idea.md)"), formats.embedOf("![](Other%20note.md#Plans)")])
+}
 const note = "---\ntags: [a]\n---\n# Top\n\nIntro #intro and `#no` [[X#y]] ^p1\n\n## Plans\n\n- one ^li\n  - under\n- two\n\n```\n# not a heading #no\n```\n\n## After\n"
 check("sections: headings (not in code or the frontmatter)", same(sec.headingsOf(note).map((h: Any) => h.text), ["Top", "Plans", "After"]), sec.headingsOf(note))
 check("sections: fences close with their own character, at least as long", JSON.stringify(sec.scan("````md\n```js\n```\n````\n~~~\n```\n~~~\n```x").fences)

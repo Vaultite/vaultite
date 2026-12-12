@@ -17,6 +17,7 @@ import type { TabInfo } from "@/components/Tabs"
 import { cn } from "@/lib/utils"
 import { blockName } from "../../../core/sections.ts"
 import { fenceLayout } from "../../../core/blocks.ts"
+import { embedOf } from "@/core/formats"
 
 const texts = new Map<string, { mtime: number; text: string }>()
 const LIMIT = 3
@@ -61,7 +62,7 @@ function excerpt(body: string, max: number): Part[] {
   for (let i = 0; i < lines.length && n < max; i++) {
     const line = lines[i]
     const fence = /^\s*(`{3,}|~{3,})\s*(.*)$/.exec(line)
-    const embed = /^\s*!\[\[([^\]|#]+)/.exec(line)
+    const embed = /^\s*!\[\[([^\]|#]+)/.exec(line)?.[1] ?? (/^\s*!\[(?!\[)/.test(line) ? embedOf(line.trim())?.target.split("#")[0] : undefined)
     if (fence) {
       const close = lines.findIndex((l, j) => j > i && l.trim().startsWith(fence[1]))
       const end = close < 0 ? lines.length - 1 : close
@@ -74,7 +75,7 @@ function excerpt(body: string, max: number): Part[] {
       n++
     } else if (embed) {
       flush()
-      out.push({ block: stem(embed[1].trim()), wide: true })
+      out.push({ block: stem(embed.trim()), wide: true })
       n++
     } else {
       md.push(line)

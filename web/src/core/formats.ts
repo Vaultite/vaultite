@@ -1,3 +1,5 @@
+import { mdEmbedTarget } from "../../../core/links.ts"
+
 export type Drawn = { ext: string; page: boolean }
 let lookup: (path: string) => Drawn | null = () => null
 export const setFormatLookup = (fn: (path: string) => Drawn | null) => { lookup = fn }
@@ -26,7 +28,23 @@ export const isEmbeddable = (path: string) => CORE.test(extOf(path)) || drawn(pa
 const NOTE = /^!\[\[([^\]|\n]+?)(?:\|[^\]\n]*)?\]\][ \t]*$/
 const FILE_EXT = /\.(?!md$)[A-Za-z][A-Za-z0-9]{0,9}$/i
 
-export function embedOf(line: string): { target: string; height?: number; note?: boolean } | null {
+const MD_LINE = /^!\[([^\]\n]*)\]\((<[^>\n]+>|[^)\s]+)(?:\s+"[^"\n]*")?\)[ \t]*$/
+
+type Embed = { target: string; height?: number; note?: boolean }
+
+function asWikiEmbed(line: string): string | null {
+  const md = MD_LINE.exec(line)
+  if (!md) return line
+  const target = mdEmbedTarget(md[2]), height = /(?:^|\|)\s*(\d+)\s*$/.exec(md[1])?.[1]
+  return target && `![[${target}${height ? `|${height}` : ""}]]`
+}
+
+export function embedOf(line: string): Embed | null {
+  const wiki = asWikiEmbed(line)
+  return wiki === null ? null : wikiEmbedOf(wiki)
+}
+
+function wikiEmbedOf(line: string): Embed | null {
   const m = LINE.exec(line)
   if (m && ((CORE.test(m[2]) && !m[3]) || drawn(m[1]) || drawn(`${m[1]}.md`))) return { target: (m[1] + (m[3] ?? "")).trim(), height: m[4] ? Number(m[4]) : undefined }
   const n = NOTE.exec(line)

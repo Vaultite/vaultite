@@ -4,6 +4,7 @@ import { EditorSelection, Facet, Prec, StateEffect, StateField, Transaction, typ
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view"
 import type { SyntaxNode } from "@lezer/common"
 import { embedOf, fenceBlock } from "@/core/formats"
+import { mdEmbedTarget } from "../../../core/links.ts"
 import { innerOf, setProp } from "@/core/frontmatter"
 import { footnoteText, WIKI_LINK } from "@/core/markdown"
 import { CALLOUT } from "@/core/callouts"
@@ -706,6 +707,22 @@ function measurer(view: EditorView) {
 // Pandoc's $TeX$ rule: no space inside the dollars, no digit right after the closing one ($5 and $10 is text).
 const MATH = /(?<![\\$])\$(?![\s$])((?:\\.|[^\\$\n])+?)(?<![\s\\$])\$(?![\d$])/g
 
+function drawImage(state: EditorState, n: SyntaxNode, live: boolean, cfg: PreviewConfig, out: Range<Decoration>[]) {
+  const url = n.getChild("URL")
+  const src = url ? state.sliceDoc(url.from, url.to) : ""
+  const target = mdEmbedTarget(src)
+  if (target && !IMAGE.test(target.split("#")[0])) {
+    if (live && cfg.resolves(target) !== null && !touched(state, n.from, n.to) && !embedOf(state.doc.lineAt(n.from).text)) out.push(Decoration.replace({ widget: new InlineEmbed(target) }).range(n.from, n.to))
+    return
+  }
+  const url2 = /^https?:/i.test(src) ? src : src && !/^[a-z][a-z0-9+.-]*:/i.test(src) ? cfg.asset(src) : null
+  if (!live || !url2) return
+  const marks = n.getChildren("LinkMark")
+  const { width, rest } = sized(marks.length >= 2 ? state.sliceDoc(marks[0].to, marks[1].from) : "")
+  if (!touched(state, n.from, n.to)) out.push(Decoration.replace({ widget: new Img(url2, src, rest.join("|"), width) }).range(n.from, n.to))
+  else out.push(Decoration.widget({ widget: new Img(url2, src, rest.join("|"), width, n.from), side: 1 }).range(state.doc.lineAt(n.to).to))
+}
+
 const hide = Decoration.replace({})
 const mark = (cls: string, attrs?: Record<string, string>) => Decoration.mark({ class: cls, attributes: attrs })
 const line = (cls: string) => Decoration.line({ class: cls })
@@ -790,18 +807,9 @@ function inline(view: EditorView): DecorationSet {
             out.push(mark("cm-link", { "data-url": state.sliceDoc(n.from, n.to) }).range(n.from, n.to))
             return
           }
-          case "Image": {
-            const url = child(n, "URL")[0]
-            const src = url ? state.sliceDoc(url.from, url.to) : ""
-            const url2 = /^https?:/i.test(src) ? src : src && !/^[a-z][a-z0-9+.-]*:/i.test(src) ? cfg.asset(src) : null
-            if (live && url2) {
-              const marks = child(n, "LinkMark")
-              const { width, rest } = sized(marks.length >= 2 ? state.sliceDoc(marks[0].to, marks[1].from) : "")
-              if (!touched(state, n.from, n.to)) out.push(Decoration.replace({ widget: new Img(url2, src, rest.join("|"), width) }).range(n.from, n.to))
-              else out.push(Decoration.widget({ widget: new Img(url2, src, rest.join("|"), width, n.from), side: 1 }).range(state.doc.lineAt(n.to).to))
-            }
+          case "Image":
+            drawImage(state, n, live, cfg, out)
             return false
-          }
           case "Blockquote": {
             for (let pos = n.from; pos <= n.to;) {
               const l = state.doc.lineAt(pos)
@@ -1173,8 +1181,8 @@ function candidates(state: EditorState): Cands {
       k = end
     }
   }
-  if (has("![[")) for (let k = 1; k <= lines.length; k++) {
-    if (!prose[k - 1] || !lines[k - 1].startsWith("![[")) continue
+  if (has("![")) for (let k = 1; k <= lines.length; k++) {
+    if (!prose[k - 1] || !lines[k - 1].startsWith("![")) continue
     const m = embedOf(lines[k - 1])
     if (!m) continue
     const { target, height } = m
