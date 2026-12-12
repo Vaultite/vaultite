@@ -37,7 +37,7 @@ jobs:
     with:
       platform: linux/amd64
       runner: ubuntu-24.04
-      tag: ghcr.io/${{ github.repository }}:tmp-${{ github.sha }}-amd64
+      arch: amd64
 
   build-arm64:
     needs: verify
@@ -45,7 +45,7 @@ jobs:
     with:
       platform: linux/arm64
       runner: ubuntu-24.04-arm
-      tag: ghcr.io/${{ github.repository }}:tmp-${{ github.sha }}-arm64
+      arch: arm64
 
   publish:
     needs: [build-amd64, build-arm64]
