@@ -1,0 +1,54 @@
+name: Build one container platform
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        description: Buildx platform to build
+        required: true
+        type: string
+      runner:
+        description: Runner whose architecture matches the platform
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: Digest of the pushed image
+        value: ${{ jobs.build.outputs.digest }}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@f7ce87c1d6bead3e36075b2ce75da1f6cc28aaca # v3.9.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # GHCR takes only lowercase names.
+      - id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      # Each platform builds natively: emulating arm64 under QEMU made npm ci die with SIGILL. Pushed by digest only, as
+      # the publish job tags the multi-arch index.
+      - id: push
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: .
+          platforms: ${{ inputs.platform }}
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: |
+            type=gha,scope=container-${{ inputs.runner }}
+            type=gha,scope=container
+          cache-to: type=gha,mode=max,scope=container-${{ inputs.runner }}
