@@ -39,15 +39,20 @@ function localHref(href: string): { angle: boolean; raw: string; path: string; a
   const angle = href.startsWith("<"), raw = angle ? href.slice(1, -1) : href
   if (!raw || /^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("#")) return null
   const hash = raw.indexOf("#"), p = hash < 0 ? raw : raw.slice(0, hash)
-  let path = p
-  try { path = decodeURIComponent(p) } catch { /* not encoded */ }
-  return { angle, raw: p, path, anchor: hash < 0 ? "" : raw.slice(hash) }
+  return { angle, raw: p, path: decoded(p), anchor: hash < 0 ? "" : raw.slice(hash) }
 }
+
+const decoded = (s: string) => { try { return decodeURIComponent(s) } catch { return s } }
 
 export function mdLinkTarget(href: string): string | null {
   const p = localHref(href)?.path.trim()
   if (!p) return null
   return p.includes("/") && !/^(\.\.?\/|\/)/.test(p) ? `./${p}` : p
+}
+
+export function mdEmbedTarget(href: string): string | null {
+  const l = localHref(href), p = mdLinkTarget(href)
+  return l && p ? p + decoded(l.anchor) : null
 }
 
 export function* fenced(text: string): Generator<[string, boolean]> {

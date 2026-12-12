@@ -75,6 +75,7 @@ writeFileSync(at("analysis.ipynb"), JSON.stringify({
   ],
 }, null, 1))
 writeFileSync(at("Embeds.md"), "# Embeds\n\nThe statement:\n\n![[statement.pdf|300]]\n\nAnd a memo:\n\n![[memo.wav]]\n")
+writeFileSync(at("Markdown embeds.md"), "# Markdown embeds\n\n![the statement](statement.pdf)\n\nHear ![](memo.wav) here.\n")
 const serverListsThemAll = async () => {
   const listed = new Set((await (await fetch(`${B}api/files`)).json()).files?.map((f) => f.path))
   return readdirSync(`${VAULT}/${DIR}`).every((f) => listed.has(`${DIR}/${f}`))
@@ -169,6 +170,11 @@ const ok = (name, v) => { out[name] = v }
   ok("pdfEmbed", await page.locator(".cm-editor iframe[src*='statement.pdf']").count())
   ok("audioEmbed", await page.locator(".cm-editor audio").count())
   await shot("embeds")
+  await open("Markdown embeds.md")
+  ok("mdPdfEmbed", await page.locator(".cm-editor iframe[src*='statement.pdf']").count())
+  ok("mdAudioEmbed", await page.locator(".cm-editor .cm-inline-embed audio").count())
+  ok("mdNoBrokenImage", await page.locator(".cm-editor img[src*='statement.pdf'], .cm-editor img[src*='memo.wav']").count() === 0)
+  await shot("markdown-embeds")
 
   await page.keyboard.press("ControlOrMeta+o"); await ui.idle()
   await page.keyboard.type("statement.pdf"); await ui.idle()

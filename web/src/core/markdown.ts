@@ -4,6 +4,7 @@ import { COPY_ICON } from "./richmd"
 import { dropHighlightEmoji, highlightClass, highlightColor } from "./highlights"
 import { esc, sanitizeHtml } from "./sanitize"
 import { CALLOUT, calloutHtml, svg } from "./callouts"
+import { mdEmbedTarget } from "../../../core/links.ts"
 
 export const WIKI_LINK = String.raw`\[\[([^[\]\n|]+?)(?:\|([^[\]\n]+?))?\]\]`
 const WIKI_START = new RegExp(`^!?${WIKI_LINK}`)
@@ -52,15 +53,21 @@ function make({ resolves, asset }: MarkdownOpts = {}) {
       return { type: "wikilink", raw: r[0], target: r[1].trim(), label: label.trim(), embed: r[0].startsWith("!") }
     },
     renderer(t) {
-      const hit = !resolves || t.target.startsWith("#") ? { kind: "" } : resolves(t.target)
-      const kind = hit && !["file", "note"].includes(hit.kind) ? hit.kind : ""
-      const link = `<a class="${esc(["wikilink", kind, hit ? "" : "missing"].filter(Boolean).join(" "))}" data-wiki="${esc(t.target)}"${t.embed ? " data-wiki-embed" : ""}>${esc(t.label)}</a>`
-      if (!t.embed || !hit) return link
+      if (!t.embed) return wikiAnchor(t.target, t.label, false).link
       const name = t.target.split("#")[0].trim(), src = asset && IMAGE.test(name) ? asset(name) : null
       const alias = /\|([^\]]*)\]\]$/.exec(t.raw)?.[1] ?? ""
-      if (src) return img(src, name, widthOf(alias))
-      return `<span class="md-embed" data-md-embed="${esc(t.target)}">${link}</span>`
+      return embed(t.target, t.label, src ? img(src, name, widthOf(alias)) : null)
     },
+  }
+  const wikiAnchor = (target: string, label: string, isEmbed: boolean) => {
+    const hit = !resolves || target.startsWith("#") ? { kind: "" } : resolves(target)
+    const kind = hit && !["file", "note"].includes(hit.kind) ? hit.kind : ""
+    return { hit, link: `<a class="${esc(["wikilink", kind, hit ? "" : "missing"].filter(Boolean).join(" "))}" data-wiki="${esc(target)}"${isEmbed ? " data-wiki-embed" : ""}>${esc(label)}</a>` }
+  }
+  const embed = (target: string, label: string, image: string | null = null) => {
+    const { hit, link } = wikiAnchor(target, label, true)
+    if (!hit) return link
+    return image ?? `<span class="md-embed" data-md-embed="${esc(target)}">${link}</span>`
   }
   const footnoteDef: TokenizerAndRendererExtension = {
     name: "footnoteDef",
@@ -232,6 +239,9 @@ function make({ resolves, asset }: MarkdownOpts = {}) {
         return attrs === null ? inner : `<a${attrs}${title ? ` title="${esc(title)}"` : ""}>${inner}</a>`
       },
       image({ href, text, title }: Tokens.Image) {
+        const target = mdEmbedTarget(href)
+        const name = target?.split("#")[0] ?? ""
+        if (target && !IMAGE.test(name)) return embed(target, text.replace(/\|\s*\d+(?:x\d+)?\s*$/, "").trim() || name.slice(name.lastIndexOf("/") + 1))
         const src = imageSrc(href), w = /^(.*?)\|(\d+(?:x\d+)?)$/.exec(text)
         return src ? img(src, w ? w[1] : text, w ? widthOf(w[2]) : 0, title) : esc(text)
       },

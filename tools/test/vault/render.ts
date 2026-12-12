@@ -26,6 +26,12 @@ export default async ($: VaultTest) => {
     const [c3, out] = await api("GET", "render?path=Notes/Fenced embed.md")
     check("render leaves embeds and blocks in code fences alone", c3 === 200 && out.includes(shown) && out.includes("> [[Rich markdown]]"), out)
   }
+  {
+    write("Notes/Md embed.md", "![](Rich%20markdown.md)\n\n![a picture](https://example.com/a.png)\n")
+    const out = (await api("GET", "render?path=Notes/Md embed.md"))[1]
+    check("render: ![](note.md) embeds the note as ![[note]] does, a web image left as written",
+      ["> [[Rich markdown]]", "> > [!tip]- Title", "![a picture](https://example.com/a.png)"].every((s) => String(out).includes(s)), out)
+  }
   check("render of a missing file is a 404", (await api("GET", "render?path=Nope.md"))[0] === 404)
   // The block contract (core/blocks.ts): options checked against the manifests' declarations, noted after the block's text.
   write("Notes/Block options.md", "```block-week-goals\ntitel: Mine\n```\n\n```block-graph\ndepth: 9\nheight: tall\n```\n\n" +

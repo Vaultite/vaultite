@@ -10,6 +10,7 @@ import { formatInput, type Item, readText, sortBy, stemOf, type Vault } from "./
 import { FM, prose } from "./frontmatter.ts"
 import { notHereYet } from "./writegate.ts"
 import { messageOf } from "./values.ts"
+import { mdEmbedTarget } from "./links.ts"
 
 function ownerOf(plugins: Plugin[], on: Set<string>, name: string, options: Item = {}) {
   const has = (x: Plugin) => x.textBlocks.has(name) || Object.hasOwn(x.blocks, name)
@@ -272,7 +273,17 @@ async function inlineCode(plugins: Plugin[], on: Set<string>, rel: string, body:
 }
 
 const DEPTH = 20
-const EMBED = /^!\[\[([^\]|\n]+?)(?:\|[^\]\n]*)?\]\][ \t]*$/gm
+const EMBED = /^(?:!\[\[([^\]|\n]+?)(?:\|[^\]\n]*)?\]\]|!\[[^\]\n]*\]\((<[^>\n]+>|[^)\s]+)(?:\s+"[^"\n]*")?\))[ \t]*$/gm
+
+const lineAt = (s: string) => { let from = 0, n = 0; return (i: number) => { for (; from < i; from++) if (s.charCodeAt(from) === 10) n++; return n } }
+
+function* embedsIn(text: string) {
+  const { code } = scan(text), line = lineAt(text)
+  for (const m of text.matchAll(EMBED)) {
+    const target = m[1]?.trim() ?? mdEmbedTarget(m[2])
+    if (target && !code[line(m.index)]) yield { m, target }
+  }
+}
 
 /** Obsidian's %%comments%% and ^ids out. `seen`: the notes embedding this one, against cycles; `host`: the nearest. */
 async function expand(vault: Vault, plugins: Plugin[], on: Set<string>, rel: string, fm: Item, body: string, seen: string[], host?: string): Promise<string> {
@@ -289,14 +300,9 @@ async function expand(vault: Vault, plugins: Plugin[], on: Set<string>, rel: str
   text = stripHidden((await fenced(plugins, on, rel, text + lines.slice(from).join("\n"), host)).replace(/^\n+|\n+$/g, ""))
   const parts: string[] = []
   let at = 0
-  const lineAt = (s: string) => { let from = 0, n = 0; return (i: number) => { for (; from < i; from++) if (s.charCodeAt(from) === 10) n++; return n } }
-  const { code } = scan(text)
-  const textLine = lineAt(text)
-  for (const m of text.matchAll(EMBED)) {
-    if (code[textLine(m.index)]) continue
+  for (const { m, target } of embedsIn(text)) {
     parts.push(text.slice(at, m.index))
     at = m.index + m[0].length
-    const target = m[1].trim()
     const hit = embedded(vault, plugins, on, target, rel)
     if (hit) {
       const sub = target.includes("#") ? target.slice(target.indexOf("#") + 1).trim() : ""

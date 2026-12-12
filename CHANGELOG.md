@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- A Markdown-style embed, `![document](_resources/doc.pdf)`, shows its file as `![[...]]` does: a PDF, audio, video
+  or note, in notes, the editor and what agents read. It showed nothing.
 - A sign-in proxy of your own (Pangolin with Pocket ID, Authelia) can know you as the owner instead of Tailscale: set
   `signin` in data/config.json (its host, header and your sign-in), off until then. Machines and sync reach a machine
   behind one by its https address, with a token per machine.
