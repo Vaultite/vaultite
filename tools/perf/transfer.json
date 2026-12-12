@@ -8,7 +8,7 @@
     },
     "warm": {
       "wire": 25600,
-      "requests": 12,
+      "requests": 13,
       "serial": 4
     },
     "open": {
@@ -24,7 +24,7 @@
     },
     "today": {
       "wire": 169984,
-      "requests": 30,
+      "requests": 31,
       "serial": 6
     },
     "rich": {
