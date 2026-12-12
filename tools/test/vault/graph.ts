@@ -387,6 +387,7 @@ export default async ($: VaultTest) => {
     }
     const [, w1] = await api("GET", `graph?patch=${a0.v}`), a1 = JSON.parse(w1)
     write("Graph test/Alone.md", "Now it links to [[Far]].\n")
+    await $.vault.sync()
     let w2 = "", a2: Any = null, now: Any = null
     for (let i = 0; i < 20 && (!now || now.v !== a2.v); i++) {
       ;[, w2] = await api("GET", `graph?patch=${a0.v}`)
