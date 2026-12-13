@@ -219,7 +219,7 @@ plugin.op({
   id: "activity.recap",
   cli: "recap",
   summary: "What the user did on a day: notes made and changed (with what changed), tasks done or dropped, things captured, logs, agents' sessions.",
-  help: `A day's recap, as its Recaps/<date>.md says it (today's made now). Kept in the vault for good; made from this
+  help: `A day's recap, as its note in the vault says it (today's made now). Kept in the vault for good; made from this
 machine's Activity and File history, so a past day without a file can be made only while those still have it.
 
   vau recap                      today

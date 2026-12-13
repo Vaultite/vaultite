@@ -5,13 +5,13 @@
   "offByDefault": true,
   "name": "Activity",
   "description": "Everything done to your vault and the app, and by whom: your edits and moves, coding agents working through the CLI or the API, changes on disk. Kept on this machine for two weeks, and each day's recap in the vault for good: what you made and changed, tasks done, things captured. Plus how fast the server and the app are. Who called the API from this Mac is named by the program at the other end of its connection (lsof, or ss on Linux).",
-  "forAgents": "What the user did on a day (notes changed and what changed, tasks done, captures, logs): `activity.recap` (`vau recap 2026-10-06`), kept in `Recaps/<date>.md`.",
+  "forAgents": "What the user did on a day (notes changed and what changed, tasks done, captures, logs): `activity.recap` (`vau recap 2026-10-06`), kept in the vault, one note a day.",
   "tint": "indigo",
   "writes": [{ "folder": "Recaps", "why": "a recap of each day", "generated": true }],
   "settings": {
     "keep_days": { "type": "number", "default": 14, "min": 1, "max": 365, "label": "Days to keep", "description": "events and timings, kept on this machine" },
     "reads": { "type": "boolean", "default": false, "label": "Record reads", "description": "what agents and scripts read and search; not only what they change" },
-    "recaps": { "type": "boolean", "default": true, "label": "Write day recaps", "description": "one note a day, `Recaps/<date>.md`; it quotes the text you changed, to keep, and new ones follow the folder if you move it" },
+    "recaps": { "type": "boolean", "default": true, "label": "Write day recaps", "description": "one note a day, in Recaps until you move that folder (new ones follow it); it quotes the text you changed, to keep" },
     "capture_folders": { "type": "list", "folder": true, "label": "Capture folders", "description": "new files there count as captures (like a transcriber's Transcripts); clips and bookmarks are found without it" }
   },
   "blocks": {
@@ -27,7 +27,7 @@
     },
     "recap": {
       "description": "what you did on a day, as a timeline: notes made and changed with the text changed, tasks done or dropped, captures, logs, agents' sessions; filter by kind, step by day, week or month",
-      "live": "today's made from this machine's activity and file history; earlier days from their recaps (Recaps/<date>.md)",
+      "live": "today's made from this machine's activity and file history; earlier days from their recap notes in the vault",
       "options": {
         "date": { "type": "string", "description": "the day (YYYY-MM-DD); left out: the date of the note it's in (a daily note), else today" },
         "days": { "type": "number", "default": 1, "min": 1, "max": 31, "description": "how many days, ending with that one: 7 for a week" },
