@@ -42,7 +42,8 @@ export default async ($: VaultTest) => {
       const was = vault.config("plugins")
       await api("PUT", "config/plugins", { ...was, enabled: was.enabled.filter((id: string) => id !== "activity") })
       const off = String((await rpc("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "claude-code" } })).result.instructions)
-      check("mcp: a plugin turned off takes its line out", ins.includes("Recaps/") && !off.includes("Recaps/") && off.includes("ME.md"), off)
+      const activityLine = "What the user did on a day"
+      check("mcp: a plugin turned off takes its line out", ins.includes(activityLine) && !off.includes(activityLine) && off.includes("ME.md"), off)
       await api("PUT", "config/plugins", was)
     }
     check("mcp: the session knows its client", session.client?.agent === "claude-code" && session.client.source === "claude" && session.client.client === "mcp", session)
