@@ -164,7 +164,7 @@
     ],
     "npmRebuild": false,
     "afterPack": "electron/sign.cjs",
-    "artifactBuildCompleted": "electron/dmg.cjs",
+    "artifactBuildCompleted": "electron/artifact.cjs",
     "publish": [
       {
         "provider": "generic",
