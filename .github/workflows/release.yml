@@ -126,6 +126,8 @@ jobs:
         with:
           name: release
       - run: npx playwright-core install --with-deps chromium
+      # (zsyncmake: each AppImage's .zsync, for AppImage managers' delta updates; electron/appimage.cjs)
+      - run: sudo apt-get install -y --no-install-recommends zsync
       - uses: ./.github/actions/apt-cache
         with:
           name: release
@@ -139,6 +141,7 @@ jobs:
           if-no-files-found: error
           path: |
             dist-app/*.AppImage
+            dist-app/*.AppImage.zsync
             dist-app/*.deb
             dist-app/*-linux*.yml
 
@@ -235,11 +238,11 @@ jobs:
             # The notes are the section's summary, above its first ### (the rest is in the changelog, linked)
             awk -v h="## $V" 'index($0, h) == 1 { on = 1; next } on && /^##/ { exit } on' CHANGELOG.md > notes.md
             printf '\nEvery change: [CHANGELOG.md](%s/blob/%s/CHANGELOG.md).\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
-            gh release create "$GITHUB_REF_NAME" out/*.dmg out/*.AppImage out/*.deb out/*-Setup-*.exe $apk --verify-tag --title "Vaultite $V" \
+            gh release create "$GITHUB_REF_NAME" out/*.dmg out/*.AppImage out/*.AppImage.zsync out/*.deb out/*-Setup-*.exe $apk --verify-tag --title "Vaultite $V" \
               --notes-file notes.md
           else
             # One release, updated in place: GitHub emails every release watcher each time one is published (#25)
-            files=(out/*.dmg out/*.AppImage out/*.deb out/*-Setup-*.exe $apk)
+            files=(out/*.dmg out/*.AppImage out/*.AppImage.zsync out/*.deb out/*-Setup-*.exe $apk)
             notes="Vaultite Nightly: main at $GITHUB_SHA, built $(date -u '+%Y-%m-%d %H:%M') UTC. It installs beside Vaultite and updates itself to each next nightly."
             if ! gh release view nightly > /dev/null 2>&1; then
               gh release create nightly "${files[@]}" --prerelease --target "$GITHUB_SHA" --title "Nightly $V" --notes "$notes"

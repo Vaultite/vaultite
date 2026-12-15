@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The Linux AppImage carries its update information, with its `.zsync` beside it on each release (stable and
+  nightly): AppImage managers (AppImageUpdate, Gear Lever, AM) update it, downloading only what changed.
 - A Markdown-style embed, `![document](_resources/doc.pdf)`, shows its file as `![[...]]` does: a PDF, audio, video
   or note, in notes, the editor and what agents read. It showed nothing.
 - Docker: run Vaultite on a Linux host with Compose, and pull a published `linux/amd64` or `linux/arm64` image from

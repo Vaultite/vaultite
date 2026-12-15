@@ -408,7 +408,7 @@ const LOADERS: Record<string, string> = {
       todo.push(...Object.keys(p.dependencies ?? {}), ...Object.keys(p.optionalDependencies ?? {}))
     } catch { /* not installed here */ }
   }
-  const BUILT = new Set(["electron", "builder-util", "@electron/fuses"])
+  const BUILT = new Set(["electron", "builder-util", "app-builder-lib", "@electron/fuses"])
   const { builtinModules } = await import("node:module")
   const runs = ["core", "plugins", "electron", "bin"].flatMap((d) => walk(path.join(ROOT, d))).concat(path.join(ROOT, "server.ts"))
     .filter((f) => /\.(ts|mts|js|mjs|cjs)$/.test(f) && !/\.test\.ts$|\.d\.m?ts$|\/(test|qa)\//.test(f))
