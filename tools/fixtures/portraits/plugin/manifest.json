@@ -1,0 +1,12 @@
+{
+  "id": "portraits",
+  "name": "Portraits",
+  "category": "other",
+  "icon": "user",
+  "description": "A made-up vault plugin: a person's portrait around their note's title and as their file's icon.",
+  "version": "1.0.0",
+  "author": "Alice Park",
+  "repo": "alicepark/portraits",
+  "disclosures": {},
+  "apiVersion": 11
+}

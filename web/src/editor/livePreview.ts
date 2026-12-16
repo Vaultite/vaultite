@@ -28,12 +28,14 @@ import { openMenu } from "@/components/ContextMenu"
 import type { ReadingBlock, ReadingDrawn } from "@/core/define"
 import type { ReadBlock } from "@/core/plugins"
 import { elementOf, htmlOf } from "@/core/dom"
+import { glyphBefore, linkAttrs, linkedOf, type LinkedTarget } from "./linkGlyph"
 import { endsDrag, viewDiagram, viewerClick } from "@/core/viewer"
 
 export type PreviewConfig = {
   live: boolean
   writable: boolean
   resolves: (target: string) => string | null
+  linked?: (target: string) => LinkedTarget | null
   asset: (name: string) => string | null
   embedMenu?: (target: string, at: { x: number; y: number }, edit: EmbedEdit) => void
   openImage?: (target: string, src: string) => void
@@ -937,13 +939,13 @@ function inline(view: EditorView): DecorationSet {
           continue
         }
         const cls = kind === null ? " is-missing" : kind ? ` ${kind}` : ""
-        const attrs = { "data-wiki": target.trim() }
+        const about = linkedOf(cfg.linked, kind, target), attrs = linkAttrs(target, about)
         if (!live || touched(state, a, b)) {
           out.push(mark(`cm-wikilink-raw${cls}`, attrs).range(a, b))
           continue
         }
         const shownFrom = alias ? a + bang.length + 2 + target.length + 1 : a + bang.length + 2
-        out.push(hide.range(a, shownFrom))
+        out.push(hide.range(a, shownFrom), ...glyphBefore(about, target, shownFrom))
         out.push(mark(`cm-wikilink${cls}`, attrs).range(shownFrom, b - 2))
         if (!alias) {
           for (let i = target.indexOf("#"); i >= 0; i = target.indexOf("#", i + 1)) {

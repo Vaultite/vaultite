@@ -6,6 +6,12 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Plugin API 11: a note's page is regions (`note.top`, `note.title`, `note.properties`, `note.body`, `note.end`) that
+  plugins `add` to and `wrap`: a portrait around the title (renaming by it still works), a banner above it. **Breaking**:
+  `noteTop` and `noteEnd` are gone; they are `add: { "note.top": ... }` (with no `sort`, still after the properties) and
+  `add: { "note.end": ... }`. A file's icon can be a picture from the vault (`fileIcons`' `image`: a person's portrait),
+  shown in the tree, tabs, lists, search, backlinks, the note's title and before links to it. A note's page says its
+  type for CSS (`data-type`), a link its file. Backlinks show each file's own icon.
 - The desktop app opens a `vau service` vault after the system's temp cleanup (macOS' every 3 days) deleted the
   service's record of it: the service writes it again. It waited 90 s and said the service didn't start.
 - The Linux AppImage carries its update information, with its `.zsync` beside it on each release (stable and

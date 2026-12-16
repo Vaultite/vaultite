@@ -4,6 +4,7 @@ import { COPY_ICON } from "./richmd"
 import { dropHighlightEmoji, highlightClass, highlightColor } from "./highlights"
 import { esc, sanitizeHtml } from "./sanitize"
 import { CALLOUT, calloutHtml, svg } from "./callouts"
+import { aboutFile, type LinkedFile } from "./fileimage"
 import { mdEmbedTarget } from "../../../core/links.ts"
 
 export const WIKI_LINK = String.raw`\[\[([^[\]\n|]+?)(?:\|([^[\]\n]+?))?\]\]`
@@ -22,8 +23,8 @@ export function inlineNoteEnd(text: string, i: number) {
 const unwrittenLabel = (n: number) => `inline ${n}`
 export const footnoteText = (s: string) => dropHighlightEmoji(s).replace(/\[\[([^\]|]+\|)?|\]\]|[*_`~]/g, "")
 
-type Resolves = (target: string) => { kind: string } | null
-export type MarkdownOpts = { resolves?: Resolves; asset?: (name: string) => string | null }
+type Resolves = (target: string) => { kind: string; file?: string } | null
+export type MarkdownOpts = { resolves?: Resolves; asset?: (name: string) => string | null; linked?: (file: string) => LinkedFile | null }
 
 const IMAGE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|heic)$/i
 const UNSAFE = /^(javascript|data|vbscript|blob):/i
@@ -37,7 +38,7 @@ type FootnoteDef = Tokens.Generic & { label: string; tokens: Token[] }
 type InlineNote = Tokens.Generic & { text: string; tokens: Token[] }
 type Math = Tokens.Generic & { text: string; display: boolean }
 
-function make({ resolves, asset }: MarkdownOpts = {}) {
+function make({ resolves, asset, linked }: MarkdownOpts = {}) {
   let notes = new Map<string, { text: string; html?: string }>()
   let order: string[] = []
 
@@ -62,7 +63,8 @@ function make({ resolves, asset }: MarkdownOpts = {}) {
   const wikiAnchor = (target: string, label: string, isEmbed: boolean) => {
     const hit = !resolves || target.startsWith("#") ? { kind: "" } : resolves(target)
     const kind = hit && !["file", "note"].includes(hit.kind) ? hit.kind : ""
-    return { hit, link: `<a class="${esc(["wikilink", kind, hit ? "" : "missing"].filter(Boolean).join(" "))}" data-wiki="${esc(target)}"${isEmbed ? " data-wiki-embed" : ""}>${esc(label)}</a>` }
+    const { data, glyph } = aboutFile(hit?.file, linked, isEmbed)
+    return { hit, link: `<a class="${esc(["wikilink", kind, hit ? "" : "missing"].filter(Boolean).join(" "))}" data-wiki="${esc(target)}"${data}${isEmbed ? " data-wiki-embed" : ""}>${glyph}${esc(label)}</a>` }
   }
   const embed = (target: string, label: string, image: string | null = null) => {
     const { hit, link } = wikiAnchor(target, label, true)

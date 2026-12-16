@@ -21,6 +21,7 @@ import { notify, notifyError } from "@/core/notify"
 import { newNoteFolder } from "@/core/conventions"
 import { ARCHIVE_DIR } from "../../../core/fileprops.ts"
 import { kindIcon } from "@/core/filekinds"
+import { pictureOf, withPicture, type DrawnIcon } from "@/core/filepicture"
 import type { FileIcon, FileMark, FileRow, FileRowPart, NewFile } from "@/core/define"
 import { fileIcons, fileMarks, fileViewFor, formatFor, pluginNewFiles, useFileRows } from "@/core/plugins"
 import { showPanel } from "@/core/sidebarmode"
@@ -269,7 +270,7 @@ export function askMove(path: string, opts: { before?: (folder: string) => unkno
   pickFolder({ label: "Move to folder", placeholder: `Move "${shownName(path)}" to…`, verb: "move", not: path, folders, all, onPick: (f) => void pick(f) })
 }
 
-export function fileIcon(path: string, type: string | null, disabled: string[], file?: VaultFile): { icon: LucideIcon; tint?: string } {
+export function fileIcon(path: string, type: string | null, disabled: string[], file?: VaultFile): DrawnIcon {
   const own = file && (file.icon || file.plugin) ? iconOf(file) : null
   if (own) return { icon: own, tint: tintOf(file!.tint) }
   const s = getStore(), given = drawn(s ? fileIcons(s, disabled)[path] : undefined)
@@ -289,9 +290,9 @@ export function iconAt(path: string) {
   return fileIcon(path, file?.type ?? null, getPrefs().disabled, file)
 }
 
-function drawn(g?: FileIcon): { icon: LucideIcon; tint?: string } | null {
-  const icon = g && namedIcon(g.icon)
-  return icon ? { icon, tint: tintOf(g.tint) } : null
+function drawn(g?: FileIcon): DrawnIcon | null {
+  const image = pictureOf(g?.image), icon = (g && namedIcon(g.icon)) ?? (image ? FileText : null)
+  return icon ? { icon: image ? withPicture(icon, image) : icon, tint: tintOf(g?.tint), image } : null
 }
 
 type Node = { path: string; name: string; folder: boolean; file?: VaultFile; other?: boolean; mtime: number; ctime: number; children: Node[] }
@@ -359,7 +360,7 @@ export function folderItems(files: FileTreeFiles, folder: string, sort: FileSort
   return { items: items.sort(compare(sort)), counts }
 }
 
-export function folderIcon(path: string, open = false): { icon: LucideIcon; tint?: string } {
+export function folderIcon(path: string, open = false): DrawnIcon {
   const s = getStore(), given = drawn(s ? fileIcons(s, getPrefs().disabled)[path] : undefined)
   return path === ".trash" ? { icon: Trash2 } : given ?? { icon: path.split("/").pop() === ARCHIVE_DIR ? Archive : open ? FolderOpen : Folder }
 }
@@ -410,7 +411,6 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
   folder?: string
   /** The file open in the current tab (highlighted). */
   active?: string
-  /** The header's name ("Files" in the sidebar). */
   title?: string
   /** Open files in that pane (a tab group's id), not the focused one: the Files tab opens them beside itself. */
   pane?: string
@@ -753,7 +753,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
   const { compact, fileIcons, disabled, pane, on } = rows
   const mark = n.folder ? undefined : rows.marks[n.path]
   const decor = rows.decor[n.path]
-  const { icon: Icon, tint }: { icon: LucideIcon; tint?: string } =
+  const { icon: Icon, tint }: DrawnIcon =
     n.path === ".trash" ? { icon: Trash2 } : n.folder ? drawn(rows.icons[n.path]) ?? { icon: n.name === ARCHIVE_DIR ? Archive : isOpen ? FolderOpen : Folder } : fileIcon(n.path, n.file?.type ?? null, disabled, n.file)
   const rowH = compact ? "h-6.5 max-md:h-7 text-[13px]" : "min-h-11 text-[17px]"
   const indent = compact ? 3.5 : 4.5
