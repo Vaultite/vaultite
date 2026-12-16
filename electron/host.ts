@@ -1,9 +1,7 @@
 // A window attached to a server on this Mac that already serves its vault (core/serving.ts).
 import { session } from "electron"
-import fs from "node:fs"
 import type { WebSocket } from "ws"
 import { DESKTOP_PROTOCOL } from "../core/desktopwire.ts"
-import { serviceVault } from "../core/service.ts"
 import { servingOf, type Serving } from "../core/serving.ts"
 import { logger } from "../core/log.ts"
 
@@ -11,23 +9,6 @@ const log = logger("host")
 
 export type Call = { type?: string; rid?: number; name?: unknown; args?: unknown }
 export type Link = { port: number; send: (m: object) => void; stop: () => void }
-
-const real = (p: string) => { try { return fs.realpathSync(p) } catch { return p } }
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-const isService = (vault: string) => { const s = serviceVault(); return !!s && real(s) === real(vault) }
-
-export const attachable = (vault: string) => !!servingOf(vault) || isService(vault)
-
-export async function servedHere(vault: string): Promise<Serving | null> {
-  const now = servingOf(vault)
-  if (now || !isService(vault)) return now
-  for (const end = Date.now() + 90_000; Date.now() < end; await sleep(500)) {
-    const s = servingOf(vault)
-    if (s) return s
-  }
-  throw new Error("its service (vau service) didn't start in 90 s: see ~/Library/Logs/vaultite.log")
-}
 
 export async function attach(vault: string, s: Serving, answer: (m: Call) => Promise<unknown>, hello: () => object[], refused?: () => void): Promise<Link> {
   await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${s.port}`, name: "vaultite_client", value: "desktop",
