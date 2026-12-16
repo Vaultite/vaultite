@@ -14,7 +14,7 @@ export type DesktopApi = Bridged<typeof BRIDGE> & {
   desktop: true
   platform?: string
   pathOf: (file: File) => string
-  on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; word?: string; suggestions?: string[] }) => void) => void
+  on: (fn: (msg: { type: string; id?: string; bundle?: string; path?: string; url?: string; version?: string; name?: string; auto?: boolean; text?: string | null; label?: string; done?: boolean; restart?: boolean; quiet?: boolean; word?: string; suggestions?: string[] }) => void) => void
   web?: { on: (fn: (msg: WebEvent) => void) => () => void }
   apps?: { on: (fn: (msg: AppEvent) => void) => () => void }
   interfaceSize?: { on: (fn: (zoom: number) => void) => void }
