@@ -25,7 +25,8 @@ lines (`vau mcp` under VAULTITE_TOLD): it gets the intro and the tools' part onl
 - **Vaultite Cloud** gives that listener an address without a tunnel of one's own: `https://<handle>.vaultite.app/mcp`.
   Signing in: the user gets a one-time code at https://cloud.vaultite.com/connect and types it in Connections or
   `vau cloud sign-in <code>` (ops `mcp.cloud-sign-in`, `mcp.cloud-status`, `mcp.cloud-sign-out`); never use a code from
-  someone else. The machine then keeps a tunnel to the relay, which reaches only the public listener. When the
+  someone else. The machine then keeps a tunnel to the relay, which reaches only the public listener (what it sees and
+  keeps: SECURITY.md, "What Vaultite Cloud's relay sees and keeps"). When the
   account changes its handle (on cloud.vaultite.com), the relay tells the machine over the tunnel; it keeps the new
   address and says so, and AI apps must add the new MCP address again. Requests that found the machine asleep or
   offline are counted by the relay (by app, counts only) and told once it's back: a notification and a line in

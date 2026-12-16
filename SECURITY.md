@@ -27,7 +27,8 @@ Vaultite has **no accounts and no login**: whoever can reach the server can read
   so do Canvas's link previews.
 - AI apps that connect from their own servers (claude.ai, ChatGPT) reach the vault's tools on a separate MCP listener,
   made public by a tunnel of your own (`mcp.public` in `data/config.json`) or by Vaultite Cloud's relay, which reaches
-  only that listener, never the app's port. Each connection signs in with a code you type in Connections, where you can
+  only that listener, never the app's port ([what the relay sees and keeps](#what-vaultite-clouds-relay-sees-and-keeps)).
+  Each connection signs in with a code you type in Connections, where you can
   make it read only or end it. It never gets what only the owner may run (terminals, the screen), and what can run code
   on the machine (turning on or allowing a plugin, writing a hidden file or folder: `.vaultite/`, an agent's `.claude/`;
   settings) waits for your yes in the Inbox. In the desktop app's browser, its pages never open this machine, the local
@@ -48,6 +49,49 @@ Vaultite has **no accounts and no login**: whoever can reach the server can read
 - Vault plugins run code on the server with the app's access. They're off until you turn them on in the Plugins
   page; anyone who can write your vault's hidden files could add one, so treat write access to the vault as access to
   the machine.
+
+## What Vaultite Cloud's relay sees and keeps
+
+Vaultite Cloud's free relay gives your computer's MCP listener an address, `https://<handle>.vaultite.app`. Vaultite
+runs it on Cloudflare (a Worker, with a Durable Object for each handle). Its code isn't public, so what follows
+describes that code, which you can't check for yourself. If you'd rather not rely on it, use a tunnel of your own
+(`mcp.public` in `data/config.json`): then nothing passes through Vaultite Cloud.
+
+**What passes through.** Everything sent to your address, and everything your computer answers. When claude.ai reads
+or writes a note, the note's text, its name and its path cross the relay. So do Vaultite Connect (your own app, at your
+address) and your shared folders' guests. Both legs are encrypted in transit: HTTPS from the AI app to Cloudflare, and
+a TLS WebSocket that your computer opens to the relay. It isn't end to end, though. TLS ends at the relay, which holds
+each request and answer unencrypted in memory while it passes it on. So the relay's operator, and Cloudflare as its
+host, could technically read what passes. The relay tells your computer the client's IP address (`cf-connecting-ip`,
+`x-forwarded-for`).
+
+**What it never keeps.** The relay doesn't write any of these to its database, its storage or its logs: request or
+answer bodies, notes' contents, paths and query strings, file and folder names, client IP addresses, User-Agents, and
+AI apps' tokens. Cloudflare's per-request logs, which would hold URLs and headers, are off for it.
+
+**What it keeps.**
+
+| What | How long |
+| --- | --- |
+| Your account: the Google or GitHub accounts you sign in with (their ids and emails), your handle, the connected computer's name (sent when it signs in), when that computer was last seen, and hashes of its token and of your browser sessions. Each session also keeps a short browser label ("Chrome on macOS") and the city and country it was last used from, never the IP address. | Until you delete the account. A session goes when it expires. A deleted account's handle is kept so that no one else can take it. |
+| Counts for each handle and day: requests, bytes each way, errors, requests refused (computer offline or busy, over the free plan's limits), and connector sign-ins by app (Claude, ChatGPT, Cursor, Grok, Muse, other, judged from the sign-in's return address). Only counts, for the free plan's limits and for running the service. | 90 days |
+| Requests that found your computer away: when the first and the last came, and how many came from each app. The relay notes only the app's name, taken from the User-Agent, never the User-Agent itself. | In your handle's own storage until your computer connects again and is told (the notice in Connections). Then it's deleted. |
+| Vaultite Connect's own build files: the app's JavaScript and CSS, never your notes. They're kept per handle and account, for your own visits only. | Up to 30 days in Cloudflare's edge cache |
+| New accounts per IP address and day, kept as a keyed hash of the day and the address, never the address. | 7 days |
+| Log events by name: someone signed in, a computer connected, a tunnel opened or closed, a billing or email error. The events themselves carry no handle, email, IP address, path or content. An error's message is logged as the failing service gave it, cut to 200 characters. Cloudflare also logs errors the relay doesn't catch. | 7 days: Cloudflare's stated retention for Workers Logs |
+
+The relay's rate limits count requests per IP address in Cloudflare's rate limiter, for a one-minute window. Cloudflare
+also handles every request as the host: its firewall and its own systems. What Cloudflare keeps of that follows
+Cloudflare's policies, not the relay's code.
+
+**Does it need your computer?** Yes. The relay holds no copy of your vault. It reaches only the computer signed in to
+Vaultite Cloud, while Vaultite runs on it and its tunnel is connected. While that computer is asleep, off or offline,
+requests are answered "This Vaultite is offline." (503). The relay then keeps only the count of missed requests above.
+
+**Sync and Publish are different.** These paid plans store content on purpose, and only once you turn them on. Sync
+keeps your vault's files and their earlier versions on Vaultite Cloud (Cloudflare R2), encrypted at rest but not end to
+end, so that your devices can reach them. Publish keeps the pages you publish, which anyone can read. The free relay
+stores neither.
 
 ## Reporting a problem
 

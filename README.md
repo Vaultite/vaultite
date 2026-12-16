@@ -50,7 +50,8 @@ pages and a knowledge graph of what links to what.
 2. **Make a vault**, or open a folder of Markdown you already have: Vaultite changes none of it. Or try the playground,
    a made-up vault, first.
 3. **Connect your AI** in Settings, AI: Claude, ChatGPT, Muse or Grok Bot, on the web and your phone (they
-   reach Vaultite through Vaultite Cloud's relay or a tunnel of your own: [SECURITY.md](SECURITY.md)). Claude Code and
+   reach Vaultite through Vaultite Cloud's relay or a tunnel of your own: [SECURITY.md](SECURITY.md); what the relay
+   sees and keeps: [its section](SECURITY.md#what-vaultite-clouds-relay-sees-and-keeps)). Claude Code and
    Codex in Vaultite's terminals already know the vault.
 
 Then try "log a 30 minute run this morning" or "what did I tell you about Alice?". Layouts and packs add more: the Browser
