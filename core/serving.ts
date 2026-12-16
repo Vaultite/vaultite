@@ -1,7 +1,8 @@
 import fs from "node:fs"
 import net from "node:net"
 import path from "node:path"
-import { runtimeDir } from "./runtime.ts"
+import os from "node:os"
+import { runtimeDir, runtimeDirFor } from "./runtime.ts"
 import { atExit } from "./exit.ts"
 import { codeOf } from "./values.ts"
 
@@ -23,7 +24,10 @@ export function servingOf(vault: string): Serving | null {
   } catch { return null }
 }
 
-let mine: { file: string; key: string } | null = null
+let mine: { file: string; s: Serving } | null = null
+let keeper: ReturnType<typeof setInterval> | null = null
+/** Temp cleanups (macOS' every 3 days, systemd-tmpfiles, Storage Sense) delete a running server's claim. */
+const REWRITE_CLAIM_MS = 2000
 
 /** The live server already serving it when another is (nothing claimed), else null. */
 export function claim(vault: string, port: number, app: boolean): Serving | null {
@@ -36,7 +40,8 @@ export function claim(vault: string, port: number, app: boolean): Serving | null
     try {
       fs.writeFileSync(file, JSON.stringify(s) + "\n", { flag: other ? "w" : "wx", mode: 0o600 })
       if (mine?.file !== file) release()
-      mine = { file, key: s.key }
+      mine = { file, s }
+      keeper ??= setInterval(rewriteIfDeleted, REWRITE_CLAIM_MS).unref()
       return null
     } catch (e) {
       if (codeOf(e) !== "EEXIST") throw e
@@ -60,16 +65,25 @@ export function reclaim(vault: string, port: number, app: boolean) {
 
 export function bequeath(heir: Serving["heir"] | null) {
   if (!mine) return
+  if (heir) mine.s.heir = heir; else delete mine.s.heir
   try {
     const s = JSON.parse(fs.readFileSync(mine.file, "utf8")) as Serving
     if (s.pid !== process.pid) return
-    if (heir) s.heir = heir; else delete s.heir
-    fs.writeFileSync(`${mine.file}.tmp`, JSON.stringify(s) + "\n", { mode: 0o600 })
+    fs.writeFileSync(`${mine.file}.tmp`, JSON.stringify(mine.s) + "\n", { mode: 0o600 })
     fs.renameSync(`${mine.file}.tmp`, mine.file)
-  } catch { /* gone */ }
+  } catch { rewriteIfDeleted() }
 }
 
-export const servingKey = () => mine?.key ?? ""
+function rewriteIfDeleted() {
+  if (!mine || fs.existsSync(mine.file)) return false
+  try {
+    if (!fs.existsSync(path.dirname(mine.file))) runtimeDirFor(os.tmpdir())
+    fs.writeFileSync(mine.file, JSON.stringify(mine.s) + "\n", { flag: "wx", mode: 0o600 })
+    return true
+  } catch { return false }
+}
+
+export const servingKey = () => mine?.s.key ?? ""
 
 function release() {
   if (!mine) return

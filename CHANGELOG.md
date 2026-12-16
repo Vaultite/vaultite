@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The desktop app opens a `vau service` vault after the system's temp cleanup (macOS' every 3 days) deleted the
+  service's record of it: the service writes it again. It waited 90 s and said the service didn't start.
 - The Linux AppImage carries its update information, with its `.zsync` beside it on each release (stable and
   nightly): AppImage managers (AppImageUpdate, Gear Lever, AM) update it, downloading only what changed.
 - A Markdown-style embed, `![document](_resources/doc.pdf)`, shows its file as `![[...]]` does: a PDF, audio, video

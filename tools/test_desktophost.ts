@@ -5,6 +5,7 @@ import http from "node:http"
 import path from "node:path"
 import { WebSocket } from "ws"
 import { check, exit, freePort, sleep, summary, tempDir, testServer } from "./test/lib.ts"
+import { servedHere } from "../electron/served.ts"
 const began = Date.now()
 
 const tmp = tempDir("vaultite-host-test-")
@@ -15,6 +16,7 @@ fs.writeFileSync(path.join(VAULT, ".vaultite/plugins.json"), JSON.stringify({ en
 const RUN = path.join(tmp, "run")
 fs.mkdirSync(RUN, { mode: 0o700 })
 const CLAIMS = process.platform === "linux" ? path.join(RUN, "vaultite") : RUN
+for (const k of ["TMPDIR", "TEMP", "TMP", "XDG_RUNTIME_DIR"]) process.env[k] = RUN
 const claimFile = () => fs.existsSync(CLAIMS) ? fs.readdirSync(CLAIMS).find((f) => f.startsWith("vaultite-serves-")) : undefined
 
 function serve(port: number, env: Record<string, string> = {}) {
@@ -48,6 +50,11 @@ const one = serve(port)
   check("serving: the server claims its vault (pid, port, a key only this user reads)", c.pid === one.s.pid && c.port === port && c.key.length > 20 &&
     // (Windows' own: a user's TEMP is theirs by its ACL)
     (process.platform === "win32" || (fs.statSync(path.join(CLAIMS, claimFile()!)).mode & 0o077) === 0), c)
+
+  fs.rmSync(path.join(CLAIMS, claimFile()!))
+  const gone = Date.now(), found = await servedHere(VAULT, { vault: VAULT, port }, 20_000).catch((e) => e)
+  check("serving: a claim deleted under a running service (a temp cleanup) is written again, and the app attaches to it",
+    found?.pid === one.s.pid && found.key === c.key && claimed().key === c.key && Date.now() - gone < 5000, [found, Date.now() - gone])
 
   const two = serve(await freePort())
   const code = await Promise.race([two.exited, sleep(30_000).then(() => "running")])
