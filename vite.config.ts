@@ -163,7 +163,8 @@ function lucideByFile(): Plugin {
 
 /** What a window runs as it starts is grouped by the pages (index.html and its siblings) that import it, big libraries
  *  apart from the app; appGroups then cuts the app's own into files of a size (cut). */
-const boot = { pages: new Map<string, string>(), libs: new Set<string>(), editor: new Set<string>(), terminal: new Set<string>(), chat: new Set<string>(), parts: new Map<string, string>() }
+const boot = { pages: new Map<string, string>(), libs: new Set<string>(), editor: new Set<string>(), terminal: new Set<string>(), chat: new Set<string>(), icons: new Set<string>(), parts: new Map<string, string>() }
+const LUCIDE_ICON = /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/][\w-]+\.mjs$/, LUCIDE_SET = /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]index\.mjs$/
 const isLib = (id: string) => /[\\/]node_modules[\\/]/.test(id)
 // (a package's module by its path in node_modules: a code root's packages are a folder shared with others, elsewhere)
 const relOf = (id: string) => { const p = normalizePath(id), lib = p.lastIndexOf('/node_modules/'); return lib >= 0 ? p.slice(lib + 1) : normalizePath(path.relative(import.meta.dirname, id)) }
@@ -178,7 +179,7 @@ export function bootChunks(): Plugin {
         if (was) this.error(`${id} is bundled twice (also as ${was}): a plugin resolved it to a path of its own`)
         ids.set(key, id)
       }
-      boot.pages.clear(); boot.libs.clear(); boot.editor.clear(); boot.terminal.clear(); boot.chat.clear(); boot.parts.clear()
+      boot.pages.clear(); boot.libs.clear(); boot.editor.clear(); boot.terminal.clear(); boot.chat.clear(); boot.icons.clear(); boot.parts.clear()
       const pages = [...this.getModuleIds()].filter((id) => id.endsWith('.html') && this.getModuleInfo(id)?.isEntry).sort()
       const starts = new Set(pages.flatMap((p) => this.getModuleInfo(p)?.importedIds ?? []))
       for (const page of pages) {
@@ -213,9 +214,13 @@ export function bootChunks(): Plugin {
       own(/[\\/]plugins[\\/]core[\\/]terminal[\\/]Terminal\.tsx$/, /[\\/]plugins[\\/]core[\\/]terminal[\\/]vt[\\/]/, boot.terminal)
       // Claude Code's chat (claude-code/index.tsx loads it once a computer is idle)
       own(/[\\/]plugins[\\/]core[\\/]claude-code[\\/]ChatTab\.tsx$/, /[\\/]plugins[\\/]core[\\/]claude-code[\\/]/, boot.chat)
+      for (const id of lazyIconsImportedByName([...this.getModuleIds()], (id) => this.getModuleInfo(id)?.importers ?? [])) boot.icons.add(id)
     },
   }
 }
+const lazyIconsImportedByName = (ids: string[], importers: (id: string) => readonly string[]) => ids.filter((id) =>
+  LUCIDE_ICON.test(id) && !LUCIDE_SET.test(id) && !boot.pages.has(id) && !boot.editor.has(id) && !boot.terminal.has(id) && !boot.chat.has(id) &&
+  importers(id).some((i) => !LUCIDE_SET.test(i)))
 // (a group takes its modules' imports along: the most shared go first, so each of those lands in its own file)
 const PAGES = 5
 export const bootGroups = [...Array.from({ length: PAGES * 2 }, (_, i) => {
@@ -226,7 +231,7 @@ export const bootGroups = [...Array.from({ length: PAGES * 2 }, (_, i) => {
     test: (id: string) => !!boot.pages.get(id)?.includes('~index') && boot.pages.get(id)!.split('~').length - 1 === pages && libOf(id) === lib,
     name: (id: string) => `${lib ? 'vendor' : 'app'}${boot.pages.get(id)!.replace('~index', '')}`,
   }
-}), { name: 'editor', test: (id: string) => boot.editor.has(id) }, { name: 'terminal', test: (id: string) => boot.terminal.has(id) }, { name: 'chat', test: (id: string) => boot.chat.has(id) }]
+}), { name: 'editor', test: (id: string) => boot.editor.has(id) }, { name: 'terminal', test: (id: string) => boot.terminal.has(id) }, { name: 'chat', test: (id: string) => boot.chat.has(id) }, { name: 'named-icons', test: (id: string) => boot.icons.has(id) }]
 
 const folderOf = (id: string) => {
   const p = normalizePath(id)
@@ -252,7 +257,7 @@ const appGroups = bootGroups.map((g) => typeof g.name !== 'function'
   ? { ...g, name: (id: string) => `${g.name}-${isLib(id) ? 'lib' : folderOf(id)}` }
   : { ...g, name: (id: string) => { const n = (g.name as (id: string) => string)(id); return n === 'app' ? boot.parts.get(id) ?? `app-${folderOf(id)}` : n } })
 const indexBoot = (file: string) => /^(app|vendor)-/.test(path.basename(file))
-const grouped = (name: string) => /^(app|vendor|editor|terminal|chat)([~-]|$)/.test(name)
+const grouped = (name: string) => /^(app|vendor|editor|terminal|chat|named-icons)([~-]|$)/.test(name)
 
 /** Vite's preload lists (`__vite__mapDeps`) in an order of their own: Vite's follows files' content hashes, so one file
  *  changing would move it in the lists of every chunk that preloads it. Scripts by name; style sheets in their order. */

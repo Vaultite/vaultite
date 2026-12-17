@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The palette and icon pickers open with one file of the app's icons where they fetched one file per icon: today's
+  note from the palette makes 10 requests, not 32.
 - Sharing: a shared folder's note opened on another of your machines right after you share it types through the
   sharing machine at once, where it waited up to 30 s.
 - Plugin API 11, added to (plugins written for older ones run as before): a note's page is regions (`note.top`,
