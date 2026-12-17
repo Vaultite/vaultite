@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import { share, useFocusedFile } from "@vaultite"
 import type { EditorView } from "@codemirror/view"
 import { type Comment, connect, getState, onBump, pick, posIn, subscribe, viewOf, views } from "./client"
-import { offerComments, useInMargin } from "./showing"
+import { offerComments } from "./showing"
 import { coarse, DRAFT } from "./kit"
 import { AddComment, Card, Gutter } from "./Card"
 
@@ -85,14 +85,13 @@ function Offer() {
   return null
 }
 
-export function Layer() {
+export function Layer({ margin }: { margin: boolean }) {
   useEffect(() => connect(), [])
-  return <><Offer /><Margin /></>
+  return <><Offer /><Margin margin={margin} /></>
 }
 
-function Margin() {
+function Margin({ margin }: { margin: boolean }) {
   const s = useSyncExternalStore(subscribe, getState)
-  const margin = useInMargin()
   const [, redraw] = useReducer((x: number) => x + 1, 0)
   const [hovered, setHovered] = useState<string | null>(null)
   const heights = useRef(new Map<string, number>())
