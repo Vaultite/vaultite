@@ -5,6 +5,7 @@ import { coreSwitch } from "@/core/switches"
 import { indentOf, INDENTS, type Indent } from "@/core/choices"
 import { Group, ResetButton, Section, Segmented, SettingRow } from "@/components/kit"
 import { SwitchRow } from "@/components/SwitchRow"
+import { t } from "@/core/i18n"
 import { PluginSwitches } from "@/components/PluginSwitches"
 import { propertiesPreview } from "@/components/SettingPictures"
 
@@ -15,49 +16,49 @@ export function EditorPanel({ store }: { store: Store }) {
   const desktop = useDesktop()
   return (
     <div className="flex flex-col gap-6">
-      <Section title="Views">
+      <Section title={t("Views")}>
         <Group>
-          <SettingRow stack label="Default view for new tabs" data-settings-row="default-view">
+          <SettingRow stack label={t("Default view for new tabs")} data-settings-row="default-view">
             <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:shrink-0">
-              <ResetButton on={editorSet("defaultView")} onClick={() => setEditor({ defaultView: null })} label="Reset default view for new tabs" />
-              <Segmented<NoteView> label="Default view for new tabs" value={e.defaultView ?? (desktop ? "editing" : "reading")} onChange={(v) => setEditor({ defaultView: v })}
-                className="min-w-0 flex-1 sm:w-[240px] sm:flex-none" options={NOTE_VIEWS} />
+              <ResetButton on={editorSet("defaultView")} onClick={() => setEditor({ defaultView: null })} label={t("Reset default view for new tabs")} />
+              <Segmented<NoteView> label={t("Default view for new tabs")} value={e.defaultView ?? (desktop ? "editing" : "reading")} onChange={(v) => setEditor({ defaultView: v })}
+                className="min-w-0 flex-1 sm:w-auto sm:min-w-[240px] sm:flex-none" options={NOTE_VIEWS} />
             </div>
           </SettingRow>
-          <SettingRow stack label="Default editing mode" data-settings-row="editing-mode">
+          <SettingRow stack label={t("Default editing mode")} data-settings-row="editing-mode">
             <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:shrink-0">
-              <ResetButton on={editorSet("editingMode")} onClick={() => setEditor({ editingMode: null })} label="Reset default editing mode" />
-              <Segmented<EditingMode> label="Default editing mode" value={e.editingMode} onChange={(v) => setEditor({ editingMode: v })}
-                className="min-w-0 flex-1 sm:w-[240px] sm:flex-none" options={EDITING_MODES} />
+              <ResetButton on={editorSet("editingMode")} onClick={() => setEditor({ editingMode: null })} label={t("Reset default editing mode")} />
+              <Segmented<EditingMode> label={t("Default editing mode")} value={e.editingMode} onChange={(v) => setEditor({ editingMode: v })}
+                className="min-w-0 flex-1 sm:w-auto sm:min-w-[240px] sm:flex-none" options={EDITING_MODES} />
             </div>
           </SettingRow>
         </Group>
       </Section>
-      <Section title="Page">
+      <Section title={t("Page")}>
         <Group>
           <FlagRow row="readable-line-length" />
           <FlagRow row="show-inline-title" />
-          <SettingRow stack label="Properties in document" data-settings-row="properties-in-document"
+          <SettingRow stack label={t("Properties in document")} data-settings-row="properties-in-document"
             preview={propertiesPreview(e.propertiesInDocument)}>
             <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:shrink-0">
-              <ResetButton on={editorSet("propertiesInDocument")} onClick={() => setEditor({ propertiesInDocument: null })} label="Reset properties in document" />
-              <Segmented<PropertiesShown> label="Properties in document" value={e.propertiesInDocument} onChange={(v) => setEditor({ propertiesInDocument: v })}
-                className="min-w-0 flex-1 sm:w-[240px] sm:flex-none"
+              <ResetButton on={editorSet("propertiesInDocument")} onClick={() => setEditor({ propertiesInDocument: null })} label={t("Reset properties in document")} />
+              <Segmented<PropertiesShown> label={t("Properties in document")} value={e.propertiesInDocument} onChange={(v) => setEditor({ propertiesInDocument: v })}
+                className="min-w-0 flex-1 sm:w-auto sm:min-w-[240px] sm:flex-none"
                 options={PROPERTIES_SHOWN} />
             </div>
           </SettingRow>
         </Group>
       </Section>
-      <Section title="Typing">
+      <Section title={t("Typing")}>
         <Group>
           <FlagRow row="spellcheck" />
-          <SettingRow stack label="Indent" data-settings-row="indent">
+          <SettingRow stack label={t("Indent")} data-settings-row="indent">
             <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:shrink-0">
-              <ResetButton on={editorSet("useTab") || editorSet("tabSize")} label="Reset indent"
+              <ResetButton on={editorSet("useTab") || editorSet("tabSize")} label={t("Reset indent")}
                 onClick={() => setEditor({ useTab: null, tabSize: null })} />
-              <Segmented<Indent> label="Indent" value={indentOf(e)} className="min-w-0 flex-1 sm:w-[240px] sm:flex-none"
+              <Segmented<Indent> label={t("Indent")} value={indentOf(e)} className="min-w-0 flex-1 sm:w-auto sm:min-w-[240px] sm:flex-none"
                 onChange={(v) => setEditor(v === "tab" ? { useTab: true } : { useTab: false, tabSize: Number(v) })}
-                options={INDENTS} />
+                options={INDENTS()} />
             </div>
           </SettingRow>
           <FlagRow row="auto-pair-brackets" />

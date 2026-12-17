@@ -93,7 +93,7 @@ for (const [name, [tier, d]] of found) {
 }
 for (const c of requiringInACircle(requires)) problems.push(`plugins ${c.join(" > ")}: they require each other in a circle, so none could ever be on: drop one \`requires\``)
 
-const AT_LOAD = new Set(["agentPlugin", "cell", "definePlugin", "devicePref", "pluginSettings", "removals"])
+const AT_LOAD = new Set(["agentPlugin", "cell", "definePlugin", "devicePref", "messages", "phrase", "pluginSettings", "removals"])
 const INSIDE = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression", "ClassBody"])
 const isAstNode = (v: unknown): v is ESTree.Node => isObj(v) && typeof v.type === "string" && typeof v.start === "number"
 const calleeName = (callee: ESTree.Node) => {

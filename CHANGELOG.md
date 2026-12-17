@@ -173,6 +173,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Share pages draw third-party plugins' blocks (columns, tabs, buttons) once both say yes: the plugin's manifest says
   `"guestSafe": true` and you turn it on for guests, for every share or one (Plugins they see, in a person's menu in the
   share sheet; `vau share plugins`). It runs with only the guest's access.
+- Vaultite speaks your language: Settings > Appearance > Language follows your system's and falls back to English.
+  German, Brazilian Portuguese and Turkish start with the sidebar, tabs, the palette, settings, file menus, dialogs and
+  empty states, machine-translated and marked as needing review. Plugins say their text through `t` from `@vaultite`;
+  a vault plugin brings its own translations (`messages`).
 - AI prompts are yours to edit: right-click the Organize tabs wand (or the Tabs heading's menu, or the palette) for Edit
   organize prompt, which opens its guidance as a file (`.vaultite/prompts/tabs.organize.md`: what goes together, how
   groups are named), followed from the next run; Reset organize prompt to default goes back. The inbox's three (needs

@@ -34,6 +34,7 @@ import { drawnBy, type SettingDecls } from "../../../core/blocks.ts"
 import { placeKey } from "../../../core/slots.ts"
 import { forgetUnfinishedStart, lastStartUnfinished } from "@/core/firstscreen"
 import { asView, parseTarget, viewName, viewTarget } from "../../../core/target.ts"
+import { currentLanguage, t } from "@/core/i18n"
 
 export type { Place, Side, Sidebars } from "../../../core/sidebars.ts"
 export { readSidebars, sameSidebars } from "../../../core/sidebars.ts"
@@ -406,12 +407,21 @@ export function useReadBlock(disabled: string[]): ReadBlock | null {
   return out
 }
 
+const translated = new WeakMap<SidebarPanel, { lang: string; panel: SidebarPanel }>()
+function inLanguage(panel: SidebarPanel): SidebarPanel {
+  const lang = currentLanguage(), had = translated.get(panel)
+  if (had?.lang === lang) return had.panel
+  const out = lang === "en" ? panel : { ...panel, title: t(panel.title), heading: panel.heading && t(panel.heading) }
+  translated.set(panel, { lang, panel: out })
+  return out
+}
+
 export type PanelOf = { key: string; plugin: Plugin; panel: SidebarPanel }
 
 export function sidebarPanels(disabled: string[]): PanelOf[] {
   const named = [...sidebars().left, ...sidebars().right], ai = getPrefs().ai
   return active(disabled)
-    .flatMap((p) => [...Object.entries(p.sidebar ?? {}).filter(([, panel]) => ai || !panel.ai).map(([name, panel]) => ({ key: `${p.id}:${name}`, plugin: p, panel })),
+    .flatMap((p) => [...Object.entries(p.sidebar ?? {}).filter(([, panel]) => ai || !panel.ai).map(([name, panel]) => ({ key: `${p.id}:${name}`, plugin: p, panel: inLanguage(panel) })),
       ...Object.entries(p.sidebarFor ?? {}).flatMap(([name, make]) => named.filter((k) => k.startsWith(`${p.id}:${name}/`)).map((key) => ({ key, plugin: p, panel: panelFor(key, name, p, make) }))),
       ...Object.entries(p.fileBar ?? {}).map(([name, item]) => ({ key: `${p.id}:${name}`, plugin: p, panel: barPanel(`${p.id}:${name}`, p, item) })),
       ...Object.entries(p.header ?? {}).filter(([name]) => !p.sidebar?.[name]).map(([name, item]) => ({ key: `${p.id}:${name}`, plugin: p, panel: itemPanel(p, item) }))])
