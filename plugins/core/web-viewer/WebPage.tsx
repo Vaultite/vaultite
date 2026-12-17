@@ -36,6 +36,7 @@ import { framing } from "./framed"
 import FramedPage from "./FramedPage"
 import { useThumbs } from "./thumbs"
 import { usePageShade } from "./pageshade"
+import "./pagebar.css"
 export { WebPicture } from "./WebPicture"
 
 type Props = { arg: string; focused: boolean; setArg: (arg: string) => void }
