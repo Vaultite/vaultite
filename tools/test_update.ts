@@ -5,6 +5,8 @@ import fs from "node:fs"
 import { EventEmitter } from "node:events"
 import http from "node:http"
 import path from "node:path"
+import { mock } from "node:test"
+import { setImmediate as nextTurn } from "node:timers/promises"
 import { check, exit, freePort, modesEnforced, section, sleep, standIn, summary, tempDir } from "./test/lib.ts"
 import { gitEnv } from "../core/gitenv.ts"
 import { removeReadOnly, writable } from "../core/update/store.ts"
@@ -468,6 +470,7 @@ await section("a release's updaters are there as updates.ts imports them (electr
 })
 
 type SquirrelThen = "ready" | "refused" | "silent" | "fetch-failed"
+const VERDICT_MS = 20
 const SQUIRREL_WAITS = { feed: 2000, download: 2000, squirrel: 300 }
 function fakeMacUpdater(then: SquirrelThen) {
   const native = new EventEmitter(), updater = new EventEmitter()
@@ -483,16 +486,29 @@ function fakeMacUpdater(then: SquirrelThen) {
       setTimeout(() => {
         if (then === "ready") native.emit("update-downloaded", {}, "", "1.2.3", new Date(), "")
         if (then === "refused") native.emit("error", new Error("Code signature at URL file:///tmp/x did not pass validation: code has no resources but signature indicates they must be present"))
-      }, 20)
+      }, VERDICT_MS)
     })
   })
   return { native, u: { checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: "1.2.3" }, downloadPromise }) } }
 }
 async function lookOnMac(then: SquirrelThen | "windows") {
   const { lookRelease } = await import("../electron/releaselook.ts")
-  const found: string[] = [], log: string[] = [], m = fakeMacUpdater(then === "windows" ? "silent" : then), at = Date.now()
-  const outcome = await lookRelease(async () => m.u, then === "windows" ? null : m.native, { found: (v) => found.push(v), log: (l) => log.push(l) }, SQUIRREL_WAITS)
-  return { said: outcome.kind === "failed" ? outcome.why : outcome.kind, outcome, found, log, ms: Date.now() - at, left: m.native.listenerCount("error") + m.native.listenerCount("update-downloaded") }
+  const found: string[] = [], log: string[] = [], m = fakeMacUpdater(then === "windows" ? "silent" : then)
+  // A real 300 ms timer can fire after 299 ms by Date.now(). Step through the verdict and both sides of the deadline.
+  mock.timers.enable({ apis: ["setTimeout"] })
+  try {
+    const look = lookRelease(async () => m.u, then === "windows" ? null : m.native, { found: (v) => found.push(v), log: (l) => log.push(l) }, SQUIRREL_WAITS)
+    let elapsed = 0
+    for (const ms of [0, VERDICT_MS, SQUIRREL_WAITS.squirrel - 1, SQUIRREL_WAITS.squirrel]) {
+      mock.timers.tick(ms - elapsed)
+      elapsed = ms
+      const outcome = await Promise.race([look, nextTurn()])
+      if (outcome) return { said: outcome.kind === "failed" ? outcome.why : outcome.kind, outcome, found, log, ms, left: m.native.listenerCount("error") + m.native.listenerCount("update-downloaded") }
+    }
+    throw new Error(`Still waiting for ${then} after the Squirrel deadline`)
+  } finally {
+    mock.timers.reset()
+  }
 }
 
 await section("a release downloaded, waiting for its restart (electron/updatelogic.ts)", async () => {
@@ -505,14 +521,14 @@ await section("a release downloaded, waiting for its restart (electron/updatelog
 
 await section("a Mac release's look as electron-updater 6.8.9's MacUpdater runs it (its own update-downloaded first, its download done once Squirrel.Mac fetched the zip, Squirrel's verdict only an event after): over at that verdict (electron/releaselook.ts)", async () => {
   const ready = await lookOnMac("ready"), refused = await lookOnMac("refused"), silent = await lookOnMac("silent"), fetch = await lookOnMac("fetch-failed")
-  check("Squirrel has it ready: downloaded, once it said so", ready.said === "downloaded" && ready.found.join() === "1.2.3" && ready.ms >= 15, ready)
+  check("Squirrel has it ready: downloaded, once it said so", ready.said === "downloaded" && ready.found.join() === "1.2.3" && ready.ms === VERDICT_MS, ready)
   check("Squirrel refuses it after the download: failed, why in plain words, and logged", refused.said === "macOS didn't accept the new version's signature (update.log says why)."
     && refused.log.some((l) => l.includes("signature")), refused)
-  check("Squirrel says nothing: failed once its wait is over, not left looking", silent.said.startsWith("macOS's updater didn't finish") && silent.ms >= SQUIRREL_WAITS.squirrel, silent)
+  check("Squirrel says nothing: failed once its wait is over, not left looking", silent.said.startsWith("macOS's updater didn't finish") && silent.ms === SQUIRREL_WAITS.squirrel, silent)
   check("Squirrel fails while it fetches: said as Squirrel's", fetch.said === "macOS's updater couldn't prepare the new version (update.log says why).", fetch)
   check("each look takes its listeners off Squirrel again", [ready, refused, silent, fetch].every((r) => r.left === 1))
   const win = await lookOnMac("windows")
-  check("Windows and Linux (no Squirrel): downloaded when the download is", win.said === "downloaded" && win.ms < SQUIRREL_WAITS.squirrel, win)
+  check("Windows and Linux (no Squirrel): downloaded when the download is", win.said === "downloaded" && win.ms === 0, win)
 })
 
 await section("a release's look that failed: told when asked by hand, else only over (electron/updatelogic.ts)", async () => {
