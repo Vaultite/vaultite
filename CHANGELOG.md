@@ -6,6 +6,17 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+## 0.16.0 (2026-12-16)
+
+Vaultite speaks your language: German, Brazilian Portuguese and Turkish to start, for the most visible parts of the app.
+The companion's talk is one log across days and machines, comments are their own feature, and passwords are redone.
+Self-hosting gets a Docker image and a Compose file, a sign-in proxy of your own (Pangolin, Authelia) in place of
+Tailscale, in the apps too, and an Android app. Plugins add to and wrap a note's regions, give pictures as file icons,
+and draw for a share's guests. The desktop app checks for updates from Settings, Windows and Linux releases find their
+own updates, Mac updates from a release install again, and Windows' first start is calmer. Also a quieter, faster server
+on big vaults and vaults with symlinks, a long round of security hardening, zoom that works the same everywhere, and
+steadier browsing for agents.
+
 - The palette and icon pickers open with one file of the app's icons where they fetched one file per icon: today's
   note from the palette makes 10 requests, not 32.
 - Sharing: a shared folder's note opened on another of your machines right after you share it types through the

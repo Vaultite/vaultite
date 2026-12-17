@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.15.0"
+export const APP_VERSION = "0.16.0"
 export const API_VERSION = 11
 export const MIN_API_VERSION = 1
 
