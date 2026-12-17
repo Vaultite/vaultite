@@ -25,9 +25,7 @@ export function servingOf(vault: string): Serving | null {
 }
 
 let mine: { file: string; s: Serving } | null = null
-let keeper: ReturnType<typeof setInterval> | null = null
-/** Temp cleanups (macOS' every 3 days, systemd-tmpfiles, Storage Sense) delete a running server's claim. */
-const REWRITE_CLAIM_MS = 2000
+let keeper: fs.FSWatcher | null = null
 
 /** The live server already serving it when another is (nothing claimed), else null. */
 export function claim(vault: string, port: number, app: boolean): Serving | null {
@@ -41,7 +39,7 @@ export function claim(vault: string, port: number, app: boolean): Serving | null
       fs.writeFileSync(file, JSON.stringify(s) + "\n", { flag: other ? "w" : "wx", mode: 0o600 })
       if (mine?.file !== file) release()
       mine = { file, s }
-      keeper ??= setInterval(rewriteIfDeleted, REWRITE_CLAIM_MS).unref()
+      keepClaim()
       return null
     } catch (e) {
       if (codeOf(e) !== "EEXIST") throw e
@@ -74,6 +72,15 @@ export function bequeath(heir: Serving["heir"] | null) {
   } catch { rewriteIfDeleted() }
 }
 
+/** Temp cleanups (macOS' every 3 days, systemd-tmpfiles, Storage Sense) delete a running server's claim: heard, not polled. */
+function keepClaim() {
+  keeper?.close()
+  keeper = null
+  if (!mine) return
+  const again = () => { rewriteIfDeleted(); keepClaim() }
+  try { keeper = fs.watch(mine.file, { persistent: false }, again).on("error", again) } catch { keeper = null }
+}
+
 function rewriteIfDeleted() {
   if (!mine || fs.existsSync(mine.file)) return false
   try {
@@ -87,6 +94,8 @@ export const servingKey = () => mine?.s.key ?? ""
 
 function release() {
   if (!mine) return
+  keeper?.close()
+  keeper = null
   try { if ((JSON.parse(fs.readFileSync(mine.file, "utf8")) as Serving).pid === process.pid) fs.unlinkSync(mine.file) } catch { /* gone */ }
   mine = null
 }
