@@ -343,7 +343,8 @@ function MediaFile({ store, path, pane, kind, note }: { store: Store; path: stri
   const bar = pane && isDesktop() && <PathBar path={path} settle={settle} locked={isReadOnly(path) || isProtected(path) || isOutside(path)} head={head} className={kind === "image" ? "mb-0" : undefined} />
   if (kind === "image" && pane) {
     return (
-      <PaneFile path={path} kind={kind} bar={bar} toggle={null} notices={inTrash(path) && <InTrash path={path} />} onContextMenu={onMenu}>
+      <PaneFile path={path} kind={kind} bar={bar || <TitleLine icon={Folder} text={folderLine(path)} head={head} pane />} toggle={null}
+        notices={inTrash(path) && <InTrash path={path} />} onContextMenu={onMenu}>
         <ImageView path={path} info={info} v={v} page onSize={(w, h) => setExtra(`${w} × ${h}`)} />
       </PaneFile>
     )
@@ -924,7 +925,7 @@ function PaneFile({ path, kind, bar, toggle, notices, children, onContextMenu }:
   onContextMenu?: (e: MouseEvent) => void }) {
   return (
     <article className={cn("file-view flex flex-col", isDesktop() ? "h-full" : "phone-fill")} data-path={path} data-kind={kind} data-layout="pane" onContextMenu={onContextMenu}>
-      {bar && <div className="shrink-0 px-8">{bar}</div>}
+      {bar && <div className={cn("shrink-0", isDesktop() ? "px-8" : "px-4")}>{bar}</div>}
       {toggle}
       <div className="shrink-0 px-4 empty:hidden md:px-8">{notices}</div>
       <div className={cn("relative min-h-0 flex-1", bar && "border-t-[0.5px] border-border")} data-format-pane>
