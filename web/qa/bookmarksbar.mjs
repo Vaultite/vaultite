@@ -51,7 +51,7 @@ check("⇧⌘B: the bar, the note's top links then its folders", await until(asy
   await bar.innerText().catch(() => ""))
 await wait(slow)
 
-await bar.click({ position: { x: 900, y: 14 }, button: "right" })
+await bar.click({ position: { x: (await bar.boundingBox()).width - 20, y: 14 }, button: "right" })
 check("its menu: New folder…, Open bookmarks, Always show bookmarks bar checked, the page bar's", await until(async () => {
   const t = await menuText()
   return /New folder…/.test(t) && /Open bookmarks/.test(t) && /Always show bookmarks bar/.test(t) && /Hide page bar/.test(t)
@@ -109,6 +109,16 @@ check("⇧⌘B again: the bar's gone", await until(async () => !(await bar.count
 await fetch(`${origin}/api/ui`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "open", path: "view:web/", newTab: true }) })
 check("… but a new tab's page has it, as Chrome's", await until(async () => (await bar.count()) > 0 && /Harbors/.test(await bar.innerText()), 8000))
 
+const long = "A guide to the harbor and the lights along the coast ".repeat(5).trim()
+fs.appendFileSync(NOTE, "\n## Guides\n" + Array.from({ length: 16 }, (_, i) => `- [${long} ${i}](https://guide${i}.example.com/)\n`).join(""))
+await bar.locator('[data-web-mark-folder="Guides"]').click({ timeout: 8000 })
+check("long titles keep a compact menu without horizontal scrolling", await menu().evaluate((el) => el.clientWidth <= 352 && el.scrollWidth <= el.clientWidth))
+await win.keyboard.press("Escape")
+fs.writeFileSync(NOTE, note().replace("## Guides", "").replace("## Harbors", "").replace("## Reading", ""))
+await bar.locator("[data-web-marks-more]").click({ timeout: 8000 })
+check("overflow shows hosts and keeps full titles in the DOM", (await menuText()).includes(long) && (await menuText()).includes("guide15.example.com"))
+check("overflow fits the viewport", await menu().evaluate((el) => el.clientWidth <= 352 && el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth))
+await win.keyboard.press("Escape")
 await app.close()
 server.close()
 await done()

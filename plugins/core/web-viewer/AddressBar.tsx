@@ -1,28 +1,22 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
-import { ArrowRight, Search, Star, X } from "lucide-react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
+import { LockKeyholeOpen, Search } from "lucide-react"
 import { closePane, cn, getTabLayout, isMac, openMenu, allPanes, selectPane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
 import { addressOf, guessedHttps, hostOf, searchUrl } from "./address"
 import { matchBookmarks, type Bookmark } from "./bookmarks"
-import { argOf, colorOf, containerById, containerOfProfile, profileIn } from "./containers"
+import { argOf, containerOfProfile, profileIn } from "./containers"
 import type { Draft } from "./drafts"
 import { removeVisits, searchHistory, useHistoryChanged, type Found } from "./history"
-import { SiteIcon } from "./icons"
+import { Suggestion, type Row } from "./Suggestion"
 import { settings } from "./state"
 
 export type Place = "here" | "front" | "back"
 export type Go = (url: string, how: "typed" | "bookmark", place: Place, guessed?: boolean) => void
 
-type Row =
-  | { kind: "url"; url: string; title: string; guessed?: boolean }
-  | { kind: "search"; url: string; words: string; engine: string }
-  | { kind: "tab"; url: string; title: string; arg: string; tab: string; container: string | null }
-  | { kind: "bookmark"; url: string; title: string }
-  | { kind: "history"; url: string; title: string }
-
 const MAX = 8
-const bare = (u: string) => u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "")
-const trimmed = (u: string) => u.replace(/^https:\/\//i, "").replace(/^([^/?#]+)\/$/, "$1")
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+function locationLabel(url: string) {
+  if (!/^https?:\/\//i.test(url)) return url
+  try { return new URL(url).host } catch { return url }
+}
 const placeOf = (e: { altKey: boolean; metaKey: boolean; ctrlKey: boolean }): Place => (e.altKey ? "front" : (isMac ? e.metaKey : e.ctrlKey) ? "back" : "here")
 
 type OpenTab = WebPageInfo & { arg: string; tab: string; container: string | null }
@@ -35,7 +29,7 @@ async function openTabs(): Promise<OpenTab[]> {
   })
 }
 
-export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
+export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
   url: string
   more?: () => MenuItem[]
   tab: string
@@ -43,13 +37,13 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inpu
   draft: Draft | null
   setDraft: (d: Draft | null) => void
   lead?: ReactNode
-  trail?: ReactNode
   inputRef: RefObject<HTMLInputElement | null>
   onGo: Go
   onTurn: (by: 1 | -1) => void
   onTarget: (url: string | null) => void
   onLeave: () => void
 }) {
+  const listId = useId()
   const [focused, setFocused] = useState(false)
   const [auto, setAuto] = useState(true)
   const [composing, setComposing] = useState(false)
@@ -71,11 +65,11 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inpu
   const edit = (t: string | null) => setDraft(t === null && draft?.chosen === undefined ? null : { text: t, chosen: draft?.chosen, on: url })
   useEffect(() => {
     const t = text.trim()
-    if (typed === null || !t) return
+    if (!focused || composing || typed === null || !t) return
     let gone = false
     searchHistory(t, MAX).then((data) => { if (!gone) setFound({ for: text, data }) }, () => {})
     return () => { gone = true }
-  }, [typed, text, version])
+  }, [focused, composing, typed, text, version])
 
   const found = typed !== null && text.trim() ? answer : null
   const c = found?.data.complete ?? null
@@ -112,9 +106,12 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inpu
   }, [typed, text, suffix, c, found, search, tabs, bookmarks, tab])
   const list = focused && open && rows.length > 0
   const at = Math.min(sel, Math.max(0, rows.length - 1))
+  useLayoutEffect(() => {
+    if (list) document.getElementById(`${listId}-${at}`)?.scrollIntoView({ block: "nearest" })
+  }, [at, list, listId])
   const row = rows[at]
   const filled = list && moved && at > 0 ? (row.kind === "search" ? row.words : row.url) : null
-  const shown = filled ?? (typed !== null ? typed + suffix : focused ? url : trimmed(url))
+  const shown = filled ?? (typed !== null ? typed + suffix : focused ? url : locationLabel(url))
   const target = typed === null ? null : (list ? rows[at] : rows[0])?.url ?? null
   useEffect(() => onTarget(target), [target, onTarget])
   useLayoutEffect(() => {
@@ -174,9 +171,11 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inpu
     }
   }
 
-  const menu = (e: MouseEvent<HTMLInputElement>) => {
+  const menu = (e: MouseEvent) => {
+    e.stopPropagation()
     e.preventDefault()
-    const el = e.currentTarget, at = { x: e.clientX, y: e.clientY }
+    const el = inputRef.current, at = { x: e.clientX, y: e.clientY }
+    if (!el) return
     const a = el.selectionStart ?? 0, b = el.selectionEnd ?? 0, chosen = el.value.slice(a, b)
     const put = (s: string) => { el.focus(); edit(el.value.slice(0, a) + s + el.value.slice(b)); setOpen(true) }
     void navigator.clipboard.readText().catch(() => "").then((clip) => {
@@ -192,105 +191,71 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inpu
     })
   }
 
+  const insecure = !focused && typed === null && /^http:\/\//i.test(url)
   return (
-    <div className="relative mx-1 min-w-12 flex-1" data-web-address-bar>
-      <div onMouseDown={(e) => {
-        if (e.target === e.currentTarget) { e.preventDefault(); inputRef.current?.focus(); return }
+    <>
+      <div className="flex min-w-max flex-1 items-center gap-0.5" onMouseDown={(e) => {
         const el = inputRef.current
-        if (el && document.activeElement === el && e.target !== el) { e.preventDefault(); back.current = [el.selectionStart ?? 0, el.selectionEnd ?? 0] }
-      }}
-        className="flex h-7 items-center gap-0.5 rounded-[6px] bg-card pr-0.5 ring-[0.5px] ring-border has-[input:focus]:bg-background has-[input:focus]:ring-1 has-[input:focus]:ring-primary/50">
+        if (el && document.activeElement === el && e.target instanceof Element && e.target.closest("[data-web-container]")) {
+          e.preventDefault()
+          back.current = [el.selectionStart ?? 0, el.selectionEnd ?? 0]
+        }
+      }}>
         {lead}
-        <input ref={inputRef} aria-label="Address" spellCheck={false} autoComplete="off" data-web-address placeholder="Search or type an address"
-          role="combobox" aria-expanded={list} aria-controls="web-suggestions" aria-autocomplete="both"
-          value={shown}
-          onChange={(e) => {
-            const deleting = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete")
-            edit(e.target.value)
-            setAuto(!deleting)
-            setOpen(true)
-            setSel(0)
-            setMoved(false)
-          }}
-          onCompositionStart={() => setComposing(true)}
-          onCompositionEnd={() => setComposing(false)}
-          onFocus={(e) => {
-            setFocused(true)
-            setAuto(true)
-            void openTabs().then(setTabs)
-            const was = back.current
-            back.current = null
-            if (was) { const el = e.currentTarget; requestAnimationFrame(() => el.setSelectionRange(was[0], was[1])); return }
-            if (typed !== null) setOpen(true)
-            e.currentTarget.select()
-          }}
-          onBlur={() => {
-            setFocused(false)
-            setComposing(false)
-            closeList()
-            if (draft && typed === null && url && !back.current) setDraft(null)
-          }}
-          onKeyDown={onKeyDown}
-          onContextMenu={menu}
-          className={cn("h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-tertiary", lead ? "pl-1.5" : "pl-2.5",
-            trail ? "pr-1" : "pr-2", typed === null && !focused && "text-muted-foreground")} />
-        {trail}
       </div>
-      {list && (
-        <div id="web-suggestions" role="listbox" aria-label="Suggestions" data-web-suggestions onMouseDown={(e) => e.preventDefault()}
-          className="glass-strong absolute top-[calc(100%+4px)] right-0 left-0 z-50 min-w-[320px] overflow-hidden rounded-[10px] p-1 shadow-xl">
-          {rows.map((r, i) => (
-            <Suggestion key={r.kind === "tab" ? `tab ${r.arg}` : `${r.kind} ${r.url}`} row={r} selected={i === at} words={text} onHover={() => setSel(i)}
-              onPick={(e) => pick(r, placeOf(e))} onForget={() => void forget(r)} />
-          ))}
+      <div data-web-address-bar className="mx-1 min-w-0 basis-[46%]">
+        <div className="flex h-7 min-w-0 cursor-text items-center justify-center" onContextMenu={menu}
+          onMouseDown={(e) => {
+            if (e.target !== inputRef.current && e.button === 0) { e.preventDefault(); inputRef.current?.focus() }
+          }}>
+          {insecure && <LockKeyholeOpen aria-label="Not secure" data-tip="Not secure · HTTP" className="size-3.5 shrink-0 text-muted-foreground" />}
+          {!shown && <Search aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+          <input ref={inputRef} aria-label="Address" spellCheck={false} autoComplete="off" data-web-address placeholder="Search or type an address"
+            role="combobox" aria-expanded={list} aria-controls={list ? listId : undefined} aria-activedescendant={list ? `${listId}-${at}` : undefined} aria-autocomplete="both"
+            value={shown}
+            onChange={(e) => {
+              const deleting = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete")
+              edit(e.target.value)
+              setAuto(!deleting)
+              setOpen(true)
+              setSel(0)
+              setMoved(false)
+            }}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={() => setComposing(false)}
+            onFocus={(e) => {
+              setFocused(true)
+              setAuto(true)
+              void openTabs().then(setTabs)
+              const was = back.current
+              back.current = null
+              if (was) { const el = e.currentTarget; requestAnimationFrame(() => el.setSelectionRange(was[0], was[1])); return }
+              if (typed !== null) setOpen(true)
+              reselect.current = true
+            }}
+            onBlur={() => {
+              setFocused(false)
+              setComposing(false)
+              closeList()
+              if (draft && typed === null && url && !back.current) setDraft(null)
+            }}
+            onKeyDown={onKeyDown}
+            aria-description={insecure ? "Not secure" : undefined}
+            className={cn("h-full min-w-0 max-w-full bg-transparent px-1.5 text-center text-[13px] text-foreground caret-primary outline-none placeholder:text-muted-foreground",
+              !shown || (!focused && typed === null) ? "[field-sizing:content] truncate font-medium" : "w-full")} />
+          {(insecure || !shown) && <span aria-hidden className="size-3.5 shrink-0" />}
         </div>
-      )}
-    </div>
+        {list && (
+          <div id={listId} role="listbox" aria-label="Suggestions" data-web-suggestions onMouseDown={(e) => e.preventDefault()}
+            className="glass-strong absolute top-full left-1/2 z-50 max-h-[min(24rem,55vh)] w-[min(80cqw,34rem)] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-xl p-1.5 shadow-xl">
+            {rows.map((r, i) => (
+              <Suggestion id={`${listId}-${i}`} key={r.kind === "tab" ? `tab ${r.arg}` : `${r.kind} ${r.url}`} row={r} selected={i === at} words={text} onHover={() => setSel(i)}
+                onPick={(e) => pick(r, placeOf(e))} onForget={() => void forget(r)} />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   )
 }
 const NONE: Bookmark[] = []
-
-function Suggestion({ row: r, selected, words, onHover, onPick, onForget }: { row: Row; selected: boolean; words: string; onHover: () => void
-  onPick: (e: MouseEvent) => void; onForget: () => void }) {
-  const title = r.kind === "search" ? r.words : r.title
-  const where = r.kind === "search" ? `Search with ${r.engine}` : bare(r.url)
-  const box = r.kind === "tab" ? containerById(r.container) : null
-  return (
-    <div role="option" aria-selected={selected} data-suggestion={r.kind} data-url={r.url} data-container={r.kind === "tab" ? r.container ?? "" : undefined}
-      onMouseMove={onHover} onClick={onPick}
-      className={cn("group flex h-8 cursor-pointer items-center gap-2.5 rounded-[7px] px-2.5 text-[13px]", selected && "bg-foreground/[0.07]")}>
-      {r.kind === "search"
-        ? <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />
-        : <SiteIcon url={r.url} className="size-4 shrink-0 text-muted-foreground" />}
-      <span className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden whitespace-nowrap">
-        {title && <span className="min-w-0 shrink truncate text-foreground/90"><Marked text={title} words={words} /></span>}
-        {title && r.kind !== "search" && <span className="shrink-0 text-tertiary">–</span>}
-        <span className={cn("min-w-0 truncate", title ? "shrink-[2] text-muted-foreground" : "text-foreground/90")}>
-          {r.kind === "search" ? where : <Marked text={where} words={words} />}
-        </span>
-      </span>
-      {r.kind === "tab" && (
-        <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground">
-          {box && <span className="size-2 rounded-full" style={{ background: colorOf(box) }} />}
-          {box ? box.name : null}{box && <span className="text-tertiary">·</span>}Switch to tab<ArrowRight className="size-3.5" strokeWidth={2} />
-        </span>
-      )}
-      {r.kind === "bookmark" && <Star className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={2} aria-label="Bookmark" />}
-      {r.kind === "history" && (
-        <button type="button" aria-label="Remove from history" data-tip="Remove from history"
-          onClick={(e) => { e.stopPropagation(); onForget() }}
-          className={cn("-mr-1 grid size-6 shrink-0 cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
-            selected ? "visible" : "invisible group-hover:visible")}>
-          <X className="size-3.5" strokeWidth={2.25} />
-        </button>
-      )}
-    </div>
-  )
-}
-
-function Marked({ text, words }: { text: string; words: string }): ReactNode {
-  const ws = words.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (!ws.length) return text
-  const parts = text.split(new RegExp(`(${ws.map(escapeRe).join("|")})`, "ig"))
-  return parts.map((p, i) => (i % 2 ? <b key={i} className="font-semibold text-foreground">{p}</b> : <Fragment key={i}>{p}</Fragment>))
-}

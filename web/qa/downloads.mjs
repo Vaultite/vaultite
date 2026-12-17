@@ -97,6 +97,8 @@ check("… the page bar shows Downloads, going", await until(async () => (await 
 check("… and the status bar says which", await until(async () => (await win.locator("[data-ambient-downloads=going]", { hasText: "Lighthouse.dmg" }).count()) > 0, 5000))
 await wait(2000)
 await openList()
+check("compact list, status under the name", await menu.evaluate((el) => el.clientWidth <= 352 && el.scrollWidth <= el.clientWidth)
+  && (await row("Lighthouse.dmg").innerText()).includes("\n"))
 const pct = Number(await row("Lighthouse.dmg").locator("[data-menu-progress]").getAttribute("data-menu-progress"))
 check("its list: the row's bar part filled", pct > 0 && pct < 100, pct)
 check("… and how far in words", /\d.* of 6 MB/.test(await row("Lighthouse.dmg").innerText()), await row("Lighthouse.dmg").innerText())

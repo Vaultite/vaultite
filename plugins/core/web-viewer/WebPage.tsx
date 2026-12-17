@@ -57,24 +57,17 @@ function Elsewhere({ url }: { url: string }) {
   )
 }
 
-// Pick one ink for the whole bar. Where a wash towards the ink would drop below 4.5:1, tint the field away from it.
 function barColors(hex?: string): (React.CSSProperties & Record<`--${string}`, string>) | undefined {
   if (!hex) return
   const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  const luminance = (mix = 0, target = 0) => {
-    const [r, g, b] = channels.map((c) => linear(c * (1 - mix) + target * mix))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-  }
-  const white = 1.05 / (luminance() + 0.05) >= 4.5
-  const ink = white ? "white" : "black"
-  const field = luminance(0.06, white ? 1 : 0)
-  const enough = (white ? 1.05 / (field + 0.05) : (field + 0.05) / 0.05) >= 4.5
+  const [r, g, b] = channels.map(linear)
+  const ratio = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+  const ink = ratio >= 4.5 ? "white" : "black"
   return {
     "--page-bar": hex,
     "--page-ink": ink,
-    "--page-muted": enough ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
-    "--address-tint": enough ? ink : white ? "black" : "white",
+    "--page-muted": ratio > 7 || ratio < 3 ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
   }
 }
 
@@ -442,35 +435,45 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border bg-background px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
           barHid && !barOut && "-translate-y-full")}>
-        <BarButton icon={ArrowLeft} label="Back" disabled={!back} onClick={() => walk(-1)} onNewTab={(front) => (state.back ? void web.go(id, "back-address").then(inNewTab) : navigateInNewTab(-1, { pane: tab, front }))}
-          onMenu={id && state.back ? (el) => void places(el, -1) : undefined} />
-        <BarButton icon={ArrowRight} label="Forward" disabled={!forward} onClick={() => walk(1)} onNewTab={(front) => (state.forward ? void web.go(id, "forward-address").then(inNewTab) : navigateInNewTab(1, { pane: tab, front }))}
-          onMenu={id && state.forward ? (el) => void places(el, 1) : undefined} className="@max-xs/bar:hidden" />
-        <BarButton icon={state.loading ? X : RotateCw} label={state.loading ? "Stop" : "Reload"} disabled={!id} onClick={() => void web.go(id, state.loading ? "stop" : "reload")}
-          onNewTab={state.loading ? undefined : () => inNewTab(state.url)} />
         <AddressBar url={state.url} tab={tab} more={() => barItems()} blank={blank} draft={draft} setDraft={setDraft} inputRef={address} onGo={go} onTurn={turn} onTarget={setTarget}
           onLeave={() => { if (id) void web.go(id, "focus") }}
-          lead={<ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />}
-          trail={id > 0 && onWeb ? <>{state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}<LoginButton id={id} url={state.url} container={container} shown={!tabHidden} /><ShieldsButton id={id} url={state.url} loading={state.loading} /><StarButton url={state.url} title={state.title} /></> : null} />
-        {id > 0 && <AgentChip id={id} />}
-        {(state.playing || state.muted) && (
-          <BarButton icon={state.muted ? VolumeX : Volume2} label={state.muted ? "Unmute tab" : "Mute tab"} onClick={() => void web.go(id, state.muted ? "unmute" : "mute")} />
-        )}
-        <DownloadsButton />
-        <ExtensionButtons bar={ext} className="@max-md/bar:hidden" />
-        <SaveButton disabled={!id || !onWeb} saving={saving} onSave={() => void clip()} actions={actions.filter((a) => a.kind === "save")} />
-        <MoreButton disabled={!onWeb} items={(at) => [
-          ...(id && web.find ? [{ label: "Find in page…", icon: Search, hint: commandKeys("web:find") || undefined, run: () => askFind("open") }] : []),
-          ...(id ? [{ label: "Print…", icon: Printer, run: () => web.go(id, "print") }] : []),
-          ...(web.player && id ? [away
-            ? { label: "Bring back from player", icon: Undo2, sep: true, run: () => setPlayer(id, false) }
-            : { label: "Open as player", icon: MonitorPlay, hint: commandKeys("web:player") || undefined, sep: true, run: () => setPlayer(id, true) }] : []),
-          ...(id ? [{ label: "Picture in picture", icon: PictureInPicture2, run: () => pictureInPicture(web, id) }] : []),
-          ...withSep(actionItems(actions.filter((a) => a.kind !== "save"))),
-          ...withSep(extensionItems(ext, at)),
-          ...barItems(true),
-        ]} />
-        <PaneControls />
+          lead={<>
+            <BarButton icon={ArrowLeft} label="Back" disabled={!back} onClick={() => walk(-1)} onNewTab={(front) => (state.back ? void web.go(id, "back-address").then(inNewTab) : navigateInNewTab(-1, { pane: tab, front }))}
+              onMenu={id && state.back ? (el) => void places(el, -1) : undefined} />
+            <BarButton icon={ArrowRight} label="Forward" disabled={!forward} onClick={() => walk(1)} onNewTab={(front) => (state.forward ? void web.go(id, "forward-address").then(inNewTab) : navigateInNewTab(1, { pane: tab, front }))}
+              onMenu={id && state.forward ? (el) => void places(el, 1) : undefined} className="@max-xs/bar:hidden" />
+            <BarButton icon={state.loading ? X : RotateCw} label={state.loading ? "Stop" : "Reload"} disabled={!id} onClick={() => void web.go(id, state.loading ? "stop" : "reload")}
+              onNewTab={state.loading ? undefined : () => inNewTab(state.url)} />
+            <ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />
+          </>} />
+        <div className="flex min-w-max flex-1 items-center justify-end gap-0.5">
+          {id > 0 && onWeb && <>
+            {state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}
+            <LoginButton id={id} url={state.url} container={container} shown={!tabHidden} />
+            <ShieldsButton id={id} url={state.url} loading={state.loading} />
+            <StarButton url={state.url} title={state.title} />
+            <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-foreground/15 @max-md/bar:hidden" />
+          </>}
+          {id > 0 && <AgentChip id={id} />}
+          {(state.playing || state.muted) && (
+            <BarButton icon={state.muted ? VolumeX : Volume2} label={state.muted ? "Unmute tab" : "Mute tab"} onClick={() => void web.go(id, state.muted ? "unmute" : "mute")} />
+          )}
+          <DownloadsButton />
+          <ExtensionButtons bar={ext} className="@max-md/bar:hidden" />
+          <SaveButton disabled={!id || !onWeb} saving={saving} onSave={() => void clip()} actions={actions.filter((a) => a.kind === "save")} />
+          <MoreButton disabled={!onWeb} items={(at) => [
+            ...(id && web.find ? [{ label: "Find in page…", icon: Search, hint: commandKeys("web:find") || undefined, run: () => askFind("open") }] : []),
+            ...(id ? [{ label: "Print…", icon: Printer, run: () => web.go(id, "print") }] : []),
+            ...(web.player && id ? [away
+              ? { label: "Bring back from player", icon: Undo2, sep: true, run: () => setPlayer(id, false) }
+              : { label: "Open as player", icon: MonitorPlay, hint: commandKeys("web:player") || undefined, sep: true, run: () => setPlayer(id, true) }] : []),
+            ...(id ? [{ label: "Picture in picture", icon: PictureInPicture2, run: () => pictureInPicture(web, id) }] : []),
+            ...withSep(actionItems(actions.filter((a) => a.kind !== "save"))),
+            ...withSep(extensionItems(ext, at)),
+            ...barItems(true),
+          ]} />
+          <PaneControls />
+        </div>
         <Progress loading={id > 0 && state.loading && !state.error} />
       </div>
       {marks && <BookmarksBar page={{ url: state.url, title: state.title }} open={(to, place) => go(to, "bookmark", place)} />}
@@ -481,7 +484,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
           <div aria-hidden data-web-cut className="pointer-events-none absolute inset-0 [-webkit-app-region:no-drag]" />
           {framed && <img src={frame.src} alt="" data-web-frame draggable={false} className="pointer-events-none absolute top-0 left-0 max-w-none select-none"
             style={{ width: frame.width, height: frame.height }} />}
-          {blank && <Start onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")} />}
+          {blank && <Start onSearch={() => address.current?.focus()} onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")} />}
           {away && <Away onShow={() => setPlayer(id, true)} onBack={() => setPlayer(id, false)} />}
           {passkey && <Passkey ask={passkey} />}
           {held && agent && <AgentWatch page={agent} shown={!tabHidden} />}
@@ -762,7 +765,7 @@ function SaveButton({ disabled, saving, onSave, actions }: { disabled: boolean; 
 function MoreButton({ disabled, items }: { disabled: boolean; items: (at: HTMLElement) => MenuItem[] }) {
   return (
     <button type="button" disabled={disabled} aria-label="More for this page" aria-haspopup="menu" data-tip="More" data-web-more className={BAR_ICON}
-      onClick={(e) => menuBelow(e, items(e.currentTarget))}>
+      onClick={(e) => menuBelow(e, items(e.currentTarget), { end: true })}>
       <Ellipsis className="size-4" strokeWidth={2} />
     </button>
   )

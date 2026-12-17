@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The Browser centers the site name and search, shows the full address on focus, and uses more compact bookmark and download menus.
+- Choose a page to open in new web tabs or start with frequent sites and shortcuts.
+
 - See workspace looks with `vau workspace` and change a name, icon, tint or Browser container with `vau workspace look` or MCP without overwriting other settings.
 - `vau docs` shares command help once and accepts an operation id such as `workspace.look` for a shorter answer.
 - Canvas has a clear background, drag previews, colour swatches, easier connections, search, optional live web pages and a presentation list to reorder or skip groups.

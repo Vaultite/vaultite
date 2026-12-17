@@ -1,5 +1,5 @@
-import { AlertCircle, ArrowDown, Ban, Check, Copy, Eraser, ExternalLink, FolderOpen, Pause, Play, RotateCw, Trash2, X } from "lucide-react"
-import { copyText, menuShowing, openMenu, replaceMenu, showLabel, type MenuItem, type WebDownload } from "@vaultite"
+import { AlertCircle, ArrowDown, Ban, File, FileArchive, FileAudio, FileImage, FileText, FileVideo, Copy, Eraser, ExternalLink, FolderOpen, Pause, Play, RotateCw, Trash2, X } from "lucide-react"
+import { copyText, openMenu, replaceMenu, showLabel, type MenuItem, type WebDownload } from "@vaultite"
 import { act, cancelledHere, going, list, seen } from "./downloads"
 
 
@@ -26,8 +26,17 @@ const forget = (d: WebDownload): MenuItem => ({ label: "Remove from list", icon:
 const retry = (d: WebDownload): MenuItem => ({ label: d.resumable ? "Resume" : "Download again", icon: RotateCw,
   run: () => act(d.id, d.resumable ? "resume" : "retry", `Couldn't download ${d.name} again`) })
 
+function fileIcon(name: string) {
+  if (/\.(zip|7z|tar|gz|rar|dmg)$/i.test(name)) return FileArchive
+  if (/\.(png|gif|jpe?g|webp|svg|avif|heic)$/i.test(name)) return FileImage
+  if (/\.(pdf|md|txt|docx?)$/i.test(name)) return FileText
+  if (/\.(mp4|mov|webm)$/i.test(name)) return FileVideo
+  if (/\.(mp3|m4a|wav|flac)$/i.test(name)) return FileAudio
+  return File
+}
+
 function rowOf(d: WebDownload): MenuItem {
-  const base = { label: d.name, hint: statusText(d) }
+  const base = { label: d.name, rowId: `download-${d.id}`, detail: statusText(d) }
   if (going(d)) {
     const paused = d.state === "paused"
     return { ...base, icon: paused ? Pause : ArrowDown, progress: fraction(d), run: () => {}, items: [
@@ -39,7 +48,7 @@ function rowOf(d: WebDownload): MenuItem {
   }
   if (d.state === "completed" && !d.gone) {
     const open = () => void act(d.id, "open", `Couldn't open ${d.name}`)
-    return { ...base, icon: Check, split: true, run: open, items: [
+    return { ...base, icon: fileIcon(d.name), split: true, run: open, items: [
       { label: "Open", icon: ExternalLink, run: open },
       { label: showLabel, icon: FolderOpen, run: () => act(d.id, "show", `Couldn't show ${d.name}`) },
       copyLink(d), forget(d),
@@ -51,36 +60,29 @@ function rowOf(d: WebDownload): MenuItem {
 
 function rows(): MenuItem[] {
   const l = list.get()
+  const active = l.filter(going)
   return [
-    ...(l.length ? l.slice(0, 10).map(rowOf) : [{ caption: true, label: "Nothing downloaded yet. What pages download goes to your Downloads folder.", run: () => {} }]),
+    { caption: true, label: active.length ? `Downloads · ${active.length} active` : l.length ? "Recent downloads" : "No downloads yet", run: () => {} },
+    ...active.map(rowOf),
+    ...l.filter((d) => !going(d)).slice(0, 10).map(rowOf),
     { label: "Open Downloads folder", icon: FolderOpen, sep: true, run: () => act(null, "folder", "Couldn't open the Downloads folder") },
     ...(l.some((d) => !going(d)) ? [{ label: "Clear list", icon: Eraser, run: () => act(null, "clear", "Couldn't clear the list") }] : []),
   ]
 }
 
-let showing: MenuItem[] | null = null, watching = false
-function watch() {
-  if (watching) return
-  watching = true
-  list.subscribe(() => {
-    if (!showing) return
-    if (!menuShowing()) { showing = null; return }
-    const next = rows()
-    replaceMenu(showing, next)
-    showing = next
-  })
-}
-
 const visible = (el: HTMLElement | null) => !!el && el.getClientRects().length > 0
 
 export function showDownloads(from?: HTMLElement) {
-  watch()
-  const items = rows()
+  let items = rows()
+  const stop = list.subscribe(() => {
+    const next = rows()
+    replaceMenu(items, next)
+    items = next
+  })
   const bar = from ?? [...document.querySelectorAll<HTMLElement>("[data-pane-focused] [data-web-downloads], [data-web-downloads]")].find(visible)
   const status = from ? null : document.querySelector<HTMLElement>("[data-ambient-downloads] button")
-  if (bar && visible(bar)) { const r = bar.getBoundingClientRect(); openMenu({ x: r.right - 300, y: r.bottom + 4, flip: r.top - 4 }, items) }
-  else if (status && visible(status)) { const r = status.getBoundingClientRect(); openMenu({ x: r.left, y: r.top - 4, flip: r.bottom + 4 }, items, true) }
-  else openMenu({ x: innerWidth - 320, y: innerHeight - 72 }, items, true)
-  showing = items
+  if (bar && visible(bar)) { const r = bar.getBoundingClientRect(); openMenu({ x: r.right, end: true, y: r.bottom + 4, flip: r.top - 4 }, items, false, undefined, stop) }
+  else if (status && visible(status)) { const r = status.getBoundingClientRect(); openMenu({ x: r.left, y: r.top - 4, flip: r.bottom + 4 }, items, true, undefined, stop) }
+  else openMenu({ x: innerWidth - 320, y: innerHeight - 72 }, items, true, undefined, stop)
 }
 

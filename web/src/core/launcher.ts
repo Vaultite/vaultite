@@ -4,7 +4,7 @@ import { active, viewFor } from "@/core/plugins"
 import { getPrefs, setPrefs } from "@/core/prefs"
 import { newTab, newTabsAt, type TabsAt } from "@/core/workspace"
 import { groupById, newTabInGroup } from "@/core/tabgroups"
-import { isViewTarget, viewTarget } from "../../../core/target.ts"
+import { parseTarget, viewTarget } from "../../../core/target.ts"
 
 export const opensSwitcher = () => getPrefs().newTab.opens === "switcher"
 
@@ -18,9 +18,12 @@ export const opensChoices = (): { value: string | null; label: string }[] => [{ 
 export const setOpens = (opens: string | null) => setPrefs({ newTab: { ...getPrefs().newTab, opens } })
 
 function viewHere(opens: string | null) {
-  if (!opens || !isViewTarget(opens)) return null
+  if (!opens) return null
+  const target = parseTarget(opens)
+  if (target.kind !== "view") return null
   const v = viewFor(opens, getPrefs().disabled)
-  return v?.on && v.def.asNewTab?.here?.() !== false ? opens : null
+  if (!v?.on || v.def.asNewTab?.here?.() === false) return null
+  return target.arg === undefined ? viewTarget(target.name, v.def.asNewTab?.arg?.()) : opens
 }
 
 let launchAt: TabsAt

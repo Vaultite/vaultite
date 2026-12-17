@@ -188,7 +188,7 @@ await win.locator(".cm-link[data-url]").first().click()
 check("a click on a web link in a note opens a web tab", await until(async () => (await pages()).some((p) => p.url === `${SITE}/article` && p.visible), 15000), await pages())
 check("the tab is named after the page", await until(async () => (await tabTitles()).some((t) => t?.includes("Lighthouse field notes")), 10000), await tabTitles())
 check("the page sits exactly over its pane", await until(isAligned, 10000), [await aligned(), await over()])
-check("the address shows where it is", await win.locator("[data-web-address]").inputValue() === `${SITE}/article`)
+check("the address shows where it is", await win.locator("[data-web-address]").inputValue() === new URL(SITE).host)
 await wait(600)
 await shot("1-page")
 
@@ -331,11 +331,11 @@ const wcBefore = (await pages()).find((p) => p.visible)?.wc
 await win.locator(`[data-pane-half="${await win.evaluate(() => document.querySelector("[data-pane-area] > section[data-pane-frame]:not([data-away]):has([data-web-box])")?.dataset.paneFrame)}"]`).first().click()
 await until(async () => (await win.evaluate(() => decodeURIComponent(location.hash))).includes(`${SITE}/article`), 5000)
 await clickInPage("#next")
-check("a link in the page: the address and the tab follow", await until(async () => (await win.locator("[data-web-address]").inputValue()) === `${SITE}/two`
+check("a link in the page: the address and the tab follow", await until(async () => (await win.locator("[data-web-address]").inputValue()) === new URL(SITE).host
   && (await win.evaluate(() => decodeURIComponent(location.hash))).includes(`${SITE}/two`), 10000),
   { address: await win.locator("[data-web-address]").inputValue(), hash: await win.evaluate(() => decodeURIComponent(location.hash)) })
 await win.locator("[data-web-page] button[aria-label=Back]").click()
-check("Back", await until(async () => (await win.locator("[data-web-address]").inputValue()) === `${SITE}/article`, 10000), await win.locator("[data-web-address]").inputValue())
+check("Back", await until(async () => (await win.locator("[data-web-address]").inputValue()) === new URL(SITE).host && (await pages()).some((p) => p.visible && p.url === `${SITE}/article`), 10000), await win.locator("[data-web-address]").inputValue())
 await win.locator("[data-web-address]").click()
 await win.keyboard.type("127.0.0.1:" + PORT + "/two")
 await win.keyboard.press("Enter")
@@ -479,7 +479,7 @@ const ui = (body) => uiAt(origin)(body)
 const n0 = (await pages()).length
 await ui({ action: "open", path: `${SITE}/slow`, newTab: true })
 // (its page still loading: nothing in yet, or the spare's about:blank it was started in)
-check("a slow page: its address shows while it loads", await until(async () => (await win.locator("[data-web-address]:visible").inputValue().catch(() => "")) === `${SITE}/slow`, 4000)
+check("a slow page: its address shows while it loads", await until(async () => (await win.locator("[data-web-address]:visible").inputValue().catch(() => "")) === new URL(SITE).host, 4000)
   && (await pages()).some((p) => p.url === "" || p.url === "about:blank"), await pages())
 // (named by its site till its title comes)
 for (let i = 0; i < 3; i++) {

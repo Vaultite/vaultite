@@ -4,7 +4,7 @@ export const SEARCH = "https://duckduckgo.com/?q=%s"
 /** Local hosts rarely have https. */
 const LOCAL = /^(localhost|127(\.\d{1,3}){3}|\[::1\]|(\d{1,3}\.){3}\d{1,3}|[a-z0-9-]+(?=:\d)|[a-z0-9.-]+\.(local|lan|internal|test|localhost|home\.arpa))(:\d+)?$/i
 
-export function addressOf(typed: string, search = SEARCH): string | null {
+export function addressOf(typed: string, search: string | null = SEARCH): string | null {
   const t = typed.trim()
   if (!t) return null
   if (/^https?:\/\//i.test(t)) {
@@ -15,7 +15,16 @@ export function addressOf(typed: string, search = SEARCH): string | null {
     try { return new URL(`${LOCAL.test(host) ? "http" : "https"}://${t}`).href } catch { return null }
   }
   if (/^[a-z][a-z0-9+.-]*:\S/i.test(t) && !/\s/.test(t)) return null
-  return searchUrl(t, search)
+  return search === null ? null : searchUrl(t, search)
+}
+
+export function startUrl(value?: string): string | null {
+  try {
+    const url = addressOf(value ?? "", null)
+    if (!url) return null
+    const { username, password } = new URL(url)
+    return username || password ? null : url
+  } catch { return null }
 }
 
 export const guessedHttps = (typed: string) => {

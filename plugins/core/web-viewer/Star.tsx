@@ -112,9 +112,9 @@ export function StarButton({ url, title }: { url: string; title: string }) {
   return (
     <button type="button" aria-label={label} aria-pressed={on} aria-haspopup="menu" data-tip={keys ? `${label} (${keys})` : label} data-web-star={on ? "on" : "off"}
       onClick={(e) => { if (!menuShowing()) openBookmark(url, title, e.currentTarget.getBoundingClientRect()) }}
-      className={cn("flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] hover:bg-foreground/[0.07]",
+      className={cn("flex size-7 @max-md/bar:size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] hover:bg-foreground/[0.07]",
         on ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-      <Star className={cn("size-3.5", on && "fill-current")} strokeWidth={2} />
+      <Star className={cn("size-4", on && "fill-current")} strokeWidth={2} />
     </button>
   )
 }

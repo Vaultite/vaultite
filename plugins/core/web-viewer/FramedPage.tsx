@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
-import { ArrowLeft, ArrowRight, ArrowUpRight, Globe, Lock, RotateCw, type LucideIcon } from "lucide-react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, Globe, LockKeyholeOpen, RotateCw, type LucideIcon } from "lucide-react"
 import { allPanes, canNavigate, cn, getTabLayout, navClicks, onLook, PaneControls, usePane } from "@vaultite"
 import { addressOf, hostOf } from "./address"
 import { framedSite } from "./framed"
@@ -30,12 +30,22 @@ export default function FramedPage({ arg, setArg }: { arg: string; setArg: (arg:
   return (
     <div className="relative flex h-full min-h-0 flex-col" data-web-framed={site ? hostOf(url) : ""}>
       <div className="@container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border px-1.5 max-md:h-12">
-        <BarButton icon={ArrowLeft} label="Back" disabled={!canNavigate(me, -1)} {...navClicks(-1, me?.id)} className="max-md:hidden" />
-        <BarButton icon={ArrowRight} label="Forward" disabled={!canNavigate(me, 1)} {...navClicks(1, me?.id)} className="max-md:hidden @max-xs/bar:hidden" />
-        <BarButton icon={RotateCw} label="Reload" disabled={!site} onClick={() => setReloads((n) => n + 1)} />
-        <Address url={url} live={!!site} onGo={(to) => setArg(argOf(to, container))} />
-        <BarButton icon={ArrowUpRight} label="Open in your browser" onClick={() => void window.open(url, "_blank", "noopener,noreferrer")} />
-        <PaneControls />
+        <div className="flex min-w-max flex-1 items-center gap-0.5">
+          <BarButton icon={ArrowLeft} label="Back" disabled={!canNavigate(me, -1)} {...navClicks(-1, me?.id)} className="max-md:hidden" />
+          <BarButton icon={ArrowRight} label="Forward" disabled={!canNavigate(me, 1)} {...navClicks(1, me?.id)} className="max-md:hidden @max-xs/bar:hidden" />
+          <BarButton icon={RotateCw} label="Reload" disabled={!site} onClick={() => setReloads((n) => n + 1)} />
+        </div>
+        <Address url={url} onGo={(to) => setArg(argOf(to, container))} />
+        <div className="flex min-w-max flex-1 items-center gap-0.5 justify-end">
+          {site && (
+            <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground @max-xs/bar:hidden" data-web-live
+              data-tip="The site itself, live: the demo shows a few here. The desktop app opens any">
+              <span className="size-1.5 rounded-full" style={{ background: "var(--green)" }} />Live
+            </span>
+          )}
+          <BarButton icon={ArrowUpRight} label="Open in your browser" onClick={() => void window.open(url, "_blank", "noopener,noreferrer")} />
+          <PaneControls />
+        </div>
         <Progress loading={!!site && !loaded && !slow && !hidden} />
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden bg-background" data-web-box>
@@ -43,30 +53,35 @@ export default function FramedPage({ arg, setArg }: { arg: string; setArg: (arg:
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" loading="lazy"
           className={cn("absolute inset-0 size-full border-0 transition-opacity duration-200", loaded ? "opacity-100" : "opacity-0")}
           style={{ colorScheme: dark ? "dark" : "light" }} />}
-        {(!site || (slow && !loaded)) && (
-          <div className="absolute inset-0 mx-auto flex max-w-[520px] flex-col items-center bg-background px-8 pt-20 text-center" data-web-elsewhere>
-            <Globe className="size-8 text-tertiary" strokeWidth={1.5} />
-            <p className="mt-4 text-[15px] leading-[21px] text-muted-foreground">
-              {site ? `${hostOf(url)} didn't load here.` : "The demo shows a few sites live. Vaultite's desktop app opens any page in a tab; here, it opens in your browser."}
-            </p>
-            <a href={url} target="_blank" rel="noreferrer" className="mt-3 max-w-full truncate text-[15px] text-primary hover:underline">Open {hostOf(url)}</a>
-          </div>
-        )}
+        {(!site || (slow && !loaded)) && <FrameFallback url={url} failed={!!site} />}
       </div>
     </div>
   )
 }
 
-function Address({ url, live, onGo }: { url: string; live: boolean; onGo: (url: string) => void }) {
+function FrameFallback({ url, failed }: { url: string; failed: boolean }) {
+  return (
+    <div className="absolute inset-0 mx-auto flex max-w-[520px] flex-col items-center bg-background px-8 pt-20 text-center" data-web-elsewhere>
+      <Globe className="size-8 text-tertiary" strokeWidth={1.5} />
+      <p className="mt-4 text-[15px] leading-[21px] text-muted-foreground">
+        {failed ? `${hostOf(url)} didn't load here.` : "The demo shows a few sites live. Vaultite's desktop app opens any page in a tab; here, it opens in your browser."}
+      </p>
+      <a href={url} target="_blank" rel="noreferrer" className="mt-3 max-w-full truncate text-[15px] text-primary hover:underline">Open {hostOf(url)}</a>
+    </div>
+  )
+}
+
+function Address({ url, onGo }: { url: string; onGo: (url: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<string | null>(null)
-  const shown = url.replace(/^https?:\/\//i, "").replace(/\/$/, "")
+  const shown = hostOf(url)
   return (
-    <div className="mx-1 flex h-7 min-w-12 flex-1 max-md:h-9 items-center gap-1.5 rounded-[6px] bg-foreground/[0.05] px-2.5 has-[input:focus]:bg-background has-[input:focus]:ring-1 has-[input:focus]:ring-primary/50"
-      data-web-address-bar>
-      {url.startsWith("https:") && <Lock className="size-3.5 shrink-0 text-tertiary" strokeWidth={2} aria-label="Secure" />}
+    <div className="relative mx-1 flex h-7 min-w-0 basis-[46%] items-center justify-center px-2.5 max-md:h-9"
+      data-web-address-bar onClick={() => input.current?.focus()}>
+      {draft === null && url.startsWith("http:") && <LockKeyholeOpen aria-label="Not secure" className="size-3.5 shrink-0 text-muted-foreground" />}
       <input ref={input} value={draft ?? shown} spellCheck={false} autoComplete="off" aria-label="Address"
-        className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-[17px]"
+        className={cn("h-full min-w-0 max-w-full bg-transparent px-1.5 text-center text-[13px] caret-primary outline-none max-md:text-[17px]",
+          draft === null ? "[field-sizing:content] truncate font-medium" : "w-full")}
         onFocus={(e) => { setDraft(url); requestAnimationFrame(() => e.target.select()) }}
         onBlur={() => setDraft(null)}
         onChange={(e) => setDraft(e.target.value)}
@@ -77,12 +92,7 @@ function Address({ url, live, onGo }: { url: string; live: boolean; onGo: (url: 
           input.current?.blur()
           if (to && to !== url) onGo(to)
         }} />
-      {live && (
-        <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground @max-xs/bar:hidden" data-web-live
-          data-tip="The site itself, live: the demo shows a few here. The desktop app opens any">
-          <span className="size-1.5 rounded-full" style={{ background: "var(--green)" }} />Live
-        </span>
-      )}
+      {draft === null && url.startsWith("http:") && <span aria-hidden className="size-3.5 shrink-0" />}
     </div>
   )
 }

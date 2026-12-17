@@ -5,6 +5,7 @@ export type Settings = {
   openLinks?: "viewer" | "browser"
   /** `%s` is what was typed. */
   search?: string
+  newTabUrl?: string
   notifications?: boolean
   containers?: Container[]
   /** By profile ("c-work"; no container's: ""). */
