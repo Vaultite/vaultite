@@ -21,7 +21,7 @@ export default definePlugin({
   ambient: { always: { title: "Brittle", render: () => boom("ambient") } },
   status: { count: { render: () => boom("status") } },
   fileBar: { mark: { render: () => boom("file bar") } },
-  add: { "note.top": { top: { render: () => boom("note top") } } },
+  noteTop: { top: { render: () => boom("note top") } },
   views: { brittle: { icon: Bomb, title: () => boom("title"), render: () => <p data-brittle-view>Brittle's view</p> } },
   commands: [{ id: "brittle:break", name: "Break the brittle thing", run: async () => boom("command") }],
 })

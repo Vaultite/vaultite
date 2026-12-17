@@ -38,9 +38,19 @@ type Linked = { type: string | null; glyph?: { src: string; round: boolean } }
 }
 
 {
-  type Given = { noteTop?: unknown; add?: unknown }
-  const { takenAwayKeys }: { takenAwayKeys: (def: Given) => string[] } = await web("core/apigone.ts")
-  const said = takenAwayKeys({ noteTop: { banner: { render: () => null } }, add: {} })
-  check("a plugin still giving a key the API took away is told what to use instead", said.length === 1 && said[0].includes("`noteTop`") && said[0].includes(`add: { "note.top"`), said)
-  check("…and one that gives none is told nothing", takenAwayKeys({ add: { "note.end": { mentions: { render: () => null } } } }).length === 0)
+  type Item = { render: () => null; sort?: number }
+  type Def = { noteTop?: Record<string, Item>; noteEnd?: Record<string, Item>; add?: { "note.top"?: Record<string, Item>; "note.end"?: Record<string, Item> } }
+  const { withEarlierNames, PROPERTIES_SORT }: { withEarlierNames: (def: Def) => Def; PROPERTIES_SORT: number } = await web("core/regions.ts")
+  const item = (sort?: number): Item => {
+    const it: Item = { render: () => null }
+    if (sort !== undefined) it.sort = sort
+    return it
+  }
+  const def = withEarlierNames({ noteTop: { strip: item(0), anchors: item() }, noteEnd: { refs: item(90) }, add: { "note.top": { banner: item(0) } } })
+  const top = def.add?.["note.top"] ?? {}
+  check("noteTop is add[\"note.top\"], after the properties, its sorts counted from them", !("noteTop" in def) && !!top.banner && top.strip.sort === PROPERTIES_SORT &&
+    (top.anchors.sort ?? 0) > PROPERTIES_SORT && top.banner.sort === 0, def)
+  check("noteEnd is add[\"note.end\"]", !("noteEnd" in def) && def.add?.["note.end"]?.refs.sort === 90, def)
+  const plain = { add: { "note.end": { refs: item() } } }
+  check("…and a definition without them is left as it is", withEarlierNames(plain) === plain)
 }

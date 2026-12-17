@@ -149,6 +149,8 @@ The app's own manifest keys (a vault plugin's are in `vau docs vault-plugins`).
 - `fileBar`: What it draws in a file's header, by name (see FileBarItem).
 - `add`: What it adds to a page's regions, by region and name (see Region, RegionItem).
 - `wrap`: What it draws a page's regions inside of, by region and name (see RegionWrapper).
+- `noteTop`: The earlier name of `add["note.top"]`, still read: its items go after the properties, `sort` counted from them.
+- `noteEnd`: The earlier name of `add["note.end"]`, still read.
 - `textSizes`: Content with a text size of its own apart from the interface size (core/textsize.ts), by id: ⌘+ ⌘- ⌘0 and ⌘+scroll over it (`useTextSizeWheel`), commands and a Settings row step it; the view reads `useTextSize(id)`.
 - `keyGroups`: Names for the first steps of its commands' key sequences, which the keys hint shows while one is under way (`{"Space F": "Files"}`; steps spelled as in `keys`).
 - `sidebarSetup`: Keeps the sidebars' setup itself, instead of sidebars.json (see SidebarSetup).

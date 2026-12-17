@@ -10,6 +10,7 @@ import type { MenuItem } from "@/components/ContextMenu"
 import type { LinkClick } from "@/core/links"
 import type { Side, Sidebars } from "../../../core/sidebars.ts"
 import type { BlockDecls, SettingDecls } from "../../../core/blocks.ts"
+import { withEarlierNames } from "@/core/regions"
 import type { Color } from "../../../core/colors.ts"
 import type { Tab } from "../../../core/layout.ts"
 import type { TextSizeKind } from "@/core/textsize"
@@ -837,6 +838,10 @@ export type PluginDef = {
   add?: { [R in Region]?: Record<string, RegionItem> }
   /** What it draws a page's regions inside of, by region and name (see RegionWrapper). */
   wrap?: { [R in Region]?: Record<string, RegionWrapper> }
+  /** The earlier name of `add["note.top"]`, still read: its items go after the properties, `sort` counted from them. */
+  noteTop?: Record<string, RegionItem>
+  /** The earlier name of `add["note.end"]`, still read. */
+  noteEnd?: Record<string, RegionItem>
   /** Content with a text size of its own apart from the interface size (core/textsize.ts), by id: ⌘+ ⌘- ⌘0 and ⌘+scroll
    *  over it (`useTextSizeWheel`), commands and a Settings row step it; the view reads `useTextSize(id)`. */
   textSizes?: Record<string, TextSizeKind>
@@ -938,7 +943,7 @@ export type Plugin = Omit<Manifest, "blocks" | "settings" | "icon"> & PluginDef 
   meta?: VaultMeta
 }
 
-export const definePlugin = (def: PluginDef) => def
+export const definePlugin = (def: PluginDef): PluginDef => withEarlierNames(def)
 
 /** A plugin another runs (one written for another app): listed by category with its host as byline, drawn like
  *  any, while its host answers its switch, approval and removal (PluginHost). */

@@ -168,8 +168,8 @@ in a sheet guards what isn't saved with `useSheetGuard(() => lines)`.
   one that throws or doesn't place `children` once is skipped, and Errors (`vau errors`) says why. While one draws
   `note.title` inside its markup, the title row leaves out the file's picture (`fileIcons`' `image`): the wrapper draws
   its own. `ctx.place` is "page", "sheet" or "print"; an item added to `note.end` with `print: true` is in an exported
-  PDF too. A key a plugin API version took away (`noteTop`, `noteEnd`: API 11) keeps a plugin from starting, its
-  problem saying what to use instead.
+  PDF too. `noteTop` and `noteEnd`, the earlier names, still work: `add["note.top"]` after the properties (its `sort`
+  counted from them) and `add["note.end"]`.
 - `fileIcons: (store) => ({ [path]: { icon: "user", image: { path: "People/Portraits/Alice Park.jpg", round: true } } })` gives files an
   icon, or a picture, an image file in the vault (never an address), drawn wherever the app draws a file's icon (the
   tree, tabs, lists, backlinks, its title) and before links to it; `<FileGlyph path={path} />` draws a file's in rows of

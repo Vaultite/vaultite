@@ -3,7 +3,7 @@ import * as ReactDOM from "react-dom"
 import * as jsxRuntime from "react/jsx-runtime"
 import { Puzzle, type LucideIcon } from "lucide-react"
 import * as api from "@/api"
-import type { PluginDef, Plugin } from "@/core/define"
+import { definePlugin, type PluginDef, type Plugin } from "@/core/define"
 import type { State, VaultPluginInfo } from "@/core/data"
 import { allowPlugin, setVaultPlugins } from "@/core/plugins"
 import { pluginIcon } from "@/core/pages"
@@ -13,7 +13,6 @@ import { noteAppError } from "@/core/errors"
 import { safeToReload } from "@/core/unsaved"
 import { API_VERSION } from "../../../core/version.ts"
 import { isObj, messageOf } from "../../../core/values.ts"
-import { takenAwayKeys } from "@/core/apigone"
 import exported from "virtual:plugin-exports"
 
 const manifests = import.meta.glob<{ exports?: string[] }>("../../../plugins/core/*/manifest.json", { eager: true, import: "default" })
@@ -72,7 +71,7 @@ globalThis.__vaultite = {
   },
 }
 
-type Bundle = { version: string; def: PluginDef | null; icon?: LucideIcon; error: string | null; at?: number; outdated?: true }
+type Bundle = { version: string; def: PluginDef | null; icon?: LucideIcon; error: string | null; at?: number }
 const loaded = new Map<string, Bundle>()
 const RETRY = 30_000
 
@@ -82,15 +81,11 @@ let tries = 0
 
 const ARRIVES = 20_000, NOTED_LATE = 120_000
 
-class Outdated extends Error {}
-
 type Module = { default?: unknown; __exports?: unknown; icon?: unknown }
 function bundleOf(mod: Module, version: string): Bundle {
   const def = (mod.default ?? null) as PluginDef | null
   if (def === null ? !mod.__exports : typeof def !== "object") throw new Error("index.tsx has no default export (export default definePlugin({...}))")
-  const gone = def ? takenAwayKeys(def) : []
-  if (gone.length) throw new Outdated(gone.join("; "))
-  return { version, def, icon: mod.icon as LucideIcon | undefined, error: null }
+  return { version, def: def && definePlugin(def), icon: mod.icon as LucideIcon | undefined, error: null }
 }
 
 function noteFailed(info: VaultPluginInfo, failure: Error) {
@@ -122,7 +117,6 @@ async function importBundle(info: VaultPluginInfo, version: string): Promise<Bun
     spent.add(key)
     if (timedOut && imported) arriveLate(info, version, imported)
     else noteFailed(info, e instanceof Error ? e : new Error(messageOf(e)))
-    if (e instanceof Outdated) return { version, def: null, error: `index.tsx needs an update: ${e.message}`, outdated: true }
     return { version, def: null, error: `index.tsx couldn't run in the app: ${messageOf(e)}`, at: Date.now() }
   }
 }
@@ -162,7 +156,7 @@ export async function loadVaultPlugins(state: State) {
         error: `written for plugin API ${info.apiVersion}, newer than this window's (${API_VERSION}): it loads once the app reloads` })
     }
     const hit = loaded.get(info.id)
-    if (hit?.version === info.bundle && hit.error && (hit.outdated || Date.now() - (hit.at ?? 0) < RETRY)) return
+    if (hit?.version === info.bundle && hit.error && Date.now() - (hit.at ?? 0) < RETRY) return
     if (hit?.version !== info.bundle || hit.error) await arrive(info, info.bundle)
   }))
   let late = 0
