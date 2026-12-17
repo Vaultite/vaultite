@@ -15,7 +15,6 @@ const rgb = (hex: string): V => map3((i) => parseInt(hex.slice(1 + 2 * i, 3 + 2 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const apply = (m: M, x: V, o = 0): V => map3((i) => clamp(m[i][0] * x[0] + m[i][1] * x[1] + m[i][2] * x[2] + o))
 const lum = (v: V) => W[0] * v[0] + W[1] * v[1] + W[2] * v[2]
-const scale = (k: number): M => [[k, 0, 0], [0, k, 0], [0, 0, k]]
 // (the Filter Effects spec's matrices, which Chromium applies one after another, clamping each)
 const sepia = (p: number): M => { const q = 1 - p; return [[0.393 + 0.607 * q, 0.769 - 0.769 * q, 0.189 - 0.189 * q], [0.349 - 0.349 * q, 0.686 + 0.314 * q, 0.168 - 0.168 * q], [0.272 - 0.272 * q, 0.534 - 0.534 * q, 0.131 + 0.869 * q]] }
 const hue = (deg: number): M => {
@@ -27,9 +26,13 @@ const hue = (deg: number): M => {
 const saturate = (s: number): M => [[0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s], [0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s], [0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s]]
 
 const BOUNDS: [number, number][] = [[0.2, 1], [0, 1], [-180, 180], [0, 3], [0, 4], [0, 2]]
-function run([k0, p, h, s, k, c]: Chain, x: V) {
-  x = apply(scale(k0), x); x = apply(sepia(p), x); x = apply(hue(h), x); x = apply(saturate(s), x); x = apply(scale(k), x)
-  return apply(scale(c), x, 0.5 - 0.5 * c)
+function transform([k0, p, h, s, k, c]: Chain) {
+  const tint = sepia(p), rotate = hue(h), vivid = saturate(s), offset = 0.5 - 0.5 * c
+  return (x: V) => {
+    const dim = map3((i) => clamp(k0 * x[i]))
+    const color = apply(vivid, apply(rotate, apply(tint, dim)))
+    return map3((i) => clamp(c * clamp(k * color[i]) + offset))
+  }
 }
 const css = ([k0, p, h, s, k, c]: Chain) =>
   `brightness(${k0.toFixed(3)}) sepia(${p.toFixed(3)}) hue-rotate(${h.toFixed(1)}deg) saturate(${s.toFixed(3)}) brightness(${k.toFixed(3)}) contrast(${c.toFixed(3)})`
@@ -43,15 +46,17 @@ function exact(bg: V, fg: V, x: V): V {
 const SAMPLES: V[] = [[AUTO_BG, AUTO_BG, AUTO_BG], [0.25, 0.25, 0.25], [0.5, 0.5, 0.5], [0.75, 0.75, 0.75], [1, 1, 1],
   [0.9, 0.3, 0.3], [0.3, 0.6, 0.95], [0.4, 0.8, 0.4], [0.95, 0.85, 0.3]]
 const GREYS = 5
-function error(c: Chain, bg: V, fg: V) {
+function error(c: Chain, targets: V[]) {
+  const run = transform(c)
   let e = 0
   c.forEach((v, i) => { const [lo, hi] = BOUNDS[i]; e += Math.max(0, lo - v, v - hi) * 10 })
-  SAMPLES.forEach((x, i) => { const a = run(c, x), t = exact(bg, fg, x); e += (i < GREYS ? 4 : 1) * a.reduce((q, v, j) => q + (v - t[j]) ** 2, 0) })
+  SAMPLES.forEach((x, i) => { const a = run(x), t = targets[i]; e += (i < GREYS ? 4 : 1) * a.reduce((q, v, j) => q + (v - t[j]) ** 2, 0) })
   return e
 }
 /** The worst a chain is off, out of 255: on greys, on colours. */
 function worst(c: Chain, bg: V, fg: V) {
-  const off = (xs: V[]) => Math.max(...xs.map((x) => { const a = run(c, x), t = exact(bg, fg, x); return Math.max(...a.map((v, j) => Math.abs(v - t[j]) * 255)) }))
+  const run = transform(c)
+  const off = (xs: V[]) => Math.max(...xs.map((x) => { const a = run(x), t = exact(bg, fg, x); return Math.max(...a.map((v, j) => Math.abs(v - t[j]) * 255)) }))
   return [off(SAMPLES.slice(0, GREYS)), off(SAMPLES.slice(GREYS))]
 }
 
@@ -78,6 +83,7 @@ function refine(f: (c: Chain) => number, start: Chain): Chain {
 /** The chain closest to the exact map: its tint's direction from sepia turned by hue-rotate (a coarse search), the
  *  offset from contrast, then refined. */
 function fitted(bg: V, fg: V): Chain {
+  const targets = SAMPLES.map((x) => exact(bg, fg, x))
   const k0 = 0.5, off = (bg[0] + bg[1] + bg[2]) / 3 - AUTO_BG * (lum(fg) - lum(bg)) / (1 - AUTO_BG)
   const d = Math.min(0.45, Math.max(0, off)), c = 1 - 2 * d
   const delta = map3((i) => fg[i] - bg[i]), ld = Math.max(lum(delta), 0.05)
@@ -89,11 +95,11 @@ function fitted(bg: V, fg: V): Chain {
       const want = delta.map((x) => (x - ld) * lambda), uu = uc.reduce((s, x) => s + x * x, 0)
       const s = uu < 1e-9 ? 1 : Math.max(0, Math.min(3, uc.reduce((q, x, i) => q + x * want[i], 0) / uu * 0.5))
       const chain: Chain = [k0, p, h, s, 1 / (c * k0 * lambda * (1 - AUTO_BG)), c]
-      const e = error(chain, bg, fg)
+      const e = error(chain, targets)
       if (!best || e < best.e) best = { c: chain, e }
     }
   }
-  return refine((x) => error(x, bg, fg), best!.c)
+  return refine((x) => error(x, targets), best!.c)
 }
 
 /** An SVG colour matrix, exact (in a data: address, as Chromium takes for a filter). */
@@ -118,4 +124,23 @@ export function tintFilter(bg: string, fg: string) {
   if (made.size > 20) made.clear()
   made.set(key, out)
   return out
+}
+
+const bytes = (hex: string) => rgb(hex).map((v) => Math.round(v * 255))
+
+// Relative currentColor keeps each element's alpha, including transparent text over a gradient.
+export const solidInk = (color: string) => `rgb(from currentColor ${bytes(color).join(" ")})`
+
+export function textFill(fg: string, muted: string, link?: string) {
+  const low = bytes(muted), accent = link && bytes(link)
+  const gray = "((r + g + b) / 3)"
+  const secondary = `clamp(0, (min(${gray}, 255 - ${gray}) - 48) / 76, 1)`
+  const channels = bytes(fg).map((v, i) => {
+    const shift = low[i] - v
+    const neutral = `(${v} + ${shift} * ${secondary})`
+    if (accent) return `calc(${neutral} + (${accent[i]} - ${neutral}) * min(1, (max(r,g,b) - min(r,g,b)) / 48))`
+    return `calc(${neutral} + 0.7 * (${"rgb"[i]} - ${gray}))`
+  })
+  const color = `rgb(from currentColor ${channels.join(" ")})`
+  return `oklch(from ${color} max(l, 0.69, min(0.8, 0.65 + c)) min(c, 0.16) h)`
 }

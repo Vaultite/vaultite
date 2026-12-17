@@ -40,8 +40,8 @@ a file here that adds itself through `engine.ts` and is imported by `index.ts`; 
   other sites are targets of their own, auto-attached), never `nativeTheme.themeSource` (the app's own light or dark
   follows the system through it) nor `--blink-settings` (every page, at launch only). Their sheet never sets
   `color-scheme: dark`: Chromium's auto dark skips what has it. A load's commit can undo the auto dark override (the same
-  site's next page too) and a new process never had it: it's told again as each load commits. A filter on `html` misses the canvas (the root's
-  background) and the top layer (dialogs, popovers, full screen), so the sheet colours those itself.
+  site's next page too) and a new process never had it: it's told again as each load commits. Auto dark works at paint time, so computed colours are still the site's. Remove the injected
+  background rules before checking for native dark mode or the page sees its own theme as the site's.
 - Agents' snapshots are made in the page (pagetree.ts): our own isolated world (Page.createIsolatedWorld, never
   Runtime.enable, which sites detect) runs axdom.ts and axLines, sent as source. Chromium's accessibility tree of a long
   page is tens of MB that Electron parses on the main thread, which carries the user's every key: main gets the lines

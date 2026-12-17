@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- The Browser uses your notes’ background, headings and links on pages it darkens, and makes diagrams and white-backed screenshots easier to read.
+
 ## 0.16.0 (2026-12-16)
 
 Vaultite speaks your language: German, Brazilian Portuguese and Turkish to start, for the most visible parts of the app.
