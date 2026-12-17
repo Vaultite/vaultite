@@ -355,8 +355,6 @@ steadier browsing for agents.
   something else wrote while it ran.
 - Toasts: hovering one no longer changes its size. One that had waited behind another shrank a little, and one the window
   had rewrapped went back to its old height.
-- Linux: Arch gets Vaultite from the AUR (`vaultite-bin`, each release's .deb repackaged), updated by pacman rather
-  than by the app.
 - Linux: a Nix flake: `nix run github:Vaultite/vaultite` runs the app (`#server` the server, with `vau`), and `nix develop`
   gives a dev shell. Thanks to Isaac Vargas.
 - Errors: one cause is one kind in the list, where a new build, the file it named or each plugin it hit made a kind of

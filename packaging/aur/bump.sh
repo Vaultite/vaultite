@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bump.sh <version> <amd64.deb> <arm64.deb>: the PKGBUILD beside it for that release, and its .SRCINFO (makepkg's).
 set -euo pipefail
-version=$1 x64=$2 arm=$3
+version=$1 x64=$(realpath "$2") arm=$(realpath "$3")
 cd "$(dirname "$0")"
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 sed -i -e "s/^pkgver=.*/pkgver=$version/" -e "s/^pkgrel=.*/pkgrel=1/" \
