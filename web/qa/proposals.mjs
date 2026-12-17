@@ -49,7 +49,7 @@ let r = await op("comments.propose", { path: NOTE, pending: "Risks: checking the
 const pid = r.id
 const pending = page.locator(".cm-comment-pending")
 await pending.waitFor({ timeout: 4000 })
-check("placeholder: under the line it comes after, with its agent and intent", /Claude\s+Risks: checking the forecast/.test(await pending.innerText()), await pending.innerText())
+check("placeholder: under the line it comes after, with its agent and intent", /Vaulty\s+Risks: checking the forecast/.test(await pending.innerText()), await pending.innerText())
 const card = page.locator(`[data-comment="${pid}"]`)
 await card.waitFor({ timeout: 3000 })
 check("placeholder: its card says it's writing", /is writing/.test(await card.innerText()), await card.innerText())
@@ -74,7 +74,7 @@ await page.screenshot({ path: `${OUT}proposal.png` })
 await editor.getByText("We fly to Lisbon").click()
 const bar = page.locator(".cm-comment-review")
 await bar.waitFor({ timeout: 2000 })
-check("bar: by the change the cursor is in: who, 1 of 3, Accept and Reject", /Claude · 1 of 3/.test(await bar.innerText()) && /Accept/.test(await bar.innerText()) && /Reject/.test(await bar.innerText()), await bar.innerText())
+check("bar: by the change the cursor is in: who, 1 of 3, Accept and Reject", /Vaulty · 1 of 3/.test(await bar.innerText()) && /Accept/.test(await bar.innerText()) && /Reject/.test(await bar.innerText()), await bar.innerText())
 await page.screenshot({ path: `${OUT}bar.png` })
 await page.keyboard.press("Tab")
 await until(() => text(NOTE).includes("Thursday evening"), 5000)
@@ -99,9 +99,8 @@ check("Accept all: the rest is in the note, the card gone", text(NOTE).includes(
 r = await until(async () => { const x = await op("companion.next", { timeout: 2 }); return x.moments?.find((m) => m.item === pid) ? x : null }, 5000)
 check("Accept all: its agent hears what was taken, once", r?.moments.filter((m) => m.item === pid).length === 1 && /took 2 of 3 changes/.test(r.moments.find((m) => m.item === pid).text), r?.moments)
 
-// What it took is the agent's: its version history names Claude.
-const rev = await until(async () => (await api("GET", `history?path=${encodeURIComponent(NOTE)}`)).now?.by?.includes("Claude"), 8000)
-check("taken changes are Claude's in version history", !!rev, (await api("GET", `history?path=${encodeURIComponent(NOTE)}`)).now)
+const rev = await until(async () => (await api("GET", `history?path=${encodeURIComponent(NOTE)}`)).now?.by?.includes("Vaulty"), 8000)
+check("taken changes are Vaulty's in version history", !!rev, (await api("GET", `history?path=${encodeURIComponent(NOTE)}`)).now)
 await page.screenshot({ path: `${OUT}taken.png` })
 
 // A big edit comes as a proposal; ⌘Z isn't needed to undo what never landed.

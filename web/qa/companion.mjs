@@ -23,7 +23,8 @@ if (want.length) {
   writeFileSync(file(".vaultite/plugins.json"), JSON.stringify({ ...plugins, enabled: [...(plugins.enabled ?? []), ...want] }, null, 2))
   await until(async () => Array.isArray((await op("companion.status")).notes), 8000)
 }
-await api("PATCH", "config/plugin/companion", { mode: "pair", pause: 1 })
+// Named as its stand-in, a bare Claude Code with no session: Provenance names its lines "Claude", and Fold asks for its own
+await api("PATCH", "config/plugin/companion", { mode: "pair", pause: 1, name: "Claude" })
 await api("PATCH", "config/plugin/comments", { show: null })
 await op("plugin.grant", { id: "activity", allow: false })
 const DIR = "QA companion", NOTE = `${DIR}/Garden ideas.md`

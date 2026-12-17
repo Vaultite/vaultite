@@ -1,6 +1,6 @@
-// Asks as threads: Ask (Mod+Shift+K) opens a comment that starts with @claude, on the selection, writing nothing in the
+// Asks as threads: Ask (Mod+Shift+K) opens a comment that starts with @vaulty, on the selection, writing nothing in the
 // note; the agent hears it with the thread's id and answers in it, and the user's replies there reach it without its
-// @name. A line with @claude (at its start or mid-line) is no thread: it stays the user's prose, asked from the note.
+// @name. A line with @claude or @vaulty (at its start, or its name mid-line) is no thread: it stays the user's prose, asked from the note.
 // WRITES "QA threads/" and the plugin's data.json: throwaway server only.
 //   node web/qa/threads.mjs <base url> <vault path> [out dir]
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -53,12 +53,11 @@ check("ask line: no card in the margin", (await page.locator("[data-comment]").c
 
 // Mid-line: the user's prose stays, asked at the pause.
 await page.keyboard.press("ControlOrMeta+End")
-const MID = `Alright, how is it going @claude? ${Date.now() % 1000}`
+const MID = `Alright, how is it going @vaulty? ${Date.now() % 1000}`
 await page.keyboard.type(`\n${MID}`)
 const mid = await next("ask", 8000)
 check("mid-line: asked at the pause, the line kept", mid?.text === MID && !mid.item && text(NOTE).includes(MID), mid)
 
-// Ask: a comment that starts with @claude, on the selection; nothing written in the note.
 const before = text(NOTE)
 await editor.locator(".cm-line", { hasText: "Tomatoes" }).click({ position: { x: 2, y: 5 } })
 await page.keyboard.press("Home")
@@ -67,11 +66,11 @@ await page.keyboard.press(`Shift+${process.platform === "darwin" ? "Alt" : "Cont
 await page.keyboard.press("ControlOrMeta+Shift+K")
 const input = page.locator('[data-comment="draft"] input')
 await input.waitFor({ timeout: 3000 }).catch(() => {})
-check("Ask: a comment box that starts with @claude", (await input.inputValue().catch(() => "")) === "@claude ")
+check("Ask: a comment box that starts with @vaulty", (await input.inputValue().catch(() => "")) === "@vaulty ")
 await page.keyboard.type("is this spelled right?")
 await page.keyboard.press("Enter")
 const ask = await next("ask")
-check("Ask: the agent hears it with the selection, in its thread", !!ask?.item && ask.text === "@claude is this spelled right?" && ask.selection === "Tomatoes" && ask.path === NOTE, ask)
+check("Ask: the agent hears it with the selection, in its thread", !!ask?.item && ask.text === "@vaulty is this spelled right?" && ask.selection === "Tomatoes" && ask.path === NOTE, ask)
 check("Ask: the note unchanged", text(NOTE) === before)
 const card = page.locator(`[data-comment="${ask?.item}"]`)
 await card.waitFor({ timeout: 4000 }).catch(() => {})
@@ -83,7 +82,7 @@ await op("comments.add", { id: ask?.item, text: "Yes: Tomatoes, with an e." })
 await until(async () => /1 reply/.test(await card.innerText()), 4000)
 await card.click()
 await until(async () => (await card.innerText()).includes("with an e"), 4000)
-check("answer: in the thread, under the ask, in Claude's name", /You[\s\S]*spelled right[\s\S]*Claude[\s\S]*with an e/.test(await card.innerText()), await card.innerText())
+check("answer: in the thread, under the ask, in Vaulty's name", /You[\s\S]*spelled right[\s\S]*Vaulty[\s\S]*with an e/.test(await card.innerText()), await card.innerText())
 await page.screenshot({ path: `${OUT}thread.png` })
 await card.getByRole("textbox", { name: "Reply" }).click()
 await page.keyboard.type("And basil?")

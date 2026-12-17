@@ -57,7 +57,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   await op("companion.look", { path: NOTE, find: "Basil" })
   s = await until(async () => { const x = await seen(page); return x.caret ? x : null }, 3000)
   const basil = await lineBox(page, "Basil between them")
-  check("phone: a look shows its caret at that line, with its name", s?.caret?.doing === "pointing" && near(s.caret, basil) && s.caret.flag?.startsWith("Claude") && s.cursors === 0, { s, basil })
+  check("phone: a look shows its caret at that line, with its name", s?.caret?.doing === "pointing" && near(s.caret, basil) && s.caret.flag?.startsWith("Vaulty") && s.cursors === 0, { s, basil })
   check("phone: and lights the line a moment", !!s?.flash && Math.abs(s.flash.y - basil.y) < 8, s?.flash)
   await arrived(page, "[data-companion-caret]")
   await page.screenshot({ path: `${OUT}look.png` })
@@ -67,7 +67,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   await page.getByRole("button", { name: "Edit", exact: true }).tap()
   await page.locator(".cm-line", { hasText: "Tomatoes along" }).first().tap({ position: { x: 4, y: 4 } })
   await page.keyboard.press("End")
-  await page.keyboard.type(` @claude how far apart, run ${Date.now() % 1000}?`, { delay: 15 })
+  await page.keyboard.type(` @vaulty how far apart, run ${Date.now() % 1000}?`, { delay: 15 })
   await page.keyboard.press("Enter")
   const asked = await moment("ask", 10000)
   s = await until(async () => { const x = await seen(page); return x.caret?.doing === "thinking" ? x : null }, 4000)
@@ -78,7 +78,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
 
   await op("companion.say", { text: "About **a foot** apart. Basil stays smaller, so it fits between the tomatoes and shades their roots." })
   s = await until(async () => { const x = await seen(page); return x.card?.kind === "say" ? x : null }, 4000).then(async (x) => (x ? (await arrived(page, "[data-companion-card]"), seen(page)) : x))
-  const field = page.getByRole("textbox", { name: "Reply to Claude" }), fb = await field.boundingBox()
+  const field = page.getByRole("textbox", { name: "Reply to Vaulty" }), fb = await field.boundingBox()
   const put = await page.locator("[data-companion-card] button[aria-label='Put in note']").boundingBox()
   check("phone: a say is a card at the bottom, inside the screen, over the bar", !!s && s.card.text.includes("About a foot apart") && s.card.x >= 0 && s.card.x + s.card.w <= s.width && s.card.y + s.card.h <= s.barTop && s.card.y > s.barTop - 330, s)
   check("phone: its reply box and buttons are a finger's size", (fb?.height ?? 0) >= 44 && (put?.width ?? 0) >= 36, { fb, put })
@@ -95,7 +95,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   await page.getByRole("button", { name: "Read", exact: true }).tap().catch(() => {})
   const typing = op("companion.edit", { path: NOTE, after: "Basil between them.", text: "Water both in the morning, at the roots, never the leaves; mulch keeps the soil even through the summer heat and spares a second watering." })
   s = await until(async () => { const x = await seen(page); return x.caret?.doing === "writing" ? x : null }, 4000, 30)
-  check("phone: writing, its caret where it types, its name on it", !!s && s.caret.flag?.startsWith("Claude") && s.caret.y > (await lineBox(page, "Basil between them")).y - 4, s)
+  check("phone: writing, its caret where it types, its name on it", !!s && s.caret.flag?.startsWith("Vaulty") && s.caret.y > (await lineBox(page, "Basil between them")).y - 4, s)
   await arrived(page, "[data-companion-caret]")
   await page.screenshot({ path: `${OUT}writing.png` })
   await typing
@@ -106,7 +106,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   await ui.idle()
   const below = op("companion.edit", { path: NOTE, after: "Last line here.", text: "A last row, written while you were reading the top: peppers along the south wall, where the wall keeps the evening warm; three plants, staked early, picked green." })
   s = await until(async () => { const x = await seen(page); return x.chip ? x : null }, 4000, 30)
-  check("phone: writing below the screen, a chip at the bottom says so", s?.chip?.dir === "down" && /Claude is writing/.test(s.chip.text) && s.chip.y + s.chip.h <= s.barTop && s.carets === 0, s)
+  check("phone: writing below the screen, a chip at the bottom says so", s?.chip?.dir === "down" && /Vaulty is writing/.test(s.chip.text) && s.chip.y + s.chip.h <= s.barTop && s.carets === 0, s)
   if (s?.chip) await arrived(page, "[data-companion-edge]")
   await page.screenshot({ path: `${OUT}chip.png` })
   if (s?.chip) await page.locator("[data-companion-edge]").tap()
@@ -126,8 +126,8 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
   s = await until(async () => { const x = await seen(page); return !x.card ? x : null }, 2000)
   check("phone: a card swiped down goes", !!s, await seen(page))
-  await page.evaluate(() => window.qaTap.play({ t: "said", said: [{ id: "qunseen", kind: "say", agent: "Claude", text: "Swipe me away, or read me later.", t: Date.now() }] }))
-  const face = page.locator('[data-companion-presence]:visible button[data-agent="Claude"]')
+  await page.evaluate(() => window.qaTap.play({ t: "said", said: [{ id: "qunseen", kind: "say", agent: "Vaulty", text: "Swipe me away, or read me later.", t: Date.now() }] }))
+  const face = page.locator('[data-companion-presence]:visible button[data-agent="Vaulty"]')
   check("phone: what it said unseen, a dot on its face", await until(() => face.locator("[data-companion-unread]").count(), 3000) > 0)
   await face.dispatchEvent("click")
   s = await until(async () => { const x = await seen(page); return x.card?.kind === "conversation" ? x : null }, 3000).then(async (x) => (x ? (await arrived(page, "[data-companion-card]"), seen(page)) : x))
@@ -136,7 +136,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   await page.touchscreen.tap(200, 240)
   check("phone: a tap outside closes its conversation", await until(async () => (await seen(page)).card === null, 2000), await seen(page))
 
-  const base = { name: "Claude", tint: "orange", path: NOTE, line: 5, find: "Basil", t: Date.now() - 20_000 }
+  const base = { name: "Vaulty", tint: "orange", path: NOTE, line: 5, find: "Basil", t: Date.now() - 20_000 }
   await page.evaluate((a) => window.qaTap.play({ t: "agent", agent: a }), { ...base, state: "thinking", asks: { event: "chat:q", text: "Run vau tabs to see what's open?" } })
   s = await until(async () => { const x = await seen(page); return x.card?.kind === "ask" ? x : null }, 3000)
   const approve = await page.locator("[data-companion-card='ask'] [data-gate='approve']").boundingBox()
@@ -161,7 +161,7 @@ const near = (caret, box) => !!caret && !!box && caret.y >= box.y - 4 && caret.y
   const { ctx, page } = await open({ viewport: { width: 1300, height: 850 }, label: "desktop" })
   await op("companion.look", { path: NOTE, find: "Basil" })
   await op("companion.say", { text: "On a desktop, by its cursor." })
-  const s = await until(async () => { const x = await page.evaluate(() => ({ cursor: !!document.querySelector('.companion-cursor[data-agent="Claude"]:not([data-docked])'), bubble: !!document.querySelector(".companion-cursor [data-companion-bubble]"),
+  const s = await until(async () => { const x = await page.evaluate(() => ({ cursor: !!document.querySelector('.companion-cursor[data-agent="Vaulty"]:not([data-docked])'), bubble: !!document.querySelector(".companion-cursor [data-companion-bubble]"),
     caret: document.querySelectorAll("[data-companion-caret]").length, card: document.querySelectorAll("[data-companion-card]").length })); return x.bubble ? x : null }, 4000)
   check("desktop: its cursor and a bubble by it, no caret or card", !!s && s.cursor && s.caret === 0 && s.card === 0, s)
   await page.screenshot({ path: `${OUT}desktop.png` })

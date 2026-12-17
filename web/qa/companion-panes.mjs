@@ -32,7 +32,7 @@ await page.locator("[data-term]").click()
 await page.keyboard.type("echo needle-17"); await page.keyboard.press("Enter")
 await until(async () => /^needle-17\s*$/m.test(await terminalText(page)))
 await until(async () => { const r = await op("companion.look", { pane }); return !r.error }, 6000)
-const cursor = page.locator('.companion-cursor[data-agent="Claude"]')
+const cursor = page.locator('.companion-cursor[data-agent="Vaulty"]')
 const tip = () => cursor.evaluate((el) => { const m = /^(-?[\d.]+),(-?[\d.]+)$/.exec(el.dataset.to ?? ""); return m ? { x: Number(m[1]) + 3, y: Number(m[2]) + 2 } : null })
 
 const ui = await page.evaluate(() => ["button:switcher:open", "button:sidebar:toggle", "button:tab:new"].find((id) => [...document.querySelectorAll(`[data-ui="${id}"]`)].some((e) => e.getClientRects().length)))
@@ -63,7 +63,7 @@ check("its bubble and cursor float (layers.ts' floats), as a toast does", (await
 await page.screenshot({ path: `${OUT}terminal.png` })
 
 await op("companion.next", { timeout: 0 })
-await op("companion.follow", { pane, as: "Claude" })
+await op("companion.follow", { pane, as: "Vaulty" })
 const st = await op("companion.status")
 check("it follows that pane", st.follows?.some((f) => f.pane === pane), st.follows)
 await wait(2500)

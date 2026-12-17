@@ -22,7 +22,7 @@ const { api, op } = http(B)
 const LATER = 4500
 
 const cursorOf = (page) => page.evaluate(() => {
-  const c = document.querySelector('.companion-cursor[data-agent="Claude"]')
+  const c = document.querySelector('.companion-cursor[data-agent="Vaulty"]')
   if (!c) return null
   const f = c.querySelector("[data-companion-flag]"), s = f?.querySelector("[data-companion-sign]"), b = c.querySelector("[data-companion-bubble]")
   const r = f?.getBoundingClientRect(), sr = s?.getBoundingClientRect()
@@ -66,7 +66,7 @@ await api("PATCH", "config/plugin/companion", { mode: "pair", pause: 1 })
   await op("companion.next", { timeout: 0 })
   await at("Basil")
   await page.keyboard.press("End")
-  await page.keyboard.type(" @claude how far apart?", { delay: 15 })
+  await page.keyboard.type(" @vaulty how far apart?", { delay: 15 })
   await page.keyboard.press("Enter")
   await away()
   const asked = await until(async () => { const x = await op("companion.next", { timeout: 2 }); return x.moments?.find((m) => m.kind === "ask") ? x : null }, 6000)
@@ -80,7 +80,7 @@ await api("PATCH", "config/plugin/companion", { mode: "pair", pause: 1 })
   await op("companion.next", { timeout: 0 })
   await op("companion.clear")
 
-  const base = { name: "Claude", tint: "orange", path: NOTE, line: 5, find: "Basil", t: Date.now() - 20_000 }
+  const base = { name: "Vaulty", tint: "orange", path: NOTE, line: 5, find: "Basil", t: Date.now() - 20_000 }
   const played = async (a) => { await page.evaluate((x) => window.qaTap.play({ t: "agent", agent: x }), { ...base, ...a }); await ui.idle(); return cursorOf(page) }
   c = await played({ state: "starting" })
   check(`${L}: starting, its flag, word and dots show`, shows(c, "dots") && c.words.includes("starting"), c)
@@ -93,11 +93,11 @@ await api("PATCH", "config/plugin/companion", { mode: "pair", pause: 1 })
   c = await played({ state: "watching", seen: true, why: "not for me" })
   check(`${L}: watching a while, it goes home: nothing of it in the note`, !!c && c.docked, c)
 
-  await page.evaluate((p) => window.qaTap.play({ t: "note", note: { id: "qempty", kind: "say", agent: "Claude", text: " ", path: p, line: 5, t: Date.now() } }), NOTE)
+  await page.evaluate((p) => window.qaTap.play({ t: "note", note: { id: "qempty", kind: "say", agent: "Vaulty", text: " ", path: p, line: 5, t: Date.now() } }), NOTE)
   await ui.idle()
   c = await cursorOf(page)
   check(`${L}: a say with no words draws no bubble`, c?.bubbles === 0, c)
-  await page.evaluate((p) => window.qaTap.play({ t: "note", note: { id: "qempty", kind: "say", agent: "Claude", text: "Here.", path: p, line: 5, t: Date.now() } }), NOTE)
+  await page.evaluate((p) => window.qaTap.play({ t: "note", note: { id: "qempty", kind: "say", agent: "Vaulty", text: "Here.", path: p, line: 5, t: Date.now() } }), NOTE)
   c = await until(async () => { const x = await cursorOf(page); return x?.bubble ? x : null }, 3000).then(async (x) => (x ? (await ui.idle(), cursorOf(page)) : x))
   check(`${L}: its words come, the bubble shows them`, c?.bubble === "Here." && shows(c, "tick"), c)
   await page.screenshot({ path: `/tmp/companion-presence-${L}-said.png` })
