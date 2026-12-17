@@ -15,7 +15,7 @@ keepAwake(600)
 const server = http.createServer((req, res) => {
   const name = (req.url ?? "/").slice(1).split(/[?#]/)[0] || "home"
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
-  res.end(`<!doctype html><title>${name[0].toUpperCase()}${name.slice(1)}</title><h1>${name}</h1>`)
+  res.end(`<!doctype html><title>${name[0].toUpperCase()}${name.slice(1)}</title><body style="background:#1e2933;color:white"><h1>${name}</h1>`)
 })
 await new Promise((ok, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", ok) })
 const PORT = server.address().port
@@ -48,6 +48,14 @@ const visible = () => app.evaluate(({ BaseWindow, session }) => {
 })
 const field = () => win.locator("[data-web-page] [data-web-address]:visible")
 const value = () => field().inputValue()
+const addressLook = () => field().evaluate((el) => {
+  const box = getComputedStyle(el.parentElement)
+  return { fill: box.backgroundColor, text: getComputedStyle(el).color, ring: box.boxShadow }
+})
+const keepsColors = async (before, focused) => {
+  const now = await addressLook()
+  return now.fill === before.fill && now.text === before.text && (now.ring !== before.ring) === focused
+}
 // (Playwright's click reaches only the field's DOM, leaving the keyboard in a web page that had it: xvfb)
 const clickField = async () => { await field().click(); await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0].webContents.focus()) }
 const chip = () => win.locator("[data-web-page] [data-web-container]:visible")
@@ -58,10 +66,15 @@ const tabs = () => win.locator("[role=tablist] [role=tab]").count()
 await open(`view:web/${SITE}/one`)
 check("a page in no container", await until(async () => (await visible())?.url === `${SITE}/one`, 15000), await visible())
 check("the address shows the page's (http shown, as it's not secure)", await until(async () => (await value()) === `${SITE}/one`, 5000), await value())
+check("the site colours the bar", await until(async () => await win.locator("[data-web-page]:visible").getAttribute("data-web-color") === "#1e2933", 5000))
+const idle = await addressLook()
 await clickField()
+check("a click adds a focus ring without changing the address colours", await keepsColors(idle, true), await addressLook())
 await win.keyboard.type("hello draft")
 check("typing lists suggestions", await until(() => win.locator("[data-web-suggestions]").count().then((n) => n === 1), 3000), null)
+check("typing with suggestions open keeps the site's colours", await keepsColors(idle, true), await addressLook())
 await field().evaluate((el) => el.blur())
+check("blur removes the ring and keeps the site's colours", await keepsColors(idle, false), await addressLook())
 check("leaving the field keeps what's typed, the list closed", (await value()) === "hello draft" && (await win.locator("[data-web-suggestions]").count()) === 0, await value())
 await open(`view:web/${SITE}/two`)
 await until(async () => (await visible())?.url === `${SITE}/two`, 15000)
@@ -98,6 +111,7 @@ check("… the address shows it, trimmed while not edited", await until(async ()
 await win.locator("[role=tab][aria-selected=true]").click()
 await win.keyboard.press(process.platform === "darwin" ? "Meta+L" : "Control+L")
 check("⌘L with the keyboard in the app: the address", await until(typing, 3000), null)
+check("⌘L keeps the site's colours and shows the ring", await until(() => keepsColors(idle, true), 3000), await addressLook())
 if (!(await typing())) await clickField()
 await win.keyboard.type("nas:5000")
 check("a name with a port is an address (http), not a search", await until(async () => (await win.locator("[data-suggestion]").first().getAttribute("data-url").catch(() => "")) === "http://nas:5000/", 3000),
