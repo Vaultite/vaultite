@@ -241,7 +241,7 @@ export const closePalette = () => current?.close()
 
 /** The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside
  *  closes it, the keyboard goes back. Its children focus their field; `aside` is drawn beside it, going with it. */
-export function PaletteFrame({ label, onClose, onKeyDown, aside, children }: { label: string; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void; aside?: ReactNode; children: ReactNode }) {
+export function PaletteFrame({ width = "max-w-[680px]", label, onClose, onKeyDown, aside, children }: { width?: string; label: string; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void; aside?: ReactNode; children: ReactNode }) {
   useHeldFocus()
   const [swapped] = useState(() => !!current || performance.now() - frameClosed < 50)
   const closes = useRef(onClose)
@@ -271,7 +271,7 @@ export function PaletteFrame({ label, onClose, onKeyDown, aside, children }: { l
       style={{ top: "var(--vvtop, 0px)", height: "var(--vvh, 100dvh)" }}>
       <button type="button" aria-label={t("Close")} tabIndex={-1} onClick={onClose}
         className={cn("absolute inset-0 cursor-default bg-black/30", !swapped && "animate-in fade-in duration-(--motion-fast)")} />
-      <div className="relative w-full max-w-[680px]">
+      <div className={cn("relative w-full", width)}>
         <div role="dialog" aria-modal="true" aria-label={label} onKeyDown={onKey}
           style={{ maxHeight: "min(70dvh, 600px, calc(var(--vvh, 100dvh) - var(--key-bar) - 1.5rem - env(safe-area-inset-top)))" }}
           className={cn("relative flex w-full flex-col overflow-hidden rounded-[14px] border-[0.5px] border-border bg-card shadow-2xl", !swapped && "animate-in fade-in zoom-in-95 duration-(--motion-fast)")}>

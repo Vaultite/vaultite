@@ -8,6 +8,8 @@ import {
 } from "lucide-react"
 import type { ComponentType } from "react"
 import { getStore, type Store } from "@/core/data"
+import { imageOf } from "@/core/fileimage"
+import { rawUrl } from "@/core/rawurl"
 import { anyIcon, GitHubIcon, markIcon } from "@/core/icons"
 import type { VaultFile } from "@/core/files"
 import { fileViewFor, iconNamed, isEnabled, pluginById } from "@/core/plugins"
@@ -33,6 +35,11 @@ export const ICONS: Record<string, LucideIcon> = {
 export const namedIcon = (name?: string | null): LucideIcon | null => {
   const n = name?.trim()
   if (!n) return null
+  if (n.startsWith("image:")) {
+    const store = getStore()
+    const file = store && imageOf({ path: n.slice(6) }, (path) => fileAt(store.files.others, path))
+    return file ? anyIcon(n + ":" + file.v, rawUrl(file.path, { v: file.v })) : null
+  }
   return ICONS[n.toLowerCase()] ?? iconNamed(n.toLowerCase()) ?? anyIcon(n.toLowerCase())
 }
 

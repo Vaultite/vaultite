@@ -126,7 +126,7 @@ export const duplicateItem = (path: string, sep = false): MenuItem => ({ label: 
 
 export function changeIcon(path: string, set: (n: string) => unknown = (n) => setProperty(path, "icon", n), onClose?: () => void) {
   const s = getStore()
-  pickIcon({ title: t("Change icon"), current: (s && fileOf(s, path)?.icon) || undefined, onPick: (n) => { Promise.resolve(set(n)).catch((e) => notifyError(e)) }, onClose })
+  pickIcon({ imageFor: path, title: t("Change icon"), current: (s && fileOf(s, path)?.icon) || undefined, onPick: (n) => { Promise.resolve(set(n)).catch((e) => notifyError(e)) }, onClose })
 }
 export const iconChangeable = (path: string) => isMd(path) && !isHidden(path) && !inTrash(path)
 const iconItem = (path: string): MenuItem[] => iconChangeable(path) ? [{ label: t("Change icon"), icon: Smile, run: () => changeIcon(path) }] : []

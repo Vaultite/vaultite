@@ -57,16 +57,16 @@ export function moved(l: Layout, at: number, move: Move, page = 1): number {
   }
 }
 
-export function useColumns(list: RefObject<HTMLElement | null>) {
+export function useColumns(list: RefObject<HTMLElement | null>, active = true) {
   const [cols, setCols] = useState(1)
   useLayoutEffect(() => {
     const el = list.current
-    if (!el) return
+    if (!active || !el) return
     const fit = () => setCols(Math.max(1, Math.floor((el.clientWidth - 2 * PAD) / CELL)))
     const ro = new ResizeObserver(fit)
     ro.observe(el)
     fit()
     return () => ro.disconnect()
-  }, [list])
+  }, [list, active])
   return cols
 }

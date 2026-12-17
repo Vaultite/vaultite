@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { refuse } from "@/core/animation"
 import { Check, FolderOpen, Minus, Palette, Plus, Type } from "lucide-react"
 import { canTranslucent, getTranslucency, onlyMode, previewLook, SNIPPETS_FOLDER, THEMES_FOLDER, useVaultAppearance } from "@/core/appearance"
 import { openFile } from "@/core/files"
-import { openDetail } from "@/core/nav"
+import { closeDetail, openDetail } from "@/core/nav"
 import { opensChoices, setOpens } from "@/core/launcher"
 import { getPrefs, setPrefs, usePrefs, type Animation, type Density, type FileBarFade, type Theme } from "@/core/prefs"
 import { ANIMATIONS, BAR_FADES, barFadeOf, choiceName, coreChoice, DENSITIES, THEMES } from "@/core/choices"
@@ -56,8 +56,8 @@ export function Swatches({ id, mode, className }: { id: string; mode?: "light" |
 
 function Tile({ id, name, tip, on, onClick }: { id: string; name: string; tip?: string; on: boolean; onClick: () => void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} aria-label={name} onClick={onClick} data-tip={tip}
-      className={cn("flex min-w-0 cursor-pointer flex-col rounded-[10px] p-1 text-left ring-2 transition-shadow", on ? "ring-primary" : "ring-transparent hover:ring-border")}>
+    <button type="button" role="radio" value={id} aria-checked={on} aria-label={name} onClick={onClick} data-tip={tip}
+      className={cn("flex min-w-0 cursor-pointer flex-col rounded-[10px] p-1 text-left ring-2 transition-shadow", on ? "ring-primary" : "ring-transparent hover:ring-border focus-visible:ring-primary")}>
       <Swatches id={id} />
       <span className="flex h-6 items-center gap-1 px-0.5 text-[13px] font-medium">
         <span className="truncate">{name}</span>{on && <Check className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} />}
@@ -70,13 +70,81 @@ const modeTip = (only?: string) => only ? (only === "dark" ? t("Dark only") : t(
 const byAuthor = (author: string) => t("By {author}", { author })
 const fromVault = () => t("a theme from your vault")
 
+function moveTile(el: HTMLElement, current: HTMLButtonElement | null, key: string) {
+  const vertical = key === "ArrowDown" || key === "ArrowUp"
+  const stride = vertical ? getComputedStyle(el).gridTemplateColumns.split(" ").length : 1
+  const step = key === "ArrowUp" || key === "ArrowLeft" ? -stride : stride
+  const cells = [...el.children]
+  let i = current ? cells.indexOf(current) + step : 0
+  while (cells[i] && !(cells[i] instanceof HTMLButtonElement)) i += step
+  const next = cells[i]
+  if (!(next instanceof HTMLButtonElement)) return
+  next.focus({ preventScroll: true })
+  next.scrollIntoView({ block: "nearest" })
+}
+
+function useSchemePreview(scheme: string) {
+  const grid = useRef<HTMLDivElement>(null)
+  const hovered = useRef<HTMLButtonElement | null>(null)
+  const frame = useRef(0)
+  const previewScheme = useCallback((id?: string) => {
+    cancelAnimationFrame(frame.current)
+    if (id) frame.current = requestAnimationFrame(() => previewLook({ scheme: id }))
+    else previewLook(null)
+  }, [])
+  const pick = (id: string) => {
+    previewScheme()
+    if (scheme !== id) void setPrefs({ scheme: id })
+  }
+  const hover = (tile: HTMLButtonElement | null) => {
+    if (tile === hovered.current) return
+    hovered.current = tile
+    previewScheme(tile?.value ?? grid.current?.querySelector<HTMLButtonElement>("button:focus-visible")?.value)
+  }
+  useLayoutEffect(() => {
+    const el = grid.current!
+    const sheet = el.closest("dialog")
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return
+      if (e.target !== sheet && !(e.target instanceof Node && el.contains(e.target))) return
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(e.key)) return
+      const focused = el.querySelector<HTMLButtonElement>("button:focus")
+      const current = hovered.current ?? focused ?? el.querySelector<HTMLButtonElement>('[aria-checked="true"]')
+      if (e.key === "Enter") {
+        if (!current) return
+        e.preventDefault()
+        current.click()
+        closeDetail()
+        return
+      }
+      e.preventDefault()
+      hovered.current = null
+      moveTile(el, current, e.key)
+    }
+    sheet?.addEventListener("keydown", key)
+    return () => {
+      sheet?.removeEventListener("keydown", key)
+      previewScheme()
+    }
+  }, [previewScheme])
+  const focus = (target: EventTarget) => {
+    hovered.current = null
+    if (target instanceof HTMLButtonElement) previewScheme(target.value)
+  }
+  return { grid, hover, previewScheme, focus, pick }
+}
+
 function SchemeGrid() {
   const { scheme } = usePrefs()
   const { themes } = useVaultAppearance()
-  const pick = (id: string) => setPrefs({ scheme: id })
+  const { grid, hover, previewScheme, focus, pick } = useSchemePreview(scheme)
   return (
     <div className="@container">
-      <div role="radiogroup" aria-label={t("Colour scheme")} className="grid grid-cols-2 gap-1.5 @xs:grid-cols-3 @md:grid-cols-4 @2xl:grid-cols-5">
+      <div ref={grid} role="radiogroup" aria-label={t("Color scheme")} className="grid grid-cols-2 gap-1.5 @xs:grid-cols-3 @md:grid-cols-4 @2xl:grid-cols-5"
+        onFocus={(e) => focus(e.target)}
+        onBlur={() => previewScheme()}
+        onPointerMove={(e) => { if (e.pointerType !== "touch" && e.target instanceof Element) hover(e.target.closest("button")) }}
+        onPointerLeave={() => hover(null)}>
         {SCHEMES.map((s) => <Tile key={s.id} id={s.id} name={s.name} tip={modeTip(s.only) ?? s.note} on={scheme === s.id} onClick={() => pick(s.id)} />)}
         {themes.map((th) => {
           const id = `theme:${th.name}`
@@ -103,13 +171,13 @@ function SchemeStrip() {
     ...SCHEMES.map((s) => ({ value: s.id, label: s.name, tip: modeTip(s.only) ?? s.note })),
     ...themes.filter((th) => !th.problem).map((th) => ({ value: `theme:${th.name}`, label: th.name, tip: [th.author && byAuthor(th.author), fromVault()].filter(Boolean).join(" · ") })),
   ].map((o) => ({ ...o, picture: <WindowPicture scene="note" scheme={o.value} /> }))
-  return <PictureChoice<string> scroll label={t("Colour scheme")} value={scheme} onChange={(id) => setPrefs({ scheme: id })} options={options} />
+  return <PictureChoice<string> scroll label={t("Color scheme")} value={scheme} onChange={(id) => setPrefs({ scheme: id })} options={options} />
 }
 
 export function SchemeGallery() {
   return (
     <>
-      <SheetHead icon={Palette} tint="var(--primary)" kicker={t("Appearance")} title={t("Colour schemes")} />
+      <SheetHead icon={Palette} tint="var(--primary)" kicker={t("Appearance")} title={t("Color schemes")} />
       <SchemeGrid />
     </>
   )
@@ -234,7 +302,7 @@ export function AppearancePanel() {
           </div>
           <Fold open={prefs.translucent}><GlassRows /></Fold>
           <SettingRow below data-settings-row="scheme" label={
-            <span className="flex items-center justify-between gap-3">{t("Colour scheme")}
+            <span className="flex items-center justify-between gap-3">{t("Color scheme")}
               <button type="button" onClick={() => openDetail("schemes")} data-schemes-all
                 className="relative -my-1 -mr-1.5 h-7 cursor-pointer rounded-[7px] px-1.5 text-[13px] text-primary hover:bg-foreground/[0.05] max-md:text-[15px] max-md:after:absolute max-md:after:-inset-2">{t("Show all")}</button>
             </span>}>

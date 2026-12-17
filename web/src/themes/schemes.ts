@@ -8,7 +8,7 @@ export const schemeId = (id: unknown) => (typeof id === "string" && id ? id : DE
 
 export const SCHEMES: SchemeInfo[] = [
   { id: "gruvbox", name: "Gruvbox", note: "The default" },
-  { id: "default", name: "Classic", note: "Apple's colours" },
+  { id: "default", name: "Classic", note: "Apple's colors" },
   { id: "catppuccin", name: "Catppuccin", note: "Latte and Mocha" },
   { id: "nord", name: "Nord" },
   { id: "dracula", name: "Dracula", only: "dark" },

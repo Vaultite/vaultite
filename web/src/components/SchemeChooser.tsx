@@ -23,7 +23,7 @@ export function chooseScheme() {
     ...getVaultAppearance().themes.filter((th) => !th.problem).map((th) => ({ id: `theme:${th.name}`, label: th.name, detail: t("From your vault") })),
   ].map((it) => ({ ...it, icon: <Dots id={it.id} /> }))
   choose({
-    title: t("Colour scheme"), placeholder: t("Colour scheme…"), items, current: schemeId(getPrefs().scheme),
+    title: t("Color scheme"), placeholder: t("Color scheme…"), items, current: schemeId(getPrefs().scheme),
     preview: (it) => previewLook(it ? { scheme: it.id } : null),
     onPick: (it) => { void setPrefs({ scheme: it.id }) },
   })

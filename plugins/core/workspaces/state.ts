@@ -488,7 +488,7 @@ export function lookOf(n: number): Pick<WorkspaceInfo, "icon" | "tint" | "contai
   return { ...(typeof d?.icon === "string" && d.icon ? { icon: d.icon } : {}), ...(isColor(d?.tint) ? { tint: d.tint } : {}),
     ...(typeof d?.container === "string" && d.container ? { container: d.container } : {}) }
 }
-export const askIcon = (n: number) => pickIcon({ title: `Icon for ${named(n)}`, current: lookOf(n).icon, onPick: (i) => { patch(n, { icon: i }) },
+export const askIcon = (n: number) => pickIcon({ imageFor: "", title: `Icon for ${named(n)}`, current: lookOf(n).icon, onPick: (i) => { patch(n, { icon: i }) },
   noIcon: { label: `Its number, ${n}`, mark: markIcon(n, { tint: lookOf(n).tint }), onPick: () => { patch(n, { icon: null }) } } })
 export function tintItems(n: number): MenuItem[] {
   const { tint } = lookOf(n)

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type
 import { ArrowUpRight, Download, SquareArrowOutUpRight, type LucideIcon } from "lucide-react"
 import { dateText } from "@/core/data"
 import { get } from "@/core/http"
-import { localCopy } from "@/core/justsaved"
+import { rawUrl as fileUrl, thumbUrl as thumbnailUrl } from "@/core/rawurl"
 import { formatSize, isVector, kindIcon, kindName, type FileKind } from "@/core/filekinds"
 import { gone, openFile } from "@/core/files"
 import { desktop } from "@/core/desktop"
@@ -22,17 +22,8 @@ import type { Size } from "@/core/panzoom"
 
 type FileInfo = { path: string; kind: FileKind; size: number; mtime: number; ctime: number; pages?: number | null }
 
-// Safari draws HEIC photos itself; Chrome, and so Electron, doesn't.
-const drawsHeic = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Electron|Android/.test(navigator.userAgent)
-
-/** The address of a file's bytes (a vault path, or an outside file's absolute path). An iPhone photo (HEIC) a browser
- *  can't draw comes as JPEG, made on the server (core/heic.ts); a download is always the file itself. */
-export const rawUrl = (path: string, opts: { download?: boolean; v?: number } = {}) =>
-  (!opts.download && !opts.v && localCopy(path)) ||
-  `api/raw/${encodeURIComponent(path.split("/").pop()!)}?path=${encodeURIComponent(path)}${opts.download ? "&download=1" : !drawsHeic && /\.(heic|heif)$/i.test(path) ? "&as=jpeg" : ""}${opts.v ? `&v=${opts.v}` : ""}`
-
-export const thumbUrl = (path: string, px: number, v: number) =>
-  `api/raw/${encodeURIComponent(path.split("/").pop()!)}?path=${encodeURIComponent(path)}&thumb=${px}&v=${Math.round(v)}`
+export const rawUrl = fileUrl
+export const thumbUrl = thumbnailUrl
 
 export function useFileInfo(path: string) {
   const [n, setN] = useState(0)

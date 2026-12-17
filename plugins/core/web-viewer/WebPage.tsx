@@ -439,8 +439,8 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     <div className={cn("@container/site relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
       data-web-color={barColor} style={barColors(barColor)}>
       <div ref={bar} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
-        className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border px-1.5",
-          barHid && "absolute inset-x-0 top-0 z-20 bg-background shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
+        className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border bg-background px-1.5",
+          barHid && "absolute inset-x-0 top-0 z-20 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
           barHid && !barOut && "-translate-y-full")}>
         <BarButton icon={ArrowLeft} label="Back" disabled={!back} onClick={() => walk(-1)} onNewTab={(front) => (state.back ? void web.go(id, "back-address").then(inNewTab) : navigateInNewTab(-1, { pane: tab, front }))}
           onMenu={id && state.back ? (el) => void places(el, -1) : undefined} />
