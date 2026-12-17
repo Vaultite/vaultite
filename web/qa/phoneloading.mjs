@@ -110,6 +110,28 @@ async function phone() {
 }
 
 {
+  const { ctx, page } = await phone()
+  let release, opened = false, asked = 0, polled = 0
+  const held = new Promise((r) => { release = r })
+  await page.route(/\/api\/loading$/, (r) => opened ? r.fallback() : (polled++, r.fulfill({ json: { ready: false, phase: "plugins", downloading: [] } })))
+  await page.route(STATE, async (r) => { if (++asked === 1) return r.abort("failed"); await held; await r.fallback().catch(() => {}) })
+  await page.goto(B)
+  const loading = page.locator("[data-vault-loading]")
+  check("starting: it says what the server is doing", await loading.filter({ hasText: "Starting the plugins…" }).waitFor({ timeout: 20_000 }).then(() => true, () => false))
+  const calm = loading.locator("[data-starting-takes-long]")
+  check("starting: then, a few seconds on, that it can take a minute", await calm.waitFor({ timeout: 10_000 }).then(() => true, () => false)
+    && await calm.evaluate((el) => el.classList.contains("loading-in") && el.style.animationDelay === "4000ms"))
+  check("starting: a dropped state read is asked again by itself", await until(() => asked >= 2, 10_000), { asked })
+  check("starting: still asking after Still loading would have shown", await until(() => polled >= 6, 15_000), { polled })
+  check("starting: and no Still loading, no Try again, no error", !(await page.locator("[data-read-slow], [data-read-failed], [data-try-again]").count()))
+  await page.screenshot({ path: `${OUT}cold-start-starting.png` })
+  opened = true
+  release()
+  check("starting: the vault shows once it's open", await header(page).waitFor({ timeout: 20_000 }).then(() => true, () => false) && await loading.count() === 0)
+  await ctx.close()
+}
+
+{
   const s = await phone(), { page, ui } = s
   s.down = true
   await page.goto(B)
