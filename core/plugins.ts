@@ -1,3 +1,4 @@
+export { iconImages, moveIcon } from "./imageicons.ts"
 // Plugins: every feature is a folder (manifest.json, plugin.ts, index.tsx, pages/, AGENTS.md: plugins/CLAUDE.md).
 // A plugin.ts makes `new Plugin(import.meta.url)` and uses only what it offers; each method below says what it does.
 import { execFile } from "node:child_process"

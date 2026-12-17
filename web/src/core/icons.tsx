@@ -1,5 +1,5 @@
 import { forwardRef, type ComponentType, type CSSProperties } from "react"
-import type { LucideIcon, LucideProps } from "lucide-react"
+import { CircleHelp, type LucideIcon, type LucideProps } from "lucide-react"
 import { signal } from "@/core/signal"
 import { isEmoji } from "@/core/glyphs"
 
@@ -26,17 +26,11 @@ const pascal = (name: string) => {
 
 const made = new Map<string, LucideIcon>()
 
-export function anyIcon(name: string, image?: string): LucideIcon | null {
+export function anyIcon(name: string): LucideIcon | null {
   const had = made.get(name)
   if (had) return had
   let icon: LucideIcon
-  if (image) {
-    icon = forwardRef<SVGSVGElement, Props>(({ size = 24, color: _c, strokeWidth: _s, absoluteStrokeWidth: _a, ...rest }, ref) => (
-      <svg ref={ref} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...rest}>
-        <image href={image} width="24" height="24" />
-      </svg>
-    ))
-  } else if (isEmoji(name)) {
+  if (isEmoji(name)) {
     icon = forwardRef<SVGSVGElement, Props>(({ size = 24, color: _c, strokeWidth: _s, absoluteStrokeWidth: _a, ...rest }, ref) => (
       <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...rest}>
         <text x="12" y="13" textAnchor="middle" dominantBaseline="central" fontSize="20">{name}</text>
@@ -46,9 +40,8 @@ export function anyIcon(name: string, image?: string): LucideIcon | null {
     if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) return null
     void loadLucide()
     icon = forwardRef<SVGSVGElement, Props>((props, ref) => {
-      const Icon = useLucide()?.[pascal(name)]
-      const { size = 24, className } = props
-      return Icon ? <Icon ref={ref} {...props} /> : <svg ref={ref} width={size} height={size} className={className} aria-hidden="true" />
+      const Icon = useLucide()?.[pascal(name)] ?? CircleHelp
+      return <Icon ref={ref} {...props} />
     })
   }
   made.set(name, icon)

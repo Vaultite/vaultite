@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import {
   ArrowRight, BookOpen, Bot, Check, Copy, Download, FilePlus, Import, LayoutDashboard, MoreHorizontal, Package, PackagePlus, PanelLeft, PanelRight, Pin, Plus,
@@ -224,7 +225,7 @@ function PluginLine({ id, name, off, pick }: { id: string; name: string; off?: b
   const Icon = pluginById(id)?.icon ?? Puzzle
   return (
     <ChangeLine pick={pick} id={pick && `plugin:${id}`} className="min-h-8 text-[14px]">
-      <Icon className="size-4 shrink-0" strokeWidth={2} style={{ color: off ? "var(--muted-foreground)" : tintOfPlugin(id) }} />
+      <IconSlot icon={Icon} className="size-4 shrink-0" strokeWidth={2} style={{ color: off ? "var(--muted-foreground)" : tintOfPlugin(id) }} />
       <span className={cn("min-w-0 truncate", off && "text-muted-foreground")}>{name}</span>
     </ChangeLine>
   )
@@ -241,7 +242,7 @@ function Side({ side, keys, collapsed }: { side: string; keys: string[]; collaps
   const Icon = side === "Left" ? PanelLeft : PanelRight
   return (
     <div className="min-w-0 flex-1 rounded-[10px] bg-foreground/[0.035] p-2">
-      <div className="mb-1 flex items-center gap-1.5 px-1 text-[12px] font-semibold text-muted-foreground"><Icon className="size-3.5" strokeWidth={2.25} />{side}</div>
+      <div className="mb-1 flex items-center gap-1.5 px-1 text-[12px] font-semibold text-muted-foreground"><IconSlot icon={Icon} className="size-3.5" strokeWidth={2.25} />{side}</div>
       {!keys.length && <div className="px-1 py-1 text-[13px] text-muted-foreground">Nothing: takes no room</div>}
       {keys.map((k) => {
         const p = panelLook(k)
@@ -260,7 +261,7 @@ function Side({ side, keys, collapsed }: { side: string; keys: string[]; collaps
 function PageText({ path, look, state }: { path: string; look?: { icon: string | null; tint: string | null; plugin: string | null }; state?: "new" | "kept" | "off" }) {
   const Icon = namedIcon(look?.icon) ?? (look?.plugin ? pluginById(look.plugin)?.icon : null) ?? LayoutDashboard
   return <>
-    <Icon className={cn("size-4 shrink-0", state === "off" && "opacity-60")} strokeWidth={2} style={{ color: state === "off" ? undefined : tintOf(look?.tint) ?? (look?.plugin ? tintOfPlugin(look.plugin) : "var(--muted-foreground)") }} />
+    <IconSlot icon={Icon} className={cn("size-4 shrink-0", state === "off" && "opacity-60")} strokeWidth={2} style={{ color: state === "off" ? undefined : tintOf(look?.tint) ?? (look?.plugin ? tintOfPlugin(look.plugin) : "var(--muted-foreground)") }} />
     <span className={cn("min-w-0 flex-1 truncate", state === "off" && "text-muted-foreground line-through decoration-foreground/30")}>{stem(path)}</span>
     {state === "new" && <span className="rounded-[5px] bg-primary/12 px-1.5 text-[11px] leading-[18px] font-medium text-primary">pinned</span>}
     {state === "kept" && <span className="text-[12px] text-muted-foreground">yours</span>}

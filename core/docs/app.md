@@ -12,6 +12,25 @@ says which workspace the user's window is on. What's open (each device's and wor
 plugins' caches aren't settings: the server keeps them out of the vault, shared with the other machines (`vau kept`;
 change them with their plugins' ops: `vau workspace`, `vau tabs`).
 
+**Icons.** A file's `icon:` in Markdown frontmatter appears in the file tree, tabs and pinned pages. A
+workspace's `icon` replaces its number. Both take a Lucide name, an emoji or a vault image. Use an exact
+path from the vault root, including the extension and matching case. A single `image:Art/Badge.svg`
+works everywhere. For two versions, put the image for a light background first and the one for a dark
+background second, separated by `|`.
+
+```yaml
+icon: image:Art/Ink mark.svg | Art/White mark.svg
+```
+
+In a workspace file use `"icon": "image:Art/Ink mark.svg | Art/White mark.svg"`. The app follows the
+applied scheme, including previews and system changes. If an image is missing or unreadable, the other
+can stand in. Moves through the app or API update paths in workspaces and Markdown frontmatter.
+
+Choose Change icon → Images → Light and dark images. Select or upload each image, frame it on the
+matching background, then choose Set icon. To return to one image, turn the option off and pick one.
+Square vault images keep their original paths unless cropped. Uploads and crops become new 96×96 PNG
+attachments when you confirm. Returning to the default icon leaves the images in the vault.
+
 **Nickname**, `.vaultite/vault.json`: `name`, shown wherever the app names the vault (the sidebar, the vault menu, Manage
 vaults, the window's and the tab's title, the Dock and the app's menus) instead of its folder's name; the folder isn't
 renamed. Only ever what the user set: unset or empty, the folder's name. `vau settings set vault '{"name": "Lighthouse"}'`

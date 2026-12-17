@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useId, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react"
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Command as CommandIcon, EyeOff, Layers, LayoutDashboard, MousePointerClick, Plus, RotateCcw, Smile, SquarePlus, Trash2 } from "lucide-react"
 import type { Store } from "@/core/data"
@@ -152,7 +153,7 @@ export function ActionButtons({ phone, open = true, panel, dock }: { phone?: boo
             onPointerDown={(e) => startDrag(e, { from: "newtab", newtab: { list: "actions", key: c.id }, label: labelOf(c) }, { touch: true })}
             onContextMenu={menuFor(() => [{ label: labelOf(c), caption: true, run: () => {} }, ...menu(c.id).map((it, i) => (i ? it : { ...it, sep: true }))])}
             className={cn("grid size-11 cursor-pointer place-items-center rounded-[10px] text-primary active:bg-foreground/[0.06]", dragged === c.id && "opacity-50")}>
-            <Icon className="size-[21px]" strokeWidth={2} />
+            <IconSlot icon={Icon} className="size-[21px]" strokeWidth={2} />
           </button>
         )
       })}
@@ -276,7 +277,7 @@ const buttonMenu = (id: string, across = false): MenuItem[] => [...buttonItems(i
 function changeIcon(id: string) {
   const c = commandList().find((x) => x.id === id)
   const current = getPrefs().newTab.icons?.[id] ?? (typeof c?.icon === "string" ? c.icon : undefined)
-  pickIcon({ title: t("{name}'s icon", { name: c ? labelOf(c) : id }), current, onPick: (n) => setNewTab({ icons: withIcon(getPrefs().newTab.icons, id, n) }) })
+  pickIcon({ imageFor: "", title: t("{name}'s icon", { name: c ? labelOf(c) : id }), current, onPick: (n) => setNewTab({ icons: withIcon(getPrefs().newTab.icons, id, n) }) })
 }
 
 function addButton() {

@@ -263,6 +263,23 @@ export default async ($: VaultTest) => {
     check("workspaces unused: a blank tab written to an unused slot isn't kept", st === 200 && body === null && readWs().workspaces.length === 4, readWs())
     ;[st, body] = await api("PUT", "workspaces/2", { name: "Fresh" })
     check("workspaces unused: a slot made by a write has no sidebars of its own", st === 200 && body.name === "Fresh" && !("sidebars" in body), body)
+    write("Art/Ink mark.svg", "ink")
+    write("Art/Chalk.svg", "chalk")
+    const pair = "image:Art/Ink mark.svg | Art/Chalk.svg"
+    const badge = (icon: string) => `---\nicon: ${icon}\nextra: keep # untouched\n---\n\nBody\n`
+    write("Notes/Badge.md", badge(pair))
+    await api("PUT", "workspaces/5", { icon: pair })
+    await api("POST", "file/move", { from: "Art", to: "Marks" })
+    const movedPair = "image:Marks/Ink mark.svg | Marks/Chalk.svg"
+    check("image icons: both paths follow a folder move in settings and frontmatter",
+      readWs().workspaces[4]?.icon === movedPair && read("Notes/Badge.md") === badge(movedPair), read("Notes/Badge.md"))
+    await api("POST", "file/move", { from: "Marks/Chalk.svg", to: "Snow.svg" })
+    const renamed = "image:Marks/Ink mark.svg | Snow.svg"
+    check("image icons: one variant renamed", readWs().workspaces[4]?.icon === renamed && read("Notes/Badge.md") === badge(renamed), readWs())
+    await api("DELETE", "file?path=Marks/Ink mark.svg")
+    check("image icons: removing one variant keeps the other", readWs().workspaces[4]?.icon === "image:Snow.svg", readWs())
+    await api("DELETE", "file?path=Snow.svg")
+    check("image icons: removing the last variant releases the workspace", readWs().workspaces.length === 4, readWs())
     ;[st, body] = await api("PUT", "workspaces/5", { icon: "book-open", tint: "teal", container: "work" })
     const looked = st === 200 && body?.icon === "book-open" && body.tint === "teal" && body.container === "work"
     ;[st, body] = await api("PUT", "workspaces/5", { icon: null, tint: null, container: null })

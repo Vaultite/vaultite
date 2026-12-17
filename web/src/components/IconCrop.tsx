@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type Dispatch, type SetStateAction } from "react"
 import { Minus, Plus, RotateCcw } from "lucide-react"
-import { saveAttachments } from "@/core/conventions"
-import { getStore } from "@/core/data"
 import { PaletteFrame } from "@/components/Palette"
 
 export type CropSource = File | { path: string; src: string }
@@ -45,10 +43,8 @@ function draw(canvas: HTMLCanvasElement, img: HTMLImageElement, crop: Crop) {
     size, size, 0, 0, canvas.width, canvas.height)
 }
 
-async function saveIcon(source: CropSource, img: HTMLImageElement, crop: Crop, from: string) {
-  if (!(source instanceof File) && crop.zoom === 1 && img.naturalWidth === img.naturalHeight) return "image:" + source.path
-  const store = getStore()
-  if (!store) throw new Error("The vault is unavailable.")
+async function frame(source: CropSource, img: HTMLImageElement, crop: Crop) {
+  if (!(source instanceof File) && crop.zoom === 1 && img.naturalWidth === img.naturalHeight) return source.path
   const canvas = document.createElement("canvas")
   canvas.width = canvas.height = 96
   draw(canvas, img, crop)
@@ -56,8 +52,7 @@ async function saveIcon(source: CropSource, img: HTMLImageElement, crop: Crop, f
   if (!blob) throw new Error("Couldn't make an icon from this image.")
   const filename = source instanceof File ? source.name : source.path.split("/").pop()!
   const name = filename.replace(/( icon)?\.[^.]+$/i, "") + " icon.png"
-  const [path] = await saveAttachments(store, from, [new File([blob], name, { type: "image/png" })])
-  return "image:" + path
+  return new File([blob], name, { type: "image/png" })
 }
 
 const control = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] disabled:opacity-40 md:size-8"
@@ -133,8 +128,12 @@ function CropCanvas({ img, busy, crop, setCrop, save }: {
     )
 }
 
-export function IconCrop({ source, from, onCancel, onPick }: {
-  source: CropSource; from: string; onCancel: () => void; onPick: (icon: string) => void
+function previewClass(mode?: string) {
+  return mode && `scheme-preview mx-auto w-fit rounded-xl bg-background ${mode === "dark" ? "dark" : ""}`
+}
+
+export function IconCrop({ source, mode, onCancel, onPick }: {
+  source: CropSource; mode?: "light" | "dark"; onCancel: () => void; onPick: (draft: File | string) => Promise<void>
 }) {
   const [crop, setCrop] = useState(centered)
   const [error, setError] = useState("")
@@ -143,22 +142,25 @@ export function IconCrop({ source, from, onCancel, onPick }: {
   const zoom = (value: number) => {
     if (img && !busy) setCrop(constrain(img, { ...crop, zoom: boundZoom(value) }))
   }
+  const label = mode ? `Use for ${mode}` : "Set icon"
   const save = async () => {
     if (!img || busy) return
     setBusy(true)
     setError("")
-    try { onPick(await saveIcon(source, img, crop, from)) }
+    try { await onPick(await frame(source, img, crop)) }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); setBusy(false) }
   }
   return (
     <PaletteFrame label="Crop image" width="max-w-[380px]" onClose={() => { if (!busy) onCancel() }}>
       <div className="overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between px-5 py-3">
-          <h2 className="text-[17px] font-semibold">Crop image</h2>
+          <h2 className="text-[17px] font-semibold">{mode ? `Crop for ${mode} mode` : "Crop image"}</h2>
           <button type="button" className={control} aria-label="Reset crop" data-tip="Reset crop" disabled={busy || !img}
             onClick={() => setCrop(centered)}><RotateCcw className="size-4" /></button>
         </div>
-        <CropCanvas img={img} busy={busy} crop={crop} setCrop={setCrop} save={save} />
+        <div className={previewClass(mode)}>
+          <CropCanvas img={img} busy={busy} crop={crop} setCrop={setCrop} save={save} />
+        </div>
         <p id="crop-help" className="pt-3 text-center text-[13px] text-muted-foreground">
           {img ? <>Drag to reposition<span className="hidden md:inline"> · Scroll to zoom</span><span className="md:hidden"> · Pinch to zoom</span><span className="sr-only"> or use arrow keys to reposition</span></> : !error && "Opening image…"}
         </p>
@@ -173,7 +175,7 @@ export function IconCrop({ source, from, onCancel, onPick }: {
         <div className="flex justify-end gap-2 border-t-[0.5px] border-border px-4 py-3 text-[14px] font-medium">
           <button type="button" className="h-11 cursor-pointer rounded-lg px-4 hover:bg-foreground/[0.06] md:h-9" disabled={busy} onClick={onCancel}>Cancel</button>
           <button type="button" className="h-11 cursor-pointer rounded-lg bg-primary px-4 text-primary-foreground hover:opacity-90 disabled:opacity-50 md:h-9" disabled={busy || !img} onClick={save}>
-            {busy ? "Saving…" : "Set icon"}
+            {busy ? "Saving…" : label}
           </button>
         </div>
       </div>

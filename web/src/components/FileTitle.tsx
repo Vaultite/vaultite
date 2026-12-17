@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
 import { namedIcon, tintOf } from "@/core/pages"
 import { cell } from "@/core/signal"
@@ -33,7 +34,7 @@ export function TitleRow({ icon, picture, tint, phone, onIcon, children }: { ico
     return () => { io.disconnect(); titleInSight.set(false) }
   }, [phone, hidden])
   const at = "mt-[3px] md:mt-1"
-  const drawn = Icon && <Icon data-title-icon aria-hidden className={cn("size-6 shrink-0 md:size-[26px]", !onIcon && at)} strokeWidth={2}
+  const drawn = Icon && <IconSlot icon={Icon} data-title-icon aria-hidden className={cn("size-6 shrink-0 md:size-[26px]", !onIcon && at)} strokeWidth={2}
     style={{ color: tintOf(typeof tint === "string" ? tint : null) }} />
   return (
     <div ref={row} data-title-row className="flex items-start gap-2">

@@ -11,6 +11,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Canvas has a clear background, drag previews, colour swatches, easier connections, search, optional live web pages and a presentation list to reorder or skip groups.
 
 - Choose a workspace or file icon from grouped icons, emoji and vault images. Crop or zoom a picture without changing the original.
+- Choose separate icons for light and dark backgrounds. Icons update live and keep the previous mark until the new image loads.
 - Search for “color” or “colour” to preview schemes throughout the app. Hover or use the arrow keys, then press Enter to save or Escape to go back.
 
 - The Browser uses your notes’ background, headings and links on pages it darkens, and makes diagrams and white-backed screenshots easier to read.

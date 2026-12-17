@@ -1,5 +1,12 @@
+import { iconImages, imageName, moveIcon } from "../../../core/imageicons.ts"
 import { check } from "../lib.ts"
 import { web } from "./lib.ts"
+
+check("image icons: paths preserve case and spaces", iconImages(" image:Art/Ink Mark.SVG|Art/White.png ")?.light === "Art/Ink Mark.SVG")
+check("image icons: identical variants need one path", imageName("Gem.svg", "Gem.svg") === "image:Gem.svg")
+check("image icons: trashing the last path clears the mark", moveIcon("image:A.svg | B.svg", () => null) === null)
+for (const value of ["sun", "image:", "image:../x.svg", "image:/x.svg", "image:https://host/x.svg",
+  "image:a.svg | x.md", "image:a.png|", "image:a.png|b.png|c.png"]) check("image icons: reject " + value, iconImages(value) === null)
 
 type Glyph = { id: string; kind: "icon" | "emoji"; name: string; code?: string; group: string }
 type Section = { name: string; items: Glyph[] }

@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { Children, createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import { ChevronsDownUp, Ellipsis, EyeOff, Layers, PanelBottom, PanelBottomClose, PanelLeft, PanelRight, PanelTop, Search, SlidersHorizontal, SquareArrowOutUpRight } from "lucide-react"
@@ -398,7 +399,7 @@ export function SidebarRow({ icon: Icon, iconClassName, tint, badge, tag, mark, 
         active ? "bg-foreground/[0.08] font-medium" : "hover:bg-foreground/[0.04]", className,
       )}>
       {Icon && <Badged on={badge} tag={tag}>
-        <Icon className={cn("size-4 shrink-0", tint ? undefined : active ? "text-primary" : "text-muted-foreground", iconClassName)} strokeWidth={2} style={tint ? { color: tint } : undefined} />
+        <IconSlot icon={Icon} className={cn("size-4 shrink-0", tint ? undefined : active ? "text-primary" : "text-muted-foreground", iconClassName)} strokeWidth={2} style={tint ? { color: tint } : undefined} />
       </Badged>}
       {open && mark && <IconAction action={mark} className="-ml-1"><mark.icon className={cn("size-3.5 shrink-0", !mark.tint && "text-muted-foreground")} strokeWidth={2.25} style={mark.tint ? { color: mark.tint } : undefined} /></IconAction>}
       <span className={cn("min-w-0 flex-1 fade-end [transition:opacity_var(--motion),--fade-reserve_var(--motion-fast)_var(--ease-out)]", !open && "opacity-0", hovers && "group-hover/row:[--fade-reserve:var(--row-actions)]", labelClassName)}>{label}</span>
@@ -447,7 +448,7 @@ export function SidebarTile({ icon: Icon, iconClassName, tint, badge, label, act
       className={cn("grid h-10 min-w-0 place-items-center rounded-[8px] transition-colors max-md:h-9",
         active ? "bg-[var(--segment-on)] shadow-[0_1px_3px_rgb(0_0_0/0.1)] ring-[0.5px] ring-border" : "bg-foreground/[0.05] hover:bg-foreground/[0.09]", className)}>
       <Badged on={badge}>
-        <Icon className={cn("size-[18px] shrink-0", tint ? undefined : active ? "text-primary" : "text-muted-foreground", iconClassName)} strokeWidth={2} style={tint ? { color: tint } : undefined} />
+        <IconSlot icon={Icon} className={cn("size-[18px] shrink-0", tint ? undefined : active ? "text-primary" : "text-muted-foreground", iconClassName)} strokeWidth={2} style={tint ? { color: tint } : undefined} />
       </Badged>
     </a>
   )

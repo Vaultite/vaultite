@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { fileAt } from "@/core/pages"
 import { createPortal } from "react-dom"
@@ -48,7 +49,7 @@ import type { IconType } from "@/core/icons"
 import { t } from "@/core/i18n"
 
 /** `iconClassName`: a status on the icon (a view's `iconClass`: a Claude Code session working or waiting). */
-export type TabInfo = { label: string; icon: IconType; tint?: string; iconClassName?: string
+export type TabInfo = { file?: string; label: string; icon: IconType; tint?: string; iconClassName?: string
   /** A dot on the icon (a view's `iconBadge`: a coding agent at work, waiting for you). */
   badge?: Dot
   status?: string
@@ -536,7 +537,7 @@ function MiniSketch({ info: i, icons }: { info: TabInfo; icons: boolean }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-4 shrink-0 items-center gap-1 px-1.5 text-[9px] text-muted-foreground">
-        {icons && <i.icon className="size-2.5 shrink-0" strokeWidth={2.25} style={i.tint ? { color: i.tint } : undefined} />}
+        {icons && <IconSlot key={i.file} icon={i.icon} className="size-2.5 shrink-0" strokeWidth={2.25} style={i.tint ? { color: i.tint } : undefined} />}
         <span className="min-w-0 truncate">{i.label}</span>
       </div>
       <Sketch />
@@ -695,7 +696,7 @@ function CellMore({ tab, pane, info }: { tab: Tab; pane: Pane; info: (t: Tab | P
 function PaneIcon({ i, className }: { i: TabInfo; className?: string }) {
   return (
     <Badged on={i.badge}>
-      <i.icon className={cn("size-3.5 shrink-0", !i.tint && "text-muted-foreground", i.iconClassName, className)} strokeWidth={2.25} style={i.tint ? { color: i.tint } : undefined} />
+      <IconSlot key={i.file} icon={i.icon} className={cn("size-3.5 shrink-0", !i.tint && "text-muted-foreground", i.iconClassName, className)} strokeWidth={2.25} style={i.tint ? { color: i.tint } : undefined} />
     </Badged>
   )
 }
@@ -733,7 +734,7 @@ function placeInfo(p: Pane, store: Store | null, disabled: string[], pageInfo: (
   const path = tabPath(to)
   if (path !== null) {
     const f = (store ? fileAt(store.files.files, path) : undefined)
-    return { label: stem(path), ...fileIcon(path, f?.type ?? null, disabled, f) }
+    return { file: path, label: stem(path), ...fileIcon(path, f?.type ?? null, disabled, f) }
   }
   if (isViewTarget(to)) return viewInfo(to, disabled, p.id)
   return pageInfo(to) ?? { label: to, icon: FileText }

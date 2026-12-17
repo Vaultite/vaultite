@@ -1,5 +1,5 @@
 import { FileText, GripVertical } from "lucide-react"
-import { cn, currentWorkspace, fileAt, Group, iconOf, isListedPage, isPage, offPlugin, pluginById, Section, SortableList, stem, Switch, tintOf, useEnabled, useWorkspaceVersion, type Store } from "@vaultite"
+import { cn, currentWorkspace, fileAt, Group, IconSlot, iconOf, isListedPage, isPage, offPlugin, pluginById, Section, SortableList, stem, Switch, tintOf, useEnabled, useWorkspaceVersion, type Store } from "@vaultite"
 import { currentPins, movePinned, pin } from "./types"
 
 export function PinnedSettings({ store }: { store: Store }) {
@@ -27,7 +27,7 @@ export function PinnedSettings({ store }: { store: Store }) {
           sortable ? "cursor-grab md:opacity-0 md:group-hover/page:opacity-100" : "invisible")} strokeWidth={2} />
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-[7px] bg-muted md:size-6 md:rounded-[6px]", off && "opacity-45")}
           style={{ color: tintOf(f?.tint) ?? "var(--primary)" }}>
-          <Icon className="size-4 md:size-[15px]" strokeWidth={2} />
+          <IconSlot icon={Icon} className="size-4 md:size-[15px]" strokeWidth={2} />
         </span>
         <div className={cn("min-w-0 flex-1 truncate text-[15px] md:text-[14px]", off && "opacity-55")} data-tip={note ? `${name} · ${note}` : name} data-tip-trunc>
           {name}

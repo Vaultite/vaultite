@@ -1,5 +1,6 @@
+import { Mark } from "./Mark"
 import { useState } from "react"
-import { chooseDefaultPlace, COLOR_NAMES, colorVar, commandKeys, Group, menuBelow, namedIcon, notify, Section, SettingRow, setDefaultSidebars, useDefaultPlace, useEnabled, useMachines, WORKSPACES } from "@vaultite"
+import { chooseDefaultPlace, COLOR_NAMES, colorVar, commandKeys, Group, menuBelow, notify, Section, SettingRow, setDefaultSidebars, useDefaultPlace, useEnabled, useMachines, WORKSPACES } from "@vaultite"
 import { askIcon, containerItems, current, defaultSidebars, label, lookOf, patch, pinsForNew, slots, tintItems, useVersion } from "./state"
 
 const button = "h-7 shrink-0 cursor-pointer rounded-[6px] border-[0.5px] border-border bg-card px-2.5 text-[13px] hover:bg-foreground/[0.05]"
@@ -17,14 +18,13 @@ function Name({ n }: { n: number }) {
 
 function Look({ n }: { n: number }) {
   const { icon, tint } = lookOf(n)
-  const Icon = icon ? namedIcon(icon) : null
   return (
     <>
       <SettingRow label="Icon" sub="Shown for its number in the sidebar's switcher" data-setting="icon">
         <span className="flex gap-1.5">
           {icon && <button type="button" className={button} onClick={() => patch(n, { icon: null })}>Remove</button>}
           <button type="button" className={`${button} inline-flex items-center gap-1.5`} onClick={() => askIcon(n)} data-workspace-pick-icon>
-            {Icon && <Icon className="size-3.5" strokeWidth={2} style={tint ? { color: colorVar(tint) } : undefined} />}{icon ? "Change…" : "Choose…"}
+            {icon && <Mark n={n} icon={icon} tint={tint} look="" size="size-3.5" glyph="size-full" />}{icon ? "Change…" : "Choose…"}
           </button>
         </span>
       </SettingRow>

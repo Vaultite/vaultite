@@ -6,10 +6,13 @@ import {
   Archive, Blend, Check, Circle, CircleCheck, CircleDashed, CircleDot, CircleHelp, CircleX, Clock, Eye, Pencil, TriangleAlert,
   User, UserCheck, X, type LucideIcon,
 } from "lucide-react"
-import type { ComponentType } from "react"
+import { createElement, forwardRef, type ComponentType } from "react"
 import { getStore, type Store } from "@/core/data"
-import { imageOf } from "@/core/fileimage"
-import { rawUrl } from "@/core/rawurl"
+import { Picture } from "@/core/imageicon"
+import { iconImages } from "../../../core/imageicons.ts"
+import { fileAt, pictures } from "@/core/fileindex"
+import { isText } from "../../../core/values.ts"
+import type { LucideProps } from "lucide-react"
 import { anyIcon, GitHubIcon, markIcon } from "@/core/icons"
 import type { VaultFile } from "@/core/files"
 import { fileViewFor, iconNamed, isEnabled, pluginById } from "@/core/plugins"
@@ -31,15 +34,25 @@ export const ICONS: Record<string, LucideIcon> = {
   "triangle-alert": TriangleAlert, user: User, "user-check": UserCheck, x: X, github: GitHubIcon,
 }
 
-/** An icon by its name (`dumbbell`): one of ICONS, one a plugin adds, any other of Lucide's, or an emoji; null for none. */
+const icons = new globalThis.Map<string, LucideIcon>()
+export { fileAt } from "./fileindex.ts"
+
+export function imageIcon(name: string): LucideIcon | null {
+  const had = icons.get(name)
+  if (had) return had
+  const paths = iconImages(name)
+  if (!paths) return null
+  const Icon = forwardRef<SVGSVGElement, Omit<LucideProps, "ref">>((props, ref) => createElement(Picture, { ...props, paths, ref }))
+  pictures.set(Icon, paths)
+  icons.set(name, Icon)
+  return Icon
+}
+
+/** An icon by its name (`dumbbell`): one of ICONS, one a plugin adds, any other of Lucide's, an emoji or a vault image; null for none. */
 export const namedIcon = (name?: string | null): LucideIcon | null => {
-  const n = name?.trim()
+  const n = isText(name) ? name.trim() : ""
   if (!n) return null
-  if (n.startsWith("image:")) {
-    const store = getStore()
-    const file = store && imageOf({ path: n.slice(6) }, (path) => fileAt(store.files.others, path))
-    return file ? anyIcon(n + ":" + file.v, rawUrl(file.path, { v: file.v })) : null
-  }
+  if (n.startsWith("image:")) return imageIcon(n)
   return ICONS[n.toLowerCase()] ?? iconNamed(n.toLowerCase()) ?? anyIcon(n.toLowerCase())
 }
 
@@ -63,14 +76,6 @@ export function tintOf(t?: string | null) {
 
 /** Left out of lists of pages (the sidebar's): a page whose plugin (its `plugin:`, the one that brought it) is off. */
 export const offPlugin = (f: Pick<VaultFile, "plugin"> | undefined, disabled = getPrefs().disabled) => !!f?.plugin && !!pluginById(f.plugin) && !isEnabled(f.plugin, disabled)
-
-const paths = new WeakMap<{ path: string }[], globalThis.Map<string, number>>()
-export function fileAt<F extends { path: string }>(files: F[], path: string): F | undefined {
-  let byPath = paths.get(files)
-  if (!byPath) paths.set(files, (byPath = new globalThis.Map(files.map((f, i) => [f.path, i]))))
-  const i = byPath.get(path)
-  return i === undefined ? undefined : files[i]
-}
 
 export function pageView(path: string, store: Store | null = getStore(), disabled = getPrefs().disabled) {
   const f = store ? fileAt(store.files.files, path) : undefined

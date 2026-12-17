@@ -1,4 +1,4 @@
-import { Columns2, Copy, Ellipsis, FileInput, FilePlus, FileSymlink, FolderInput, FolderOpen, FolderPlus, FolderSearch, FolderTree, Link, Pencil, RotateCcw, Smile, SquareArrowOutUpRight, Trash2 } from "lucide-react"
+import { FileText, Columns2, Copy, Ellipsis, FileInput, FilePlus, FileSymlink, FolderInput, FolderOpen, FolderPlus, FolderSearch, FolderTree, Link, Pencil, RotateCcw, Smile, SquareArrowOutUpRight, Trash2 } from "lucide-react"
 import { actionIcon, fileActions, runAction } from "@/core/actions"
 import { getStore } from "@/core/data"
 import { kindOf } from "@/core/filekinds"
@@ -124,9 +124,11 @@ export async function duplicate(path: string) {
 }
 export const duplicateItem = (path: string, sep = false): MenuItem => ({ label: t("Duplicate"), icon: FileSymlink, sep, run: () => duplicate(path) })
 
-export function changeIcon(path: string, set: (n: string) => unknown = (n) => setProperty(path, "icon", n), onClose?: () => void) {
+export function changeIcon(path: string, set: (n: string | undefined) => unknown = (n) => setProperty(path, "icon", n), onClose?: () => void) {
   const s = getStore()
-  pickIcon({ imageFor: path, title: t("Change icon"), current: (s && fileOf(s, path)?.icon) || undefined, onPick: (n) => { Promise.resolve(set(n)).catch((e) => notifyError(e)) }, onClose })
+  const save = (n?: string) => { Promise.resolve(set(n)).catch((e) => notifyError(e)) }
+  pickIcon({ imageFor: path, title: t("Change icon"), current: (s && fileOf(s, path)?.icon) || undefined, onPick: save, onClose,
+    noIcon: { label: t("Default"), mark: FileText, onPick: () => save() } })
 }
 export const iconChangeable = (path: string) => isMd(path) && !isHidden(path) && !inTrash(path)
 const iconItem = (path: string): MenuItem[] => iconChangeable(path) ? [{ label: t("Change icon"), icon: Smile, run: () => changeIcon(path) }] : []

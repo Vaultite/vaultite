@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react"
 import { createPortal, flushSync } from "react-dom"
 import { CheckSquare, ChevronDown, ChevronLeft, Columns2, Ellipsis, RotateCcw, Search, X } from "lucide-react"
@@ -85,7 +86,7 @@ function CardFace({ store, tab, info, current, panes }: { store: Store; tab: Tab
   return (
     <>
       <span aria-hidden className={cn("flex h-11 w-full shrink-0 items-center gap-2 pl-3", n > 1 ? "pr-20" : "pr-10")}>
-        {fileIcons && <Badged on={info.badge}><Icon className={cn("size-4 shrink-0", !info.tint && "text-muted-foreground", info.iconClassName)} strokeWidth={2} style={info.tint ? { color: info.tint } : undefined} /></Badged>}
+        {fileIcons && <Badged on={info.badge}><IconSlot key={info.file} icon={Icon} className={cn("size-4 shrink-0", !info.tint && "text-muted-foreground", info.iconClassName)} strokeWidth={2} style={info.tint ? { color: info.tint } : undefined} /></Badged>}
         <span className={cn("min-w-0 flex-1 truncate text-[15px] leading-[20px]", current && "font-semibold")}>{info.label}</span>
       </span>
       <span data-tab-shot className="relative mx-1.5 mb-1.5 block min-h-0 flex-1 overflow-hidden rounded-[8px] bg-background">
@@ -497,7 +498,7 @@ function TabsHeader({ title, count, pages, at, menu, more, query, setQuery, item
       </div>
       <button type="button" data-tabs-workspace disabled={!menu} aria-haspopup={menu ? "menu" : undefined} onClick={(e) => menu && menuBelow(e, menu())}
         className={cn("flex min-w-0 cursor-pointer items-center justify-center self-stretch px-1 active:opacity-50 disabled:cursor-default", dots && "pb-2.5")}>
-        {Mark && <Mark data-tabs-workspace-icon className="mr-1.5 size-[18px] shrink-0" strokeWidth={2} style={here?.tint ? { color: colorVar(here.tint) } : undefined} />}
+        {Mark && <IconSlot key={here.n} icon={Mark} fallback={<text x="12" y="17" textAnchor="middle" fontSize="16" fill="currentColor">{here.n}</text>} data-tabs-workspace-icon className="mr-1.5 size-[18px] shrink-0" strokeWidth={2} style={here?.tint ? { color: colorVar(here.tint) } : undefined} />}
         <h2 data-tabs-title className="min-w-0 truncate text-[17px] leading-[22px] font-semibold">{title}</h2>
         <span data-tabs-count className="ml-1.5 shrink-0 text-[17px] leading-[22px] text-muted-foreground tabular-nums" aria-label={t({ one: "{count} tab", other: "{count} tabs" }, { count })}>{count}</span>
         {menu && <ChevronDown className="ml-1 size-4 shrink-0 text-muted-foreground" strokeWidth={2.25} />}

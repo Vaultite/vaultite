@@ -1,3 +1,4 @@
+import { moveIcon } from "./imageicons.ts"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { execFile } from "node:child_process"
 import fs from "node:fs"
@@ -13,7 +14,7 @@ import { CACHES, type Listed, listVault, looks, NOT_SETTINGS, type Stale, placeh
 import { merge3, patchFrontmatter, same } from "./textedit.ts"
 import { dates, dump, YAMLError } from "./yaml.ts"
 import { tagsOf } from "./sections.ts"
-import { bodyLine, FM, frontmatter, loadFm, parseText, prose, stripNl, textOf } from "./frontmatter.ts"
+import { bodyLine, FM, frontmatter, loadFm, parseText, prose, setPropertyText, stripNl, textOf } from "./frontmatter.ts"
 import { ARCHIVE_DIR, archiveTwin, effectiveType, excluder, homeFolder, inArchive, isArchived, isHiddenPath } from "./fileprops.ts"
 import { kindOf } from "./filetypes.ts"
 import { formatLink, linkStyleOf, type NewLink, shortestName } from "./linkformat.ts"
@@ -1176,22 +1177,37 @@ export class Vault {
       return t.startsWith("/") ? `/${out}` : old.relative ? relativePath(dirOf(rel), out) : out
     }
     const mentions = (text: string) => { const low = text.toLowerCase(); return names.some((n) => low.includes(n)) }
+    const relocated = (p: string) => fwd.get(p) ?? p
+    const updateIcon = (linked: string, fm: Item) => {
+      const was = str(fm.icon)
+      if (moveIcon(was, relocated) === was) return linked
+      let current: Item
+      try { [current] = parseText(linked) } catch { return linked }
+      const name = str(current.icon), icon = moveIcon(name, relocated)
+      return icon === name ? linked : setPropertyText(linked, "icon", icon) ?? linked
+    }
+    const affected = (e: Entry, moved: boolean, map: ReturnType<typeof mapper>) => {
+      const icon = str(e.fm.icon)
+      if (moveIcon(icon, relocated) !== icon) return true
+      const fm = JSON.stringify(e.fm)
+      const hasLinks = (s: string) => s.includes("[[") || s.includes("](")
+      if (!hasLinks(e.body) && !hasLinks(fm)) return false
+      if (!moved && !e.broken && !mentions(e.body) && !mentions(fm)) return false
+      const strings = stringsIn(e.fm)
+      return e.broken || strings === null || mapLinks(e.body, map) !== e.body || strings.some((v) => mapLinks(v, map) !== v)
+    }
     const changed: string[] = []
     let since = performance.now()
     for (const [rel, e] of [...this.entries]) {
       if (performance.now() - since > 20) { await turn(); since = performance.now() }
       const self = back.get(rel) ?? rel
-      const fm = JSON.stringify(e.fm)
-      if (!e.body.includes("[[") && !e.body.includes("](") && !fm.includes("[[") && !fm.includes("](")) continue
-      if (self === rel && !e.broken && !mentions(e.body) && !mentions(fm)) continue
       const map = mapper(self, rel)
-      // (`key: [[X]]` unquoted reads as a list in a list, not text: such a file is read)
-      const fmStrings = stringsIn(e.fm)
-      if (!e.broken && fmStrings !== null && mapLinks(e.body, map) === e.body && fmStrings.every((v) => mapLinks(v, map) === v)) continue
+      if (!affected(e, self !== rel, map)) continue
       const data = await readSoon(this.abs(rel)).catch(() => null)
       let text: string
       try { if (data === null) continue; text = textOf(data) } catch { continue }
-      const neu = mapLinks(text, map)
+      const linked = mapLinks(text, map)
+      const neu = updateIcon(linked, e.fm)
       if (neu === text) continue
       writeText(this.abs(rel), neu)
       changed.push(rel)

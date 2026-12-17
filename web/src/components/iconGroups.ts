@@ -1,3 +1,4 @@
+import { imageName } from "../../../core/imageicons.ts"
 import { imageOf } from "@/core/fileimage"
 import { rawUrl } from "@/core/rawurl"
 import { ICONS_GROUP, RECENT_GROUP, sectionsFor, type Catalog, type Glyph, type Section } from "@/core/glyphs"
@@ -41,7 +42,7 @@ function groupIcons(icons: Glyph[]) {
 
 function picture(f: FileRow): Glyph {
   const { path, mtime } = f
-  return { id: "image:" + path, name: path, kind: "image", group: "Images", words: [],
+  return { id: imageName(path), name: path, kind: "image", group: "Images", words: [],
     image: { path, src: rawUrl(path, { v: mtime }), v: mtime, round: false } }
 }
 
@@ -52,8 +53,8 @@ export function pictures(files: FileRow[]) {
 export function iconGroups(c: Catalog, q: string, source: Source, files: FileRow[], cols: number,
   opts: Parameters<typeof sectionsFor>[2]): Section[] {
   const query = q.trim().toLowerCase()
-  const current = opts.current?.startsWith("image:") ? files.find((f) => "image:" + f.path === opts.current) : undefined
-  const base = sectionsFor(c, q, { ...opts, current: current ? undefined : opts.current })
+  const current = opts.current?.startsWith("image:") ? files.find((f) => imageName(f.path) === opts.current) : undefined
+  const base = sectionsFor(c, q, { ...opts, current: opts.current?.startsWith("image:") ? undefined : opts.current })
   if (source === "Icons") return query ? base.filter((s) => s.name === ICONS_GROUP) : groupIcons(c.icons)
   if (source === "Emoji") return base.filter((s) => s.name !== RECENT_GROUP && s.name !== ICONS_GROUP)
   const matches = query.startsWith(":") ? [] : files.filter((f) => f.path.toLowerCase().includes(query))

@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import type { Store } from "@/core/data"
 import { get } from "@/core/http"
@@ -126,7 +127,7 @@ function IconPreview({ info, meta }: { info: TabInfo; meta: string }) {
   const Icon = info.icon
   return (
     <div className={cn(PLACED, "bg-muted px-3 text-center")}>
-      <Icon className={cn("size-10", !info.tint && "text-muted-foreground", info.iconClassName)} strokeWidth={1.5} style={info.tint ? { color: info.tint } : undefined} />
+      <IconSlot icon={Icon} className={cn("size-10", !info.tint && "text-muted-foreground", info.iconClassName)} strokeWidth={1.5} style={info.tint ? { color: info.tint } : undefined} />
       <span className="max-w-full truncate text-[13px] text-muted-foreground">{meta}</span>
     </div>
   )

@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
-import { fileTree, HTTPError, type OpCtx, OpError, type Param, pathAsSaid, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars, fileTarget, isFileTarget, isViewTarget, tabPath } from "../../../core/plugins.ts"
+import { moveIcon, fileTree, HTTPError, type OpCtx, OpError, type Param, pathAsSaid, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars, fileTarget, isFileTarget, isViewTarget, tabPath } from "../../../core/plugins.ts"
 import { ConfigError, type Item } from "../../../core/vault.ts"
 import { allPanes, blankList, WORKSPACES as MAX, clean, mapPlaces, newGroupId, newPaneId, newTabId, outsideGroups, panesOf, placesIn, placesOf, tabWith, tabWithout, withoutPanes, withoutTabs, type Group, type Pane, type Tab, type TabList, type Workspace } from "../../../core/layout.ts"
 import { describeLooks, lookText, workspaceLook } from "./look.ts"
@@ -239,6 +239,12 @@ function follow(src: string, dst: string | null) {
   const out = list.map((d) => {
     if (!d) return d
     const next: Item = { ...d }
+    const old = str(d.icon) ?? "", icon = moveIcon(old, moved)
+    if (icon !== old) {
+      changed = true
+      if (icon) next.icon = icon
+      else delete next.icon
+    }
     const pins = ownPins(d)
     const pinned = pins && repinList(pins, src, dst)
     if (pins && pinned!.join("\n") !== pins.join("\n")) { changed = true; next.pinned = pinned }

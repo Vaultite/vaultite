@@ -9,7 +9,9 @@ import { pickIcon, type IconAsk } from "@/core/iconask"
 import { capitalize, cn } from "@/lib/utils"
 import { Keys, NoMatches, PaletteFrame } from "@/components/Palette"
 import { t } from "@/core/i18n"
-import { getStore } from "@/core/data"
+import { useStoreWith } from "@/core/data"
+import { useIconImages } from "./iconDraft"
+import { PairControls } from "./IconPair"
 import { IconCrop, type CropSource } from "@/components/IconCrop"
 import { iconGroups, pictures, type Source } from "./iconGroups"
 import { GlyphGrid, GlyphMark } from "@/components/GlyphGrid"
@@ -91,7 +93,7 @@ function useLayout(a: IconAsk, q: string, source: Source, category: string, list
   const [recent] = useState(recentGlyphs)
   const [none] = useState<Glyph | undefined>(() => a.noIcon && { id: NONE, kind: "none", name: a.noIcon.label, words: [], group: "", mark: a.noIcon.mark })
   const cols = useColumns(list, visible)
-  const files = a.imageFor !== undefined ? getStore()?.files.others : undefined
+  const files = useStoreWith((s) => a.imageFor !== undefined ? s?.files.others : undefined)
   const images = useMemo(() => files && pictures(files), [files])
   const current = a.current
   const groups = useMemo(() => {
@@ -184,18 +186,23 @@ function offerUpload(source: Source, q: string, l: Layout, withImages: boolean) 
   return withImages && !q && (source === "All" || source === "Images") && !l.flat.some((g) => g.image)
 }
 
+function showPair(source: Source, mode: string | undefined, enabled: boolean) {
+  return enabled && (source === "Images" || (mode && source === "All"))
+}
+
 function Picker({ a, onClose }: { a: IconAsk; onClose: () => void }) {
   const [q, setQ] = useState("")
   const withImages = a.imageFor !== undefined
   const [source, setSource] = useState<Source>("All")
   const [category, setCategory] = useState("")
-  const [crop, setCrop] = useState<CropSource>()
+  const { editor, controls, mode, current: target, setCrop } = useIconImages(a, onClose, () => { setQ(""); show("Images") })
+  const ask = { ...a, current: target }
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const upload = useRef<HTMLInputElement>(null)
-  const { l, emoji, empty, groups } = useLayout(a, q, source, category, list, !crop)
-  const { current, selected, at, onKey, jump, shown, setShown, setSel, pick } = useNavigation(a, l, JSON.stringify([q, source, category]), list, onClose, setCrop)
-  const show = (next: Source) => {
+  const { l, emoji, empty, groups } = useLayout(ask, q, source, category, list, !editor)
+  const { current, selected, at, onKey, jump, shown, setShown, setSel, pick } = useNavigation(ask, l, JSON.stringify([q, source, category, mode]), list, onClose, setCrop)
+  function show(next: Source) {
     setSource(next)
     setCategory("")
     input.current?.focus()
@@ -203,9 +210,7 @@ function Picker({ a, onClose }: { a: IconAsk; onClose: () => void }) {
   const all = source === "All" && withImages
   const prompt = offerUpload(source, q, l, withImages)
   const placeholder = searchHint(withImages, emoji, source)
-  if (crop) return (
-    <IconCrop source={crop} from={a.imageFor ?? ""} onCancel={() => setCrop(undefined)} onPick={(id) => { onClose(); a.onPick(id) }} />
-  )
+  if (editor) return <IconCrop key={editor.key} {...editor.props} />
   return (
     <PaletteFrame width={withImages ? "max-w-[560px]" : undefined} label={a.title} onClose={onClose} onKeyDown={(e) => { if (e.key === "Tab") e.preventDefault() }}>
       <div className={cn("flex items-center gap-2 pr-3 pl-5", !withImages && "border-b-[0.5px] border-border")}>
@@ -216,6 +221,7 @@ function Picker({ a, onClose }: { a: IconAsk; onClose: () => void }) {
       </div>
       {withImages && <Libraries emoji={emoji} source={source} show={show} upload={upload} groups={groups}
         category={category} filter={(name) => { setCategory(name); input.current?.focus() }} />}
+      {showPair(source, mode, withImages) && <PairControls {...controls} />}
       {!withImages && !q.trim() && l.heads.length > 1 && <Jumps heads={l.heads} shown={shown} onJump={jump} />}
       <GlyphGrid compact={all} list={list} l={l} sel={at} current={current} label={a.title} onHover={setSel} onPick={pick} onShown={setShown}
         more={all ? (name) => show(sourceOf(name)) : undefined}

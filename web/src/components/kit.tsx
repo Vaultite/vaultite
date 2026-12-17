@@ -1,10 +1,10 @@
+import { IconSlot } from "@/core/imageicon"
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type HTMLAttributes, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
 import { ChevronRight, RotateCcw, Search, X, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TryAgain } from "@/components/TryAgain"
 import { ink } from "@/lib/ink"
 import { plain } from "@/core/data"
-import { haptic } from "@/core/haptics"
 import { isDesktop } from "@/core/platform"
 import { copyText } from "@/core/richmd"
 import { useDraft } from "@/core/statefor"
@@ -106,7 +106,7 @@ export function IconTile({ icon: Icon, tint, className, iconClassName }: { icon:
   return (
     <span aria-hidden data-icon-tile style={{ "--tint": tint }}
       className={cn("on-tint grid size-5 shrink-0 place-items-center rounded-[5px] bg-[var(--tint)] bg-linear-to-b from-white/20 to-transparent shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.12)]", className)}>
-      <Icon className={cn("size-[13px]", iconClassName)} strokeWidth={2.25} />
+      <IconSlot icon={Icon} surface="dark" className={cn("size-[13px]", iconClassName)} strokeWidth={2.25} />
     </span>
   )
 }
@@ -129,11 +129,11 @@ export function SheetHead({ icon: Icon, tint, kicker, title, sub, children }: {
     <div className="mb-5">
       {kicker !== undefined && (
         <div className="mb-1 flex items-center gap-1.5 text-[15px] font-semibold" style={{ color: ink(tint) }}>
-          <Icon className="size-[18px] shrink-0" strokeWidth={2.25} />{kicker}
+          <IconSlot icon={Icon} className="size-[18px] shrink-0" strokeWidth={2.25} />{kicker}
         </div>
       )}
       <h2 id="sheet-title" className={cn("text-[24px] leading-[30px] font-bold text-balance break-words", kicker === undefined && "flex items-center gap-2")}>
-        {kicker === undefined && <span className="shrink-0" style={{ color: tint }}><Icon className="size-[22px]" strokeWidth={2.25} /></span>}
+        {kicker === undefined && <span className="shrink-0" style={{ color: tint }}><IconSlot icon={Icon} className="size-[22px]" strokeWidth={2.25} /></span>}
         {kicker === undefined ? <span className="min-w-0">{title}</span> : title}
       </h2>
       {sub && <p className="mt-0.5 text-[15px] leading-[20px] text-muted-foreground">{sub}</p>}
@@ -152,7 +152,7 @@ export function Panel({
     <section className={cn("glass rounded-[12px] p-4", className)}>
       {title && (
         <div className="mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-2" style={{ color: ink(tint ?? "var(--primary)") }}>
-          {Icon && <Icon className="size-[18px]" strokeWidth={2.25} />}
+          {Icon && <IconSlot icon={Icon} className="size-[18px]" strokeWidth={2.25} />}
           <h2 className="flex-1 text-[15px] font-semibold">{title}</h2>
           {action && <div className="ml-auto text-foreground">{action}</div>}
         </div>
@@ -372,32 +372,7 @@ export function SettingRow({ label, sub, stack, below, value, onClick, chevron =
     : <div ref={attach} {...pv?.props} {...rest} className={cls}>{body}</div>
 }
 
-/** A choice of a few, side by side. `big`: a page's tabs, finger-tall on phones; `small`: a sidebar's, at its rows'
- *  size. An option's `count`: how many it has, after its label (none at 0). */
-export function Segmented<T extends string>({ value, options, onChange, label, big, small, className }: {
-  value: T; options: { value: T; label: string; icon?: LucideIcon; count?: number; attrs?: Record<`data-${string}`, string> }[]; onChange: (v: T) => void; label: string; big?: boolean; small?: boolean; className?: string
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} aria-describedby={useContext(Described)} className={cn("flex bg-muted p-[2px]", small ? "rounded-[8px]" : "rounded-[9px]", className)}>
-      {options.map((o) => {
-        const on = o.value === value
-        return (
-          <button key={o.value} type="button" role="radio" aria-checked={on} data-option={o.value} {...o.attrs} onClick={() => { if (!on) haptic("selection"); onChange(o.value) }}
-            className={cn(
-              "relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap transition-[background,box-shadow] duration-(--motion)",
-              small ? "h-6.5 rounded-[6px] px-2.5 text-[12.5px]" : "min-h-8 rounded-[7px] px-4 text-[13px]",
-              big && "max-md:min-h-10 max-md:text-[15px]",
-              on ? cn("bg-card font-semibold dark:bg-[var(--segment-on)]", small ? "shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]")
-                : cn("font-medium", small ? "text-muted-foreground hover:text-foreground" : "text-foreground/80"),
-            )}>
-            {o.icon && <o.icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />}{o.label}
-            {!!o.count && <span className="-ml-0.5 font-medium tabular-nums opacity-60">{o.count}</span>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+export { Segmented } from "./Segmented.tsx"
 
 /** Rows under a heading that folds them (a panel's sections). `keep`: its open state kept on this device, by that name. */
 export function Foldable({ title, count, big, keep, dflt = true, children, ...rest }: {

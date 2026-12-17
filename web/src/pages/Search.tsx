@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react"
 import { CaseSensitive, Ellipsis, FileText, Search as SearchIcon, X } from "lucide-react"
 import { type Store } from "@/core/data"
@@ -220,7 +221,7 @@ export function SearchPage({ store, query, setQuery }: { store: Store; query: st
               <button key={h.id} type="button" data-keyrow onClick={(e) => pick(h, e.metaKey || e.ctrlKey)}
                 onPointerDown={h.file ? (e) => startDrag(e, { from: "row", path: h.file, to: h.file && fileTarget(h.file), label: h.title }) : undefined}
                 className="flex h-7 cursor-pointer items-center gap-2 rounded-[5px] px-1.5 text-left text-[13px] hover:bg-foreground/[0.05] max-md:h-11 max-md:text-[17px]">
-                {fileIcons && <h.icon className="size-4 shrink-0" strokeWidth={2} style={{ color: h.tint }} />}
+                {fileIcons && <IconSlot icon={h.icon} className="size-4 shrink-0" strokeWidth={2} style={{ color: h.tint }} />}
                 <span className="min-w-0 shrink truncate">{marked(h.title, h.marks)}</span>
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">{marked(h.meta, h.metaMarks ?? [])}</span>
                 <span className="shrink-0 text-[12px] text-tertiary">{h.kind}</span>
