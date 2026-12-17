@@ -32,8 +32,8 @@ export function machines(plugin: Plugin, guestUrl: () => string) {
     return got.filter((o) => !!o)
   }
 
-  const othersNow = (fresh = false) => {
-    if (Date.now() - at > (fresh ? 1_000 : 10_000)) { at = Date.now(); others = ask().catch(() => []) }
+  const othersNow = (within = 10_000) => {
+    if (Date.now() - at > within) { at = Date.now(); others = ask().catch(() => []) }
     return others
   }
 
@@ -41,7 +41,7 @@ export function machines(plugin: Plugin, guestUrl: () => string) {
     const url = guestUrl()
     if (url) return { here: url }
     if (ctx?.who.client?.startsWith("machine/")) return null
-    const os = await othersNow(true)
+    const os = await othersNow(1_000)
     const host = os.find((o) => o.same && o.links)
     if (host) return { host: host.m, url: host.links! }
     const via = os.find((o) => o.links)
@@ -65,7 +65,7 @@ export function machines(plugin: Plugin, guestUrl: () => string) {
     if (hit) return hit
     const since = Date.now() - at
     if (since < 1000) await new Promise((ok) => setTimeout(ok, 1000 - since))
-    return find(await othersNow(true))
+    return find(await othersNow(1_000))
   }
 
   return { othersNow, where, passOn, keeper }

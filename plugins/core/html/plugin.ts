@@ -98,7 +98,7 @@ const sharedFolders = () => z.array(z.string()).parse(plugin.service("share:fold
 const inside = (rel: string, folder: string) => rel.startsWith(`${folder}/`)
 async function hostOf(rel: string) {
   if (sharedFolders().some((f) => inside(rel, f))) return null
-  return (await plugin.ask<Host[]>("share:hosts", [], true)).find((h) => (down.get(h.m.id) ?? 0) < Date.now() && h.folders.some((f) => inside(rel, f)))?.m ?? null
+  return (await plugin.ask<Host[]>("share:hosts", [], 1_000)).find((h) => (down.get(h.m.id) ?? 0) < Date.now() && h.folders.some((f) => inside(rel, f)))?.m ?? null
 }
 const down = new Map<string, number>()
 plugin.socket("artifact/shared", (ws, req, { query }) => {

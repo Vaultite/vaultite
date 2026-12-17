@@ -58,8 +58,8 @@ plugin.onChange((paths) => gateway.changed(paths))
 const sharedFolders = () => [...new Set(Object.values(shares()).filter((s) => !expired(s)).map((s) => s.folder))]
 /** The folders shared now (not expired): the vault's other machines type in their notes here, with the guests. */
 plugin.provide("share:folders", sharedFolders)
-/** The vault's other machines that share folders now, and which (`fresh`: asked again unless just asked). */
-plugin.provide("share:hosts", async (fresh?: boolean) => (await others.othersNow(!!fresh)).filter((o) => o.same && o.folders.length).map(({ m, folders }) => ({ m, folders })))
+/** The vault's other machines that share folders now, and which (`within`: asked again when the last answer is older, in ms; 10 s by default). */
+plugin.provide("share:hosts", async (within?: number) => (await others.othersNow(within)).filter((o) => o.same && o.folders.length).map(({ m, folders }) => ({ m, folders })))
 plugin.route("GET", "share/folders", async (req) => {
   await plugin.ownerOnly(req, "The shared folders")
   return { folders: sharedFolders(), links: guestUrl() || null,

@@ -73,7 +73,7 @@ export function bridges(plugin: Plugin, local: (ws: ServedSocket, m: Message, pa
   }
 
   const hostsNow = async () => {
-    const [shared, hub] = await Promise.all([plugin.ask<Host[]>("share:hosts", [], true), plugin.ask<Host | null>("sync:rooms", null)])
+    const [shared, hub] = await Promise.all([plugin.ask<Host[]>("share:hosts", [], 0), plugin.ask<Host | null>("sync:rooms", null)])
     return hub && !shared.some((h) => h.m.id === hub.m.id) ? [...shared, hub] : shared
   }
 

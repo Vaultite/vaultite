@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Sharing: a shared folder's note opened on another of your machines right after you share it types through the
+  sharing machine at once, where it waited up to 30 s.
 - Plugin API 11: a note's page is regions (`note.top`, `note.title`, `note.properties`, `note.body`, `note.end`) that
   plugins `add` to and `wrap`: a portrait around the title (renaming by it still works), a banner above it. `noteTop`
   and `noteEnd` still work, as earlier names of `add["note.top"]` (after the properties) and `add["note.end"]`. A file's
