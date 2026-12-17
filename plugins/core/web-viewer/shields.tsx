@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
-import { EyeOff, FileText, Moon, MousePointerSquareDashed, Paintbrush, Settings2, Shield, ShieldOff, SlidersHorizontal } from "lucide-react"
+import { Eye, EyeOff, FileText, Moon, MousePointerSquareDashed, Paintbrush, Settings2, Shield, ShieldOff, SlidersHorizontal } from "lucide-react"
 import { cell, cn, getStore, menuBelow, notify, notifyError, numberText, op, openFile, openPluginSettings, useStore, webPages, type MenuItem } from "@vaultite"
 import { BLOCKED, onSite, PRESETS, type ElementRule } from "./elements"
 import { siteName, type SiteStyle } from "./sitestyles"
-import { settings } from "./state"
-import { darkPagesOn, editStyle, setDark, setStyled, styleOf } from "./stylestate"
+import { settings, shown } from "./state"
+import { darkPagesOn, setDark, setStyled, styleOf } from "./stylestate"
 import { engine, type PageShields } from "./engine"
 
 const counts = cell(new Map<number, number>())
@@ -81,15 +81,16 @@ function hiddenItems(id: number, site: string, note: ElementRule[], hide: string
   ]
 }
 
-function styleItems(url: string, styles: SiteStyle[], unstyled: string[]): MenuItem[] {
+function styleItems(id: number, url: string, styles: SiteStyle[], unstyled: string[]): MenuItem[] {
   const host = siteName(url)
   if (!host) return []
   const style = styleOf(styles, host)
-  if (!style) return [{ label: "Style this site…", icon: Paintbrush, sep: true, run: () => editStyle(host) }]
+  const edit = { label: style ? "Edit style…" : "Style this site…", icon: Paintbrush, run: () => shown.get(id)?.editStyle() }
+  if (!style) return [{ ...edit, sep: true }]
   const on = !unstyled.includes(style.site)
   return [
-    { label: `Style for ${style.site}`, icon: Paintbrush, checked: on, sep: true, run: () => setStyled(style.site, !on) },
-    { label: "Edit its style…", icon: FileText, run: () => editStyle(style.site) },
+    { label: `Style for ${style.site}`, icon: Eye, checked: on, sep: true, run: () => setStyled(style.site, !on) },
+    edit,
   ]
 }
 
@@ -132,21 +133,19 @@ export function ShieldsButton({ id, url, loading }: { id: number; url: string; l
     reload()
   }
   const menu = (at: HTMLElement): MenuItem[] => [
-    { caption: true, label: !on ? "Shields are off for every site" : !up ? `Nothing is blocked on ${site}`
-      : count ? `${numberText(count)} ${count === 1 ? "request" : "requests"} blocked on this page` : "Nothing blocked on this page", run: () => {} },
     on ? { label: `Shields for ${site}`, icon: Shield, checked: up, run: () => setDown(up) } : { label: "Shields", icon: Shield, checked: false, run: () => turnOn() },
     { label: "Site permissions…", icon: SlidersHorizontal, run: () => {
       const rect = at.getBoundingClientRect()
       void import("./sitemenu").then((m) => m.showPermissions(id, rect))
     } },
     ...hiddenItems(id, site, note, s.hide ?? []),
-    ...styleItems(url, styles, s.unstyled ?? []),
+    ...styleItems(id, url, styles, s.unstyled ?? []),
     ...darkItems(url, s.darkPagesOff ?? []),
     { label: "Browser settings…", icon: Settings2, sep: true, run: () => openPluginSettings("web-viewer", "shields") },
   ]
   const Icon = up ? Shield : ShieldOff
   return (
-    <button type="button" aria-label={up && count > 0 ? `Shields: ${numberText(count)} blocked` : "Shields"} aria-haspopup="menu" data-tip="Shields and site permissions"
+    <button type="button" aria-label="Shields" aria-haspopup="menu" data-tip="Shields and site permissions"
       data-web-shields={up ? "up" : "down"} data-count={count} onClick={(e) => menuBelow(e, menu(e.currentTarget))}
       className={cn("flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] hover:bg-foreground/[0.07] hover:text-foreground",
         up ? "text-muted-foreground" : "text-tertiary")}>

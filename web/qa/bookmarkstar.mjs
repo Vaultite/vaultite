@@ -1,5 +1,5 @@
 // The Browser's bookmark star, as Chrome's (plugins/core/web-viewer/Star.tsx), in the desktop app (Electron) against a
-// page this script serves: outline, then filled with its card (name, folder, Remove), the … menu and ⌘D following it.
+// page this script serves: outline, then filled with its card (name, folder, Remove), and ⌘D.
 // WRITES: the throwaway vault only (its Bookmarks.md).
 //   node web/qa/bookmarkstar.mjs <vault copy>
 import { _electron } from "playwright-core"
@@ -61,9 +61,9 @@ check("a folder picked: the card closes, its line moves under that heading", awa
   && !(await menu().isVisible().catch(() => false)), note())
 
 await win.locator("[data-web-page] [data-web-more]:visible").click()
-check("the … menu says Edit bookmark… with ⌘D", await until(async () => /Edit bookmark…/.test(await menuText()), 3000), await menuText())
-await win.getByRole("menuitem", { name: "Edit bookmark…" }).click()
-check("… which opens the star's card", await until(async () => /Edit bookmark/.test(await menuText()) && await name.isVisible(), 3000), await menuText())
+check("the … menu leaves bookmarking to the star", await until(async () => (await menu().isVisible()) && !/Edit bookmark|Bookmark this page/.test(await menuText()), 3000), await menuText())
+await win.keyboard.press("Escape")
+await star.click()
 await win.getByRole("menuitem", { name: "Remove" }).click()
 check("Remove: the outline again, its line gone, its folder kept", await until(async () => (await star.getAttribute("data-web-star")) === "off" && !note().includes("/notes)"), 5000)
   && note().includes("## Reading\n- [Tide tables]"), note())

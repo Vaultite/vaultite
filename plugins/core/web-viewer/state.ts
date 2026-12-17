@@ -92,6 +92,7 @@ export type Shown = {
   url: () => string
   onState: (s: WebPageState) => void
   clip: () => void
+  editStyle: () => void
   focusAddress: () => void
   inPlayer: () => boolean
 }

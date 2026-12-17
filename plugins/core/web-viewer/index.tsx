@@ -20,7 +20,7 @@ import { focusedPage, focusedPageId, keptTitles, linksInViewer, loadingIn, onScr
 import { agentPage, agentPageOfTab, agentPages, openAsTab, pauseAgents, setAgentPages, working, type AgentPage } from "./agentpages"
 import { AgentsCard, agentsCardShown, showAgentsCard } from "./AgentsCard"
 import { pickElement, useHiddenParts, watchShields } from "./shields"
-import { editStyle, useDarkPages, useLookBackground, useSiteStyles } from "./stylestate"
+import { useDarkPages, useLookBackground, useSiteStyles } from "./stylestate"
 import { Playing } from "./Playing"
 import { downloadCame, DownloadsChip, readDownloads, showDownloads } from "./downloads"
 import { muteItem, pauseItems, pauseSound, watchSoundMarks } from "./soundmarks"
@@ -358,7 +358,7 @@ export default definePlugin({
     { id: "web:block-element", name: "Block an element on this page", when: () => !!webPages?.engine && /^https?:\/\//i.test(focusedPage()?.url() ?? ""),
       run: () => pickElement(focusedPageId()), icon: MousePointerSquareDashed },
     { id: "web:edit-style", name: "Edit this site's style", when: () => !!webPages?.engine && !!hostOf(focusedPage()?.url() ?? ""),
-      run: () => editStyle(focusedPage()?.url() ?? ""), icon: Paintbrush },
+      run: () => focusedPage()?.editStyle(), icon: Paintbrush },
     { id: "web:player", name: "Open current web page as player", nameWhenOn: "Bring current web page back from player", keys: ["Mod+Alt+P"], icon: MonitorPlay,
       when: () => !!webPages?.player && /^https?:\/\//i.test(focusedPage()?.url() ?? ""), on: () => !!focusedPage()?.inPlayer(),
       run: () => setPlayer(focusedPageId(), !focusedPage()?.inPlayer()) },

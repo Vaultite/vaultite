@@ -80,8 +80,8 @@ check("… the bar's Shields button counts it", await until(async () => (await b
 
 await button.click()
 const item = win.locator("[role^=menuitem]", { hasText: /^Shields for 127\.0\.0\.1/ })
-check("the menu says what was blocked and has the site's switch", await until(async () => (await item.count()) === 1, 5000)
-  && (await win.getByText("1 request blocked on this page").count()) === 1, await win.locator("[role=menu]").innerText().catch(() => ""))
+check("the menu has the site's switch without a request count", await until(async () => (await item.count()) === 1, 5000)
+  && (await win.getByText(/blocked on this page/).count()) === 0, await win.locator("[role=menu]").innerText().catch(() => ""))
 check("the address keeps the star and shield without a separate site button", await win.locator("[data-web-star]").count() === 1
   && await win.getByRole("button", { name: /^Site information for / }).count() === 0)
 await win.locator("[role^=menuitem]", { hasText: /^Site permissions/ }).click()

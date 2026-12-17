@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { getStore, notifyError, onLook, op, openInSplit, useStore, webPages, fileTarget } from "@vaultite"
-import { COLORS, FONTS, siteName, styleFile, template, winning, type SiteStyle } from "./sitestyles"
+import { cell, notifyError, onLook, useStore, webPages } from "@vaultite"
+import { COLORS, FONTS, winning, type SiteStyle } from "./sitestyles"
 import { settings } from "./state"
 
 const NONE: never[] = []
@@ -50,12 +50,29 @@ export function useLookBackground() {
 const tell = (vars: string, styles: { site: string; css: string }[]) =>
   Promise.resolve(webPages?.engine?.("sitestyles:set", { vars, styles })).catch(() => {})
 
+const previews = cell<{ site: string; css: string }[]>([])
+
+export function useStylePreview(site: string, css: string | null) {
+  useEffect(() => {
+    if (css === null) return
+    const draft = { site, css }
+    previews.update((all) => [...all, draft])
+    return () => previews.update((all) => all.filter((d) => d !== draft))
+  }, [site, css])
+}
+
 export function useSiteStyles() {
   const styles = useStore().store?.siteStyles ?? NONE
   const off = settings.use().unstyled ?? NONE
   const [vars, setVars] = useState(lookVars)
   useEffect(() => onLook(() => setVars(lookVars())), [])
-  const on = styles.filter((s) => !off.includes(s.site)).map((s) => ({ site: s.site, css: winning(s.css) }))
+  const preview = previews.use()
+  const active = new Map(styles.filter((s) => !off.includes(s.site)).map((s) => [s.site, s.css]))
+  for (const { site, css } of preview) {
+    if (css.trim()) active.set(site, css)
+    else active.delete(site)
+  }
+  const on = Array.from(active, ([site, css]) => ({ site, css: winning(css) }))
   const key = JSON.stringify([vars, on])
   useEffect(() => { if (webPages?.engine) void tell(vars, on) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -90,16 +107,4 @@ export const styleOf = (styles: SiteStyle[], site: string) => styles.filter((s) 
 export function setStyled(site: string, on: boolean) {
   const next = (settings.get().unstyled ?? []).filter((x) => x !== site).concat(on ? [] : [site])
   void settings.set({ unstyled: next.length ? next : null }).catch((e) => notifyError(e, "Couldn't change it"))
-}
-
-export async function editStyle(site: string) {
-  const name = siteName(site)
-  if (!name) return
-  const had = styleOf(getStore()?.siteStyles ?? [], name)
-  const path = had?.path ?? styleFile(name)
-  try {
-    if (!had) await op("web-viewer.style", { site: name, css: template(name) })
-    if ((settings.get().unstyled ?? []).includes(had?.site ?? name)) setStyled(had?.site ?? name, true)
-    openInSplit(fileTarget(path), "right")
-  } catch (e) { notifyError(e, "Couldn't open its style") }
 }
