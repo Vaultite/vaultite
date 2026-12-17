@@ -34,9 +34,11 @@ try {
     (await article.locator("[data-qa-portrait] [data-qa-frame] [data-title-row]").count()) === 1 && (await article.locator("[data-title-row]").count()) === 1 &&
     (await article.locator("[data-qa-frame] [data-qa-subtitle]").count()) === 1)
   check("…and the title row leaves the picture to the wrapper", (await article.locator("[data-title-row] img").count()) === 0)
-  const order = await article.evaluate((a) => [...a.querySelectorAll("[data-qa-banner], [data-title-row], [data-region='note.properties'], [data-qa-met], .cm-editor")]
-    .map((e) => e.matches("[data-qa-banner]") ? "banner" : e.matches("[data-title-row]") ? "title" : e.matches("[data-qa-met]") ? "added" : e.matches(".cm-editor") ? "text" : "properties"))
-  check("added by sort: a banner at 0 above the title, one with no sort after the properties", order.join() === "banner,title,properties,added,text", order)
+  const order = await article.evaluate((a) => [...a.querySelectorAll("[data-qa-banner], [data-title-row], [data-region='note.properties'], [data-qa-earlier], [data-qa-met], .cm-editor, [data-qa-end]")]
+    .map((e) => e.matches("[data-qa-banner]") ? "banner" : e.matches("[data-title-row]") ? "title" : e.matches("[data-qa-earlier]") ? "noteTop" : e.matches("[data-qa-met]") ? "added"
+      : e.matches(".cm-editor") ? "text" : e.matches("[data-qa-end]") ? "noteEnd" : "properties"))
+  check("added by sort: a banner at 0 above the title, one with no sort after the properties", order.join().replace(",noteTop", "").replace(",noteEnd", "") === "banner,title,properties,added,text", order)
+  check("the earlier names: noteTop (sort 0) right after the properties, noteEnd under the text", order.join() === "banner,title,properties,noteTop,added,text,noteEnd", order)
   check("its file's icon in the tree is its portrait", await until(async () => (await page.locator(`[data-tree-path="${DIR}/Alice Park.md"] img[data-file-image="round"]`).count()) > 0, 8000))
   check("backlinks draw the linking file's icon (Bob's portrait)", await until(async () =>
     (await article.locator('[data-links-group="linked"] [data-link-item="Bob Lee"] img[data-file-image]').count()) === 1, 10000))

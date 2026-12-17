@@ -46,8 +46,10 @@
   writes run under `App.hold` (reentrant): call `run`, `callOp` and the API outside any raw `vault.lock`, or they wait
   on themselves.
 - What only the app's source knows (palette commands, panels, page icons) is read in `appsource.ts`: keep it greppable.
-- `API_VERSION` (`version.ts`) changes only for a change that breaks plugins (note it in CHANGELOG.md; raise
-  `MIN_API_VERSION` when old ones can't load).
+- `API_VERSION` (`version.ts`) goes up when the plugin API gains what a plugin may need: one using it says that
+  `apiVersion`, and an older app tells the user to update (note it in CHANGELOG.md). Plugins written for older ones keep
+  running: a renamed definition key stays readable by its earlier name (`withEarlierNames`, web/src/core/regions.ts).
+  `MIN_API_VERSION` goes up only when old ones can't load.
 
 ## Files
 - Binary formats a plugin draws are untrusted: a Word document draws in a shadow root, a book's pages are cleaned of

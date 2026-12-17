@@ -10,6 +10,8 @@ const portraits = definePlugin({
     },
     "note.title": { role: { render: ({ type }) => (type === "person" ? <p data-qa-subtitle style={{ opacity: 0.6, margin: "2px 0 0" }}>Keeper of the lighthouse</p> : null) } },
   },
+  noteTop: { earlier: { sort: 0, render: ({ type }) => (type === "person" ? <p data-qa-earlier>Added by its earlier name</p> : null) } },
+  noteEnd: { end: { render: ({ type }) => (type === "person" ? <p data-qa-end>Under the text</p> : null) } },
   wrap: {
     "note.title": {
       portrait: {
