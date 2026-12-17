@@ -35,3 +35,8 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
   rest in reading order. To make a deck, put each slide's cards in a group and join the groups with arrows.
 - Keep the JSON valid: a canvas that doesn't parse isn't drawn. Sentence case on cards, no emojis.
 - The board's settings (below) are also `GET`/`PUT /api/canvas/settings`.
+- After you reorder or skip groups in Present groups,
+  `vaultitePresentation` on the document holds `order` (group ids) and `hidden` (group ids skipped during playback).
+  New groups follow the ordered ones. Missing ids are ignored. The order of `nodes` still controls stacking.
+- Web cards start as previews. Browse here loads one sandboxed HTTP(S) page until dismissed. A site may disallow
+  embedding. Browsing, zooming and playing a presentation never change the canvas.

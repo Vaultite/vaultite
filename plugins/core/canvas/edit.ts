@@ -99,3 +99,18 @@ export function nameFromText(text: string): string {
   const cut = plain.length > 60 ? plain.slice(0, 60).replace(/\s+\S*$/, "") : plain
   return cut.replace(/^\.+/, "").trim() || "Untitled"
 }
+
+export function arrange(doc: CanvasDoc, ids: Set<string>, layout: "row" | "column"): CanvasDoc {
+  const cards = doc.nodes.filter(n => ids.has(n.id))
+  if (cards.length < 2 || cards.some(n => n.type === "group")) return doc
+  const row = layout === "row"
+  cards.sort((a, b) => row ? a.x - b.x || a.y - b.y : a.y - b.y || a.x - b.x)
+  let x = Math.min(...cards.map(n => n.x)), y = Math.min(...cards.map(n => n.y))
+  const moved = new Map(cards.map(n => {
+    const next = { ...n, x, y }
+    if (row) x += n.width + 60
+    else y += n.height + 60
+    return [n.id, next]
+  }))
+  return { ...doc, nodes: doc.nodes.map(n => moved.get(n.id) ?? n) }
+}

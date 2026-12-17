@@ -70,9 +70,9 @@ export function colorOf(c: unknown): string | null {
 }
 
 // Other canvas apps keep shapes and line styles in `styleAttributes`.
-export const SHAPES: Record<string, string> = { "": "Rectangle", pill: "Pill", circle: "Circle", diamond: "Diamond", parallelogram: "Parallelogram" }
-export const BORDERS: Record<string, string> = { "": "Solid border", dashed: "Dashed border", dotted: "Dotted border", invisible: "No border" }
-export const LINES: Record<string, string> = { "": "Solid line", "long-dashed": "Long dashes", "short-dashed": "Short dashes", dotted: "Dotted line" }
+const SHAPES: Record<string, string> = { "": "Rectangle", pill: "Pill", circle: "Circle", diamond: "Diamond", parallelogram: "Parallelogram" }
+const BORDERS: Record<string, string> = { "": "Solid border", dashed: "Dashed border", dotted: "Dotted border", invisible: "No border" }
+const LINES: Record<string, string> = { "": "Solid line", "long-dashed": "Long dashes", "short-dashed": "Short dashes", dotted: "Dotted line" }
 export function styleOf(x: { styleAttributes?: unknown }, key: "shape" | "border" | "path"): string {
   const v = isObj(x.styleAttributes) ? x.styleAttributes[key] : undefined
   const known = key === "shape" ? SHAPES : key === "border" ? BORDERS : LINES

@@ -1,20 +1,25 @@
+import "./board.css"
+import { useClipboard } from "./clipboard"
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as RDragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as RPointerEvent } from "react"
 import {
-  AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, ArrowLeftRight,
-  ArrowRight, ArrowUpRight, ClipboardPaste, Copy, CopyPlus, FilePlus2, FileText, Globe, Group as GroupIcon, Magnet, Maximize, Minus, MoveRight,
-  ChevronLeft, ChevronRight, Palette, Pencil, Plus, Presentation, Redo2, Scan, Scissors, Shapes, Spline, StickyNote, Trash2, Type, Undo2, Ungroup, X,
+  AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, ArrowLeftRight, ArrowRight, ArrowUpRight,
+  ClipboardPaste, Copy, CopyPlus, FilePlus2, FileText, Globe, Group as GroupIcon, Ellipsis, Hand, MonitorPlay, Presentation, ChevronLeft, Search, Columns3, Rows3, Maximize, Minus, MoveRight, Palette, Pencil, Plus, Redo2, Scan, Scissors, StickyNote, Trash2, Type, Undo2, Ungroup,
 } from "lucide-react"
-import { choose, cn, plainError, createFile, useCommandKeys, dropHighlightEmoji, fileMenu, isDesktop, menuBelow, newNoteFolder, openFile, openMenu, pastedFiles, pluginSettings, saveAttachments, useDropTarget, useZoomTarget, type FormatCtx, type MenuItem } from "@vaultite"
-import { BORDERS, colorOf, COLLAPSED_H, hiddenIn, LINES, newId, parseCanvas, PRESET_NAMES, SHAPES, styleOf, withStyle, type CanvasDoc, type CanvasEdge, type CanvasNode, type Known, type Side } from "./codec"
-import { align, copyText, directionOf, duplicate, insert, isUrl, nameFromText, pastedCanvas, remove, reverse, setDirection, slice, ungroup, withContents, type Align, type Direction } from "./edit"
-import { anchor, bounds, DIRS, fitView, nearestSide, overlaps, placeFrom, resizeBox, SIDES, snapMove, within, zoomAbout, type Box, type Dir, type Guide, type Pt, type View } from "./geometry"
+import { choose, cn, snippet, createFile, useCommandKeys, dropHighlightEmoji, fileMenu, isDesktop, menuBelow, newNoteFolder, openFile, openMenu, pluginSettings, useDropTarget, type FormatCtx, type MenuItem } from "@vaultite"
+import { colorOf, COLLAPSED_H, hiddenIn, newId, PRESET_NAMES, type CanvasDoc, type CanvasEdge, type CanvasNode, type Known, type Side } from "./codec"
+import { align, arrange, directionOf, duplicate, nameFromText, remove, reverse, setDirection, ungroup, withContents, type Align, type Direction } from "./edit"
+import { anchor, bounds, DIRS, fitView, landingSide, connectionTarget, center, overlaps, placeFrom, resizeBox, SIDES, snapMove, within, zoomAbout, type Box, type Dir, type Guide, type Pt, type View } from "./geometry"
 import { Card, Group, type CardEvents } from "./Card"
 import { Edge, Preview } from "./Edges"
 import { edgePath, fileSize, isImage, isNote, px } from "./look"
-import { registerBoard, typing, type BoardKeys } from "./keys"
+import { typing } from "./keys"
 import { useBoardDoc } from "./doc"
-import { LabelEditor, Tool } from "./parts"
-import { usePresenting } from "./presenting"
+import { LabelEditor } from "./parts"
+import { isWeb, placement, type Placement } from "./placement"
+import { Colours, DropPreview, InsertTools, Tool } from "./Controls"
+import { SlideList, Presenter } from "./Presentation"
+import { deckOf, setSlides } from "./present"
+import { useCamera } from "./camera"
 import { useView, useWheel } from "./view"
 
 const SNAP_PX = 6, K_ONE: CSSProperties & Record<"--k", number> = { "--k": 1 }
@@ -26,9 +31,11 @@ type Drag =
   | { kind: "pan"; sx: number; sy: number; view: View; moved: boolean }
   | { kind: "move"; sx: number; sy: number; start: Map<string, Pt>; box: Box; others: Box[]; base: CanvasDoc; moved: boolean; wasSelected: boolean; id: string; touch: boolean }
   | { kind: "resize"; id: string; dir: Dir; sx: number; sy: number; start: Box; others: Box[]; base: CanvasDoc; image: boolean }
-  | { kind: "connect"; from: string; side: Side; to: Pt; over: string | null }
+  | { kind: "connect"; start: Pt; from: string; side: Side; to: Pt; over: string | null }
   | { kind: "end"; edge: string; end: "from" | "to"; to: Pt; over: string | null }
   | { kind: "marquee"; x0: number; y0: number; x1: number; y1: number; add: Set<string> }
+
+const movingCard = (drag: Drag | null, id: string) => drag?.kind === "move" && drag.moved && drag.start.has(id)
 
 type Editing = { kind: "text" | "file" | "label" | "edge"; id: string } | null
 
@@ -36,10 +43,17 @@ const NEW = Symbol("new card")
 
 export default function Board({ store, text, editable, onChange, place, path }: FormatCtx) {
   const embed = place === "embed"
-  const interactive = !embed
-  const fitKeys = useCommandKeys("canvas:fit", true), zoom100Keys = useCommandKeys("canvas:zoom-100", true)
-  const { doc, setDoc, error, setError, docRef, last, undo, redo, setHistory, live, commit } = useBoardDoc(text, editable, onChange)
+  const [present, setPresent] = useState<string | null>(null)
+  const [list, setList] = useState(false)
+  const [colours, setColours] = useState(false)
+  const [hand, setHand] = useState(false)
+  const [page, setPage] = useState<{ id: string; url: string; view: View } | null>(null)
+  const interactive = !embed && !present
   const [sel, setSel] = useState<Set<string>>(new Set())
+  const { doc, setDoc, error, docRef, undo, redo, setHistory, remember, live, commit } = useBoardDoc(text, editable, onChange, setSel)
+  const byId = useMemo(() => new Map(doc.nodes.map((n) => [n.id, n])), [doc])
+  const hidden = useMemo(() => hiddenIn(doc), [doc])
+  const connectable = useMemo(() => doc.nodes.filter(n => !hidden.has(n.id)).map(n => n.collapsed === true ? { ...n, height: COLLAPSED_H } : n), [doc, hidden])
   const [selEdge, setSelEdge] = useState<string | null>(null)
   const [editing, setEditingState] = useState<Editing>(null)
   const editingRef = useRef<Editing>(null)
@@ -56,19 +70,6 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const snapToGrid = settings.snapToGrid !== false, snapToObjects = settings.snapToObjects !== false
   const setSetting = (patch: Settings) => void canvasSettings.set(patch).catch(() => {})
 
-  useEffect(() => {
-    if (text === last.current) return
-    last.current = text
-    try {
-      const next = parseCanvas(text)
-      docRef.current = next
-      setDoc(next)
-      setError(null)
-      setSel((s) => new Set([...s].filter((id) => next.nodes.some((n) => n.id === id))))
-      if (embed) fitted.current = false
-    } catch (e) { setError(plainError(e).reason ?? "") }
-  }, [text, embed, last, setDoc, setError, docRef])
-
   const step = (back: boolean) => {
     endEdit()
     const from = back ? undo.current : redo.current, to = back ? redo.current : undo.current
@@ -79,64 +80,38 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     setHistory((h) => h + 1)
   }
 
-  const { box, stage, zoomLabel, viewRef, win, winRef, cull, bar, barAt, placeBar, paint, anim, setView, animateTo } = useView()
+  const camera = useView()
+  const { box, stage, zoomLabel, viewRef, win, winRef, bar, positionBar, stopAnimation, setView, animateTo } = camera
+  const { size, fitAll, fitSelection, zoomBy, zoomTo100, toWorld, viewCentre, pastePoint } =
+    useCamera(camera, { doc, docRef, embed, fitted, sel, selEdge, lastPointer })
 
-  const fitKey = embed ? doc : null
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el) return
-    const fit = () => {
-      const r = el.getBoundingClientRect()
-      if (!r.width || !r.height) return
-      if (fitted.current && !embed) { cull(); return }
-      fitted.current = true
-      viewRef.current = fitView(docRef.current.nodes, r.width, r.height, embed ? 16 : 48, 1)
-      paint()
-      cull()
-    }
-    fit()
-    const ro = new ResizeObserver(() => { if (embed) fitted.current = false; fit() })
-    ro.observe(el)
-    return () => ro.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [embed, fitKey])
-
-  const size = () => { const r = box.current!.getBoundingClientRect(); return { w: r.width, h: r.height } }
-  const fitAll = () => { const { w, h } = size(); animateTo(fitView(docRef.current.nodes, w, h, 48, 1)) }
-  const fitSelection = () => {
-    const e = selEdge ? docRef.current.edges.find((x) => x.id === selEdge) : null
-    const chosen = docRef.current.nodes.filter((n) => (e ? n.id === e.fromNode || n.id === e.toNode : sel.has(n.id)))
-    if (!chosen.length) return fitAll()
+  const locate = (n: CanvasNode) => {
     const { w, h } = size()
-    animateTo(fitView(chosen, w, h, 80, 1.5))
+    setList(false)
+    setHand(false)
+    setColours(false)
+    select([n.id])
+    animateTo(fitView([n], w, h, Math.min(80, w / 6), 1.5))
+    focusBoard()
   }
-  const zoomBy = (f: number) => { const { w, h } = size(); animateTo(zoomAbout(viewRef.current, viewRef.current.k * f, w / 2, h / 2)) }
-  const zoomTo100 = () => { const { w, h } = size(); animateTo(zoomAbout(viewRef.current, 1, w / 2, h / 2)) }
-  const { slides, slide, showSlide, endPresenting } = usePresenting(doc, size, animateTo, fitAll)
-  const present = () => { setSel(new Set()); setSelEdge(null); setEditing(null); showSlide(0); box.current?.focus() }
-  const keyed = useRef<BoardKeys | null>(null)
-  keyed.current = {
-    box: box.current,
-    pan: (dx, dy) => { const v = viewRef.current; setView({ ...v, x: v.x - dx, y: v.y - dy }) },
-    zoom: zoomBy, fit: fitAll, fitSelection, zoom100: zoomTo100, selected: () => sel.size > 0 || !!selEdge,
-  }
-  useEffect(() => registerBoard(() => ({ ...keyed.current!, box: box.current })), [box])
-  useZoomTarget(box, (step) => { if (step) zoomBy(step > 0 ? 1.25 : 0.8); else zoomTo100(); return null }, { fit: fitAll, keyboardIn: embed })
-
-  const toWorld = (cx: number, cy: number): Pt => {
-    const r = box.current!.getBoundingClientRect(), v = viewRef.current
-    return { x: (cx - r.left - v.x) / v.k, y: (cy - r.top - v.y) / v.k }
-  }
+  const findCard = () => choose({
+    title: "Find on canvas", placeholder: "Find a group, card, file or link",
+    items: doc.nodes.map(n => ({
+      id: n.id, detail: n.type,
+      label: n.type === "group" ? String(n.label || "Group") : n.type === "file" ? String(n.file)
+        : n.type === "link" ? String(n.url) : snippet(String(n.text ?? "")) || "Empty card",
+    })),
+    onPick: item => { const n = docRef.current.nodes.find(n => n.id === item.id); if (n) locate(n) },
+  })
+  const slides = useMemo(() => deckOf(doc), [doc])
+  const play = slides.filter(s => !s.hidden)
+  if (list && !slides.length) setList(false)
+  if (present && !play.length) setPresent(null)
   const nodeAt = (p: Pt, except?: string) => {
     const hide = hiddenIn(docRef.current)
     const h = (n: CanvasNode) => (n.collapsed === true ? COLLAPSED_H : n.height)
     const ns = docRef.current.nodes.filter((n) => n.id !== except && !hide.has(n.id) && p.x >= n.x && p.x <= n.x + n.width && p.y >= n.y && p.y <= n.y + h(n))
     return ns.findLast((n) => n.type !== "group") ?? ns[ns.length - 1] ?? null
-  }
-  const viewCentre = (): Pt => { const r = box.current!.getBoundingClientRect(); return toWorld(r.left + r.width / 2, r.top + r.height / 2) }
-  const pastePoint = (): Pt => {
-    const p = lastPointer.current, r = box.current?.getBoundingClientRect()
-    return p && r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom ? toWorld(p.x, p.y) : viewCentre()
   }
   const taken = () => new Set([...docRef.current.nodes.map((n) => n.id), ...docRef.current.edges.map((e) => e.id)])
   const focusBoard = () => box.current?.focus({ preventScroll: true })
@@ -154,7 +129,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     }
     const base = editBase.current
     editBase.current = null
-    if (base && base !== NEW && base !== docRef.current) { undo.current.push(base); redo.current = []; setHistory((x) => x + 1) }
+    if (base && base !== NEW && base !== docRef.current) { remember(base) }
   }
   const beginEdit = (n: CanvasNode) => {
     if (!editable) return
@@ -166,29 +141,63 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     setEditing({ kind, id: n.id })
   }
 
-  const events = useRef<CardEvents>(null!)
-  events.current = {
-    typed: (id, t) => {
-      editBase.current ??= docRef.current
-      live({ ...docRef.current, nodes: docRef.current.nodes.map((n) => (n.id === id ? { ...n, text: t } : n)) })
-    },
-    done: (id) => { if (editingRef.current?.id === id) { endEdit(); focusBoard() } },
-    open: (n, newTab) => openNode(n, newTab),
-  }
-  const labelDone = useRef<(id: string, t: string | null) => void>(null!)
-  labelDone.current = (id, t) => {
-    setEditing(null)
+  if (page && (byId.get(page.id)?.type !== "link" || byId.get(page.id)?.url !== page.url)) setPage(null)
+  const closePage = () => {
+    if (page) animateTo(page.view)
+    setPage(null)
     focusBoard()
-    const n = docRef.current.nodes.find((x) => x.id === id)
-    if (n && t !== null && t !== String(n.label ?? "")) patchNode(id, { label: t })
   }
+  const webBox = (n: CanvasNode) => {
+    const { w, h } = size()
+    const width = Math.min(900, Math.max(320, w - 64)), height = Math.min(700, Math.max(300, h - 110))
+    return { ...n, x: center(n).x - width / 2, y: center(n).y - height / 2, width, height }
+  }
+  const browse = (n: CanvasNode) => {
+    const { w, h } = size()
+    setPage({ id: n.id, url: String(n.url), view: viewRef.current })
+    select([n.id])
+    animateTo(fitView([webBox(n)], w, h - 30, 18))
+    focusBoard()
+  }
+  function patchNode(id: string, patch: Partial<CanvasNode>) {
+    const d = docRef.current
+    commit({ ...d, nodes: d.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)) })
+  }
+  function openNode(n: CanvasNode, newTab = false) {
+    if (n.type === "file" && n.file) openFile(String(n.file), { newTab })
+    else if (n.type === "link" && n.url && /^https?:/i.test(String(n.url))) window.open(String(n.url), "_blank", "noopener,noreferrer")
+  }
+
+  const events = useRef<CardEvents>(null!)
+  useLayoutEffect(() => {
+    events.current = {
+      closePage,
+      typed: (id, t) => {
+        editBase.current ??= docRef.current
+        live({ ...docRef.current, nodes: docRef.current.nodes.map((n) => (n.id === id ? { ...n, text: t } : n)) })
+      },
+      done: (id) => { if (editingRef.current?.id === id) { endEdit(); focusBoard() } },
+      open: (n, newTab) => openNode(n, newTab),
+    }
+  })
+  const labelDone = useRef<(id: string, t: string | null) => void>(null!)
+  useLayoutEffect(() => {
+    labelDone.current = (id, t) => {
+      setEditing(null)
+      focusBoard()
+      const n = docRef.current.nodes.find((x) => x.id === id)
+      if (n && t !== null && t !== String(n.label ?? "")) patchNode(id, { label: t })
+    }
+  })
   const onGroupLabel = useCallback((id: string, t: string | null) => labelDone.current(id, t), [])
   const toggleGroup = useRef((_id: string) => {})
-  toggleGroup.current = (id: string) => {
-    const d = docRef.current
-    setSel(new Set())
-    commit({ ...d, nodes: d.nodes.map((n) => { if (n.id !== id) return n; const y = { ...n }; if (n.collapsed === true) delete y.collapsed; else y.collapsed = true; return y }) })
-  }
+  useLayoutEffect(() => {
+    toggleGroup.current = (id: string) => {
+      const d = docRef.current
+      setSel(new Set())
+      commit({ ...d, nodes: d.nodes.map((n) => { if (n.id !== id) return n; const y = { ...n }; if (n.collapsed === true) delete y.collapsed; else y.collapsed = true; return y }) })
+    }
+  })
   const onGroupToggle = useCallback((id: string) => toggleGroup.current(id), [])
 
   const addNode = (node: Omit<Known<CanvasNode>, "id">, opts: { edit?: boolean; from?: { id: string; side: Side; toSide: Side } } = {}) => {
@@ -230,7 +239,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const addLink = (at?: Pt) => pickLink((url) => addLinkAt(url, at ?? viewCentre()))
   const addGroup = (at?: Pt) => {
     const chosen = docRef.current.nodes.filter((n) => sel.has(n.id))
-    const b = bounds(chosen)
+    const b = at ? null : bounds(chosen)
     const c = at ?? viewCentre()
     const g = b ? { x: b.x0 - 40, y: b.y0 - 60, width: b.x1 - b.x0 + 80, height: b.y1 - b.y0 + 100 } : { x: c.x - 250, y: c.y - 180, width: 500, height: 360 }
     addNode({ type: "group", label: "Group", ...g }, { edit: true })
@@ -268,25 +277,6 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     return [{ label: "No colour", checked: !current, run: () => recolour(null) },
       ...Object.entries(PRESET_NAMES).map(([id, label]) => ({ label, checked: current === id, run: () => recolour(id) }))]
   }
-  const restyle = (key: "shape" | "border" | "path", value: string) => {
-    const d = docRef.current
-    if (selEdge) commit({ ...d, edges: d.edges.map((e) => (e.id === selEdge ? withStyle(e, key, value) : e)) })
-    else commit({ ...d, nodes: d.nodes.map((n) => (sel.has(n.id) ? withStyle(n, key, value) : n)) })
-  }
-  const styleItems = (): MenuItem[] => {
-    if (selEdge) {
-      const e = doc.edges.find((x) => x.id === selEdge), now = e ? styleOf(e, "path") : ""
-      return Object.entries(LINES).map(([v, label]) => ({ label, checked: now === v, run: () => restyle("path", v) }))
-    }
-    const first = doc.nodes.find((n) => sel.has(n.id) && n.type !== "group") ?? doc.nodes.find((n) => sel.has(n.id))
-    const shape = first ? styleOf(first, "shape") : "", border = first ? styleOf(first, "border") : ""
-    return [...Object.entries(SHAPES).map(([v, label]) => ({ label, checked: shape === v, run: () => restyle("shape", v) })),
-      ...Object.entries(BORDERS).map(([v, label], i) => ({ label, checked: border === v, sep: i === 0, run: () => restyle("border", v) }))]
-  }
-  function patchNode(id: string, patch: Partial<CanvasNode>) {
-    const d = docRef.current
-    commit({ ...d, nodes: d.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)) })
-  }
   const patchEdge = (id: string, change: (e: CanvasEdge) => CanvasEdge) => {
     const d = docRef.current
     commit({ ...d, edges: d.edges.map((e) => (e.id === id ? change(e) : e)) })
@@ -306,7 +296,11 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const alignItems = (): MenuItem[] => {
     const a = (how: Align) => () => commit(align(docRef.current, sel, how))
     return [
-      { label: "Left", icon: AlignStartVertical, run: a("left") }, { label: "Centre", icon: AlignCenterVertical, run: a("center") }, { label: "Right", icon: AlignEndVertical, run: a("right") },
+      ...(!doc.nodes.some(n => sel.has(n.id) && n.type === "group") ? [
+        { label: "Arrange in a row", icon: Columns3, run: () => commit(arrange(docRef.current, sel, "row")) },
+        { label: "Arrange in a column", icon: Rows3, run: () => commit(arrange(docRef.current, sel, "column")) },
+      ] : []),
+      { label: "Left", sep: true, icon: AlignStartVertical, run: a("left") }, { label: "Centre", icon: AlignCenterVertical, run: a("center") }, { label: "Right", icon: AlignEndVertical, run: a("right") },
       { label: "Top", icon: AlignStartHorizontal, sep: true, run: a("top") }, { label: "Middle", icon: AlignCenterHorizontal, run: a("middle") }, { label: "Bottom", icon: AlignEndHorizontal, run: a("bottom") },
     ]
   }
@@ -324,72 +318,40 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       commit({ ...d, nodes: d.nodes.map((x) => { if (x.id !== n.id) return x; const { text: _t, ...rest } = x; return { ...rest, type: "file", file: f.path } }) })
     } catch {}
   }
-  function openNode(n: CanvasNode, newTab = false) {
-    if (n.type === "file" && n.file) openFile(String(n.file), { newTab })
-    else if (n.type === "link" && n.url && /^https?:/i.test(String(n.url))) window.open(String(n.url), "_blank", "noopener,noreferrer")
-  }
+  const { selectionText, cutSelection, pasteFiles, pasteFromMenu } = useClipboard({
+    docRef, commit, select, store, path, sel, editable, enabled: interactive && !page,
+    pastePoint, addNode, addFileAt, addLinkAt, box,
+  })
 
-  const selectionText = () => copyText(slice(docRef.current, withContents(docRef.current, sel)))
-  const cutSelection = () => { commit(remove(docRef.current, withContents(docRef.current, sel))); setSel(new Set()) }
-  const pasteText = (t: string, at = pastePoint()) => {
-    const part = pastedCanvas(t)
-    if (part) {
-      const b = bounds(part.nodes)!
-      const { doc: next, ids } = insert(docRef.current, part, Math.round(at.x - (b.x0 + b.x1) / 2), Math.round(at.y - (b.y0 + b.y1) / 2))
-      commit(next)
-      select(ids)
-    } else if (isUrl(t)) addLinkAt(t.trim(), at)
-    else if (t.trim()) {
-      const lines = t.trim().split("\n").length
-      addNode({ type: "text", text: t.trim(), x: Math.round(at.x - 150), y: Math.round(at.y - 40), width: 300, height: Math.min(480, 34 + lines * 21) })
-    }
+  const othersThan = (moving: Set<string>) => {
+    const w = winRef.current
+    return docRef.current.nodes.filter((n) => !moving.has(n.id) && (!w || overlaps(n, w)))
   }
-  const pasteFiles = async (files: File[], at = pastePoint()) => {
-    try {
-      const paths = await saveAttachments(store, path, files)
-      paths.forEach((p, i) => addFileAt(p, { x: at.x + i * 40, y: at.y + i * 40 }))
-    } catch {}
-  }
-  const pasteFromMenu = async (at: Pt) => {
-    try {
-      for (const it of await navigator.clipboard.read()) {
-        const img = it.types.find((t) => t.startsWith("image/"))
-        if (img) { const b = await it.getType(img); await pasteFiles([new File([b], `Pasted image.${img.split("/")[1] ?? "png"}`, { type: img })], at); return }
-      }
-      pasteText(await navigator.clipboard.readText(), at)
-    } catch {}
-  }
-  const clip = useRef({ copy: (_e: ClipboardEvent) => {}, cut: (_e: ClipboardEvent) => {}, paste: (_e: ClipboardEvent) => {} })
-  clip.current = {
-    copy: (e) => { if (sel.size && e.clipboardData) { e.preventDefault(); e.clipboardData.setData("text/plain", selectionText()) } },
-    cut: (e) => { if (editable && sel.size && e.clipboardData) { e.preventDefault(); e.clipboardData.setData("text/plain", selectionText()); cutSelection() } },
-    paste: (e) => {
-      if (!editable || !e.clipboardData) return
-      e.preventDefault()
-      const files = pastedFiles(e.clipboardData)
-      if (files.length) void pasteFiles(files)
-      else pasteText(e.clipboardData.getData("text/plain"))
-    },
-  }
-  useEffect(() => {
-    if (embed) return
-    const mine = () => { const a = document.activeElement; return !!box.current && !!a && box.current.contains(a) && !typing(a) }
-    const on = (k: "copy" | "cut" | "paste") => (e: ClipboardEvent) => { if (mine()) clip.current[k](e) }
-    const copy = on("copy"), cut = on("cut"), paste = on("paste")
-    document.addEventListener("copy", copy); document.addEventListener("cut", cut); document.addEventListener("paste", paste)
-    return () => { document.removeEventListener("copy", copy); document.removeEventListener("cut", cut); document.removeEventListener("paste", paste) }
-  }, [embed, box])
-
   const dropId = `canvas:${useId()}`
-  useDropTarget<Pt>(dropId, (item, x, y, el) => (editable && !embed && item.path && !item.folder && item.path !== path && el && box.current?.contains(el) ? { x, y } : null),
-    (item, at) => { if (item.path) addFileAt(item.path, toWorld(at.x, at.y)) }, { hint: () => "Add to canvas" })
+  const canDrop = editable && interactive && !page
+  const insertTools = { text: addCard, group: addGroup, link: addLink, file: addFile }
+  useDropTarget<Placement>(dropId, (item, x, y, el) => {
+    if (!canDrop || item.folder || item.path === path || !el || !box.current?.contains(el) || el.closest("[data-canvas-toolbar]")) return null
+    const hit = placement(item, toWorld(x, y))
+    if (!hit) return null
+    const { dx, dy } = snapMove(hit.box, othersThan(new Set()), { grid: snapToGrid, objects: snapToObjects, tol: SNAP_PX / viewRef.current.k })
+    hit.box.x += dx
+    hit.box.y += dy
+    return hit
+  }, (_, hit) => {
+    setHand(false)
+    setList(false)
+    const at = center(hit.box)
+    if (hit.file) addFileAt(hit.file, at)
+    else insertTools[hit.kind](at)
+  }, { hint: () => "Add to canvas" })
   const onDragOver = (e: RDragEvent) => {
-    if (!editable || embed) return
+    if (!canDrop) return
     const types = [...e.dataTransfer.types]
     if (types.includes("Files") || types.includes("text/uri-list")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy" }
   }
   const onDrop = (e: RDragEvent) => {
-    if (!editable || embed) return
+    if (!canDrop) return
     const at = toWorld(e.clientX, e.clientY)
     const files = [...e.dataTransfer.files]
     if (files.length) { e.preventDefault(); void pasteFiles(files, at); return }
@@ -400,47 +362,130 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const pts = useRef(new Map<number, Pt>())
   const pinch = useRef<{ d: number; c: Pt } | null>(null)
   const setD = (d: Drag | null) => { dragRef.current = d; setDrag(d) }
-  const othersThan = (moving: Set<string>) => {
-    const w = winRef.current
-    return docRef.current.nodes.filter((n) => !moving.has(n.id) && (!w || overlaps(n, w)))
-  }
   const snapOpts = (e: { metaKey: boolean; ctrlKey: boolean }) => {
     const off = e.metaKey || e.ctrlKey
     return { grid: snapToGrid && !off, objects: snapToObjects && !off, tol: SNAP_PX / viewRef.current.k }
   }
 
+  const grabCard = (e: RPointerEvent<HTMLDivElement>, nodeEl: HTMLElement, pan: () => void) => {
+    const id = nodeEl.dataset.canvasNode!
+    endEdit()
+    setSelEdge(null)
+    const wasSelected = sel.has(id)
+    let next = e.shiftKey || wasSelected ? new Set(sel) : new Set<string>()
+    if (e.shiftKey && wasSelected) next.delete(id); else next.add(id)
+    if (!next.size) { setSel(next); return }
+    if (!editable) { setSel(next); pan(); return }
+    const base = docRef.current
+    if (e.altKey) {
+      const copy = duplicate(base, next, 0, 0)
+      docRef.current = copy.doc
+      setDoc(copy.doc)
+      next = copy.ids
+    }
+    setSel(next)
+    const now = docRef.current
+    const ids = withContents(now, next)
+    const moving = new Map<string, Pt>()
+    for (const n of now.nodes) if (ids.has(n.id)) moving.set(n.id, { x: n.x, y: n.y })
+    const b = bounds(now.nodes.filter((n) => moving.has(n.id)))!
+    setD({ kind: "move", sx: e.clientX, sy: e.clientY, start: moving, box: { x: b.x0, y: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0 },
+      others: othersThan(ids), base, moved: false, wasSelected, id, touch: e.pointerType !== "mouse" })
+    return
+  }
+  const grabHandle = (e: RPointerEvent<HTMLDivElement>, handle: HTMLElement) => {
+    endEdit()
+    const id = handle.dataset.for!, kind = handle.dataset.handle!
+    if (kind.startsWith("edge-")) {
+      setD({ kind: "end", edge: id, end: kind === "edge-from" ? "from" : "to", to: toWorld(e.clientX, e.clientY), over: null })
+    } else if (kind.startsWith("resize-")) {
+      const n = docRef.current.nodes.find((x) => x.id === id)!, dir = DIRS.find((x) => x === kind.slice(7)) ?? "se"
+      setD({ kind: "resize", id, dir, sx: e.clientX, sy: e.clientY, start: { x: n.x, y: n.y, width: n.width, height: n.height },
+        others: othersThan(new Set([id])), base: docRef.current, image: n.type === "file" && isImage(String(n.file ?? "")) })
+    } else { const side = SIDES.find((x) => x === kind); if (side) setD({ kind: "connect", start: toWorld(e.clientX, e.clientY), from: id, side, to: toWorld(e.clientX, e.clientY), over: null }) }
+    e.stopPropagation()
+    return
+  }
+  const dragConnection = (e: RPointerEvent<HTMLDivElement>, d: Extract<Drag, { kind: "connect" | "end" }>) => {
+    const p = toWorld(e.clientX, e.clientY)
+    const edge = d.kind === "end" ? docRef.current.edges.find(x => x.id === d.edge) : null
+    const except = d.kind === "connect" ? d.from : (d.end === "to" ? edge?.fromNode : edge?.toNode)
+    const over = connectionTarget(connectable, p, except ?? "", 14 / viewRef.current.k)
+    setD({ ...d, to: p, over: over?.id ?? null })
+  }
+  const joinCards = (e: RPointerEvent<HTMLDivElement>, d: Extract<Drag, { kind: "connect" }>) => {
+    const from = docRef.current.nodes.find((n) => n.id === d.from)
+    if (!from) return
+    if (d.over) {
+      const to = docRef.current.nodes.find((n) => n.id === d.over)
+      if (!to) return
+      const edge: CanvasEdge = { id: newId(taken()), fromNode: from.id, fromSide: d.side, toNode: to.id, toSide: landingSide(to, d.to, anchor(from, d.side)) }
+      commit({ ...docRef.current, edges: [...docRef.current.edges, edge] })
+      setSelEdge(edge.id)
+      setSel(new Set())
+    } else {
+      const a = anchor(from, d.side)
+      if (Math.hypot(d.to.x - d.start.x, d.to.y - d.start.y) * viewRef.current.k < 4) {
+        const delta = { right: [1, 0], left: [-1, 0], top: [0, -1], bottom: [0, 1] }[d.side]
+        const p = { x: a.x + 80 * delta[0], y: a.y + 80 * delta[1] }
+        const next = placeFrom(p, a, 250, 60)
+        const card = addNode({ type: "text", text: "", ...next.box }, { edit: true, from: { id: from.id, side: d.side, toSide: next.side } })
+        const { w, h } = size(), v = viewRef.current
+        const dx = Math.max(0, 24 - v.x - card.x * v.k) - Math.max(0, v.x + (card.x + card.width) * v.k - w + 24)
+        const dy = Math.max(0, 48 - v.y - card.y * v.k) - Math.max(0, v.y + (card.y + card.height) * v.k - h + 72)
+        if (dx || dy) animateTo({ ...v, x: v.x + dx, y: v.y + dy })
+      } else if (Math.hypot(d.to.x - a.x, d.to.y - a.y) * viewRef.current.k > 30) connectInto(from, d.side, d.to, { x: e.clientX, y: e.clientY })
+    }
+  }
+  const reattach = (d: Extract<Drag, { kind: "end" }>) => {
+    const edge = docRef.current.edges.find((x) => x.id === d.edge)
+    const over = d.over ? docRef.current.nodes.find((n) => n.id === d.over) : null
+    const other = edge ? (d.end === "from" ? edge.toNode : edge.fromNode) : null
+    if (edge && over && over.id !== other) {
+      const fixed = edgeOf(edge.id)
+      if (!fixed) return
+      const side = landingSide(over, d.to, d.end === "to" ? fixed.pa : fixed.pb)
+      patchEdge(edge.id, (x) => (d.end === "from" ? { ...x, fromNode: over.id, fromSide: side } : { ...x, toNode: over.id, toSide: side }))
+    }
+  }
+  const finishMove = (e: RPointerEvent<HTMLDivElement>, d: Extract<Drag, { kind: "move" }>) => {
+    if (d.moved) commit(docRef.current, d.base)
+    else {
+      if (docRef.current !== d.base) { docRef.current = d.base; setDoc(d.base); setSel(new Set([d.id])) }
+      const n = docRef.current.nodes.find((x) => x.id === d.id)
+      // Phones have no double-click: a tap on a selected card edits it.
+      if (n && d.touch && d.wasSelected && (n.type === "text" || n.type === "group" || isNote(n))) beginEdit(n)
+      else if (n && !e.shiftKey && d.wasSelected && sel.size > 1) select([n.id])
+    }
+  }
   const onDown = (e: RPointerEvent<HTMLDivElement>) => {
-    if (embed) return
-    if (anim.current) { cancelAnimationFrame(anim.current); anim.current = 0 }
     const target = e.target instanceof Element ? e.target : e.currentTarget
+    if (!interactive || target.closest("[data-canvas-toolbar]")) return
+    if (page) {
+      if (!target.closest("[data-browsing]")) closePage()
+      return
+    }
+    stopAnimation()
     if (e.pointerType === "mouse" && e.button === 2) return
-    if (target.closest("[data-editing], textarea, input, a, [data-no-drag], [data-canvas-toolbar]")) return
+    if (target.closest("[data-editing], textarea, input, a, [data-no-drag]")) return
+    setColours(false)
+    setList(false)
     focusBoard()
     pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    e.currentTarget.setPointerCapture(e.pointerId)
     if (pts.current.size === 2) {
       const [a, b] = [...pts.current.values()]
       pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
       const d = dragRef.current
-      if (d?.kind === "move" && d.moved) commit(docRef.current, d.base)
+      if (d?.kind === "move" || d?.kind === "resize") { docRef.current = d.base; setDoc(d.base); setGuides([]) }
       setD(null)
       return
     }
-    e.currentTarget.setPointerCapture(e.pointerId)
     const pan = () => setD({ kind: "pan", sx: e.clientX, sy: e.clientY, view: viewRef.current, moved: false })
-    if (e.button === 1 || spacePan) { e.preventDefault(); pan(); return } // (no autoscroll from the middle button)
+    if (e.button === 1 || spacePan || hand) { e.preventDefault(); pan(); return }
     const handle = target.closest<HTMLElement>("[data-handle]")
     if (editable && handle) {
-      endEdit()
-      const id = handle.dataset.for!, kind = handle.dataset.handle!
-      if (kind.startsWith("edge-")) {
-        setD({ kind: "end", edge: id, end: kind === "edge-from" ? "from" : "to", to: toWorld(e.clientX, e.clientY), over: null })
-      } else if (kind.startsWith("resize-")) {
-        const n = docRef.current.nodes.find((x) => x.id === id)!, dir = DIRS.find((x) => x === kind.slice(7)) ?? "se"
-        setD({ kind: "resize", id, dir, sx: e.clientX, sy: e.clientY, start: { x: n.x, y: n.y, width: n.width, height: n.height },
-          others: othersThan(new Set([id])), base: docRef.current, image: n.type === "file" && isImage(String(n.file ?? "")) })
-      } else { const side = SIDES.find((x) => x === kind); if (side) setD({ kind: "connect", from: id, side, to: toWorld(e.clientX, e.clientY), over: null }) }
-      e.stopPropagation()
-      return
+      return grabHandle(e, handle)
     }
     const edgeEl = target.closest<HTMLElement>("[data-canvas-edge]")
     if (edgeEl) {
@@ -451,29 +496,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     }
     const nodeEl = target.closest<HTMLElement>("[data-canvas-node]")
     if (nodeEl) {
-      const id = nodeEl.dataset.canvasNode!
-      endEdit()
-      setSelEdge(null)
-      const wasSelected = sel.has(id)
-      let next = e.shiftKey || wasSelected ? new Set(sel) : new Set<string>()
-      if (e.shiftKey && wasSelected) next.delete(id); else next.add(id)
-      if (!editable) { setSel(next); pan(); return }
-      const base = docRef.current
-      if (e.altKey) {
-        const copy = duplicate(base, next, 0, 0)
-        docRef.current = copy.doc
-        setDoc(copy.doc)
-        next = copy.ids
-      }
-      setSel(next)
-      const now = docRef.current
-      const ids = withContents(now, next)
-      const moving = new Map<string, Pt>()
-      for (const n of now.nodes) if (ids.has(n.id)) moving.set(n.id, { x: n.x, y: n.y })
-      const b = bounds(now.nodes.filter((n) => moving.has(n.id)))!
-      setD({ kind: "move", sx: e.clientX, sy: e.clientY, start: moving, box: { x: b.x0, y: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0 },
-        others: othersThan(ids), base, moved: false, wasSelected, id, touch: e.pointerType !== "mouse" })
-      return
+      return grabCard(e, nodeEl, pan)
     }
     endEdit()
     if (!editable || e.pointerType !== "mouse") {
@@ -527,9 +550,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       docRef.current = next
       setDoc(next)
     } else if (d.kind === "connect" || d.kind === "end") {
-      const p = toWorld(e.clientX, e.clientY)
-      const over = nodeAt(p, d.kind === "connect" ? d.from : undefined)
-      setD({ ...d, to: p, over: over && over.type !== "group" ? over.id : null })
+      return dragConnection(e, d)
     } else if (d.kind === "marquee") {
       const p = toWorld(e.clientX, e.clientY)
       const m = { ...d, x1: p.x, y1: p.y }
@@ -541,6 +562,19 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     }
   }
 
+  const cancelDrag = () => {
+    const d = dragRef.current
+    if (d?.kind === "move" || d?.kind === "resize") {
+      docRef.current = d.base
+      setDoc(d.base)
+      if (d.kind === "move" && !d.start.has(d.id)) select([d.id])
+    }
+    if (d?.kind === "marquee") select(d.add)
+    pts.current.clear()
+    pinch.current = null
+    setD(null)
+    setGuides([])
+  }
   const onUp = (e: RPointerEvent<HTMLDivElement>) => {
     pts.current.delete(e.pointerId)
     if (pinch.current) { if (pts.current.size < 2) pinch.current = null; return }
@@ -549,45 +583,29 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     setGuides([])
     if (!d) return
     if (d.kind === "move") {
-      if (d.moved) commit(docRef.current, d.base)
-      else {
-        if (docRef.current !== d.base) { docRef.current = d.base; setDoc(d.base); setSel(new Set([d.id])) }
-        const n = docRef.current.nodes.find((x) => x.id === d.id)
-        // Phones have no double-click: a tap on a selected card edits it.
-        if (n && d.touch && d.wasSelected && (n.type === "text" || n.type === "group" || isNote(n))) beginEdit(n)
-        else if (n && !e.shiftKey && d.wasSelected && sel.size > 1) select([n.id])
-      }
+      return finishMove(e, d)
     } else if (d.kind === "resize") {
       if (docRef.current !== d.base) commit(docRef.current, d.base)
     } else if (d.kind === "connect") {
-      const from = docRef.current.nodes.find((n) => n.id === d.from)
-      if (!from) return
-      if (d.over) {
-        const to = docRef.current.nodes.find((n) => n.id === d.over)!
-        const edge: CanvasEdge = { id: newId(taken()), fromNode: from.id, fromSide: d.side, toNode: to.id, toSide: nearestSide(to, d.to) }
-        commit({ ...docRef.current, edges: [...docRef.current.edges, edge] })
-        setSelEdge(edge.id)
-        setSel(new Set())
-      } else {
-        const a = anchor(from, d.side)
-        if (Math.hypot(d.to.x - a.x, d.to.y - a.y) * viewRef.current.k > 30) connectInto(from, d.side, d.to, { x: e.clientX, y: e.clientY })
-      }
+      return joinCards(e, d)
     } else if (d.kind === "end") {
-      const edge = docRef.current.edges.find((x) => x.id === d.edge)
-      const over = d.over ? docRef.current.nodes.find((n) => n.id === d.over) : null
-      const other = edge ? (d.end === "from" ? edge.toNode : edge.fromNode) : null
-      if (edge && over && over.id !== other) {
-        const side = nearestSide(over, d.to)
-        patchEdge(edge.id, (x) => (d.end === "from" ? { ...x, fromNode: over.id, fromSide: side } : { ...x, toNode: over.id, toSide: side }))
-      }
+      return reattach(d)
     } else if (d.kind === "pan" && !d.moved && !editable) {
       const n = nodeAt(toWorld(e.clientX, e.clientY))
-      if (n && n.type !== "group" && n.type !== "text") openNode(n, e.metaKey || e.ctrlKey)
+      if (n?.type === "file" || (n?.type === "link" && (e.metaKey || e.ctrlKey))) openNode(n, e.metaKey || e.ctrlKey)
     }
   }
 
+  const doubleCard = (e: MouseEvent, nodeEl: HTMLElement, p: Pt) => {
+    const n = docRef.current.nodes.find((x) => x.id === nodeEl.dataset.canvasNode)
+    if (!n) return
+    if (n.type === "group") { if (editable) addCard(p); return }
+    if (editable && (n.type === "text" || isNote(n))) beginEdit(n)
+    else openNode(n, e.metaKey || e.ctrlKey)
+    return
+  }
   const onDouble = (e: MouseEvent) => {
-    if (embed) return
+    if (!interactive || hand || page) return
     // The board captured the pointer when it was pressed, so the event's target is the board.
     const target = document.elementFromPoint(e.clientX, e.clientY) ?? e.target
     if (!(target instanceof Element) || typing(target) || target.closest("[data-editing], [data-canvas-toolbar]")) return
@@ -597,37 +615,19 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     if (labelEl && editable) { const id = labelEl.dataset.groupLabel!; select([id]); setEditing({ kind: "label", id }); return }
     const nodeEl = target.closest<HTMLElement>("[data-canvas-node]")
     const p = toWorld(e.clientX, e.clientY)
-    if (nodeEl) {
-      const n = docRef.current.nodes.find((x) => x.id === nodeEl.dataset.canvasNode)
-      if (!n) return
-      if (n.type === "group") { if (editable) addCard(p); return }
-      if (editable && (n.type === "text" || isNote(n))) beginEdit(n)
-      else openNode(n, e.metaKey || e.ctrlKey)
-      return
-    }
+    if (nodeEl) return doubleCard(e, nodeEl, p)
     if (editable) addCard(p)
   }
 
-  useWheel(box, embed, viewRef, setView)
+  useWheel(box, !interactive || !!page, viewRef, setView)
 
-  const onKey = (e: KeyboardEvent) => {
-    if (typing(e.target)) return
-    const mod = e.metaKey || e.ctrlKey
-    if (e.key === " " && !mod) { e.preventDefault(); if (!spacePan) setSpacePan(true); return }
-    const d = dragRef.current
-    if (e.key === "Escape" && d && d.kind !== "pan") {
-      e.preventDefault()
-      if ((d.kind === "move" || d.kind === "resize") && docRef.current !== d.base) {
-        docRef.current = d.base
-        setDoc(d.base)
-        setSel((was) => new Set([...was].filter((id) => d.base.nodes.some((n) => n.id === id))))
-      }
-      setD(null)
-      setGuides([])
-      return
-    }
-    if (e.key === "Escape") { setSel(new Set()); setSelEdge(null); return }
-    if (!editable) return
+  const nudge = (e: KeyboardEvent) => {
+    const by = e.shiftKey ? 10 : 1
+    const dx = e.key === "ArrowLeft" ? -by : e.key === "ArrowRight" ? by : 0, dy = e.key === "ArrowUp" ? -by : e.key === "ArrowDown" ? by : 0
+    const ids = withContents(docRef.current, sel)
+    commit({ ...docRef.current, nodes: docRef.current.nodes.map((n) => (ids.has(n.id) ? { ...n, x: n.x + dx, y: n.y + dy } : n)) })
+  }
+  const editKey = (e: KeyboardEvent, mod: boolean) => {
     const k = e.key.toLowerCase()
     if ((e.key === "Delete" || e.key === "Backspace") && (sel.size || selEdge)) { e.preventDefault(); removeSelected() }
     else if (mod && k === "z") { e.preventDefault(); step(!e.shiftKey) }
@@ -640,29 +640,49 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       if (n) { e.preventDefault(); beginEdit(n) }
     } else if (e.key.startsWith("Arrow") && sel.size && !mod) {
       e.preventDefault()
-      const by = e.shiftKey ? 10 : 1
-      const dx = e.key === "ArrowLeft" ? -by : e.key === "ArrowRight" ? by : 0, dy = e.key === "ArrowUp" ? -by : e.key === "ArrowDown" ? by : 0
-      const ids = withContents(docRef.current, sel)
-      commit({ ...docRef.current, nodes: docRef.current.nodes.map((n) => (ids.has(n.id) ? { ...n, x: n.x + dx, y: n.y + dy } : n)) })
+      nudge(e)
     }
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (!interactive || typing(e.target)) return
+    if (e.key === "Escape") {
+      if (dragRef.current) cancelDrag()
+      else if (page) closePage()
+      else if (colours) { setColours(false); focusBoard() }
+      else if (list) { setList(false); focusBoard() }
+      else { setHand(false); select([]) }
+      return
+    }
+    if (page || dragRef.current || (e.target instanceof HTMLButtonElement && (e.key === " " || e.key === "Enter"))) return
+    const mod = e.metaKey || e.ctrlKey
+    if (e.key === " " && !mod) { e.preventDefault(); if (!spacePan) setSpacePan(true); return }
+    if (e.shiftKey && !mod && e.code === "Digit1") { e.preventDefault(); fitAll(); return }
+    if (e.shiftKey && !mod && e.code === "Digit2") { e.preventDefault(); fitSelection(); return }
+    if (e.shiftKey && !mod && e.code === "Digit0") { e.preventDefault(); zoomTo100(); return }
+    if (!editable) return
+    editKey(e, mod)
   }
   const onKeyUp = (e: KeyboardEvent) => { if (e.key === " ") setSpacePan(false) }
 
+  const singleMenu = (n: CanvasNode, items: MenuItem[]) => {
+    if (editable && (n.type === "text" || isNote(n))) items.push({ label: "Edit", icon: Pencil, run: () => beginEdit(n) })
+    if (editable && n.type === "group") items.push({ label: "Rename", icon: Type, run: () => setEditing({ kind: "label", id: n.id }) })
+    if (n.type === "file") {
+      items.push({ label: "Open", icon: ArrowUpRight, run: () => openNode(n) })
+      items.push({ label: "Open in new tab", run: () => openNode(n, true) })
+    }
+    if (n.type === "link") {
+      if (isWeb(String(n.url))) items.push({ label: "Browse here", icon: MonitorPlay, run: () => browse(n) })
+      items.push({ label: "Open in browser", icon: ArrowUpRight, run: () => openNode(n) })
+      items.push({ label: "Copy address", icon: Copy, run: () => { void navigator.clipboard.writeText(String(n.url ?? "")) } })
+    }
+    if (editable && n.type === "text") items.push({ label: "Convert to file", icon: FilePlus2, run: () => convertToFile(n) })
+  }
   const nodeMenu = (n: CanvasNode): MenuItem[] => {
     const many = sel.size > 1
     const items: MenuItem[] = []
     if (!many) {
-      if (editable && (n.type === "text" || isNote(n))) items.push({ label: "Edit", icon: Pencil, run: () => beginEdit(n) })
-      if (editable && n.type === "group") items.push({ label: "Rename", icon: Type, run: () => setEditing({ kind: "label", id: n.id }) })
-      if (n.type === "file") {
-        items.push({ label: "Open", icon: ArrowUpRight, run: () => openNode(n) })
-        items.push({ label: "Open in new tab", run: () => openNode(n, true) })
-      }
-      if (n.type === "link") {
-        items.push({ label: "Open in browser", icon: ArrowUpRight, run: () => openNode(n) })
-        items.push({ label: "Copy address", icon: Copy, run: () => { void navigator.clipboard.writeText(String(n.url ?? "")) } })
-      }
-      if (editable && n.type === "text") items.push({ label: "Convert to file", icon: FilePlus2, run: () => convertToFile(n) })
+      singleMenu(n, items)
     }
     if (editable) {
       items.push({ label: "Colour", icon: Palette, sep: items.length > 0, run: () => {}, items: colourItems() })
@@ -708,7 +728,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     openMenu(m.at, m.edge ? edgeMenu(m.edge) : n ? nodeMenu(n) : [])
   })
   const onContext = (e: MouseEvent) => {
-    if (embed || typing(e.target)) return
+    if (!interactive || page || typing(e.target)) return
     e.preventDefault()
     e.stopPropagation()
     endEdit()
@@ -733,27 +753,26 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     openMenu(at, backgroundMenu(toWorld(e.clientX, e.clientY)))
   }
 
-  useLayoutEffect(() => placeBar())
-  const byId = useMemo(() => new Map(doc.nodes.map((n) => [n.id, n])), [doc.nodes])
   const one = sel.size === 1 ? doc.nodes.find((n) => sel.has(n.id)) : undefined
 
-  if (error !== null && !doc.nodes.length) return <p className="p-4 text-[15px] text-muted-foreground">This canvas couldn't be read{error ? `: ${error}` : ""}. Source mode shows its text.</p>
-
   const far = !!win?.far
-  const hidden = hiddenIn(doc)
   const drawn = (n: CanvasNode | undefined) => (n?.collapsed === true ? { ...n, height: COLLAPSED_H } : n)
   const shown = (n: CanvasNode) => !hidden.has(n.id) && (!win || overlaps(n, win) || sel.has(n.id) || editing?.id === n.id)
   const groups = doc.nodes.filter((n) => n.type === "group" && shown(n))
   const cards = doc.nodes.filter((n) => n.type !== "group" && shown(n))
-  const handles = editable && interactive && !far && !drag
+  const handles = editable && interactive && !far && !page && !hand && (!drag || drag.kind === "move" || drag.kind === "pan")
   const movingEdge = drag?.kind === "end" ? drag.edge : null
-  const toolbarOn = editable && interactive && !drag && !editing && slide === null && (sel.size > 0 || !!selEdge)
+  const browseOnly = !editable && one?.type === "link" && isWeb(String(one.url))
+  const toolbarOn = (editable || browseOnly) && interactive && !hand && !list && !page && !drag && !editing && (sel.size > 0 || !!selEdge)
+  const colour = selEdge ? doc.edges.find(e => e.id === selEdge)?.color : doc.nodes.find(n => sel.has(n.id))?.color
+  const chooseColour = (c: string | null) => { recolour(c); setColours(false); focusBoard() }
+  const startShow = (id: string) => { endEdit(); setList(false); setPresent(id) }
   const edgeOf = (id: string | null) => {
     const e = id ? doc.edges.find((x) => x.id === id) : undefined
     const a = e && drawn(byId.get(e.fromNode)), b = e && drawn(byId.get(e.toNode))
     return e && a && b ? { e, ...edgePath(e, a, b) } : null
   }
-  {
+  function positionSelection() {
     let at: { x: number; top: number; bottom: number } | null = null
     if (toolbarOn && selEdge) {
       const p = edgeOf(selEdge)
@@ -762,19 +781,23 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       const b = bounds(doc.nodes.filter((n) => sel.has(n.id)))
       if (b) at = { x: (b.x0 + b.x1) / 2, top: b.y0 - (one?.type === "file" || one?.type === "group" ? 26 : 0), bottom: b.y1 }
     }
-    barAt.current = at
+    positionBar(at)
   }
+  useLayoutEffect(positionSelection)
+  if (error !== null && !doc.nodes.length) return <p className="p-4 text-[15px] text-muted-foreground">This canvas couldn't be read{error ? `: ${error}` : ""}. Source mode shows its text.</p>
+
+
 
   return (
     <div ref={box} data-own-clicks tabIndex={embed ? -1 : 0} data-canvas-board={place} data-canvas-nodes={doc.nodes.length} data-canvas-edges={doc.edges.length} data-canvas-selected={sel.size}
-      data-file-drop={editable && !embed ? "" : undefined} data-drops={editable && !embed ? "" : undefined}
-      className={cn("absolute inset-0 overflow-hidden bg-background outline-none select-none", !embed && "touch-none",
-        (drag?.kind === "pan" || drag?.kind === "move") && drag.moved ? "cursor-grabbing [&_*]:cursor-grabbing" : spacePan ? "cursor-grab" : "cursor-default", embed && "pointer-events-none")}
+      data-file-drop={canDrop ? "" : undefined} data-drops={canDrop ? "" : undefined}
+      className={cn("@container absolute inset-0 overflow-hidden bg-background outline-none select-none", !embed && "touch-none",
+        (drag?.kind === "pan" || drag?.kind === "move") && drag.moved ? "cursor-grabbing [&_*]:cursor-grabbing" : spacePan || hand ? "cursor-grab" : "cursor-default", embed && "pointer-events-none")}
       style={K_ONE}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDoubleClick={onDouble} onKeyDown={onKey} onKeyUp={onKeyUp}
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={cancelDrag} onDoubleClick={onDouble} onKeyDown={onKey} onKeyUp={onKeyUp}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget)) setSpacePan(false) }}
       onContextMenu={onContext} onDragOver={onDragOver} onDrop={onDrop}>
-      <div ref={stage} className="absolute top-0 left-0 origin-top-left" data-canvas-stage>
+      <div ref={stage} inert={!!present} className={cn("absolute top-0 left-0 origin-top-left", hand && "pointer-events-none", page && "canvas-browsing")} data-canvas-stage>
         {groups.map((n) => (
           <Group key={n.id} node={n} selected={sel.has(n.id)} editingLabel={editing?.kind === "label" && editing.id === n.id} far={far}
             resizable={handles && one?.id === n.id} onLabel={onGroupLabel} onToggle={editable && interactive ? onGroupToggle : undefined} LabelEditor={LabelEditor} />
@@ -791,16 +814,19 @@ export default function Board({ store, text, editable, onChange, place, path }: 
             const a = byId.get(drag.from)
             if (!a) return null
             const over = drag.over ? byId.get(drag.over) : null
-            const sb = over ? nearestSide(over, drag.to) : null
+            const sb = over ? landingSide(over, drag.to, anchor(a, drag.side)) : null
             return <Preview pa={anchor(a, drag.side)} sa={drag.side} pb={over && sb ? anchor(over, sb) : drag.to} sb={sb} />
           })()}
           {drag?.kind === "end" && (() => {
             const p = edgeOf(drag.edge)
             if (!p) return null
             const over = drag.over ? byId.get(drag.over) : null
-            const s = over ? nearestSide(over, drag.to) : null
+            const s = over ? landingSide(over, drag.to, drag.end === "to" ? p.pa : p.pb) : null
             const loose = over && s ? anchor(over, s) : drag.to
-            return drag.end === "to" ? <Preview pa={p.pa} sa={p.sa} pb={loose} sb={s} /> : <Preview pa={p.pb} sa={p.sb} pb={loose} sb={s} />
+            const fromHead = p.e.fromEnd === "arrow", toHead = p.e.toEnd !== "none"
+            return drag.end === "to"
+              ? <Preview pa={p.pa} sa={p.sa} pb={loose} sb={s} start={fromHead} end={toHead} />
+              : <Preview pa={p.pb} sa={p.sb} pb={loose} sb={s} start={toHead} end={fromHead} />
           })()}
           {guides.map((g, i) => g.axis === "x"
             ? <line key={i} x1={g.at} x2={g.at} y1={g.a - 20} y2={g.b + 20} stroke="var(--primary)" style={{ strokeWidth: px(1) }} strokeDasharray="4 3" />
@@ -815,16 +841,18 @@ export default function Board({ store, text, editable, onChange, place, path }: 
           </div>
         })()}
         {cards.map((n) => (
-          <Card key={n.id} node={n} store={store} canvas={path} selected={sel.has(n.id)} editing={(editing?.kind === "text" || editing?.kind === "file") && editing.id === n.id}
+          <Card key={n.id} node={page?.id === n.id ? webBox(n) : n} browsing={page?.id === n.id && page.url === n.url}
+            moving={movingCard(drag, n.id)} store={store} canvas={path} selected={sel.has(n.id)} editing={(editing?.kind === "text" || editing?.kind === "file") && editing.id === n.id}
             far={far} lite={embed} editable={editable} target={(drag?.kind === "connect" || drag?.kind === "end") && drag.over === n.id}
-            handles={handles} resizable={handles && one?.id === n.id && editing?.id !== n.id} on={events} />
+            handles={handles && !movingCard(drag, n.id)} resizable={handles && one?.id === n.id && editing?.id !== n.id} on={events} />
         ))}
-        {selEdge && editable && interactive && !drag && (() => {
+        {canDrop && <DropPreview id={dropId} />}
+        {selEdge && editable && interactive && !drag && !hand && (() => {
           const p = edgeOf(selEdge)
           if (!p) return null
           return ([["from", p.pa], ["to", p.pb]] as const).map(([end, at]) => (
-            <div key={end} data-handle={`edge-${end}`} data-for={p.e.id} data-tip="Drag to another card" className="absolute cursor-move rounded-full border-primary bg-card"
-              style={{ left: at.x, top: at.y, width: px(12), height: px(12), borderWidth: px(2), transform: "translate(-50%, -50%)" }} />
+            <div key={end} data-handle={`edge-${end}`} data-for={p.e.id} data-tip="Drag to another card" className="absolute z-[2] cursor-move rounded-full border-primary bg-card canvas-endpoint"
+              style={{ left: at.x, top: at.y, width: px(16), height: px(16), borderWidth: px(3), transform: "translate(-50%, -50%)" }} />
           ))
         })()}
         {drag?.kind === "marquee" && (
@@ -833,20 +861,26 @@ export default function Board({ store, text, editable, onChange, place, path }: 
         )}
       </div>
       {toolbarOn && (
-        <div ref={bar} className="glass absolute top-0 left-0 z-[2] flex h-9 items-center gap-0.5 rounded-[10px] px-1 max-md:h-11" data-canvas-toolbar="selection"
+        <div ref={bar} className="glass absolute top-0 left-0 z-[3] flex h-10 canvas-actions overflow-x-auto items-center gap-0.5 rounded-[10px] px-1 max-md:h-11" data-canvas-toolbar="selection"
           onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-          {selEdge ? <>
+          {browseOnly ? <>
+            <Tool icon={MonitorPlay} label="Browse here" onClick={() => browse(one)} />
+            <Tool icon={ArrowUpRight} label="Open" onClick={() => openNode(one)} />
+          </> : colours ? <>
+            <Tool icon={ChevronLeft} label="Back" onClick={() => { setColours(false); focusBoard() }} />
+            <Colours value={colour} choose={chooseColour} />
+          </> : selEdge ? <>
             <Tool icon={ArrowLeftRight} label="Direction" onClick={(e) => menuBelow(e, directionItems(selEdge))} />
             <Tool icon={Type} label="Edit label" onClick={() => setEditing({ kind: "edge", id: selEdge })} />
-            <Tool icon={Palette} label="Colour" onClick={(e) => menuBelow(e, colourItems())} swatch={colorOf(doc.edges.find((x) => x.id === selEdge)?.color)} />
-            <Tool icon={Spline} label="Line style" onClick={(e) => menuBelow(e, styleItems())} />
+            <Tool icon={Palette} label="Colour" onClick={() => setColours(true)} swatch={colorOf(colour)} />
             <Tool icon={Scan} label="Zoom to selection" onClick={fitSelection} />
             <Tool icon={Trash2} label="Delete" onClick={removeSelected} />
           </> : <>
             {one && (one.type === "text" || isNote(one)) && <Tool icon={Pencil} label="Edit" onClick={() => beginEdit(one)} />}
-            {one && (one.type === "file" || one.type === "link") && <Tool icon={ArrowUpRight} label="Open" opens onClick={(e) => openNode(one, e.metaKey || e.ctrlKey)} />}
-            <Tool icon={Palette} label="Colour" onClick={(e) => menuBelow(e, colourItems())} swatch={colorOf(doc.nodes.find((n) => sel.has(n.id))?.color)} />
-            {[...sel].some((id) => doc.nodes.find((n) => n.id === id)?.type !== "group") && <Tool icon={Shapes} label="Shape" onClick={(e) => menuBelow(e, styleItems())} />}
+            {one?.type === "link" && isWeb(String(one.url)) && <Tool icon={MonitorPlay} label="Browse here" onClick={() => browse(one)} />}
+            {one?.type === "group" && play.some(s => s.node.id === one.id) && <Tool icon={Presentation} label="Present from here" onClick={() => startShow(one.id)} />}
+            {one && (one.type === "file" || one.type === "link") && <Tool icon={ArrowUpRight} label="Open" onClick={(e) => openNode(one, e.metaKey || e.ctrlKey)} />}
+            <Tool icon={Palette} label="Colour" onClick={() => setColours(true)} swatch={colorOf(colour)} />
             {sel.size > 1 && <Tool icon={AlignStartVertical} label="Align" onClick={(e) => menuBelow(e, alignItems())} />}
             {(sel.size > 1 || (one && one.type !== "group")) && <Tool icon={GroupIcon} label="Create group" onClick={() => addGroup()} />}
             <Tool icon={Scan} label="Zoom to selection" onClick={fitSelection} />
@@ -856,54 +890,67 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       )}
       {!embed && !doc.nodes.length && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-[14px] text-muted-foreground">
-          {editable ? "An empty canvas. Double-click anywhere to add a card, drop notes and files here, or use the buttons below." : "An empty canvas."}
+          {editable ? <div className="flex flex-col items-center gap-2">
+            <div className="relative mb-3 h-14 w-20">
+              <span className="absolute canvas-back left-0 w-11 rounded-lg border border-teal/40 bg-teal/10" />
+              <span className="absolute inset-y-0 right-1 grid w-12 canvas-front place-items-center rounded-lg border border-primary/30 bg-card text-primary shadow-sm"><Plus size={20} /></span>
+            </div>
+            <strong className="text-[18px] font-semibold text-foreground">Start with a card</strong>
+            <span className="canvas-hint">Double-click anywhere or drag a tool from below. Drop a file or paste a link to add it.</span>
+          </div> : "An empty canvas."}
         </div>
       )}
-      {!embed && slide === null && (
-        <div className="glass absolute top-3 right-3 flex flex-col items-center gap-0.5 rounded-[12px] p-1 max-md:top-2 max-md:right-2" data-canvas-toolbar="view"
-          onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-          <Tool icon={Plus} label="Zoom in" onClick={() => zoomBy(1.25)} />
-          <button type="button" onClick={zoomTo100} data-tip={`Zoom to 100%${zoom100Keys}`} data-canvas-tool="Zoom to 100%"
-            className="h-6 w-8 cursor-pointer rounded-[6px] text-[11px] font-medium text-muted-foreground tabular-nums hover:bg-foreground/[0.06] hover:text-foreground max-md:w-10">
-            <span ref={zoomLabel}>100%</span>
-          </button>
-          <Tool icon={Minus} label="Zoom out" onClick={() => zoomBy(0.8)} />
-          <Tool icon={Maximize} label="Zoom to fit" keys={fitKeys} onClick={fitAll} />
-          {slides.length > 0 && <Tool icon={Presentation} label="Present its groups" onClick={present} />}
-          {editable && <>
-            <span className="my-0.5 h-px w-5 shrink-0 bg-border" />
-            <Tool icon={Undo2} label="Undo" onClick={() => step(true)} disabled={!undo.current.length} />
-            <Tool icon={Redo2} label="Redo" onClick={() => step(false)} disabled={!redo.current.length} />
-            <span className="my-0.5 h-px w-5 shrink-0 bg-border" />
-            <Tool icon={Magnet} label="Snapping" onClick={(e) => menuBelow(e, [
-              { label: "Snap to grid", checked: snapToGrid, run: () => setSetting({ snapToGrid: !snapToGrid }) },
-              { label: "Snap to cards", checked: snapToObjects, run: () => setSetting({ snapToObjects: !snapToObjects }) },
-            ])} />
-          </>}
-        </div>
-      )}
-      {slide !== null && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3 max-md:bottom-2">
-          <div className="glass pointer-events-auto flex h-10 items-center gap-0.5 rounded-[12px] px-1 max-md:h-12" data-canvas-toolbar="present"
-            onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <Tool icon={ChevronLeft} label="Previous" onClick={() => showSlide(slide - 1)} disabled={slide === 0} />
-            <span className="min-w-12 text-center text-[13px] text-muted-foreground tabular-nums" data-canvas-slide>{slide + 1} / {slides.length}</span>
-            <Tool icon={ChevronRight} label="Next" onClick={() => showSlide(slide + 1)} disabled={slide >= slides.length - 1} />
-            <Tool icon={X} label="End presentation" onClick={endPresenting} />
-          </div>
-        </div>
-      )}
-      {!embed && editable && slide === null && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3 max-md:bottom-2">
-          <div className="glass pointer-events-auto flex h-10 max-w-full items-center gap-0.5 overflow-x-auto rounded-[12px] px-1 max-md:h-12" data-canvas-toolbar="add"
-            onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <Tool icon={StickyNote} label="Add card" onClick={() => addCard()} />
-            <Tool icon={FileText} label="Add note or file" onClick={() => addFile()} />
-            <Tool icon={Globe} label="Add web page" onClick={() => addLink()} />
-            <Tool icon={GroupIcon} label="Add group" onClick={() => addGroup()} />
-          </div>
-        </div>
-      )}
+      {interactive && !page && <>
+        <BoardTools {...{ editable, zoomBy, zoomTo100, fitAll, findCard, snapToGrid, snapToObjects, setSetting, hand,
+          setHand, setList, setColours, focusBoard, insertTools, step, zoomLabel, canUndo: !!undo.current.length, canRedo: !!redo.current.length }} />
+        {!!slides.length && <button data-canvas-toolbar="show" aria-label="Present groups" data-tip="Present groups"
+          className="glass absolute top-3 right-3 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13px] font-medium"
+          onClick={() => { setList(!list); setColours(false); focusBoard() }}>
+          <Presentation size={16} /><span className="canvas-show-label">Present</span>
+        </button>}
+        {list && <SlideList slides={slides} editable={editable} onChange={next => commit(setSlides(doc, next))}
+          onClose={() => { setList(false); focusBoard() }} onStart={startShow}
+          onLocate={s => locate(s.node)} />}
+      </>}
+      {present && !!play.length && <Presenter slides={play} start={present} doc={doc} store={store} path={path}
+        exit={() => { setPresent(null); focusBoard() }} />}
     </div>
   )
+}
+
+function BoardTools({ editable, zoomBy, zoomTo100, fitAll, findCard, snapToGrid, snapToObjects, setSetting, hand,
+  setHand, setList, setColours, focusBoard, insertTools, step, zoomLabel, canUndo, canRedo }: {
+  editable: boolean; zoomBy: (factor: number) => void; zoomTo100: () => void; fitAll: () => void; findCard: () => void
+  snapToGrid: boolean; snapToObjects: boolean; setSetting: (patch: Settings) => void; hand: boolean
+  setHand: (v: boolean) => void; setList: (v: boolean) => void; setColours: (v: boolean) => void; focusBoard: () => void
+  insertTools: React.ComponentProps<typeof InsertTools>["add"]; step: (back: boolean) => void
+  zoomLabel: React.RefObject<HTMLSpanElement | null>; canUndo: boolean; canRedo: boolean
+}) {
+  const fitKeys = useCommandKeys("canvas:fit", true), zoom100Keys = useCommandKeys("canvas:zoom-100", true)
+  return <>
+    <div className="glass absolute right-3 bottom-9 flex h-10 items-center rounded-xl px-1" data-canvas-toolbar="view">
+      <Tool icon={Minus} label="Zoom out" onClick={() => zoomBy(0.8)} />
+      <button type="button" onClick={zoomTo100} data-tip={"Zoom to 100%" + zoom100Keys} data-canvas-tool="Zoom to 100%"
+        className="h-8 w-11 cursor-pointer rounded-lg text-[12px] font-medium text-muted-foreground tabular-nums canvas-hover">
+        <span ref={zoomLabel}>100%</span>
+      </button>
+      <Tool icon={Plus} label="Zoom in" onClick={() => zoomBy(1.25)} />
+      <Tool icon={Maximize} label="Zoom to fit" keys={fitKeys} onClick={fitAll} />
+      <Tool opens icon={Ellipsis} label="Canvas options" onClick={(e) => menuBelow(e, [
+        { label: "Find on canvas", icon: Search, run: findCard },
+        ...(editable ? [
+          { label: "Snap to grid", sep: true, checked: snapToGrid, run: () => setSetting({ snapToGrid: !snapToGrid }) },
+          { label: "Snap to cards", checked: snapToObjects, run: () => setSetting({ snapToObjects: !snapToObjects }) },
+        ] : []),
+      ])} />
+    </div>
+    {editable && <div className="glass absolute bottom-3 left-1/2 flex canvas-actions -translate-x-1/2 items-center gap-0.5 overflow-x-auto canvas-rounded p-1" data-canvas-toolbar="add" onClick={() => { setHand(false); setList(false); setColours(false) }}>
+      <Tool icon={Hand} label="Pan" active={hand} onClick={e => { e.stopPropagation(); setHand(!hand); focusBoard() }} />
+      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+      <InsertTools add={insertTools} />
+      <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+      <Tool icon={Undo2} label="Undo" onClick={() => step(true)} disabled={!canUndo} />
+      <Tool icon={Redo2} label="Redo" onClick={() => step(false)} disabled={!canRedo} />
+    </div>}
+  </>
 }

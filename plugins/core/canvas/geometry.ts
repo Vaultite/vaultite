@@ -25,12 +25,6 @@ export function facing(n: Box, p: Pt): Side {
   return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "bottom" : "top")
 }
 
-export function nearestSide(n: Box, p: Pt): Side {
-  let best: Side = "top", d = Infinity
-  for (const s of SIDES) { const a = anchor(n, s), h = Math.hypot(a.x - p.x, a.y - p.y); if (h < d) { d = h; best = s } }
-  return best
-}
-
 export function curve(a: Pt, sa: Side, b: Pt, sb: Side | null) {
   const d = Math.max(30, Math.min(220, Math.hypot(b.x - a.x, b.y - a.y) / 2))
   const c1 = { x: a.x + DIR[sa].x * d, y: a.y + DIR[sa].y * d }
@@ -151,4 +145,23 @@ export function placeFrom(p: Pt, from: Pt, w: number, h: number): { box: Box; si
   const x = side === "left" ? p.x : side === "right" ? p.x - w : p.x - w / 2
   const y = side === "top" ? p.y : side === "bottom" ? p.y - h : p.y - h / 2
   return { box: { x: Math.round(x), y: Math.round(y), width: w, height: h }, side }
+}
+
+export function landingSide(n: Box, p: Pt, source: Pt): Side {
+  const c = center(n)
+  if (Math.abs(p.x - c.x) <= n.width * 0.3 && Math.abs(p.y - c.y) <= n.height * 0.3) return facing(n, source)
+  return facing(n, p)
+}
+
+export function connectionTarget<T extends Box & { id: string; type: string }>(nodes: T[], p: Pt, except: string, radius: number) {
+  let best: T | null = null, distance = radius
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i]
+    if (n.id === except || n.type === "group") continue
+    const dx = Math.max(0, n.x - p.x, p.x - n.x - n.width), dy = Math.max(0, n.y - p.y, p.y - n.y - n.height)
+    if (!dx && !dy) return n
+    const d = Math.hypot(dx, dy)
+    if (d < distance) { best = n; distance = d }
+  }
+  return best
 }

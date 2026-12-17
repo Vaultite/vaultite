@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { onPinch } from "@vaultite"
-import { GRID, zoomAbout, type View } from "./geometry"
+import { zoomAbout, type View } from "./geometry"
 
 const FAR_K = 0.3
-const DOTS = "radial-gradient(circle, color-mix(in srgb, var(--muted-foreground) 28%, transparent) 1px, transparent 1px)"
 type Rect = { x0: number; y0: number; x1: number; y1: number }
 
 export function useView() {
@@ -50,19 +49,23 @@ export function useView() {
       el.style.setProperty("--k", String(v.k))
       if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(v.k * 100)}%`
     }
-    const dots = GRID * v.k >= 8 ? "on" : "off"
-    if (el.dataset.dots !== dots) { el.dataset.dots = dots; el.style.backgroundImage = dots === "on" ? DOTS : "none" }
-    el.style.backgroundSize = `${GRID * v.k}px ${GRID * v.k}px`
-    el.style.backgroundPosition = `${v.x}px ${v.y}px`
     placeBar()
     if (!cullFrame.current) cullFrame.current = requestAnimationFrame(cull)
   }
   const anim = useRef(0)
-  const setView = (v: View) => { if (anim.current) { cancelAnimationFrame(anim.current); anim.current = 0 } viewRef.current = v; paint() }
+  const stopAnimation = () => { if (anim.current) { cancelAnimationFrame(anim.current); anim.current = 0 } }
+  const setView = (v: View) => { stopAnimation(); viewRef.current = v; paint() }
+  const positionBar = (at: typeof barAt.current) => {
+    barAt.current = at
+    placeBar()
+    const label = zoomLabel.current, value = `${Math.round(viewRef.current.k * 100)}%`
+    if (label && label.textContent !== value) label.textContent = value
+  }
   const animateTo = (to: View) => {
     const el = box.current
     if (!el) return
     if (anim.current) cancelAnimationFrame(anim.current)
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setView(to)
     const from = viewRef.current, w = el.clientWidth / 2, h = el.clientHeight / 2
     const c0 = { x: (w - from.x) / from.k, y: (h - from.y) / from.k }, c1 = { x: (w - to.x) / to.k, y: (h - to.y) / to.k }
     const t0 = performance.now()
@@ -77,7 +80,7 @@ export function useView() {
     anim.current = requestAnimationFrame(tick)
   }
   useEffect(() => () => { cancelAnimationFrame(anim.current); cancelAnimationFrame(cullFrame.current) }, [])
-  return { box, stage, zoomLabel, viewRef, win, winRef, cull, bar, barAt, placeBar, paint, anim, setView, animateTo }
+  return { box, stage, zoomLabel, viewRef, win, winRef, cull, bar, positionBar, paint, stopAnimation, setView, animateTo }
 }
 
 export function useWheel(box: RefObject<HTMLDivElement | null>, embed: boolean, viewRef: RefObject<View>, setView: (v: View) => void) {

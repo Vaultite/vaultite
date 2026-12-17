@@ -107,6 +107,25 @@ export default async ($: VaultTest) => {
       edges: [{ id: "e1", fromNode: "a", toNode: "b", label: "x" }, { id: "e2", fromNode: "b", toNode: "c" }],
       extra: true,
     }
+    const { deckOf, setSlides } = await import("../../../plugins/core/canvas/present.ts")
+    const another = { ...base.nodes[0], id: "other", y: -500 }
+    const two = { ...base, nodes: [...base.nodes, another], vaultitePresentation: { extra: 1 } }
+    const slides = deckOf(two)
+    const custom = setSlides(two, [slides[1], { ...slides[0], hidden: true }])
+    const backSlides = deckOf(parseCanvas(writeCanvas(custom)))
+    check("canvas: presentation follows reading order until customized, without reordering the board", slides[0].node.id === "other" &&
+      backSlides[0].node.id === "g" && backSlides[1].hidden && custom.nodes === two.nodes && JSON.parse(writeCanvas(custom)).vaultitePresentation.extra === 1)
+    check("canvas: removed groups fall out of the presentation, new ones join at the end",
+      deckOf({ ...custom, nodes: [another, { ...another, id: "new", y: -600 }] }).map(s => s.node.id).join() === "other,new")
+    const target = { id: "target", type: "text", x: 100, y: 100, width: 400, height: 100 }
+    const source = { x: 0, y: 150 }
+    check("canvas: centre drops face the source and edge drops respect the pointer",
+      geo.landingSide(target, geo.center(target), source) === "left" && geo.landingSide(target, { x: 300, y: 102 }, source) === "top")
+    check("canvas: a near miss connects, except to the source or a group",
+      geo.connectionTarget([target], { x: 95, y: 150 }, "a", 10) === target &&
+      !geo.connectionTarget([target, base.nodes[0]], { x: 105, y: 150 }, "target", 10))
+    const spaced = ed.arrange(base, new Set(["a", "b"]), "row")
+    check("canvas: arranging keeps unselected cards and spaces a row", spaced.nodes[2].x === 180 && spaced.nodes[2].y === 20 && spaced.nodes[3] === base.nodes[3])
     const dup = ed.duplicate(base, new Set(["g"]))
     const copies = dup.doc.nodes.filter((n) => dup.ids.has(n.id))
     check("canvas edit: duplicating a group copies what's in it and the arrows between them, with new ids",
