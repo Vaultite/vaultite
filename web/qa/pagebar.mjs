@@ -80,9 +80,16 @@ const changeHeader = (background) => app.evaluate(({ BaseWindow }, bg) => {
 await changeHeader("#fae8ce")
 check("a light header takes precedence over the dark body, with a dark address", await until(async () => await color() === "rgb(250, 232, 206)", 5000)
   && await addressInk() === "rgb(0, 0, 0)", [await color(), await addressInk()])
-await changeHeader("#737373")
-check("the address contrasts with its lighter field on a mid-grey bar", await until(async () => await color() === "rgb(115, 115, 115)", 5000)
-  && await addressInk() === "rgb(0, 0, 0)", [await color(), await addressInk()])
+const inks = () => bar.locator("[data-web-address], [data-web-shields], [data-web-star], [data-web-clip], [data-web-more]")
+  .evaluateAll((els) => els.map((el) => getComputedStyle(el).color))
+for (const [name, hex] of [["mid-grey", "#737373"], ["teal", "#007d9c"], ["blue", "#3178c6"]]) {
+  await changeHeader(hex)
+  check(`the address and controls inside and outside it stay white on ${name}`, await until(async () => {
+    const colors = await inks()
+    return await win.locator("[data-web-page]:visible").getAttribute("data-web-color") === hex
+      && colors.length === 5 && colors.every((c) => c === "rgb(255, 255, 255)")
+  }, 5000), [await color(), await inks()])
+}
 await changeHeader("transparent")
 check("the page colour comes back when the header clears", await until(async () => await color() === "rgb(32, 32, 32)", 5000), await color())
 

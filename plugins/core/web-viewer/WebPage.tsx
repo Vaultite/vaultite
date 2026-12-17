@@ -56,6 +56,27 @@ function Elsewhere({ url }: { url: string }) {
   )
 }
 
+// Pick one ink for the whole bar. Where a wash towards the ink would drop below 4.5:1, tint the field away from it.
+function barColors(hex?: string): (React.CSSProperties & Record<`--${string}`, string>) | undefined {
+  if (!hex) return
+  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const luminance = (mix = 0, target = 0) => {
+    const [r, g, b] = channels.map((c) => linear(c * (1 - mix) + target * mix))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const white = 1.05 / (luminance() + 0.05) >= 4.5
+  const ink = white ? "white" : "black"
+  const field = luminance(0.06, white ? 1 : 0)
+  const enough = (white ? 1.05 / (field + 0.05) : (field + 0.05) / 0.05) >= 4.5
+  return {
+    "--page-bar": hex,
+    "--page-ink": ink,
+    "--page-muted": enough ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
+    "--address-tint": enough ? ink : white ? "black" : "white",
+  }
+}
+
 function pageArea(r: DOMRect) {
   const over = [...document.querySelectorAll("[data-status-bar]")].map((el) => el.getBoundingClientRect())
     .filter((bar) => bar.height && bar.left < r.right && bar.right > r.left && bar.top < r.bottom && bar.bottom > r.top)
@@ -406,10 +427,11 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
       { label: "Show full history", icon: History, sep: list.length > 0, run: () => openView("web-history", { newTab: true }) },
     ])
   }
+  const barColor = id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined
   const barMenu = (e: React.MouseEvent) => { if (!(e.target instanceof Element && e.target.closest("button, input, [role=listbox]"))) menuFor(() => barItems())(e) }
   return (
     <div className={cn("relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
-      data-web-color={id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined}>
+      data-web-color={barColor} style={barColors(barColor)}>
       <div ref={bar} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 bg-background shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
