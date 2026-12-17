@@ -102,10 +102,17 @@ async function darkColors(check: Check) {
   const themes = [["#1e1e2e", "#cdd6f4"], ["#000000", "#ffffff"], ["#282828", "#ebdbb2"], ["#002b36", "#839496"], ["#ffffff", "#000000"], ["#3b0a45", "#ffd6f0"],
     ["#101820", "#f2aa4c"], ["#202124", "#e8eaed"], ["#1e1e1e", "#d4d4d4"], ["#0d1117", "#c9d1d9"]]
   const all = themes.map(([b, f]) => tintFilter(b, f))
-  check("dark pages: a theme's tint is the fitted filter functions when they're close, else the exact matrix, as before",
-    all[1] === "brightness(0.403) sepia(0.000) hue-rotate(0.0deg) saturate(0.900) brightness(2.316) contrast(1.152)"
-    && all[2] === "brightness(0.486) sepia(0.466) hue-rotate(-0.5deg) saturate(1.645) brightness(1.778) contrast(0.801)"
-    && crypto.createHash("sha256").update(all.join("\n")).digest("hex").slice(0, 16) === "4b74588f9be0b936", all)
+  check("dark pages: a theme's tint is the fitted filter functions when they're close, else the exact matrix",
+    all[1] === "brightness(0.416) sepia(0.000) hue-rotate(0.0deg) saturate(0.929) brightness(2.245) contrast(1.152)"
+    && all[2] === "brightness(0.493) sepia(0.354) hue-rotate(0.5deg) saturate(2.187) brightness(1.789) contrast(0.805)"
+    && crypto.createHash("sha256").update(all.join("\n")).digest("hex").slice(0, 16) === "9c1814879b5e0ea2", all)
+  const m = decodeURIComponent(all[0]).match(/values="([^"]+)"/)?.[1].split(" ").map(Number) ?? []
+  const run = (x: number[]) => [0, 1, 2].map((i) => Math.round(255 * Math.min(1, Math.max(0, m[5 * i] * x[0] + m[5 * i + 1] * x[1] + m[5 * i + 2] * x[2] + m[5 * i + 4]))))
+  const hex = (x: number[]) => `#${x.map((v) => v.toString(16).padStart(2, "0")).join("")}`, chroma = (x: number[]) => Math.max(...x) - Math.min(...x)
+  const autoDarkLink = [0x8a / 255, 0xb4 / 255, 0xf8 / 255], link = run(autoDarkLink)
+  check("dark pages: the tint takes auto dark's greys onto the theme's background and text, and keeps a link's hue, no less vivid",
+    hex(run([18 / 255, 18 / 255, 18 / 255])) === "#1e1e2e" && hex(run([1, 1, 1])) === "#cdd6f4" && link[2] > link[1] && link[1] > link[0]
+    && chroma(link) >= 0xf8 - 0x8a, [hex(run([18 / 255, 18 / 255, 18 / 255])), hex(run([1, 1, 1])), hex(link)])
 }
 
 async function cdpAnswers(check: Check) {

@@ -4,7 +4,6 @@
 /** Auto dark's page background: white pages go #121212, which the tint takes to the theme's background. */
 export const AUTO_BG = 18 / 255
 const W = [0.2126, 0.7152, 0.0722]
-const SAT = 0.9 // (accents a little toward the theme's own muted ones)
 type V = [number, number, number]
 type M = [V, V, V]
 /** brightness(k0) sepia(p) hue-rotate(h) saturate(s) brightness(k) contrast(c): its parameters in that order. */
@@ -35,10 +34,10 @@ function run([k0, p, h, s, k, c]: Chain, x: V) {
 const css = ([k0, p, h, s, k, c]: Chain) =>
   `brightness(${k0.toFixed(3)}) sepia(${p.toFixed(3)}) hue-rotate(${h.toFixed(1)}deg) saturate(${s.toFixed(3)}) brightness(${k.toFixed(3)}) contrast(${c.toFixed(3)})`
 
-/** The exact map: auto dark's ramp onto the theme's, accents at SAT. */
+/** The exact map: lightness on the theme's ramp, hue and chroma kept (scaled by the ramp, a cream theme's blues went slate). */
 function exact(bg: V, fg: V, x: V): V {
   const l = lum(x)
-  return map3((i) => clamp(bg[i] + (l + SAT * (x[i] - l) - AUTO_BG) / (1 - AUTO_BG) * (fg[i] - bg[i])))
+  return map3((i) => clamp(bg[i] + (l - AUTO_BG) / (1 - AUTO_BG) * (fg[i] - bg[i]) + x[i] - l))
 }
 // (greys weigh most: they're most of a page)
 const SAMPLES: V[] = [[AUTO_BG, AUTO_BG, AUTO_BG], [0.25, 0.25, 0.25], [0.5, 0.5, 0.5], [0.75, 0.75, 0.75], [1, 1, 1],
@@ -88,7 +87,7 @@ function fitted(bg: V, fg: V): Chain {
     for (let h = -180; h < 180; h += 6) {
       const u = apply(hue(h), [0.5 + 0.1755 * p, 0.5 + 0.1015 * p, 0.5 - 0.0315 * p]), uc = u.map((x) => x - lum(u))
       const want = delta.map((x) => (x - ld) * lambda), uu = uc.reduce((s, x) => s + x * x, 0)
-      const s = uu < 1e-9 ? SAT : Math.max(0, Math.min(3, uc.reduce((q, x, i) => q + x * want[i], 0) / uu * 0.5))
+      const s = uu < 1e-9 ? 1 : Math.max(0, Math.min(3, uc.reduce((q, x, i) => q + x * want[i], 0) / uu * 0.5))
       const chain: Chain = [k0, p, h, s, 1 / (c * k0 * lambda * (1 - AUTO_BG)), c]
       const e = error(chain, bg, fg)
       if (!best || e < best.e) best = { c: chain, e }
@@ -101,7 +100,7 @@ function fitted(bg: V, fg: V): Chain {
 function matrix(bg: V, fg: V) {
   const rows = [0, 1, 2].map((i) => {
     const k = (fg[i] - bg[i]) / (1 - AUTO_BG)
-    return [...[0, 1, 2].map((j) => k * ((1 - SAT) * W[j] + (i === j ? SAT : 0))), 0, bg[i] - AUTO_BG * k]
+    return [...[0, 1, 2].map((j) => (k - 1) * W[j] + (i === j ? 1 : 0)), 0, bg[i] - AUTO_BG * k]
   })
   const values = [...rows, [0, 0, 0, 1, 0]].flat().map((v) => +v.toFixed(4)).join(" ")
   const svg = `<svg xmlns="http://www.w3.org/2000/svg"><filter id="t" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${values}"/></filter></svg>`
