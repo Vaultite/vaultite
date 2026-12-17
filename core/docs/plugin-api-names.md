@@ -117,6 +117,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `Captioned(p)`
 - `captureWindow()`: The window as a PNG (base64), or null: a browser, or a build without it.
 - `CardPlace`
+- `Catalogs`
 - `cell(initial)`: One value that hooks and subscribers follow: `set` a new one (the same one changes nothing), `use()` it in React (`use(pick)`: a part of it, drawn again only when that part changes).
 - `Cell`
 - `changedFiles(store, n, skip?)`: The vault's recently changed files, newest first, at most `n`, without those in `skip`.
@@ -170,6 +171,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `csvRecords(text)`: The records of a CSV with a header row, as objects keyed by the header's names.
 - `currentEditor()`: The editor the user means now, or null (the focused tab isn't a text file: a dashboard's grid, a terminal).
 - `currentFile()`: The vault file in the focused pane ("" when it shows something else, or a file from outside the vault).
+- `currentLanguage()`
 - `currentRow()`: The row that has the keyboard, or null.
 - `currentWorkspace()`: The current workspace (null: no plugin keeps workspaces).
 - `CURSOR_SPRING`: An agent's cursor, in the window and over the screen alike: one cursor, one motion.
@@ -421,6 +423,8 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `merge3(base, mine, actual, fuzzy?)`: Apply base -> mine onto `actual`, or null when a changed line was edited there too (a conflict).
 - `mergeIntoFile(path, base, text, who)`: Merge `text`, another device's version of `path` (iCloud's, from `who`), into its open editor from `base` (autosave's mergeIn), answering once it's saved; "closed" when no editor has the file open.
 - `mergeTabsSeen(other)`: Another copy of these tabs (the workspace's file, from another device): where it saw a pane later, that's taken.
+- `Message`
+- `messages(plugin, own?)`
 - `MicList`: The Mac's microphones (electron/dictation.ts): the system's input first (`input`, its uid), and the one the setting Microphone's `auto` takes now (its name).
 - `mintedHere(id)`: Whether this page made terminal `id` ("claude-k3j2h1g0@studio" too) just now, so its tab may start it: a tab put back (a reload, the app reopened, another device) only attaches, and never starts…
 - `modifiedSteps()`: The first steps of the commands' keys that hold ⌘, ⌃ or ⌥: what a widget keeping the keyboard outside the page (the desktop Browser) hands back as keydowns for `runShortcut`.
@@ -558,6 +562,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `PhoneLocal`
 - `PhoneSync`
 - `phoneVoiceNote()`: Open the iPhone app's own voice note (a widget's `vaultite://record`: App/VoiceNote.swift): Capacitor hands an address it doesn't serve to the system, which gives it back to the app.
+- `phrase(text)`
 - `pickIcon(a)`: Ask the user for an icon: `onPick` gets its name (`guitar`) or the emoji; `onClose` runs as it closes, picked or not.
 - `Picture({ width, height, className, children })`
 - `PIN_SEARCH`: A search pinned: "search:<query>".
@@ -766,6 +771,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `Switch({ on, onChange, label, disabled, why })`: A small switch in the accent colour: a promise from `onChange` shows it pending; `why` (can't change now) shows on click.
 - `switchPreview(text, …, value, set)`: A switch's preview: Off and On.
 - `systemNotify(title, body?)`: In the desktop app, the Mac's notification (`title`, a line of `body`): resolves true when the user clicks it (the window then comes to the front), false when it's dismissed; null in a browser, or…
+- `t(text, vars?)`
 - `Tab`: A tab: its panes in a tree of splits (one pane, mostly), the one `focus`ed, and the one filling it for now (`zoom`, tmux's).
 - `TabButton`: A button on a tab while the pointer is over it (the tab bar's and the Tabs panel's), before its Close: what's done with what it shows (an inbox item's Settle).
 - `tabButtons(to, disabled?)`: The buttons a tab showing `to` has on hover (`tabButtons`), from the plugins that are on, in their order.
@@ -801,6 +807,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `takeSpans()`: The spans ended since the last call.
 - `Target`
 - `TargetView({ store, to, close, setTarget })`: A tab's target drawn outside the panes, in a sheet (a glance): a file as a sheet shows one, a plugin's view as its tab draws it, filling the sheet when it fills a pane.
+- `tc(context, text, vars?)`
 - `TerminalAgent`
 - `terminalId(asked?)`: A new terminal session id: 8 letters and digits.
 - `textDiff(before, after, context?)`: `before` against `after`, line by line; with `context`, unchanged runs further than that from a change are folded.
@@ -846,6 +853,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useCommands(make, deps)`: Register commands while a component is mounted (again whenever `deps` change).
 - `useCornerDrag(corner, setCorner)`: Dragging a corner card anywhere (a click still clicks), and where it lands: the corner it was thrown towards, as iOS's and browsers' picture in picture do.
 - `useCornerStack(id, corner, rank, ref)`: Cards in one corner stack, the lower `rank` nearest it (the mini player 0, agents' pages 1, pages playing 2): this card's place in it, as a margin from its corner (CORNERS' top or bottom stays;…
+- `useCurrentLanguage()`
 - `useDefaultPlace()`
 - `useDesktop()`: isDesktop that follows the window: a computer's window resized as narrow as a phone's takes the phone's layout.
 - `useDictation`: The session in React (`pick`: the part drawn from, so the voice's level doesn't redraw what doesn't show it).
@@ -925,6 +933,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `useWorkspaceVersion()`: Redraws when the current workspace or what's kept in it changes; answers a number that changes then.
 - `useZoomTarget(ref, zoom, { fit, keyboardIn }?)`: ⌘+ ⌘- ⌘0 zoom what `ref` draws while the keyboard is in it or (but for one part of a page: `keyboardIn`) it's in the focused pane (null: they don't).
 - `valueLabel(d, v)`
+- `Vars`
 - `vaultSidebars(prefs?)`: sidebars.json's setup: as saved, or the default while it's unset (what a workspace without its own shows).
 - `viewArg(to, name?)`
 - `ViewCtx`

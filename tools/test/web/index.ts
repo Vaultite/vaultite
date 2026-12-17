@@ -3,5 +3,5 @@ export const AREAS: string[] = [
   "slides", "web-viewer", "page-placement", "page-bar", "voice", "bases", "blocks", "inbox-drafts", "token-count", "editor", "vault-icon",
   "shortcodes", "glyphs", "fuzzy", "text-steps", "choice-picker", "site-accounts", "passkeys", "browser-agents",
   "agent-logins", "passwords", "passwords-process", "passwords-page", "login-approvals", "pagers", "agents-panel", "companion", "autosave", "unsaved", "closed-toast", "app-source", "documents", "kept-values", "agent-session", "link-format", "regions", "demo-fs", "typed-path", "live-retry", "sockets", "panzoom", "terminal-connection", "chat-turns",
-  "plugins-on"
+  "plugins-on", "i18n"
 ]

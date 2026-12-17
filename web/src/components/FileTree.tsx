@@ -39,6 +39,7 @@ import { listOrders, rowMenu, selectClick, selectedAttr, selectionFor, useSelect
 import { SidebarHeading } from "@/components/SidebarHeading"
 import { signal } from "@/core/signal"
 import { glide } from "@/core/animation"
+import { phrase, t } from "@/core/i18n"
 import { closestOf, nodeOf } from "@/core/dom"
 import { fileTarget, tabPath } from "../../../core/target.ts"
 
@@ -186,7 +187,7 @@ async function dropFrom(dt: DataTransfer, folder: string, move: boolean) {
     const made = await dropInto(dt, folder, move)
     await reload()
     if (made[0]) revealInTree(made[0], { scroll: true, flash: true })
-  } catch (e) { notifyError(e, "Couldn't add the files") }
+  } catch (e) { notifyError(e, t("Couldn't add the files")) }
 }
 
 async function moveInto(from: string, folder: string) {
@@ -194,7 +195,7 @@ async function moveInto(from: string, folder: string) {
   try {
     const r = await moveFile(from, joinPath(folder, from.split("/").pop()!))
     revealInTree(r.path, { scroll: true, flash: true })
-  } catch (e) { notifyError(e, "Couldn't move") }
+  } catch (e) { notifyError(e, t("Couldn't move")) }
 }
 
 const SELECT = "files"
@@ -231,11 +232,12 @@ export async function moveManyInto(paths: string[], folder: string, { before, re
   const moved: { from: string; to: string }[] = []
   for (const from of topmost(paths).filter((p) => canMoveInto(p, folder))) {
     try { await before?.(from, folder); const r = await moveFile(from, joinPath(folder, from.split("/").pop()!), { undo: false }); moved.push({ from, to: r.path }) }
-    catch (e) { notifyError(e, "Couldn't move") }
+    catch (e) { notifyError(e, t("Couldn't move")) }
   }
   if (!moved.length) return
   if (reveal) revealInTree(moved[0].to, { scroll: true, flash: true })
-  notify(`Moved ${moved.length === 1 ? "it" : `${moved.length} items`} to ${folder || "the top of the vault"}`, { action: { label: "Undo", run: async () => {
+  const count = moved.length
+  notify(folder ? t({ one: "Moved it to {folder}", other: "Moved {count} items to {folder}" }, { count, folder }) : t({ one: "Moved it to the top of the vault", other: "Moved {count} items to the top of the vault" }, { count }), { action: { label: t("Undo"), run: async () => {
     for (const m of moved) await moveFile(m.to, m.from, { undo: false })
   } } })
 }
@@ -243,31 +245,31 @@ export async function moveManyInto(paths: string[], folder: string, { before, re
 /** "Move to…" for several: one folder for them all (one none of them is, nor is inside). `before(path, folder)` runs
  *  before each moves; if it throws, that one doesn't. */
 export function askMoveMany(paths: string[], opts: { before?: (path: string, folder: string) => unknown } = {}) {
-  const t = getStore()?.files
+  const files = getStore()?.files
   const roots = topmost(paths).filter((p) => !fixed(p))
-  if (!t || !roots.length) return
+  if (!files || !roots.length) return
   if (roots.length === 1) return askMove(roots[0], { before: opts.before && ((f) => opts.before!(roots[0], f)) })
-  const all = folderList(t)
+  const all = folderList(files)
   const hidden = roots.every(isHidden), archived = roots.every(inArchive)
   const folders = ["", ...all].filter((f) => roots.some((p) => canMoveInto(p, f)) && roots.every((p) => f !== p && !f.startsWith(`${p}/`))
     && (!isHidden(f) || hidden) && (!archives(f) || archived))
-  pickFolder({ label: "Move to folder", placeholder: `Move ${roots.length} items to…`, verb: "move", not: roots[0], folders, all, onPick: (f) => void moveManyInto(roots, f, { before: opts.before }) })
+  pickFolder({ label: t("Move to folder"), placeholder: t({ one: "Move {count} item to…", other: "Move {count} items to…" }, { count: roots.length }), verb: "move", not: roots[0], folders, all, onPick: (f) => void moveManyInto(roots, f, { before: opts.before }) })
 }
 
 /** "Move file to…": pick a folder (fuzzy, "/"
  *  the top level), then move it there. `before(folder)` runs first; if it throws, nothing moves. */
 export function askMove(path: string, opts: { before?: (folder: string) => unknown } = {}) {
-  const t = getStore()?.files
-  if (!t || fixed(path)) return
-  const all = folderList(t)
+  const files = getStore()?.files
+  if (!files || fixed(path)) return
+  const all = folderList(files)
   const folders = ["", ...all].filter((f) => canMoveInto(path, f) && (!isHidden(f) || isHidden(path)) && (!archives(f) || inArchive(path)))
   const pick = async (f: string) => {
     if (opts.before && canMoveInto(path, f)) {
-      try { await opts.before(f) } catch (e) { return notifyError(e, "Couldn't move") }
+      try { await opts.before(f) } catch (e) { return notifyError(e, t("Couldn't move")) }
     }
     await moveInto(path, f)
   }
-  pickFolder({ label: "Move to folder", placeholder: `Move "${shownName(path)}" to…`, verb: "move", not: path, folders, all, onPick: (f) => void pick(f) })
+  pickFolder({ label: t("Move to folder"), placeholder: t("Move \"{name}\" to…", { name: shownName(path) }), verb: "move", not: path, folders, all, onPick: (f) => void pick(f) })
 }
 
 export function fileIcon(path: string, type: string | null, disabled: string[], file?: VaultFile): DrawnIcon {
@@ -297,10 +299,11 @@ function drawn(g?: FileIcon): DrawnIcon | null {
 
 type Node = { path: string; name: string; folder: boolean; file?: VaultFile; other?: boolean; mtime: number; ctime: number; children: Node[] }
 
+const sortBy = (value: FileSort, english: string) => ({ value, get label() { return t(english) } })
 export const SORTS: { value: FileSort; label: string }[][] = [
-  [{ value: "name", label: "File name (A to Z)" }, { value: "name-desc", label: "File name (Z to A)" }],
-  [{ value: "modified", label: "Modified time (new to old)" }, { value: "modified-old", label: "Modified time (old to new)" }],
-  [{ value: "created", label: "Created time (new to old)" }, { value: "created-old", label: "Created time (old to new)" }],
+  [sortBy("name", phrase("File name (A to Z)")), sortBy("name-desc", phrase("File name (Z to A)"))],
+  [sortBy("modified", phrase("Modified time (new to old)")), sortBy("modified-old", phrase("Modified time (old to new)"))],
+  [sortBy("created", phrase("Created time (new to old)")), sortBy("created-old", phrase("Created time (old to new)"))],
 ]
 const fileNodes = new WeakMap<VaultFile, Node>()
 function fileNode(f: VaultFile): Node {
@@ -404,7 +407,7 @@ type FileTreeFiles = Store["files"]
 const openHiddenIn = (ws: Workspace, hidden: boolean) => hidden ? "" : [...new Set(allPanes(ws).flatMap((p) => tabPath(p.to) ?? [])
   .filter((f) => isHidden(f) && !archives(f)))].sort().join("\n")
 
-export const FileTree = memo(function FileTree({ store, active, compact = true, header = true, title = "Files", pane, scroll = false, revealScroll = true, className, folder }: {
+export const FileTree = memo(function FileTree({ store, active, compact = true, header = true, title, pane, scroll = false, revealScroll = true, className, folder }: {
   store: Store
   /** Only what's in this folder, a level in, its folders opened apart from the tree's (a pinned folder, open in place:
    *  plugins/core/pages). */
@@ -466,7 +469,7 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
     setRenaming(p)
   }
   const restore = async (n: Node) => {
-    try { const to = await restoreFile(n.path); revealInTree(to, { scroll: true, flash: true }) } catch (e) { notifyError(e, "Couldn't restore") }
+    try { const to = await restoreFile(n.path); revealInTree(to, { scroll: true, flash: true }) } catch (e) { notifyError(e, t("Couldn't restore")) }
   }
   const renamingTo = (n: Node, typed: string) => {
     const ext = n.folder || n.other ? "" : n.path.slice(n.path.lastIndexOf("."))
@@ -480,7 +483,7 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
     if (!cleanName(name) || to === n.path) return focusRow(n.path)
     const naming = fresh.current === n.path
     fresh.current = null
-    try { await moveFile(n.path, to, { undo: !naming }); focusRow(to) } catch (e) { notifyError(e, "Couldn't rename") }
+    try { await moveFile(n.path, to, { undo: !naming }); focusRow(to) } catch (e) { notifyError(e, t("Couldn't rename")) }
   }
   const focusRow = (path: string) => requestAnimationFrame(() => {
     const a = document.activeElement
@@ -492,38 +495,38 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
   const items = (n: Node): MenuItem[] => {
     const here = n.folder ? n.path : folderOf(n.path)
     const file = !n.folder
-    if (n.path === ".trash") return [{ label: "Empty trash", icon: Trash2, run: () => remove(n.path), danger: true, disabled: !n.children.length }]
+    if (n.path === ".trash") return [{ label: t("Empty trash"), icon: Trash2, run: () => remove(n.path), danger: true, disabled: !n.children.length }]
     if (inTrash(n.path)) {
       return [
-        ...(file ? [{ label: "Open in new tab", icon: SquareArrowOutUpRight, run: () => openFile(n.path, { newTab: true }) }] : []),
-        { label: "Restore", icon: RotateCcw, run: () => restore(n), sep: file },
+        ...(file ? [{ label: t("Open in new tab"), icon: SquareArrowOutUpRight, run: () => openFile(n.path, { newTab: true }) }] : []),
+        { label: t("Restore"), icon: RotateCcw, run: () => restore(n), sep: file },
         copyPathItem(n.path, { folder: n.folder }),
         ...revealItem(n.path),
-        { label: "Delete permanently", icon: Trash2, run: () => remove(n.path), danger: true, sep: true },
+        { label: t("Delete permanently"), icon: Trash2, run: () => remove(n.path), danger: true, sep: true },
       ]
     }
     const locked = !n.path || isProtected(n.path)
-    const kinds = pluginNewFiles(disabled).map((nf): MenuItem => ({ label: nf.label, icon: nf.icon, run: () => newOf(nf, here).catch((e) => notifyError(e, `Couldn't make it`)) }))
+    const kinds = pluginNewFiles(disabled).map((nf): MenuItem => ({ label: nf.label, icon: nf.icon, run: () => newOf(nf, here).catch((e) => notifyError(e, t("Couldn't make it"))) }))
     const plug = n.path ? pluginFileGroups(n.path, undefined, n.folder) : noGroups
     return grouped([
       file ? [
         openItem(() => openFile(n.path, { newTab: true, pane }), compact ? () => openInSplit(fileTarget(n.path), "right") : undefined),
       ] : n.path ? [openFolderItem(n.path, { pane })] : [],
       [
-        { label: "New note", icon: FilePlus, run: () => newNote(here),
-          ...(kinds.length ? { split: true, items: [{ label: "Note", icon: FilePlus, run: () => newNote(here) }, ...kinds.map((k) => ({ ...k, label: kindName(k.label) }))] } : {}) },
-        { label: "New folder", icon: FolderPlus, run: () => newFolder(here) },
+        { label: t("New note"), icon: FilePlus, run: () => newNote(here),
+          ...(kinds.length ? { split: true, items: [{ label: t("Note"), icon: FilePlus, run: () => newNote(here) }, ...kinds.map((k) => ({ ...k, label: kindName(k.label) }))] } : {}) },
+        { label: t("New folder"), icon: FolderPlus, run: () => newFolder(here) },
       ],
       locked ? [] : [
         renameItem(n.path, () => setRenaming(n.path)),
-        { label: n.folder ? "Move folder to…" : "Move file to…", icon: n.folder ? FolderInput : FileInput, run: () => askMove(n.path) },
+        { label: n.folder ? t("Move folder to…") : t("Move file to…"), icon: n.folder ? FolderInput : FileInput, run: () => askMove(n.path) },
         ...(file ? [duplicateItem(n.path)] : []),
       ],
       plug.navigate,
       plug.share,
       ...plug.rest,
       [...(n.path ? [copyPathItem(n.path, { folder: n.folder }), ...revealItem(n.path)] : []), ...moreItem(plug.more)],
-      [...plug.away, ...(locked ? [] : [{ label: "Delete", icon: Trash2, run: () => remove(n.path), danger: true }])],
+      [...plug.away, ...(locked ? [] : [{ label: t("Delete"), icon: Trash2, run: () => remove(n.path), danger: true }])],
       n.path ? [] : treeShownItems(),
     ])
   }
@@ -532,10 +535,10 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
   const onMenu = (e: MouseEvent, n: Node) => menuFor(menuOf(n))(e)
   const swipe = (n: Node): SwipeAction[] => {
     if (!n.path || n.path === ".trash" || isProtected(n.path)) return []
-    if (inTrash(n.path)) return [{ label: "Restore", icon: RotateCcw, run: () => restore(n), removes: true }, { label: "Delete", icon: Trash2, run: () => remove(n.path), danger: true }]
+    if (inTrash(n.path)) return [{ label: t("Restore"), icon: RotateCcw, run: () => restore(n), removes: true }, { label: t("Delete"), icon: Trash2, run: () => remove(n.path), danger: true }]
     return [
-      { label: "Move", icon: n.folder ? FolderInput : FileInput, run: () => askMove(n.path) },
-      { label: "Delete", icon: Trash2, run: () => remove(n.path), danger: true, removes: true },
+      { label: t("Move"), icon: n.folder ? FolderInput : FileInput, run: () => askMove(n.path) },
+      { label: t("Delete"), icon: Trash2, run: () => remove(n.path), danger: true, removes: true },
     ]
   }
 
@@ -544,7 +547,7 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
     if (!canDrag(n)) return
     const keys = selectionFor(SELECT, n.path, false)?.filter((p) => !fixed(p))
     const item: DragItem = keys && keys.length > 1
-      ? { from: "tree", path: n.path, paths: keys, tos: keys.map(pathTarget), folder: n.folder || undefined, to: pathTarget(n.path), label: `${keys.length} items` }
+      ? { from: "tree", path: n.path, paths: keys, tos: keys.map(pathTarget), folder: n.folder || undefined, to: pathTarget(n.path), label: t({ one: "{count} item", other: "{count} items" }, { count: keys.length }) }
       : { from: "tree", path: n.path, folder: n.folder || undefined, to: pathTarget(n.path) }
     startDrag(e, item, { touch: true })
   }
@@ -643,17 +646,17 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
   return (
     <div ref={box} {...treeDrop} data-file-drop className={cn("flex min-h-0 flex-col", className)}>
       {header && (
-        <SidebarHeading title={title} open>
+        <SidebarHeading title={title ?? t("Files")} open>
           {([
-            { label: "New note", icon: SquarePen, run: () => newNote(newNoteFolder(getStore(), currentFile())) },
-            { label: "New folder", icon: FolderPlus, run: () => newFolder("") },
-            { label: "Change sort order", icon: ArrowUpNarrowWide, run: (e: MouseEvent) => menuBelow(e, SORTS.flatMap((group, g) => group.map((o, i) => ({
+            { label: t("New note"), icon: SquarePen, run: () => newNote(newNoteFolder(getStore(), currentFile())) },
+            { label: t("New folder"), icon: FolderPlus, run: () => newFolder("") },
+            { label: t("Change sort order"), icon: ArrowUpNarrowWide, run: (e: MouseEvent) => menuBelow(e, SORTS.flatMap((group, g) => group.map((o, i) => ({
               label: o.label, checked: fileSort === o.value, sep: g > 0 && i === 0, run: () => setPrefs({ fileSort: o.value }),
             })))) },
-            ...(showArchived ? [{ label: "Hide archived files", icon: Archive, pressed: true, run: () => setPrefs({ showArchived: false }) }] : []),
+            ...(showArchived ? [{ label: t("Hide archived files"), icon: Archive, pressed: true, run: () => setPrefs({ showArchived: false }) }] : []),
             anyOpen
-              ? { label: "Collapse all", icon: ChevronsDownUp, run: () => { treeOpen.set(new Set()); setShowingAll(null) } }
-              : { label: "Expand all", icon: ChevronsUpDown, run: () => treeOpen.set(new Set(allFolders)) },
+              ? { label: t("Collapse all"), icon: ChevronsDownUp, run: () => { treeOpen.set(new Set()); setShowingAll(null) } }
+              : { label: t("Expand all"), icon: ChevronsUpDown, run: () => treeOpen.set(new Set(allFolders)) },
           ]).map((b: { label: string; icon: LucideIcon; pressed?: boolean; run: (e: MouseEvent) => void }) => (
             <button key={b.label} type="button" onClick={b.run} data-tip={b.label} aria-label={b.label} aria-pressed={b.pressed}
               className={cn("grid size-6 cursor-pointer place-items-center rounded-[4px] hover:bg-foreground/[0.06] hover:text-foreground",
@@ -663,11 +666,11 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
           ))}
         </SidebarHeading>
       )}
-      <ul ref={list} role="tree" aria-label="Files" aria-multiselectable data-keylist data-select-list={SELECT} data-drop-root={dropOn === "" || undefined} onFocus={onFocus}
+      <ul ref={list} role="tree" aria-label={t("Files")} aria-multiselectable data-keylist data-select-list={SELECT} data-drop-root={dropOn === "" || undefined} onFocus={onFocus}
         onContextMenu={(e) => { if (e.target === e.currentTarget) onMenu(e, root) }}
         className={cn("relative flex-1 rounded-[8px] pb-6 transition-colors", scroll && "min-h-0 overflow-y-auto overscroll-contain", dropOn === "" && "drop-target bg-primary/10")}>
         <TreeRows {...kids} />
-        {!shownRows.length && folder === undefined && <li role="none" className="h-7 truncate pl-1.5 text-[13px] leading-7 text-tertiary" data-tree-empty>No files yet.</li>}
+        {!shownRows.length && folder === undefined && <li role="none" className="h-7 truncate pl-1.5 text-[13px] leading-7 text-tertiary" data-tree-empty>{t("No files yet.")}</li>}
       </ul>
     </div>
   )
@@ -774,10 +777,10 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
         <div data-tree-path={n.path} data-tree-folder={n.folder || undefined}
           className={cn("flex items-center gap-1.5 rounded-[5px] bg-foreground/[0.06]", rowH)} style={{ paddingLeft: space(pad + 5) }}>
           {fileIcons && (iconChangeable(n.path) ? (
-            <button type="button" aria-label="Change icon" data-tip="Change icon" className={ICON_BUTTON} onMouseDown={(e) => e.preventDefault()}
+            <button type="button" aria-label={t("Change icon")} data-tip={t("Change icon")} className={ICON_BUTTON} onMouseDown={(e) => e.preventDefault()}
               onClick={() => { picking.current = true; changeIcon(n.path, undefined, () => field.current?.focus()) }}>{renamingIcon}</button>
           ) : renamingIcon)}
-          <input ref={field} autoFocus defaultValue={n.name} aria-label="New name" spellCheck={false}
+          <input ref={field} autoFocus defaultValue={n.name} aria-label={t("New name")} spellCheck={false}
             onFocus={(e) => { if (!picking.current) e.target.select(); picking.current = false }}
             onBlur={(e) => { if (!picking.current) on.current.rename(n, e.target.value) }}
             onKeyDown={(e) => {
@@ -811,7 +814,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
               mark.tone === "orange" ? "text-ink-(--orange)" : "text-ink-(--red)")}>{mark.text}</span>}
           </button>
           {/* Compact, mouse only: an ARIA tree may hold only its items; the keyboard opens this menu with Shift+F10. */}
-          <button type="button" data-no-drag aria-label={`More for ${n.name}`} tabIndex={compact ? -1 : undefined} aria-hidden={compact || undefined}
+          <button type="button" data-no-drag aria-label={t("More for {name}", { name: n.name })} tabIndex={compact ? -1 : undefined} aria-hidden={compact || undefined}
             onClick={(e) => on.current.more(e, n)}
             className={cn("absolute grid cursor-pointer place-items-center text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground",
               compact ? "right-1 size-5 rounded-[4px] opacity-0 group-hover:opacity-100" : coarse ? "right-0 size-11 rounded-control active:bg-foreground/[0.08]" : "right-1 size-5 rounded-[4px]")}>
@@ -835,7 +838,7 @@ function MoreRow({ item, index, rows }: { item: Item; index: number; rows: Rows 
         className={cn("flex w-full cursor-pointer items-center gap-1.5 rounded-[5px] text-left text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground",
           rows.compact ? "h-6.5 text-[12px]" : "min-h-11 text-[15px]")} style={{ paddingLeft: space(pad) }}>
         <span className="w-3.5 shrink-0" />
-        {all ? "Show less" : `Show ${hidden} more`}
+        {all ? t("Show less") : t({ one: "Show {count} more", other: "Show {count} more" }, { count: hidden })}
       </button>
       <Guides depth={item.depth} rows={rows} />
     </li>

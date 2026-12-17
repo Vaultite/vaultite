@@ -8,7 +8,6 @@ import { placeKey } from "../../../core/slots.ts"
 import { viewTarget } from "../../../core/target.ts"
 
 export type SidebarBar = "header" | "foot"
-export const BAR_NAMES: Record<SidebarBar, string> = { header: "header", foot: "bottom bar" }
 const PLUGINS_BUTTON = "core:plugins"
 
 type Icon = ComponentType<{ className?: string; strokeWidth?: number }>

@@ -28,6 +28,10 @@ export type { Store } from "@/core/data"
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface PluginState {}
 export { definePlugin, detailPath } from "@/core/define"
+/** Text in the user's language, its English the key: `t("Close {name}", { name })` as it draws; `tc` for English with two
+ *  meanings, `phrase` for English kept as data. A vault plugin's own catalogs: `messages("<id>", catalogs)`. */
+export { t, tc, phrase, currentLanguage, useCurrentLanguage, type Message, type Vars } from "@/core/i18n"
+export { messages, type Catalogs } from "@/core/language"
 /** The app's version and the plugin API's: a manifest's `minAppVersion` and `apiVersion` are checked against them. */
 export { API_VERSION, APP_VERSION } from "../../core/version.ts"
 /** What a pinned entry is: a file, a heading in a note ("Notes/Idea.md#Plan"), a search ("search:<query>"). */

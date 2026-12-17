@@ -59,8 +59,9 @@ import { useWideSheet } from "@/components/DetailSheet"
 import { TITLE, TitleRow } from "@/components/FileTitle"
 import { useHeldFocus } from "@/core/focus"
 import { useEditAt, type DrawnLine } from "@/core/anchors"
-import { conflictText, theirName, useAutosave, type SaveStatus } from "@/core/autosave"
+import { conflictText, useAutosave, type SaveStatus } from "@/core/autosave"
 import { trace } from "@/core/trace"
+import { phrase, t } from "@/core/i18n"
 import { addRestore, afterPlaced, cancelRestores, cursorOf, hideUntilPlaced, keepCursor, offerPlace, readPlace, takeRestore } from "@/core/viewstate"
 import { capitalize, cn, plural } from "@/lib/utils"
 import { haptic } from "@/core/haptics"
@@ -122,7 +123,7 @@ const Title = memo(function Title({ path, editable, sheet, focus, settle, mode, 
   }
   const toText = (t: HTMLTextAreaElement) => { const { why } = renaming(path, t.value); if (why) return refuseName(why, t); enter.current = true; t.blur() }
   return (
-    <h1 className={TITLE}><textarea ref={ref} id={sheet ? "sheet-title" : undefined} value={v} rows={1} spellCheck={false} aria-label="File name"
+    <h1 className={TITLE}><textarea ref={ref} id={sheet ? "sheet-title" : undefined} value={v} rows={1} spellCheck={false} aria-label={t("File name")}
       onChange={(e) => setV(e.target.value)} onBlur={commit} onFocus={() => setTyping(coarse)}
       onKeyDown={(e) => {
         if (e.key === "Enter") { e.preventDefault(); toText(e.currentTarget) }
@@ -153,7 +154,7 @@ async function rename(path: string, typed: string, settle: () => Promise<void>, 
     if (after && r.path !== to) renamed = { path: r.path, ...after }
     return true
   }
-  catch (e) { notifyError(e, "Couldn't rename"); return false }
+  catch (e) { notifyError(e, t("Couldn't rename")); return false }
 }
 
 const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle, locked, head, className }: { path: string; settle: () => Promise<void>
@@ -178,15 +179,15 @@ const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle
     <ViewBar right={<>
       {head && <FileBar head={head} place="bar" />}{view}
       {outside && (
-        <button type="button" onClick={() => copyToVault(path)} aria-label="Copy to vault" data-tip="Copy to vault" className={barButton}>
+        <button type="button" onClick={() => copyToVault(path)} aria-label={t("Copy to vault")} data-tip={t("Copy to vault")} className={barButton}>
           <FolderInput className="size-4" strokeWidth={2} />
         </button>
       )}
     </>} className={className}>
-      <nav aria-label="File path" className="flex min-w-0 items-center">
+      <nav aria-label={t("File path")} className="flex min-w-0 items-center">
         {outside && (
           <>
-            <span data-tip={folderOf(path)} className="h-6 min-w-0 shrink truncate px-1 leading-6 text-muted-foreground">Outside the vault</span>
+            <span data-tip={folderOf(path)} className="h-6 min-w-0 shrink truncate px-1 leading-6 text-muted-foreground">{t("Outside the vault")}</span>
             <span aria-hidden className="shrink-0 px-px text-tertiary">/</span>
           </>
         )}
@@ -195,7 +196,7 @@ const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle
           return (
             <Fragment key={at}>
               <button type="button" data-opens onClick={() => openFolder(at)} onContextMenu={menuFor(() => folderMenu(at))}
-                data-tip="Open folder" data-tip-cut={`${f}\nOpen folder`} className={cn(crumb, "shrink-[1000] text-muted-foreground hover:text-foreground",
+                data-tip={t("Open folder")} data-tip-cut={`${f}\n${t("Open folder")}`} className={cn(crumb, "shrink-[1000] text-muted-foreground hover:text-foreground",
                   f.length > 2 && "min-w-[2.5em]")}>{f}</button>
               <span aria-hidden className="shrink-0 px-px text-tertiary">/</span>
             </Fragment>
@@ -205,7 +206,7 @@ const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle
           <span className="inline-grid min-w-0 shrink-0 font-medium">
             <span aria-hidden className="invisible col-start-1 row-start-1 h-6 px-1 leading-6 whitespace-pre">{v || " "}</span>
             <HeldFocus />
-            <input autoFocus value={v} aria-label="File name" spellCheck={false}
+            <input autoFocus value={v} aria-label={t("File name")} spellCheck={false}
               onFocus={(e) => e.target.select()} onChange={(e) => setV(e.target.value)}
               onBlur={async () => { setEditing(false); if (!(await rename(path, v, settle))) setV(name) }}
               onKeyDown={(e) => {
@@ -217,7 +218,7 @@ const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle
         ) : locked ? (
           <span className="h-6 min-w-0 truncate px-1 leading-6 font-medium">{name}</span>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} data-tip="Rename" className={cn(crumb, "font-medium")}>{name}</button>
+          <button type="button" onClick={() => setEditing(true)} data-tip={t("Rename")} className={cn(crumb, "font-medium")}>{name}</button>
         )}
       </nav>
     </ViewBar>
@@ -226,7 +227,7 @@ const PathBar = memo(function PathBar({ path, mode, setMode, edit, views, settle
 
 const withParts = (path: string, source: boolean, drawing: boolean) => isMd(path) && !source && !drawing
 
-const folderLine = (path: string) => (folderOf(path) ? folderOf(path).split("/").join(" / ") : share?.folder ?? "Vault")
+const folderLine = (path: string) => (folderOf(path) ? folderOf(path).split("/").join(" / ") : share?.folder ?? t("Vault"))
 
 function TitleLine({ icon: Icon, tint = "var(--muted-foreground)", text, head, pane, toggle }: {
   icon: LucideIcon; tint?: string; text: ReactNode; head: FileHead; pane: boolean; toggle?: ReactNode }) {
@@ -242,18 +243,20 @@ function TitleLine({ icon: Icon, tint = "var(--muted-foreground)", text, head, p
   )
 }
 
+const VIEW_NOW = { read: phrase("Current view: reading"), live: phrase("Current view: editing"), source: phrase("Current view: source") } satisfies Record<Mode, string>
+
 const ViewToggle = memo(function ViewToggle({ mode, setMode, edit, views, phone }: { mode: Mode; setMode: (m: Mode) => void; edit: Mode; views: typeof VIEWS; phone?: "sheet" | "header" }) {
   const { hidden } = usePane()
   const host = usePortalHost(phone && !hidden ? (phone === "sheet" ? "sheet-actions" : "phone-actions") : null)
   const toggleKeys = useCommandKeys("view:toggle", true)
   const reading = mode === "read"
   const Icon = MODES[reading ? "live" : "read"].icon
-  const label = reading ? "Edit" : "Read"
+  const label = t(reading ? "Edit" : "Read")
   const menu = menuOnCard(() => viewItems(views, mode, setMode))
   if (!phone) {
     return (
       <button type="button" onClick={() => setMode(reading ? edit : "read")} onContextMenu={menu} aria-label={label}
-        data-tip={`Current view: ${MODES[mode].label}\n${reading ? "Click to edit" : "Click to read"}${toggleKeys}\nRight-click for all views`} className={barButton}>
+        data-tip={`${t(VIEW_NOW[mode])}\n${t(reading ? "Click to edit" : "Click to read")}${toggleKeys}\n${t("Right-click for all views")}`} className={barButton}>
         <Icon className="size-4" strokeWidth={2} />
       </button>
     )
@@ -284,12 +287,12 @@ function TextFile({ store, path, pane, docked }: { store: Store; path: string; p
   const { disabled } = usePrefs()
   const padded = (node: ReactNode) => (pane && fillsPane(path, disabled) ? <PaneScroll>{node}</PaneScroll> : node)
   if (missing) return padded(<Missing path={path} pane={pane} />)
-  if (notText) return padded(<MediaFile store={store} path={path} pane={pane} kind="binary" note={/too big/.test(String(error)) ? "Too big to open here." : undefined} />)
+  if (notText) return padded(<MediaFile store={store} path={path} pane={pane} kind="binary" note={/too big/.test(String(error)) ? t("Too big to open here.") : undefined} />)
   if (!file) return padded(<Opening path={path} type={fileAt(store.files.files, path)?.type} pane={pane} read={read} />)
   return <Loaded key={path} store={store} initial={file} pane={pane} docked={docked} onGone={() => setGoneFrom(file)} />
 }
 
-const couldnt = (path: string) => `Couldn't open this ${isMd(path) ? "note" : "file"}`
+const couldnt = (path: string) => t(isMd(path) ? "Couldn't open this note" : "Couldn't open this file")
 
 function Opening({ path, type, pane, read }: { path: string; type?: string | null; pane: boolean; read: Reading<FileText> }) {
   if (read.error !== undefined) return <Unopened path={path} pane={pane}><ReadFailed read={read} what={couldnt(path)} className="mt-2" /></Unopened>
@@ -385,7 +388,7 @@ function Unopened({ path, pane, children }: { path: string; pane: boolean; child
 
 const Missing = ({ path, pane }: { path: string; pane: boolean }) => (
   <Unopened path={path} pane={pane}>
-    <p data-placeholder className="mt-2 text-[15px] text-muted-foreground">This file isn't in the vault any more. It may have been renamed or deleted.</p>
+    <p data-placeholder className="mt-2 text-[15px] text-muted-foreground">{t("This file isn't in the vault any more. It may have been renamed or deleted.")}</p>
   </Unopened>
 )
 
@@ -684,7 +687,7 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
   const discardUnsaved = (u: Draft) => {
     setLeftover(null)
     dropDraft(path)
-    notify("Discarded the unsaved edits", { action: { label: "Undo", run: () => { keepDraft(path, u.text, u.base); setLeftover(u) } } })
+    notify(t("Discarded the unsaved edits"), { action: { label: t("Undo"), run: () => { keepDraft(path, u.text, u.base); setLeftover(u) } } })
   }
 
   useEffect(() => {
@@ -819,24 +822,24 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
     })
   }, [props, resolve, path])
   const notices = <>
-    {inTrash(path) && <InTrash path={path} note=" Restore it to edit it." />}
-    {path.startsWith(".vaultite/generated/") && <Banner tone="info">The app's copy of what it last wrote, kept to merge its updates into your edits. Read-only.</Banner>}
-    {status.kind === "conflict" && status.inline !== undefined && <Banner tone="warn" actions={status.inline ? [["Show", () => editor.current?.api.revealConflict()]]
-      : [["Keep yours", () => saver.keep("mine")], [`Keep ${theirName(status.who).replace(/^the other$/, "theirs")}`, () => saver.keep("theirs")]]}>
+    {inTrash(path) && <InTrash path={path} toEdit />}
+    {path.startsWith(".vaultite/generated/") && <Banner tone="info">{t("The app's copy of what it last wrote, kept to merge its updates into your edits. Read-only.")}</Banner>}
+    {status.kind === "conflict" && status.inline !== undefined && <Banner tone="warn" actions={status.inline ? [[t("Show"), () => editor.current?.api.revealConflict()]]
+      : [[t("Keep yours"), () => saver.keep("mine")], [keepTheirs(status.who), () => saver.keep("theirs")]]}>
       {conflictText(status, editor.current && !editor.current.source ? fmLines(cur.current) : 0)}{" "}
-      {status.inline ? "Your edits save once you choose what to keep." : "Both versions are kept in the note's history."}</Banner>}
+      {t(status.inline ? "Your edits save once you choose what to keep." : "Both versions are kept in the note's history.")}</Banner>}
     {clashes.map(({ alias, other }) => (
-      <Banner key={alias} tone="warn" actions={[["Open it", () => openFile(other)],
-        changeable && ["Remove the alias", () => { const rest = aliasesOf(props).filter((a) => a !== alias); setProperty("aliases", rest.length ? rest : undefined) }]]}>
-        [[{alias}]] goes to {stem(other)}, which also goes by {alias}, not to this file.
+      <Banner key={alias} tone="warn" actions={[[t("Open it"), () => openFile(other)],
+        changeable && [t("Remove the alias"), () => { const rest = aliasesOf(props).filter((a) => a !== alias); setProperty("aliases", rest.length ? rest : undefined) }]]}>
+        {t("[[{alias}]] goes to {name}, which also goes by {alias}, not to this file.", { alias, name: stem(other) })}
       </Banner>
     ))}
-    {leftover && <Banner tone="warn" actions={[["Restore them", () => restoreUnsaved(leftover)], ["Discard", () => discardUnsaved(leftover)]]}>
-      Edits from {fmtAgo(leftover.t)} weren't saved before the app closed.</Banner>}
-    {strict && badJson && <Banner tone="warn">Invalid JSON (saved as it is): {badJson}</Banner>}
-    {status.kind === "error" && <Banner tone="warn" actions={[["Try again", () => save(true)]]}>Couldn't save{status.message ? `: ${status.message}` : ""}</Banner>}
+    {leftover && <Banner tone="warn" actions={[[t("Restore them"), () => restoreUnsaved(leftover)], [t("Discard"), () => discardUnsaved(leftover)]]}>
+      {t("Edits from {ago} weren't saved before the app closed.", { ago: fmtAgo(leftover.t) })}</Banner>}
+    {strict && badJson && <Banner tone="warn">{t("Invalid JSON (saved as it is): {error}", { error: badJson })}</Banner>}
+    {status.kind === "error" && <Banner tone="warn" actions={[[t("Try again"), () => save(true)]]}>{status.message ? t("Couldn't save: {reason}", { reason: status.message }) : t("Couldn't save")}</Banner>}
     {!!problems.length && <Banner tone="info"><Markdown inline text={problems.length === 1 ? sentence(problems[0])
-      : `${problems.length} things in this file couldn't be read: ${problems.slice(0, 3).join("; ")}`} /></Banner>}
+      : t({ one: "{count} thing in this file couldn't be read: {list}", other: "{count} things in this file couldn't be read: {list}" }, { count: problems.length, list: problems.slice(0, 3).join("; ") })} /></Banner>}
   </>
   const droppable = isMd(path) && !ro && !outside && !format && !board && !isProtected(path) && !inTrash(path)
   const drops = useRef({ attach, insertText })
@@ -903,7 +906,7 @@ function Loaded({ store, initial, pane, docked, onGone }: { store: Store; initia
               <Editor key={source ? `${path}:source` : `${path}:text${fmText ? ":fm" : ""}`} waiting={<Arriving className="min-h-40" />} doc={full()} keep={path} config={config} {...wiring} label={stem(path)}
                 docPath={isMd(path) ? path : undefined} extensionsPath={path} onAttach={outside ? undefined : attach}
                 {...(source ? { editable: !ro, source: true, numbered: true, code: strict ? "json" : format?.code, language: code ? path : format?.source ? `source.${format.source}` : undefined }
-                  : { frontmatter: !fmText, title: titled && !page ? stem(path) : undefined, editable: shown === "live" && !ro, placeholderText: shown === "read" ? "" : "Start writing", numbered: shown !== "read",
+                  : { frontmatter: !fmText, title: titled && !page ? stem(path) : undefined, editable: shown === "live" && !ro, placeholderText: shown === "read" ? "" : t("Start writing"), numbered: shown !== "read",
                     onUndoFrontmatter: () => revealProps(article.current) })}
                 onReady={(api) => {
                   releaseFirstScreen(fileTarget(path))
@@ -944,10 +947,12 @@ function PaneScroll({ children }: { children: ReactNode }) {
   )
 }
 
-function InTrash({ path, note = "" }: { path: string; note?: string }) {
+const keepTheirs = (who?: string) => (who ? t("Keep {name}'s", { name: who }) : t("Keep theirs"))
+
+function InTrash({ path, toEdit }: { path: string; toEdit?: boolean }) {
   return (
-    <Banner tone="info" icon={Trash2} actions={[["Restore", () => restoreFile(path).catch((e) => notifyError(e, "Couldn't restore"))]]}>
-      In the trash.{note}
+    <Banner tone="info" icon={Trash2} actions={[[t("Restore"), () => restoreFile(path).catch((e) => notifyError(e, t("Couldn't restore")))]]}>
+      {t(toEdit ? "In the trash. Restore it to edit it." : "In the trash.")}
     </Banner>
   )
 }
