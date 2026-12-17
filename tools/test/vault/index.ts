@@ -41,6 +41,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "cli", deps: ["pages","live"] },
   { name: "sidebars", deps: ["pages","cli"] },
   { name: "vau", deps: ["pages","cli","sidebars"] },
+  { name: "vau-bin", deps: [] },
   { name: "coreops", deps: ["pages","vault-plugins","cli","sidebars"] },
   { name: "appearance", deps: ["pages"] },
   { name: "workspaces", deps: ["pages","cli","vau"] },
