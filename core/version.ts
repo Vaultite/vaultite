@@ -1,5 +1,5 @@
 export const APP_VERSION = "0.15.0"
-export const API_VERSION = 10
+export const API_VERSION = 11
 export const MIN_API_VERSION = 1
 
 const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]*)?$/

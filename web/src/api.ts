@@ -33,7 +33,7 @@ export { API_VERSION, APP_VERSION } from "../../core/version.ts"
 /** What a pinned entry is: a file, a heading in a note ("Notes/Idea.md#Plan"), a search ("search:<query>"). */
 export { asView, fileTarget, hashOf, isFileTarget, isViewOf, isViewTarget, parseTarget, tabPath, viewArg, viewSaid, viewTarget, webPlace, type Target as TabTarget } from "../../core/target.ts"
 export { pinKind, placePin, SEARCH as PIN_SEARCH, VIEW as PIN_VIEW } from "../../core/pins.ts"
-export type { AgentDef, AgentRun, AmbientItem, BlockCtx, DoTask, BrowseEntry, BrowseSource, Conventions, DetailDef, EditorCtx, EditorExtension, FileBarItem, FileCtx, FileHead, FileFormat, FileIcon, FileMark, FileMenuItem, FileRow, FileRowPart, FileView, FormatCtx, NoteItem, HeaderItem, HostedPlugin, LinkTarget, NewFile, NewTabCtx, NewTabSection, OpenFile, PageCtx, PageView, PlayerProps, PluginCommand, PluginDef, PluginHost, ReadingBlock, ReadingBlocks, ReadingDrawn, SearchDoc, SettingChoice, SettingsSearchEntry, SidebarCtx, SidebarPanel, SidebarSetup, SlashItem, StatusItem, TabButton, TimelineKind, ViewCtx, ViewDef, WebContainer, WebPageAction, WorkspaceHost, WorkspaceInfo } from "@/core/define"
+export type { AgentDef, AgentRun, AmbientItem, BlockCtx, DoTask, BrowseEntry, BrowseSource, Conventions, DetailDef, EditorCtx, EditorExtension, FileBarItem, FileCtx, FileHead, FileFormat, FileIcon, FileMark, FileMenuItem, FileRow, FileRowPart, FileView, FormatCtx, HeaderItem, HostedPlugin, LinkTarget, NewFile, NewTabCtx, NewTabSection, OpenFile, PageCtx, PageView, PlayerProps, PluginCommand, PluginDef, PluginHost, ReadingBlock, ReadingBlocks, ReadingDrawn, Region, RegionCtx, RegionItem, RegionWrapper, SearchDoc, SettingChoice, SettingsSearchEntry, SidebarCtx, SidebarPanel, SidebarSetup, SlashItem, StatusItem, TabButton, TimelineKind, ViewCtx, ViewDef, WebContainer, WebPageAction, WorkspaceHost, WorkspaceInfo } from "@/core/define"
 export { parseTimeline, timelineOf, type Entry as TimelineEntry } from "../../core/timeline.ts"
 /** A button opening the form that adds a line to a file's `## Timeline` (made when it has none). */
 export { AddToTimeline } from "@/components/Timeline"
@@ -115,6 +115,8 @@ export { confirmDialog, type ConfirmOptions, secretDialog, setSecretKeeper, type
 export { copyText, fileMenu, filesMenu, folderMenu, grouped, linkTo, openItem, pluginFileGroups, rowFileMenu } from "@/components/FileActions"
 export { copyBlockLink, linkableHere } from "@/components/blockLink"
 export { deleteFile, restoreFile } from "@/core/files"
+// A vault file's icon (a plugin's picture of it, FileIcon `image`), by its path, in a row of a plugin's own.
+export { FileGlyph } from "@/components/FileGlyph"
 // "Move file to…": the folder picker, then the move (with Undo); `before` runs once a folder is picked. Or straight
 // into a folder (a drop on it), one toast with Undo.
 export { askMove, askMoveMany, FileTree, iconAt, moveManyInto, pinsOpen as pinnedFoldersOpen, revealInTree, showInTree, treeShownItems } from "@/components/FileTree"
@@ -243,7 +245,7 @@ export { AmbientButton } from "@/components/Ambient"
 export { CORNERS, useCornerDrag, useCornerStack, type Corner } from "@/components/CornerCard"
 export { Button, buttonClass, HeadingButton } from "@/components/Button"
 export { TryAgain } from "@/components/TryAgain"
-// A note over a file's text and what can be done about it (a NoteItem's).
+// A note over a file's text and what can be done about it (a RegionItem's).
 export { Banner } from "@/components/Banner"
 // A cursor's conversation: its last words and what the user asked, above a box to ask more (the window's and the screen's).
 export { Chat, type ChatItem } from "@/components/Chat"

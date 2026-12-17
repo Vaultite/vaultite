@@ -8,7 +8,7 @@ import type { Extension } from "@codemirror/state"
 import type { EditorView } from "@codemirror/view"
 import type { MenuItem } from "@/components/ContextMenu"
 import { editorOf } from "@/core/editors"
-import type { AgentDef, EditorCtx, FileBarItem, FileFormat, FileIcon, FileMark, FileRow, HeaderItem, HostedPlugin, Manifest, NewTabSection, Plugin, PluginDef, PluginHost, ReadingBlock, ReadingDrawn, SidebarCtx, SidebarPanel, TabButton, TimelineKind, ViewDef, WebContainer, WebPageAction } from "@/core/define"
+import type { AgentDef, EditorCtx, FileBarItem, FileFormat, FileIcon, FileMark, FileRow, HeaderItem, HostedPlugin, Manifest, NewTabSection, Plugin, PluginDef, PluginHost, ReadingBlock, Region, ReadingDrawn, SidebarCtx, SidebarPanel, TabButton, TimelineKind, ViewDef, WebContainer, WebPageAction } from "@/core/define"
 import type { Store } from "@/core/data"
 import { defaultSidebars, placePanel, sameSidebars, setCollapsed, setDocked, setHeight, setHeights, sideOf as sideIn, withoutPanel, type Place, type Side, type Sidebars } from "../../../core/sidebars.ts"
 import { getPrefs, restoreUnsavedPrefs, setPrefs, usePrefs } from "@/core/prefs"
@@ -649,7 +649,8 @@ export function fileBarItems(disabled: string[], saved = getPrefs().fileBar) {
   const at = (k: string) => { const i = saved?.indexOf(k) ?? -1; return i < 0 ? Infinity : i }
   return saved ? [...all].sort((a, b) => at(a.key) - at(b.key)) : all
 }
-export const noteItems = (disabled: string[], at: "top" | "end") => slotItems((p) => (at === "top" ? p.noteTop : p.noteEnd), disabled)
+export const regionItems = (disabled: string[], region: Region) => slotItems((p) => p.add?.[region], disabled)
+export const regionWrappers = (disabled: string[], region: Region) => slotItems((p) => p.wrap?.[region], disabled)
 
 export function ambientItems(disabled: string[]) {
   const ai = getPrefs().ai

@@ -4,7 +4,7 @@ import { LinksInNote, LinksPanel, LinksView, openPageNote } from "./Links"
 
 export default definePlugin({
   sidebar: { links: { title: "Links", heading: false, needsHeading: true, sort: 40, hidden: true, view: "links", flyout: { icon: Link2 }, render: (ctx) => <LinksPanel {...ctx} /> } },
-  noteEnd: { mentions: { render: ({ path }) => <LinksInNote key={path} path={path} /> } },
+  add: { "note.end": { mentions: { render: ({ path }) => <LinksInNote key={path} path={path} /> } } },
   views: {
     links: { icon: Link2, title: () => "Links", render: ({ store }) => <LinksView store={store} /> },
   },

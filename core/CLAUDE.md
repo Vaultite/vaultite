@@ -47,7 +47,8 @@
   on themselves.
 - What only the app's source knows (palette commands, panels, page icons) is read in `appsource.ts`: keep it greppable.
 - `API_VERSION` (`version.ts`) changes only for a change that breaks plugins (note it in CHANGELOG.md; raise
-  `MIN_API_VERSION` when old ones can't load).
+  `MIN_API_VERSION` when old ones can't load). A definition key it takes away goes in `web/src/core/apigone.ts`: a
+  vault plugin still giving it doesn't start, and says what to use instead.
 
 ## Files
 - Binary formats a plugin draws are untrusted: a Word document draws in a shadow root, a book's pages are cleaned of
