@@ -1,4 +1,4 @@
-import type { CanvasDoc, CanvasNode } from "./codec.ts"
+import { isObj, type CanvasDoc, type CanvasNode } from "./codec.ts"
 
 const reading = (a: CanvasNode, b: CanvasNode) => (Math.abs(a.y - b.y) < Math.min(a.height, b.height) / 2 ? a.x - b.x : a.y - b.y)
 
@@ -25,4 +25,23 @@ export function slidesOf(doc: CanvasDoc): CanvasNode[] {
   for (const g of groups) if (next.has(g.id) && !seen.has(g.id)) follow(g.id)
   for (const g of groups) if (!seen.has(g.id)) follow(g.id)
   return out
+}
+
+export function deckOf(doc: CanvasDoc) {
+  const saved = isObj(doc.vaultitePresentation) ? doc.vaultitePresentation : {}
+  const order = new Map<unknown, number>()
+  if (Array.isArray(saved?.order)) for (const id of saved.order) if (!order.has(id)) order.set(id, order.size)
+  const hidden = new Set(Array.isArray(saved?.hidden) ? saved.hidden : [])
+  return slidesOf(doc)
+    .sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size))
+    .map((node, i) => ({ node, label: String(node.label || `Group ${i + 1}`), hidden: hidden.has(node.id) }))
+}
+export type Slide = ReturnType<typeof deckOf>[number]
+
+export function setSlides(doc: CanvasDoc, slides: Slide[]): CanvasDoc {
+  const old = isObj(doc.vaultitePresentation) ? doc.vaultitePresentation : {}
+  return { ...doc, vaultitePresentation: {
+    ...old,
+    order: slides.map(s => s.node.id), hidden: slides.flatMap(s => s.hidden ? [s.node.id] : []),
+  } }
 }

@@ -1,10 +1,11 @@
 import { useState } from "react"
-import { Globe } from "lucide-react"
+import { Globe, RotateCw } from "lucide-react"
 import { cn, useLive } from "@vaultite"
+import { isWeb } from "./placement"
 import type { LinkPreview } from "./preview"
 
 const hostOf = (url: string) => { try { return new URL(url).host.replace(/^www\./, "") } catch { return url } }
-const isWeb = (url: string) => /^https?:\/\//i.test(url)
+
 
 function Remote({ src, className, onFail }: { src: string; className: string; onFail?: () => void }) {
   const [failed, setFailed] = useState<string | null>(null)
@@ -31,7 +32,7 @@ export function LinkCard({ url, width, height }: { url: string; width: number; h
     return (
       <div className="flex size-full flex-col justify-center gap-1 overflow-hidden rounded-[inherit] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2 text-[14px] font-semibold"><Globe className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{host}</span></div>
-        <Address url={url} />
+        {isWeb(url) && <Address url={url} />}
       </div>
     )
   }
@@ -55,9 +56,9 @@ export function LinkCard({ url, width, height }: { url: string; width: number; h
             {icon ? <Remote src={icon} className="size-4 shrink-0 rounded-[3px] object-contain" onFail={() => setNoIcon(icon)} /> : <Globe className="size-3.5 shrink-0" />}
             <span className="truncate">{p.site || host}</span>
           </div>
-          {p.title && <div className="shrink-0 text-[14px] leading-[1.35] font-semibold" style={clamp(2)}>{p.title}</div>}
-          {p.description && lines > 0 && <div className="text-[12.5px] leading-[1.35] text-muted-foreground" style={clamp(lines)}>{p.description}</div>}
-          <Address url={url} />
+          {p.title && <div className="shrink-0 text-[14px] canvas-link-title font-semibold" style={clamp(2)}>{p.title}</div>}
+          {p.description && lines > 0 && <div className="text-[12.5px] canvas-link-title text-muted-foreground" style={clamp(lines)}>{p.description}</div>}
+          {isWeb(url) && <Address url={url} />}
         </div>
         {side && image && (
           <div className="shrink-0 self-center overflow-hidden rounded-[6px] border border-border bg-muted" style={{ width: Math.min(120, height - 24), height: Math.min(120, height - 24) }}>
@@ -67,4 +68,22 @@ export function LinkCard({ url, width, height }: { url: string; width: number; h
       </div>
     </div>
   )
+}
+
+export function LivePage({ url, close }: { url: string; close: () => void }) {
+  const [version, reload] = useState(0)
+  return <div className="flex size-full flex-col bg-card text-[13px]" data-no-drag>
+    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
+      <Globe size={15} />
+      <span className="min-w-0 flex-1 truncate font-medium">{hostOf(url)}</span>
+      <button onClick={() => reload(v => v + 1)} className="cursor-pointer p-1" aria-label="Reload original page" data-tip="Reload original page"><RotateCw size={15} /></button>
+      <button onClick={close} className="cursor-pointer rounded-md bg-muted px-2 py-1 font-medium">Back to preview</button>
+    </div>
+    <iframe key={version} src={url} aria-label={hostOf(url)} sandbox="allow-scripts" referrerPolicy="no-referrer"
+      allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-write 'none'" className="min-h-0 w-full flex-1 border-0 bg-white" />
+    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 text-[12px] text-muted-foreground">
+      <span>Some sites block embedded pages.</span>
+      <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-primary hover:underline">Open in browser ↗</a>
+    </div>
+  </div>
 }

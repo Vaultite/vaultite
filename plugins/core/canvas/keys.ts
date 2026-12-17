@@ -15,7 +15,7 @@ export function registerBoard(get: () => BoardKeys) {
 export function focusedBoard(): BoardKeys | null {
   const a = document.activeElement
   if (!a) return null
-  for (const get of boards) { const b = get(); if (b.box && b.box.contains(a)) return b }
+  for (const get of boards) { const b = get(); if (b.box && b.box.contains(a) && !a.closest("[data-keeps-keys]")) return b }
   return null
 }
 export const panStep = (b: BoardKeys) => Math.max(60, Math.round((b.box?.clientHeight ?? 400) / 5))

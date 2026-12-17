@@ -1,0 +1,39 @@
+.canvas-rounded { border-radius: 16px }
+.canvas-actions { max-width: calc(100% - 24px) }
+.canvas-prose { line-height: 1.45 }
+.canvas-link-title { line-height: 1.35 }
+.canvas-shaped .canvas-md { padding: 0 4px !important }
+.canvas-ghost { background: color-mix(in srgb, var(--card) 85%, transparent) }
+.canvas-resize { inset: 25% }
+.canvas-back { inset-block: 4px; rotate: -12deg }
+.canvas-front { rotate: 12deg }
+.canvas-hint { max-width: 18rem }
+.canvas-browsing > :not([data-browsing]) { pointer-events: none; opacity: 0.4 }
+.canvas-insert:active { background: color-mix(in srgb, var(--primary) 10%, transparent) }
+
+@media (hover: hover) {
+  .canvas-hover:hover { background-color: color-mix(in srgb, var(--foreground) 6%, transparent) }
+  .canvas-node:hover .canvas-fold { opacity: 1 }
+  .canvas-edge:hover .canvas-stroke { stroke: var(--primary) }
+  .canvas-edge:hover .canvas-arrow { fill: var(--primary) }
+  .canvas-port:hover .canvas-port-dot, .canvas-endpoint:hover { background-color: var(--primary) }
+  .canvas-port:hover .canvas-port-dot { scale: 1.5 }
+}
+
+.canvas-playlist { z-index: 4; width: 324px; max-width: calc(100% - 24px); max-height: calc(100% - 24px) }
+.canvas-player { z-index: 5 }
+.canvas-slide-controls { max-width: 95% }
+.canvas-slide-title { top: 20px }
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-slide { animation: canvas-appear 200ms ease-out }
+  .canvas-progress { transition: width 150ms }
+}
+@keyframes canvas-appear { from { opacity: 0 } }
+
+@container (width < 750px) {
+  [data-canvas-toolbar="show"] { left: 12px; right: auto }
+  [data-canvas-toolbar="view"] { top: 12px; bottom: auto }
+}
+@container (width < 450px) {
+  .canvas-show-label { display: none }
+}

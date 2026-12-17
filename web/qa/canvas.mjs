@@ -1,5 +1,4 @@
-// Canvas boards: cards, links, drags, undo, embeds, a phone, and scrolling or zooming never writing.
-// WRITES "Qa canvas": throwaway server only. The web card needs the network.
+// WRITES "Qa canvas": throwaway server only.
 //   node web/qa/canvas.mjs <base url> <vault path> [out dir]
 import { existsSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
 import { SHOTS, palette, qa } from "./lib/qa.mjs"
@@ -34,6 +33,7 @@ await req("POST", "file", { path: BIG, text: JSON.stringify(big) })
 
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 })
 const page = watch(await ctx.newPage()), ui = app(page)
+await page.route("**/api/canvas/link?**", route => route.fulfill({ json: { url: "https://example.com", title: "Example Domain" } }))
 const node = (id) => page.locator(`[data-canvas-node="${id}"]`)
 const center = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
 const emptyPoint = () => page.evaluate(() => {
@@ -60,8 +60,28 @@ check(`fills the pane, edge to edge (${Math.round(box?.width ?? 0)} x ${Math.rou
   box && paneBox && Math.abs(box.width - paneBox.width) < 2 && Math.abs(box.y + box.height - (paneBox.y + paneBox.height)) < 2 && box.height > paneBox.height - 70)
 check("no box and no title around it", !(await page.$("[data-format-box]")) && !(await page.$("article[data-layout=pane] textarea")))
 await page.waitForFunction(() => document.querySelector("[data-canvas-node=l]")?.textContent?.includes("Example Domain"), null, { timeout: 10000 })
-  .then(() => check("a web page card shows the page's title", true), () => check("a web page card shows the page's title (needs the network)", false))
+  .then(() => check("a web page card shows the page's title", true), () => check("a web page card shows the page's title", false))
 await page.screenshot({ path: `${OUT}canvas-edit.png` })
+
+await page.route("https://example.com/", route => route.fulfill({ contentType: "text/html", body: "<h1>Live document</h1>" }))
+check("quiet background and no eager frames", !await boardEl.locator("iframe").count() && await boardEl.evaluate(el => getComputedStyle(el).backgroundImage === "none"))
+await node("l").click({ position: { x: 20, y: 20 } })
+await page.click('[data-canvas-tool="Browse here"]')
+await boardEl.frameLocator("iframe").getByText("Live document").waitFor({ timeout: 5000 })
+check("an opted-in page renders in a sandbox", await boardEl.locator("iframe").getAttribute("sandbox") === "allow-scripts")
+await page.getByText("Back to preview").click()
+await boardEl.locator("iframe").waitFor({ state: "detached" })
+check("returning to the preview unloads the page", !await boardEl.locator("iframe").count())
+
+const source = await center(page.locator('[data-canvas-tool="Add card"]'))
+const dest = await emptyPoint()
+await page.mouse.move(source.x, source.y)
+await page.mouse.down()
+await page.mouse.move(dest.x, dest.y, { steps: 12 })
+check("dragging out shows a card at the drop point", await page.locator("[data-canvas-preview=text]").count() === 1)
+await page.keyboard.press("Escape")
+await page.mouse.up()
+check("Escape cancels insertion", !await page.locator("[data-canvas-preview]").count() && await boardEl.getAttribute("data-canvas-nodes") === "4")
 
 const bb = await boardEl.boundingBox()
 const spot = await emptyPoint()
@@ -82,15 +102,15 @@ check("one ⌘Z takes the new card and its text away", await written((d) => d.no
 await page.keyboard.press("ControlOrMeta+Shift+z")
 check("⇧⌘Z brings it back", await written((d) => d.nodes.length === 5))
 
-await ui.menu.open(page.locator("[data-canvas-tool=Snapping]"))
+await ui.menu.open(page.locator('[data-canvas-tool="Canvas options"]'))
 await page.getByText("Snap to grid", { exact: true }).click(); await ui.saved()
 const aBox = await node("a").boundingBox()
 const k0 = aBox.width / 260
 await dragTo({ x: aBox.x + 40, y: aBox.y + 60 }, { x: aBox.x + 40 + 4 * k0, y: aBox.y + 160 })
 check(`a dragged card moves in the file and snaps to another's edge (x ${read().nodes.find((n) => n.id === "a").x})`, await written((d) => { const a = d.nodes.find((n) => n.id === "a"); return a.x === 0 && a.y > 40 }))
-await ui.menu.open(page.locator("[data-canvas-tool=Snapping]"))
+await ui.menu.open(page.locator("[data-canvas-tool='Canvas options']"))
 await page.getByText("Snap to grid", { exact: true }).click(); await ui.saved()
-await ui.menu.open(page.locator("[data-canvas-tool=Snapping]"))
+await ui.menu.open(page.locator("[data-canvas-tool='Canvas options']"))
 check("snapping to the grid is back on (kept in the plugin's settings)", await page.locator("[role=menu] [aria-checked=true]").filter({ hasText: "Snap to grid" }).count() === 1)
 await page.keyboard.press("Escape")
 const was = read().nodes.find((n) => n.id === "a"), aAt = await node("a").boundingBox()
@@ -117,6 +137,11 @@ await page.keyboard.press("ControlOrMeta+z")
 check("and ⌘Z undoes it", await written((d) => d.nodes.length === 5))
 
 await node("a").click()
+const beforeNudge = read().nodes.find(n => n.id === "a").x
+await page.keyboard.press("ArrowRight")
+check("an arrow key moves a selected card by one pixel", await written(d => d.nodes.find(n => n.id === "a").x === beforeNudge + 1))
+await page.keyboard.press("ControlOrMeta+z")
+check("one undo puts the card back", await written(d => d.nodes.find(n => n.id === "a").x === beforeNudge))
 const pasted = await page.evaluate(() => {
   const data = new DataTransfer()
   document.dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }))
@@ -171,8 +196,8 @@ check("an arrow let go in empty space makes a connected card there", await writt
 
 const corner = { position: { x: 6, y: 6 } }
 await node(added.id).click(corner)
-await ui.menu.open(page.locator("[data-canvas-toolbar=selection] [data-canvas-tool=Colour]"))
-await page.getByText("Red", { exact: true }).click()
+await page.locator("[data-canvas-toolbar=selection] [data-canvas-tool=Colour]").click()
+await page.getByRole("button", { name: "Red", exact: true }).click()
 check("a colour from the bar above the card (Red = preset 1)", await written((d) => d.nodes.find((n) => n.id === added.id)?.color === "1"))
 await node(added.id).click(corner)
 await page.keyboard.press("Backspace")
@@ -207,6 +232,25 @@ if (await row.count() && await row.isVisible()) {
   check(`a note dragged from the file tree becomes a card (${read().nodes.length - n0} added, at ${JSON.stringify(to)})`, await written((d) => d.nodes.length === n0 + 1 && d.nodes.at(-1).file === TARGET))
 } else console.log("skip a note dragged from the file tree (the tree doesn't show it)")
 
+await page.click('[data-canvas-tool="Add group"]')
+await page.locator("[data-canvas-label-editor]").fill("Second group")
+await page.keyboard.press("Enter")
+await page.getByRole("button", { name: "Present groups" }).click()
+const rows = page.locator("[data-canvas-slide]")
+const second = await rows.nth(1).getAttribute("data-canvas-slide")
+await rows.nth(1).getByLabel("Move up").click()
+await rows.nth(1).getByLabel("Skip").click()
+check("order and skipped groups are saved", await written(d => d.vaultitePresentation?.order[0] === second && d.vaultitePresentation.hidden.length === 1))
+await rows.nth(1).getByLabel("Include").click()
+await page.getByText("Present 2 groups").click()
+const controls = page.locator("[data-canvas-toolbar=present]")
+check("presentation starts at the first chosen group", (await controls.textContent()).includes("1 / 2"))
+await page.keyboard.press("ArrowRight")
+check("right arrow advances the presentation", (await controls.textContent()).includes("2 / 2"))
+await page.keyboard.press("Escape")
+check("Escape returns to the canvas", !await controls.count())
+check("including a group clears its skip flag", await written(d => d.vaultitePresentation?.hidden.length === 0))
+
 const onDisk = read()
 onDisk.nodes.find((n) => n.id === "a").text = "Changed on disk"
 writeFileSync(`${VAULT}/${BOARD}`, JSON.stringify(onDisk, null, "\t") + "\n")
@@ -228,13 +272,6 @@ await page.click("[data-canvas-tool='Zoom in']")
 await ui.saved()
 check("scrolling, zooming and panning don't write the file", readFileSync(`${VAULT}/${BOARD}`, "utf8") === before)
 check("the space bar pans rather than selecting", !(await page.$("[data-canvas-marquee]")))
-
-await page.click("[data-canvas-tool='Present its groups']")
-await page.waitForFunction(() => document.querySelector("[data-canvas-slide]")?.textContent === "1 / 1", null, { timeout: 3000 })
-  .then(() => check("Present shows its group as the first slide", true), () => check("Present shows its group as the first slide", false))
-await page.keyboard.press("Escape")
-await page.waitForSelector("[data-canvas-toolbar=present]", { state: "detached", timeout: 3000 })
-  .then(() => check("Escape ends presenting", true), () => check("Escape ends presenting", false))
 
 await page.goto(`${B}#file/${encodeURIComponent(BIG)}`)
 await page.waitForSelector("[data-canvas-board=page]", { timeout: 15000 })
