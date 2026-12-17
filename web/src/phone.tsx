@@ -6,18 +6,10 @@ import { ContextMenus, menuBelow } from "@/components/ContextMenu"
 import { phoneApp, phoneFiles, phoneName, type PhoneDownload, type Server } from "@/core/phoneapp"
 import { cn, followSystemTheme } from "@/lib/utils"
 import { plainText } from "../../core/plainerror.ts"
+import { serverAddress } from "../../core/serveraddress.ts"
 
 followSystemTheme()
 
-function serverUrl(typed: string): string | null {
-  const t = typed.trim()
-  if (!t) return null
-  try {
-    const u = new URL(/^[a-z]+:\/\//i.test(t) ? t : `https://${t}`)
-    if (!/^https?:$/.test(u.protocol) || !u.hostname) return null
-    return u.origin
-  } catch { return null }
-}
 
 const nameOf = (url: string) => new URL(url).hostname.split(".")[0]
 
@@ -94,12 +86,12 @@ function Phone() {
   const loadKept = () => { void phoneFiles?.list().then((r) => setKept(r.items ?? []), () => {}) }
   useEffect(loadKept, [])
 
-  const open = async (url: string) => {
+  const open = async (url: string, accessLink?: string) => {
     setOpening(url); setError(null)
     const r = await phoneApp!.probe({ url }).catch((e: Error) => ({ ok: false, signin: false, error: e.message }))
     if (r.ok) {
       if (!r.signin) setTimeout(() => { setOpening(null); setError({ url, text: "It answered, but its page didn't load" }) }, 15_000)
-      return phoneApp!.open({ url }).catch((e: Error) => { setOpening(null); setError({ url, text: plainText(e) }) })
+      return phoneApp!.open({ url, accessLink }).catch((e: Error) => { setOpening(null); setError({ url, text: plainText(e) }) })
     }
     setOpening(null)
     setError({ url, text: r.error || "It didn't answer" })
@@ -119,11 +111,12 @@ function Phone() {
 
   const save = (list: Server[]) => { setServers(list); return phoneApp!.setServers({ servers: list }) }
   const add = async () => {
-    const url = serverUrl(typed)
-    if (!url) return setError({ url: "", text: "That isn't a web address" })
+    const typedAt = serverAddress(typed)
+    if (!typedAt) return setError({ url: "", text: "That isn't a web address" })
+    const { url, accessLink } = typedAt
     if (!servers!.some((s) => s.url === url)) await save([...servers!, { url, name: nameOf(url) }])
     setTyped("")
-    open(url)
+    open(url, accessLink)
   }
 
   if (!phoneApp) return <p className="p-6 text-[17px] text-muted-foreground">This page is the phone app's.</p>
@@ -179,7 +172,7 @@ function Phone() {
           </form>
           {error && !error.url && <p role="alert" className="px-4 pt-1.5 text-[13px] text-destructive">{error.text}</p>}
           <p className="px-4 pt-1.5 text-[13px] text-muted-foreground">
-            Vaultite runs on your machine. Serve it on your tailnet (Tailscale Serve) and turn on Tailscale on this {phoneName}, or put it behind a sign-in proxy of your own (https); then add its address. A proxy's sign-in opens here when it asks.
+            Vaultite runs on your machine. Serve it on your tailnet (Tailscale Serve) and turn on Tailscale here, or put it behind your own sign-in proxy; then add its address.
           </p>
         </section>
       )}

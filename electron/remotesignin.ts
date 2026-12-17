@@ -76,6 +76,19 @@ export function followSignin(page: Page, server: string, o: Shown) {
   }
 }
 
+type Ask = (url: string) => Promise<{ status: number; location: string | null }>
+
+export async function redeemAccessLink(accessLink: string, server: string, ask: Ask) {
+  let at = accessLink
+  for (let hops = 0; hops < MAX_SIGNIN_SITES; hops++) {
+    if (originOf(at) !== server || !at.startsWith("https:")) return false
+    const r = await ask(at)
+    if (r.status < 300 || r.status >= 400 || !r.location) return r.status < 400
+    at = new URL(r.location, at).href
+  }
+  return false
+}
+
 export async function probe(url: string, get = fetch): Promise<{ ok: boolean; signin?: boolean; error?: string }> {
   const r = await get(`${url}/manifest.webmanifest`, { redirect: "manual", signal: AbortSignal.timeout(8000), cache: "no-store", headers: { accept: "text/html,*/*" } })
   const text = r.ok ? await r.text() : ""

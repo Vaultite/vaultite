@@ -54,11 +54,4 @@ export function showSetup() {
   void import("./setupserve.ts").then(() => { if (!win.isDestroyed()) void win.loadFile(path.join(DIST, "onboarding.html")) })
 }
 
-export function serverUrl(typed: string) {
-  const t = typed.trim()
-  try {
-    const u = new URL(/^[a-z]+:\/\//i.test(t) ? t : `https://${t}`)
-    return /^https?:$/.test(u.protocol) && u.hostname ? u.origin : null
-  } catch { return null }
-}
 

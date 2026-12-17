@@ -28,10 +28,16 @@ Vaultite has **no accounts and no login**: whoever can reach the server can read
   window then follows nothing but the server again, and an http hop, an address with a login in it, or more sites stop
   it with a message. Its pages never get the app's privileges: the phone shows them in a sheet of their own, a web
   view without the app's bridge (on iOS that bridge answers any page in the app's own web view), and the desktop app
-  in the server's window, which has none; the bar names the site you type into, and the page can't change it. Passkeys
-  don't work in an app's web view for a site of your own (iOS allows them only for the app's associated domains), nor
-  does Google's sign-in: give the apps another way in at the identity provider (a password and code, an emailed
-  login code).
+  in the server's window, which has none; the bar names the site you type into, and the page can't change it.
+- Passkeys can't be used in these sign-ins: iOS and Android let an app's web view use them only for the app's own
+  domains, and the desktop app's windows have no WebAuthn of their own (its Browser relays a phone's passkey; this
+  window doesn't). Google's sign-in refuses app web views too. A passkey-only setup signs the apps in another way: the
+  identity provider's (Pocket ID's Other ways to sign in: a login code from its admin or by email, or approving on a
+  device that has the passkey), or the proxy's access link. An address typed with more than the server's (Pangolin's
+  `https://vaultite.example.com/?p_token=...`) is asked once over https, on the server's own address only (redirects
+  away aren't followed), with no page showing it, so the proxy sets its cookie; only the server's address is kept or
+  shown, and the link is neither stored, logged nor synced. The proxy decides what the link is worth, so it stays the
+  gate.
 - The MCP server (`POST /api/mcp`) reads and writes the whole vault, so it answers like the terminal: this machine,
   or the owner's tailnet login through Tailscale Serve (and its `allowUsers`), never
   another site's page. `vau mcp` reaches the server like any `vau` command. The Inbox's events (which become toasts

@@ -28,7 +28,8 @@ import { VAULTS } from "../core/desktop/ipcvaults.ts"
 import { APPS, APPS_REOPEN } from "../core/desktop/ipcapps.ts"
 import { WEB } from "../core/desktop/ipcweb.ts"
 import { DICTATION } from "../core/desktop/ipcdictation.ts"
-import { pathDirs, serverUrl, showSetup, where } from "./setupwin.ts"
+import { pathDirs, showSetup, where } from "./setupwin.ts"
+import { serverAddress } from "../core/serveraddress.ts"
 import { copyIn, openFiles, pathKind, pickOutside, showFolder } from "./fromoutside.ts"
 import { IMAGE_TYPES, zoomBy } from "./appmenu.ts"
 import { applyDockIcon, DOCK_ICON } from "./dockicon.ts"
@@ -62,11 +63,12 @@ serve(VAULTS, {
   },
   "vaults:sandbox": async () => { await sandbox() },
   "vaults:connect": async (_, typed) => {
-    const url = serverUrl(typed)
-    if (!url) throw new Error("That isn't a web address")
+    const typedAt = serverAddress(typed)
+    if (!typedAt) throw new Error("That isn't a web address")
+    const { url, accessLink } = typedAt
     const r = await probe(url)
     if (!r.ok) throw new Error(`${r.error}. Is it on, and reachable from here (Tailscale on, for a tailnet address)?`)
-    openRemote(url)
+    openRemote(url, accessLink)
   },
   "vaults:remove": (_, p) => {
     setKnown(known.filter((v) => v.path !== p))

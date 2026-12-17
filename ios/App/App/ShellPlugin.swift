@@ -98,10 +98,12 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         Servers.last = address
         Push.shared.tell() // this server sends the notifications now
-        DispatchQueue.main.async {
+        let load = {
             _ = self.webView?.load(URLRequest(url: url))
             call.resolve()
         }
+        if let given = call.getString("accessLink"), let link = URL(string: given) { Servers.redeem(link, for: url, then: load) }
+        else { DispatchQueue.main.async(execute: load) }
     }
 
     /// Back to the first screen, which this time doesn't open the last server by itself.

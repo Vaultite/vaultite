@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.util.Base64;
 import android.view.HapticFeedbackConstants;
 import android.view.PixelCopy;
+import android.webkit.CookieManager;
 import android.webkit.WebView;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -131,8 +132,45 @@ public class ShellPlugin extends Plugin {
         }
         servers.setLast(address);
         MainActivity activity = (MainActivity) getActivity();
-        call.resolve();
-        activity.runOnUiThread(() -> activity.openServer(address));
+        String link = call.getString("accessLink");
+        io.execute(() -> {
+            if (link != null) redeem(link, address);
+            call.resolve();
+            activity.runOnUiThread(() -> activity.openServer(address));
+        });
+    }
+
+    /**
+     * A sign-in proxy's access link for `server` (its own address, https), asked with no page to show it: nothing of it
+     * is kept but the cookies the proxy sets for the server. Redirects are followed only on the server's address.
+     */
+    private static void redeem(String link, String server) {
+        String origin = Servers.origin(Uri.parse(server)), at = link;
+        CookieManager cookies = CookieManager.getInstance();
+        for (int hops = 0; hops < SignInActivity.Flow.MAX_SITES; hops++) {
+            Uri u = Uri.parse(at);
+            if (origin == null || !"https".equals(u.getScheme()) || !origin.equals(Servers.origin(u))) break;
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(at).openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setUseCaches(false);
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(15000);
+                int status = c.getResponseCode();
+                for (Map.Entry<String, List<String>> h : c.getHeaderFields().entrySet()) {
+                    if (h.getKey() != null && h.getKey().equalsIgnoreCase("Set-Cookie")) for (String v : h.getValue()) cookies.setCookie(at, v);
+                }
+                String to = c.getHeaderField("Location");
+                if (status < 300 || status >= 400 || to == null) break;
+                at = new URL(new URL(at), to).toString();
+            } catch (IOException e) {
+                break;
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }
+        cookies.flush();
     }
 
     /** Back to the first screen, which this time doesn't open the last server by itself. */

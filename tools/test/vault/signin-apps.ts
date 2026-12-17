@@ -51,10 +51,22 @@ function pangolinLike(appPort: () => number) {
     sessions.add(t)
     go(res, `https://${SERVER}/`, { "set-cookie": `p_session=${t}; Secure; HttpOnly; Path=/` })
   }
+  const accessToken = (res: http.ServerResponse, u: URL) => {
+    const given = u.searchParams.get("p_token")
+    if (given === "bounce.x") { go(res, "https://elsewhere.example.test/"); return "" }
+    if (given !== "alice.secret") return ""
+    const t = `tok${++n}`
+    sessions.add(t)
+    res.setHeader("set-cookie", `p_session=${t}; Secure; HttpOnly; Path=/`)
+    return t
+  }
+  const hits: string[] = []
   const app: Handle = (req, res, u) => {
+    hits.push(u.pathname + u.search)
     for (const k of Object.keys(req.headers)) if (k.startsWith("remote-")) delete req.headers[k]
     if (u.pathname === "/_session") return session(req, res, u)
-    const sid = /(?:^|; )p_session=([^;]+)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? ""
+    const sid = accessToken(res, u) || (/(?:^|; )p_session=([^;]+)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? "")
+    if (res.headersSent) return
     const through = state.letThroughUnsignedNoIdentity.some((r) => r.test(u.pathname)), signedIn = !through && sessions.has(sid)
     if (!signedIn && !through) return go(res, `${state.signinAt}?rd=${encodeURIComponent(u.href)}`)
     const headers: http.OutgoingHttpHeaders = { ...req.headers, "x-forwarded-for": "203.0.113.7", "x-forwarded-proto": "https" }
@@ -67,7 +79,7 @@ function pangolinLike(appPort: () => number) {
     const host = String(req.headers.host), handle = hosts.get(host)
     if (handle) handle(req, res, new URL(req.url ?? "/", `https://${host}`)); else html(res, "no such site", 404)
   })
-  return { server, state, signOut: () => sessions.clear() }
+  return { server, state, hits, signOut: () => sessions.clear() }
 }
 
 type Exchange = { set?: string; device?: string; protocol?: number; vector?: Record<string, number>; entries?: never[]; blobs?: Record<string, string> }
@@ -111,7 +123,8 @@ function browser(port: number, flow: Any) {
     const r = await send(url, method, body === undefined ? "" : JSON.stringify(body), { "content-type": "application/json", origin: new URL(url).origin, ...headers })
     return { status: r.status, body: r.headers["content-type"]?.includes("json") ? JSON.parse(r.text) : r.text }
   }
-  return { open, api, fetch: fetchLike, signedIn: () => jar.get(SERVER)?.has("p_session") ?? false }
+  const ask = async (url: string) => { const r = await send(url); return { status: r.status, location: r.headers.location ?? null } }
+  return { open, api, ask, fetch: fetchLike, signedIn: () => jar.get(SERVER)?.has("p_session") ?? false }
 }
 
 export default async ($: VaultTest) => {
@@ -130,11 +143,48 @@ export default async ($: VaultTest) => {
     await throughProxy($, port, front)
     write()
     await settingAbsent($, port)
+    write(CONF)
+    await accessLinks($, port, front)
   } finally {
     up.close(); front.server.close()
     if (before === null) fs.rmSync(CONFIG, { force: true }); else fs.writeFileSync(CONFIG, before)
   }
   await windowWiring($)
+  await noBridge($)
+}
+
+async function accessLinks({ check }: VaultTest, port: number, front: ReturnType<typeof pangolinLike>) {
+  const { SigninFlow, redeemAccessLink: redeemLink } = await import("../../../electron/remotesignin.ts")
+  const { serverAddress } = await import("../../../core/serveraddress.ts")
+  const server = `https://${SERVER}`
+  const typed = serverAddress(`${SERVER}/?p_token=alice.secret#x`)
+  check("signin apps: a typed access link keeps and shows only the server's address; the link is apart, whole but its fragment, and only over https", all([
+    typed?.url === server, typed?.accessLink === `${server}/?p_token=alice.secret`, serverAddress(`http://${SERVER}/?p_token=a`)?.accessLink === undefined,
+    serverAddress("studio.tail1234.ts.net:8447")?.accessLink === undefined, serverAddress("https://alice:pw@studio.example.test") === null]), typed)
+
+  front.signOut()
+  const b = browser(port, new SigninFlow(server)), before = front.hits.length
+  const redeemed = await redeemLink(typed!.accessLink!, server, b.ask)
+  const owner = await b.api(`${server}/owner`), after = front.hits.slice(before)
+  check("signin apps: the access link is asked once, with no page, the proxy's cookie kept; the app's requests after it never carry it", all([
+    redeemed, b.signedIn(), owner.body.why === "", after.length === 2, after[0] === "/?p_token=alice.secret", !after[1].includes("p_token")]), { redeemed, owner, after })
+
+  const c = browser(port, new SigninFlow(server)), was = front.hits.length
+  const elsewhere = await redeemLink("https://elsewhere.example.test/?p_token=alice.secret", server, c.ask)
+  const plain = await redeemLink(`http://${SERVER}/?p_token=alice.secret`, server, c.ask)
+  const bounced = await redeemLink(`${server}/?p_token=bounce.x`, server, c.ask)
+  check("signin apps: an access link is asked only on the server's own https address: another site's, plain http, or a redirect away is never followed", all([
+    !elsewhere, !plain, !bounced, !c.signedIn(), front.hits.length - was === 1]), { elsewhere, plain, bounced, hits: front.hits.slice(was) })
+}
+
+async function noBridge({ check }: VaultTest) {
+  const read = (p: string) => fs.readFileSync(path.join(import.meta.dirname, "..", "..", "..", p), "utf8")
+  const ios = read("ios/App/App/SignIn.swift"), android = read("android/app/src/main/java/app/vaultite/android/SignInActivity.java")
+  const main = read("android/app/src/main/java/app/vaultite/android/MainActivity.java")
+  check("signin apps: the phones' sign-in screens are web views with no bridge (no Capacitor, no script handlers or injected scripts)", all([
+    !/import Capacitor|CAPBridge|userContentController|addUserScript|messageHandlers|registerPlugin/.test(ios),
+    !/getcapacitor|addJavascriptInterface|addWebMessageListener|addDocumentStartJavaScript|WebMessage/.test(android),
+    /bridged = new Servers\(this\)\.originRules\(\)/.test(main)]))
 }
 
 async function throughProxy({ check }: VaultTest, port: number, front: ReturnType<typeof pangolinLike>) {

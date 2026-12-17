@@ -6,13 +6,13 @@ import { crashedFor, hangs } from "./errors.ts"
 import { guard } from "./guard.ts"
 import { quitting } from "./vaultwindow.ts"
 import { UNREACHED } from "./callwire.ts"
-import { followSignin, probe as reach } from "./remotesignin.ts"
-import { dialog } from "electron"
+import { followSignin, probe as reach, redeemAccessLink } from "./remotesignin.ts"
+import { dialog, net, type Session } from "electron"
 
 export const remoteWins = new Map<string, AppWindow>()
 const hostName = (url: string) => new URL(url).hostname.split(".")[0]
 
-export function openRemote(url: string) {
+export function openRemote(url: string, accessLink?: string) {
   const open = remoteWins.get(url)
   if (open) return void open.focus()
   let r = remotes.find((x) => x.url === url)
@@ -53,8 +53,19 @@ export function openRemote(url: string) {
     },
   })
   guard(win, url, follows)
-  load()
+  if (accessLink) void redeemAccessLink(accessLink, url, (at) => askOnce(at, win.webContents.session)).catch(() => false).finally(load)
+  else load()
   buildMenu()
+}
+
+function askOnce(url: string, session: Session): Promise<{ status: number; location: string | null }> {
+  return new Promise((done, failed) => {
+    const r = net.request({ url, session, useSessionCookies: true, redirect: "manual", cache: "no-store" })
+    r.on("redirect", (status, _method, location) => { r.abort(); done({ status, location }) })
+    r.on("response", (res) => { res.on("data", () => {}); res.on("end", () => done({ status: res.statusCode, location: null })) })
+    r.on("error", failed)
+    r.end()
+  })
 }
 
 export async function probe(url: string): Promise<{ ok: boolean; signin?: boolean; error?: string }> {

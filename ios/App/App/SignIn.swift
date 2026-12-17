@@ -147,3 +147,30 @@ extension Servers {
         }
     }
 }
+
+extension Servers {
+    /// A sign-in proxy's access link for `server` (its own address, https), asked with no page to show it: nothing of it
+    /// is kept but the cookies the proxy sets for the server. Redirects are followed only on the server's address.
+    static func redeem(_ link: URL, for server: URL, then: @escaping () -> Void) {
+        let origin = SignInFlow.origin(server), store = WKWebsiteDataStore.default().httpCookieStore
+        let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
+        func finish() {
+            session.finishTasksAndInvalidate()
+            DispatchQueue.main.async { keepCookies(); then() }
+        }
+        func ask(_ at: URL, _ hops: Int) {
+            guard hops < SignInFlow.maxSites, at.scheme == "https", SignInFlow.origin(at) == origin else { return finish() }
+            session.dataTask(with: URLRequest(url: at, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 15)) { _, response, _ in
+                guard let http = response as? HTTPURLResponse else { return finish() }
+                let got = HTTPCookie.cookies(withResponseHeaderFields: http.allHeaderFields as? [String: String] ?? [:], for: at)
+                let next = (300..<400).contains(http.statusCode) ? http.value(forHTTPHeaderField: "Location").flatMap { URL(string: $0, relativeTo: at)?.absoluteURL } : nil
+                DispatchQueue.main.async {
+                    let set = DispatchGroup()
+                    for c in got { set.enter(); store.setCookie(c) { set.leave() } }
+                    set.notify(queue: .main) { if let next { ask(next, hops + 1) } else { finish() } }
+                }
+            }.resume()
+        }
+        ask(link, 0)
+    }
+}
