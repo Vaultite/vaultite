@@ -495,6 +495,14 @@ async function lookOnMac(then: SquirrelThen | "windows") {
   return { said: outcome.kind === "failed" ? outcome.why : outcome.kind, outcome, found, log, ms: Date.now() - at, left: m.native.listenerCount("error") + m.native.listenerCount("update-downloaded") }
 }
 
+await section("a release downloaded, waiting for its restart (electron/updatelogic.ts)", async () => {
+  const { START, step } = await import("../electron/updatelogic.ts")
+  const waits = step(START, { type: "offered", commit: "1.2.3", how: "release" }).to
+  const check4h = (byHand: boolean) => step(waits, { type: "check", byHand, via: "release", off: false, recent: false })
+  check("the timer looks no more: nothing downloaded again, no toast, nothing to fail", check4h(false).do.length === 0 && check4h(false).to === waits)
+  check("by hand it still looks", check4h(true).do.some((d) => d.kind === "release-look"))
+})
+
 await section("a Mac release's look as electron-updater 6.8.9's MacUpdater runs it (its own update-downloaded first, its download done once Squirrel.Mac fetched the zip, Squirrel's verdict only an event after): over at that verdict (electron/releaselook.ts)", async () => {
   const ready = await lookOnMac("ready"), refused = await lookOnMac("refused"), silent = await lookOnMac("silent"), fetch = await lookOnMac("fetch-failed")
   check("Squirrel has it ready: downloaded, once it said so", ready.said === "downloaded" && ready.found.join() === "1.2.3" && ready.ms >= 15, ready)

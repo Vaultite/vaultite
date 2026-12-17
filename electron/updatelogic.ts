@@ -179,10 +179,12 @@ function move(p: Updates, e: UpdateEvent): Step {
   }
 }
 
+const rests = (p: Updates, e: Extract<UpdateEvent, { type: "check" }>) => !e.via || (!e.byHand && (e.off || (e.via === "release" && p.offer?.how === "release")))
+
 function checked(p: Updates, e: Extract<UpdateEvent, { type: "check" }>): Step {
   const go = (to: Updates, ...d: Effect[]): Step => ({ to, do: d })
   const look = (l: Look) => ({ ...p, look: l }), l = p.look
-  if ((!e.byHand && e.off) || !e.via) return go(p)
+  if (rests(p, e)) return go(p)
   if (e.byHand && !going(p.offer) && l.kind !== "idle" && !l.byHand) return go(look({ ...l, byHand: true }), { kind: "status" })
   if (looking(l) || l.kind === "pinning" || going(p.offer)) return { to: p, do: [], ignored: true }
   const status = when(e.byHand, { kind: "status" })
