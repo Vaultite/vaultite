@@ -351,25 +351,64 @@ export const NOT_THE_USER = "only you answer what waits on you (approve, deny, p
 export const byUser = (w: { client: string | null; agent: string | null }) => !!w.client?.startsWith("app/") || (w.client === "cli" && !w.agent)
 
 function paramLine(k: string, s: Schema, required: boolean, positional: boolean) {
-  const t = s.enum ? s.enum.map((e) => JSON.stringify(e)).join(" | ") : s.type === "array" ? `list of ${s.items?.type ?? "values"}` : s.format ?? s.type ?? "any"
-  const bits = [t, required ? "required" : null, positional ? "positional" : null].filter(Boolean).join(", ")
+  const choices = (v: readonly unknown[]) => v.map((e) => JSON.stringify(e)).join(" | ")
+  const t = s.enum ? choices(s.enum) : s.type === "array" ? `list of ${s.items?.enum ? choices(s.items.enum) : s.items?.type ?? "values"}` : s.format ?? s.type ?? "any"
+  const bits = [t, s.minimum !== undefined ? `min ${s.minimum}` : null, s.maximum !== undefined ? `max ${s.maximum}` : null,
+    required ? "required" : null, positional ? "positional" : null].filter(Boolean).join(", ")
   const def = s.default !== undefined ? ` Default: ${JSON.stringify(s.default)}.` : ""
   return `- \`${k}\` (${bits}): ${s.description ?? ""}${def}`
 }
 
 export const jsonBlock = (r: unknown) => "```json\n" + JSON.stringify(r, null, 2) + "\n```"
 
-export function opDoc(e: OpEntry, heading = "###"): string {
-  const props = e.params.properties ?? {}
+function helpParts(e: OpEntry) {
+  const help = e.help.replaceAll("\r", "")
+  const parts = /^ *(```|~~~)/m.test(help) ? [help] : help.split(/\n[ \t]*\n/)
+  return parts.filter((p) => p.trim() && p.trim() !== e.summary)
+}
+
+function paramLines(e: OpEntry) {
   const req = e.params.required ?? []
-  const names = [e.cli ? `\`vau ${e.cli}\`` : null, e.mcp ? `MCP \`${e.mcp}\`` : null].filter(Boolean).join(", ")
+  return Object.entries(e.params.properties ?? {}).map(([k, s]) => paramLine(k, s, req.includes(k), e.args.includes(k)))
+}
+
+function section(e: OpEntry, heading: string, help: string[], params: string[]) {
+  const labels = [e.kind === "read" ? null : e.kind === "write" ? "writes" : "destructive",
+    e.owner && "owner only", e.mcp && `MCP \`${e.mcp}\``].filter(Boolean)
   return [
     `${heading} ${e.id}`,
-    `${e.summary}${e.kind === "read" ? "" : e.kind === "write" ? " (writes)" : " (destructive)"}${names ? ` Also ${names}.` : ""}`,
-    e.help ? e.help.trim() : null,
-    Object.keys(props).length ? Object.entries(props).map(([k, s]) => paramLine(k, s, req.includes(k), e.args.includes(k))).join("\n") : "No parameters.",
+    e.summary + (labels.length ? ` (${labels.join(", ")})` : ""),
+    ...help,
+    params.join("\n"),
     usage(e),
   ].filter(Boolean).join("\n\n")
+}
+
+export function opDoc(e: OpEntry, heading = "###"): string {
+  return section(e, heading, helpParts(e), paramLines(e))
+}
+
+function sections(entries: OpEntry[], heading: string) {
+  const rows = entries.map((e) => ({ e, help: helpParts(e), params: paramLines(e) }))
+  const uses = new Map<string, string[]>()
+  for (const { e, help, params } of rows) {
+    for (const part of new Set([...help, ...params])) {
+      if (!uses.has(part)) uses.set(part, [])
+      uses.get(part)!.push(e.id)
+    }
+  }
+  const shared = new Map<string, string[]>()
+  for (const [part, ids] of uses) {
+    if (ids.length < 2) continue
+    const label = ids.length === entries.length ? "" : `**For ${ids.join(", ")}**`
+    if (!shared.has(label)) shared.set(label, [])
+    shared.get(label)!.push(part)
+  }
+  const own = (part: string) => uses.get(part)!.length === 1
+  return [
+    ...[...shared].map(([label, parts]) => [label, ...parts].filter(Boolean).join("\n\n")),
+    ...rows.map(({ e, help, params }) => section(e, heading, help.filter(own), params.filter(own))),
+  ].join("\n\n")
 }
 
 export function opsDoc(entries: OpEntry[]): string {
@@ -381,20 +420,17 @@ export function opsDoc(entries: OpEntry[]): string {
   }
   return [
     "## Operations (the API)",
-    "Everything an agent, a script or a plugin can do with the vault and the app is an operation: an id (`note.create`), its " +
-      "parameters (checked, with defaults), and its answer. The same catalog is the HTTP API, the CLI and the MCP tools, so " +
-      "use whichever reaches you:",
-    "- CLI: `vau <id> [args] [--param value]` (`vau <id> --help`; `--json` for JSON, `--count`/`--paths` for a list's size or files; `vau ops` lists them). Lists take `a,b`.\n" +
-      "- HTTP: `POST /api/ops/<id>` with the parameters as a JSON object (`?as=text`: the answer as Markdown); `GET /api/ops` is the catalog, with a JSON Schema per op.\n" +
-      "- MCP: the tools named in each op below.",
-    "Plugins add their own (`plugin.op`, `vau docs vault-plugins`), only while they're on, so this list is this vault's.",
-    ...[...areas].map(([a, es]) => [`### ${a}`, ...es.map((e) => opDoc(e, "####"))].join("\n\n")),
+    "Only enabled operations appear here. Use `vau ops <area>` to browse or `vau docs <id>` for one operation.",
+    "- CLI: use the usage line or `vau <id>`. Lists take `a,b`. Add `--json` for JSON or `--count` / `--paths` for lists.\n" +
+      "- HTTP: `POST /api/ops/<id>` with a JSON object. Add `?as=text` for Markdown. `GET /api/ops` lists schemas.\n" +
+      "- MCP: use the named tool or `call` with `{\"id\":\"note.create\",\"params\":{...}}`. Use `ops` with an id for details.",
+    ...[...areas].map(([a, es]) => `### ${a}\n\n${sections(es, "####")}`),
   ].join("\n\n")
 }
 
 export function pluginOpsDoc(entries: OpEntry[]): string {
   if (!entries.length) return ""
-  return ["## Operations", "Run with `vau <id>`, `POST /api/ops/<id>` or MCP (`vau docs api`: how).", ...entries.map((e) => opDoc(e, "###"))].join("\n\n")
+  return ["## Operations", "Use `vau <id>`, `POST /api/ops/<id>` or MCP `call` with `id` and `params`.", sections(entries, "###")].join("\n\n")
 }
 
 type TreeFile = { path: string; type?: unknown }

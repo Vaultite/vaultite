@@ -2,6 +2,7 @@ import { check } from "../lib.ts"
 import { web } from "./lib.ts"
 
 // The block contract (core/blocks.ts, shared): options checked against a declaration, defaults filled in.
+const { blocksDoc } = await import("../../../core/blockdocs.ts")
 const B = await import("../../../core/blocks.ts")
 const { closest } = await import("../../../core/spelling.ts")
 const decl: import("../../../core/blocks.ts").BlockDecl = { description: "a made-up card", options: {
@@ -42,8 +43,8 @@ check("blocks: a declaration's own problems", ["a block's name is letters", "car
   .every((w) => bad.some((b) => b.includes(w))), bad)
 check("blocks: where its data comes from, declared", !B.declProblems({ card: { ...decl, live: "GitHub's API", reads: ["Finance/Transactions.csv"] } }, "m").length &&
   B.declProblems({ card: { ...decl, live: "two\nlines", reads: "Finance.csv" } }, "m").length === 2)
-check("blocks: the doc for AIs, from the declarations", B.blocksDoc({ card: decl }).startsWith("Block:\n- `card`: a made-up card\n  - `limit` (a number, default 5, 1 to 50): how many"),
-  B.blocksDoc({ card: decl }))
+check("blocks: the doc for AIs, from the declarations", blocksDoc({ card: decl }).startsWith("Block:\n- `card`: a made-up card\n  - `limit` (a number, default 5, 1 to 50): how many"),
+  blocksDoc({ card: decl }))
 check("blocks: a missing text side reads as the description", B.fallbackText("Fake", decl) === "_(Fake: a made-up card; drawn in the app only)_")
 
 // A plugin's settings, declared like block options plus a label (core/blocks.ts SettingDecl).

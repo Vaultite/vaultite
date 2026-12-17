@@ -123,6 +123,15 @@ try {
   await page.locator(GRID).waitFor({ state: "detached" })
   check("reuse the square vault image with no additional upload", uploads === 1 && workspaces(B)[0]?.icon === icon)
 
+  const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"))
+  const shade = dark ? "black" : "white"
+  const mark = "Qa ws mark.svg"
+  writeFileSync(path.join(VAULT, mark), `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="${shade}"/></svg>`)
+  const changed = await apiAt(B)("POST", "ops/workspace.look", { n: 1, icon: "image:" + mark, tint: "teal" })
+  check("agent gets a contrast warning for a mark matching the sidebar", changed.warnings?.[0]?.includes("Low contrast"), changed)
+  await page.waitForSelector(`${SWITCHER} [data-workspace-icon="image:${mark}"]`)
+  const restored = await api("POST", "ops/workspace.look", { n: 1, icon: "book-open", clear: ["tint"] })
+  check("named icon follows the theme", restored.warnings?.length === 0, restored)
   await api("POST", "ops/settings.set", { name: "appearance", values: { iconPickerEmoji: false } })
   await until(() => page.evaluate(() => JSON.parse(localStorage.getItem("vaultite.prefs") ?? "{}").iconPickerEmoji === false), 5000)
   await open()

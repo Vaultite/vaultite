@@ -180,6 +180,14 @@ function packages(own: boolean) {
 
 /** The reference, as its two topics: plugin-api (what a plugin is made of) and plugin-api-names (every name to import). */
 export function generate(): Record<string, string> {
+  const seen = new Set<string>()
+  function names(rows: string[]) {
+    return rows.map((row) => {
+      if (seen.has(row)) return row.replace(/`: .*/, "`")
+      seen.add(row)
+      return row
+    }).join("\n")
+  }
   return {
     [OUT]: `## Plugin API reference
 Written from the code's own doc comments (tools/plugin_api_doc.ts), so it's what this version has. How to write a plugin:
@@ -219,20 +227,20 @@ by its path.
 ${services().join("\n")}
 `,
     [NAMES]: `## Plugin API names
-Every name a plugin imports, with its parameters and what it is (tools/plugin_api_doc.ts). What a plugin is made of:
+Every import by module. Shared signatures are described at their first occurrence. For plugin structure see
 \`vau docs plugin-api\`.
 
 ### \`"@vaultite"\` (index.tsx)
-${exportsOf().join("\n")}
+${names(exportsOf())}
 
 ### \`@vaultite/core/plugins.ts\` (plugin.ts)
-${serverExports("core/plugins.ts").join("\n")}
+${names(serverExports("core/plugins.ts"))}
 
 ### \`@vaultite/core/vault.ts\` (plugin.ts: the vault's files)
-${serverExports("core/vault.ts").join("\n")}
+${names(serverExports("core/vault.ts"))}
 
 ### \`@vaultite/core/agents.ts\` (plugin.ts: a coding agent's plugin)
-${serverExports("core/agents.ts").join("\n")}
+${names(serverExports("core/agents.ts"))}
 `,
   }
 }

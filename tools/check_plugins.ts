@@ -11,7 +11,7 @@ import { declsOf, drawnBy, drawsOf, optionNotes, parseOptions, type BlockDecls }
 import { blocksIn } from "../core/sections.ts"
 import { blockProblems, iconNames, inside, listedPackage, nodeSide, PLUGIN_PACKAGES, pluginProblems, requiringInACircle, SHARED, SHARED_EDITOR, walk } from "../core/rules.ts"
 import { ICON_NAME } from "../core/pluginmeta.ts"
-import { opProblems } from "../core/ops.ts"
+import { entryOf, opProblems, opsDoc, pluginOpsDoc } from "../core/ops.ts"
 import { isObj } from "../core/values.ts"
 import { bentBar, styleRules } from "./bentbar.ts"
 
@@ -312,6 +312,9 @@ if (agentsSize > AGENTS_MAX) problems.push(`core/AGENTS.md (the vault's rules) i
     const tool = toolOf(o.op)
     if (tool && RESERVED.has(tool)) problems.push(`${at(o)}: MCP tool name '${tool}' is one MCP keeps for itself (${[...RESERVED].join(", ")})`)
   }
+  const catalog = all.flatMap(({ op, plugin, vault }) => vault ? [] : [entryOf(op, plugin)])
+  checkDoc("api", opsDoc(catalog))
+  for (const p of app.app) checkDoc(p.id, pluginOpsDoc(catalog.filter((e) => e.plugin === p.id)))
   const { gatedProblems } = await import("../plugins/core/mcp/public.ts")
   const inOfficial = (plugin: string, id: string) => { const file = path.join(OFFICIAL, plugin, "plugin.ts"); return !officialDecls || (fs.existsSync(file) && fs.readFileSync(file, "utf8").includes(`"${id}"`)) }
   problems.push(...gatedProblems(new Set(all.flatMap((o) => (o.vault ? [] : [o.op.id]))), MOVED, inOfficial))
@@ -319,6 +322,15 @@ if (agentsSize > AGENTS_MAX) problems.push(`core/AGENTS.md (the vault's rules) i
   problems.push(...await skillProblems({ commands: [...names.keys()], ops: all.filter((o) => !o.vault).map((o) => o.op),
     topic: (t) => app.runOp("docs.read", { topic: t }).then(() => true, () => false) }))
 }
+function checkDoc(topic: string, text: string) {
+  const seen = new Set<string>()
+  for (const part of text.split(/\n\s*\n/)) {
+    if (part.startsWith("- `") || (part.length < 70 && !part.includes("\n"))) continue
+    if (seen.has(part)) problems.push(`vau docs ${topic} repeats a block: ${part.slice(0, 90)}`)
+    seen.add(part)
+  }
+}
+
 const { generate } = await import("./plugin_api_doc.ts")
 for (const [f, text] of Object.entries(generate())) {
   if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== text) problems.push(`${path.relative(ROOT, f)} is out of date: node tools/plugin_api_doc.ts`)

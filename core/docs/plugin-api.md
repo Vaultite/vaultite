@@ -225,6 +225,7 @@ by its path.
 - `agent-turn:codex` (codex): A session's latest turn: the user's last message, Codex's last answer, the session's title.
 - `agents-used:companion` (companion): The coding agents it runs, as a terminal names them (claude_agent), and for what (the service "agents-used:companion"): its chat's while it's on, then its jobs'. `agent-limits` with `for: companion` shows these accounts first.
 - `bookmarks` (other-apps)
+- `browser:containers` (web-viewer)
 - `cloud-read:claude` (claude-code)
 - `cloud-ready:claude` (claude-code)
 - `cloud-start:claude` (claude-code)

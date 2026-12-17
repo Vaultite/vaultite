@@ -48,6 +48,7 @@ export default async ($: VaultTest) => {
     const cw = await vau("workspace")
     check("vau workspace: lists them", cw.code === 0 && cw.out.includes("no workspaces yet"), cw)
 
+    await (await import("./look.ts")).workspaceLook($)
     await sharedAcrossMachines($)
 
     // Moving to another workspace (POST /api/workspaces/move): a tab (all its panes), or a pane out of its split as a tab

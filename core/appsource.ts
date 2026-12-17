@@ -209,9 +209,18 @@ function scanCommands(files: string[]): CommandDef[] {
   return [...out.values()].sort((a, b) => a.id.localeCompare(b.id))
 }
 
+let picker: string[] | undefined
+function pickerIcons() {
+  if (!picker) {
+    const tags = readJson(path.join(ROOT, "web", "src", "core", "lucide-tags.json"), z.record(z.string(), z.unknown()))
+    if (tags.ok) picker = Object.keys(tags.value)
+  }
+  return picker ?? []
+}
+
 function appIcons(plugins: PluginDir[]) {
   const own = keysOf(path.join(ROOT, "web", "src", "core", "pages.ts"), /\bICONS\b[^=]*=\s*\{/)
-  return [...own, ...plugins.flatMap((p) => keysOf(path.join(p.dir, "index.tsx"), /\bicons\s*:\s*\{/))]
+  return [...own, ...pickerIcons(), ...plugins.flatMap((p) => keysOf(path.join(p.dir, "index.tsx"), /\bicons\s*:\s*\{/))]
 }
 
 /** Empty when unknown (an old packaged app): then any name may be one. */

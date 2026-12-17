@@ -1,3 +1,4 @@
+import { isEmoji as singleEmoji } from "../../../core/glyph.ts"
 import type { GlyphImage } from "./fileimage"
 import type { ComponentType } from "react"
 
@@ -8,7 +9,8 @@ export type Section = { name: string; items: Glyph[] }
 export type Catalog = { icons: Glyph[]; emoji: Glyph[]; byId: Map<string, Glyph> }
 type Gemoji = { emoji: string; names: string[]; tags: string[]; description: string; category: string }
 
-export const isEmoji = (s: string) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && [...s].length <= 10 && !/[\p{L}\p{N}]{2}/u.test(s)
+export const isEmoji = (s: string) => singleEmoji(s) ||
+  (/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && [...s].length <= 10 && !/[\p{L}\p{N}]{2}/u.test(s))
 
 export const ICONS_GROUP = "Icons", RECENT_GROUP = "Recent"
 export const EMOJI_GROUPS: [string, string][] = [

@@ -4,6 +4,7 @@ import { z } from "zod"
 import { fileTree, HTTPError, type OpCtx, OpError, type Param, pathAsSaid, pinProblem, placePin, Plugin, readSidebars, relocatedPin, repinList, sameSidebars, fileTarget, isFileTarget, isViewTarget, tabPath } from "../../../core/plugins.ts"
 import { ConfigError, type Item } from "../../../core/vault.ts"
 import { allPanes, blankList, WORKSPACES as MAX, clean, mapPlaces, newGroupId, newPaneId, newTabId, outsideGroups, panesOf, placesIn, placesOf, tabWith, tabWithout, withoutPanes, withoutTabs, type Group, type Pane, type Tab, type TabList, type Workspace } from "../../../core/layout.ts"
+import { describeLooks, lookText, workspaceLook } from "./look.ts"
 import { blankLayout, isBlank } from "./blank.ts"
 import { DELETED, deleted, moved, numberNow, type Moves } from "./order.ts"
 
@@ -516,57 +517,19 @@ async function windowOn(ctx: OpCtx): Promise<number | null> {
 const N = (description: string, required = true): Param => ({ type: "integer", minimum: 1, maximum: MAX, required, description })
 const FROM: Param = { type: "integer", minimum: 1, maximum: MAX, description: "the workspace it's in, when it's open in several" }
 
-const HELP = `The Workspaces plugin keeps up to ${MAX} workspaces, numbered in the sidebar's header: each is a desk, what's
-open (the tabs and splits, \`layout\`), what's within reach (the sidebars' panels, \`sidebars\`, shaped like
-.vaultite/sidebars.json, none: that file's; its pinned pages, \`pinned\`, none: .vaultite/pages.json's, until its
-first pin or unpin) and what the app keeps for it (\`state\`). Its name, icon, sidebars and pins are in
-.vaultite/plugins/workspaces/<n>.json (a file each, none: unused; edit one to change them); its tabs and state are kept by
-the server, not the vault (these ops read and change them). A workspace with no name or pinned pages of its own, the default
-sidebars and only a blank tab counts as unused: it's listed as such and never kept. There always is a current one, each window's own (vau context says the user's). With a number, the window the
-user was in last switches to it (the command workspace:<n>; an unused one shows sidebars.json's sidebars and a blank
-tab, and is made once something changes there).
-
-tabs: each workspace's tabs in order (or workspace <n>'s): each tab's id and its panes (a split tab has several), each
-pane's id and what it shows (a file's path, or view:terminal/<id>, new for a blank pane), a tab group's tabs under it
-(vau tabs group changes them); * marks a split tab's focused pane.
-
-move: moves a tab, or a pane out of its split, or a whole tab group, to workspace <n> (POST /api/workspaces/move), like
-dragging it onto that number in the sidebar's header: it leaves its workspace (a workspace's only tab leaves a blank one)
-and goes at the end of <n>'s tabs as a tab (its panes with it), a group as itself (its tabs in order, its name, colour
-and fold). Name it by a tab's, pane's or tab group's id (from vau workspace tabs) or by the file a pane shows (a path or
-a name, like vau open: that pane, alone if it's in a split; --whole: its whole tab); if it's open in several
-workspaces, say which with --from <m>. Every open window on either workspace follows at once;
-nobody is switched, and nothing is closed (a terminal's shell keeps running).
-
-open: opens a file in workspace <n> (a new tab at the end of its tabs, not shown there; nothing if it's already open
-there), like dragging it from the file tree onto the number. Nobody is switched.
-
-reorder: moves workspace <n> to number <to>, the ones between shifting over (POST /api/workspaces/order {from, to}), like
-dragging it in the switcher; every window on it follows. A write naming a number from before (?moves=<seq>, the
-state's workspaceMoves) is taken as meant.
-
-delete: deletes workspace <n>, its name, look, pins, panels and tabs (DELETE /api/workspaces/<n>), like its menu's
-Delete: the ones after it take a number lower (their ⌃ shortcuts follow), and a window on it goes to the one now there
-(the last one when it was the last). A terminal it showed keeps running.
-
-close: closes a tab or pane by its id, or every pane showing a file or a view (view:terminal/<id>), in every workspace
-or in --from <m>'s (POST /api/workspaces/close); a tab goes with its last pane. Every open window follows at once.
-Closing a terminal's pane doesn't end its session (vau terminal end does both).
+const HELP = `Each workspace (1 to ${MAX}) has a file .vaultite/plugins/workspaces/<n>.json for its look, panels and pins.
+The server keeps tabs and runtime state separately. See vau docs workspaces for the format.
+Only switching changes the user's workspace. A terminal keeps running after its tab closes.
 
   vau workspace
   vau workspace 2
-  vau workspace tabs
+  vau workspace look 2 --icon pen-line --tint teal
   vau workspace tabs 1 --json
-  vau workspace move "Notes/Idea.md" 2
-  vau workspace move Idea 3 --from 1
-  vau workspace move t1k2x9a0 2
-  vau workspace move Idea 2 --whole
+  vau workspace move Idea 3 --from 1 --whole
   vau workspace open "Notes/Idea.md" 3
-  vau workspace close t1k2x9a0
-  vau workspace reorder 5 2
-  vau workspace delete 3
-  vau workspace close view:terminal/claude-k3j2h1g0
-  vau workspace close "Notes/Idea.md" --from 2`
+  vau workspace close view:terminal/abc --from 2`
+
+workspaceLook(plugin, MAX)
 
 async function tabNamed(ctx: OpCtx, what: string, ids: Set<string>) {
   if (ids.has(what)) return { id: what, target: null }
@@ -578,14 +541,18 @@ async function tabNamed(ctx: OpCtx, what: string, ids: Set<string>) {
 plugin.op({
   id: "workspace.list",
   cli: "workspace list",
-  summary: `The workspaces (1 to ${MAX}): each one's panels, pinned pages and how many tabs; unused ones say so.`,
-  help: HELP,
+  summary: "List workspaces with names, icons, tints, Browser containers, panels, pins and tab counts.",
+  mcp: true,
   kind: "read",
   run: (_p, ctx) => listed(ctx),
   text: (r) => listText(r),
 })
 
-const listed = async (ctx: OpCtx) => ({ workspaces: shown(), window: await windowOn(ctx) })
+async function listed(ctx: OpCtx) {
+  const workspaces = shown()
+  const window = await windowOn(ctx)
+  return { workspaces, window, ...await describeLooks(plugin, ctx, workspaces) }
+}
 const TabRef = z.looseObject({ id: z.string() })
 async function tabMoved(ctx: OpCtx, what: string, to: number, from: number | undefined, whole: boolean | undefined) {
   const panes = allPanesIn()
@@ -608,7 +575,7 @@ async function groupMoved(ctx: OpCtx, group: string, to: number, from?: number) 
 const Moved = z.looseObject({ from: z.number().optional(), to: z.number(), tabs: z.array(TabRef), tab: TabRef.optional(), group: z.string().optional() })
 const Closed = z.looseObject({ closed: z.array(z.looseObject({ workspace: z.number(), id: z.string(), to: z.string() })) })
 
-function listText(r: { workspaces: (Item | null)[]; window: number | null }) {
+function listText(r: Awaited<ReturnType<typeof listed>>) {
   const rows = r.workspaces.map((w, i) => {
     const here = i + 1 === r.window ? " (the user's window)" : ""
     if (!w) return `${i + 1}. (unused)${here}`
@@ -617,9 +584,13 @@ function listText(r: { workspaces: (Item | null)[]; window: number | null }) {
     const panels = sb ? `left ${strs(sb.left).join(", ") || "(none)"}; right ${strs(sb.right).join(", ") || "(none)"}` : "sidebars.json's sidebars"
     const count = workspaceTabs(w, i + 1).tabs.length
     const pins = pinsOf(w) ? `pinned: ${pinsOf(w)!.join(", ") || "(none)"}` : "pages.json's pinned pages"
-    return `${i + 1}. ${nameOf(w, i + 1)}${here}: ${panels}; ${pins}; ${count || 1} tab(s)`
+    const look = lookText(w)
+    return `${i + 1}. ${nameOf(w, i + 1)}${here}${look ? ` [${look}]` : ""}: ${panels}; ${pins}; ${count || 1} tab(s)` +
+      r.warnings[i].map((note) => `\n  Warning: ${note}`).join("")
   })
-  return rows.length ? rows.join("\n") : "(no workspaces yet: the sidebars are .vaultite/sidebars.json's)"
+  if (!rows.length) rows.push("(no workspaces yet: the sidebars are .vaultite/sidebars.json's)")
+  if (r.containers.length) rows.push(`Browser containers: ${r.containers.join(", ")}`)
+  return rows.join("\n")
 }
 
 plugin.op({

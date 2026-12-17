@@ -1,8 +1,9 @@
 // The app's settings files (core/docs/app.md) read and changed key by key (Vault.patchConfig; the app follows live),
 // and what they can name: commands and keys, blocks, icons.
+import { iconList } from "./icons.ts"
 import { listSnippets, listThemes } from "../appearance.ts"
 import type { App } from "../app.ts"
-import { commandList, pageIcons, schemes } from "../appsource.ts"
+import { commandList, schemes } from "../appsource.ts"
 import { COMMON, optionText } from "../blocks.ts"
 import { closest } from "../spelling.ts"
 import { defineOp, jsonBlock, type Op, OpError } from "../ops.ts"
@@ -149,7 +150,7 @@ export function settingsOps(app: App): Op[] {
 .vaultite/plugins/<id>/data.json (vau docs <id> lists them). Unset keys are the app's defaults.
 
   vau settings appearance
-  vau settings plugin/workspaces`,
+  vau settings plugin/today`,
     kind: "read",
     params: { name: { type: "string", required: true, description: "appearance, editor, plugins, sidebars, newtab, files, folders, pages, hotkeys, palette, vault, or plugin/<id>" } },
     args: ["name"],
@@ -160,8 +161,8 @@ export function settingsOps(app: App): Op[] {
     cli: "settings set",
     summary: "Change some keys of a settings file (the others stay; null removes one, back to the default).",
     help: `Writes only the keys given into .vaultite/<name>.json (or plugin/<id>: its data.json), the file as it is now,
-so nothing another device or app version wrote is lost; null removes a key. The app follows live. Values aren't
-checked here: vau appearance and vau hotkey check theirs.
+so nothing another device or app version wrote is lost; null removes a key. The app follows live. Declared plugin settings are checked.
+For checked app settings use vau appearance or vau hotkey. For a workspace use vau workspace look.
 
   vau settings set files '{"showHidden": true}'
   vau settings set vault '{"name": "Lighthouse"}'
@@ -322,11 +323,5 @@ and after its text in vau render. See them all, written as a page: vau docs desi
       }
       return out.join("\n")
     },
-  }), defineOp({
-    id: "icon.list",
-    summary: "The icons a page's `icon:` can name (lucide names: the app's and its plugins').",
-    kind: "read",
-    run: () => pageIcons(vaultPlugins()),
-    text: (r: string[]) => r.join(", ") || "(the app's list isn't known here: any lucide name may work)",
-  })]
+  }), iconList(vaultPlugins)]
 }
