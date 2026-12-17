@@ -109,7 +109,7 @@ export default async ($: VaultTest) => {
     await wait(() => heard.slice(before).some((c) => c.paths === null || c.paths.includes(".vaultite/live-check.json")))
     await new Promise((r) => setTimeout(r, 400)) // (what the watcher heard of that, passed on)
     await vault.synced()
-    vault.walked = Date.now() - 60_000
+    vault.walked = Date.now() - Math.ceil(vault["vouchFor"]())
     walks = 0
     await vault.synced({ trusting: true })
     const answered = walks

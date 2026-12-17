@@ -31,7 +31,7 @@ export function chatTab(plugin: Plugin, c: Needs) {
       if (ws.readyState !== ws.OPEN) continue
       if (!ok) { ws.terminate(); continue }
       answered.set(ws, false)
-      try { ws.ping(); if (told.has(ws)) ws.send(PING) } catch { ws.terminate() }
+      try { ws.ping(); if (told.has(ws) && !holding.has(ws)) ws.send(PING) } catch { ws.terminate() }
     }
     sweep()
   }, PING_MS)
@@ -63,7 +63,7 @@ export function chatTab(plugin: Plugin, c: Needs) {
     const sent = new Map<string, Entry>()
     let tui: string | null = null
     const poll = setInterval(async () => {
-      if (hosted.has(id) || ws.readyState !== ws.OPEN) return
+      if (holding.has(ws) || hosted.has(id) || ws.readyState !== ws.OPEN) return
       const t = await readTitle(id).catch(() => null)
       for (const e of t?.list.slice(-PAGE) ?? []) if (sent.get(e.id) !== e) { sent.set(e.id, e); say(ws, { t: "put", e }) }
       const now = await d.tuiOf(id)

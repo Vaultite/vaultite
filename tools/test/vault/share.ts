@@ -445,10 +445,13 @@ export default async ($: VaultTest) => {
     }
 
     // Ending it: revoked or expired, the link and the cookie stop working at once, and its sockets go.
+    const closed = (ws: WebSocket, id: string) => {
+      for (const [server, { g }] of svc().sockets) if (g.id === id && server.readyState === server.OPEN) return false
+      return ws.readyState === WebSocket.CLOSED || new Promise<boolean>((ok) => { ws.once("close", () => ok(true)); setTimeout(() => ok(false), 1000) })
+    }
     const open = await opened(c, "companion/live")
-    const closed = new Promise<boolean>((ok) => { open.ws.on("close", () => ok(true)); setTimeout(() => ok(false), 1000) })
     await op("share.revoke", { id: comment.id })
-    check("share: revoked, its guest's sockets go at once", await closed)
+    check("share: revoked, its guest's sockets go at once", await closed(open.ws, comment.id), open.ws.readyState)
     const all = config().share.shares
     all[reader.id].expires = new Date(Date.now() - 1000).toISOString()
     fs.writeFileSync(CONFIG, JSON.stringify({ ...config(), share: { shares: all } }))
@@ -460,13 +463,13 @@ export default async ($: VaultTest) => {
     {
       // A new link: the old one and its cookie stop and its pages close; the new one opens the same access.
       const live = await opened(a, "events")
-      const cut = new Promise<boolean>((ok) => { live.ws.on("close", () => ok(true)); setTimeout(() => ok(false), 1000) })
       const fresh = await op("share.new-link", { id: edit.id })
+      const cut = await closed(live.ws, edit.id)
       const old = [await get(`/s/${token(edit)}`), await get(`${a.at}/api/state`, as(a))]
       const a2 = await enter(fresh), now = await get(`${a2.at}/api/state`, { cookie: a2.cookie })
-      check("share: a new link ends the old one, its cookie and open pages; the new one opens, the access as it was", await cut && old[0].status === 404 && old[1].status === 401
+      check("share: a new link ends the old one, its cookie and open pages; the new one opens, the access as it was", cut && old[0].status === 404 && old[1].status === 401
         && a2.res.status === 302 && now.status === 200 && fresh.id === edit.id && fresh.role === "edit" && fresh.expires === config().share.shares[edit.id].expires
-        && token(fresh) !== token(edit) && !JSON.stringify(config().share).includes(token(fresh)), [fresh, old.map((x) => x.status), now.status])
+        && token(fresh) !== token(edit) && !JSON.stringify(config().share).includes(token(fresh)), { cut, old: old.map((x) => x.status), entered: a2.res.status, now: now.status })
       const none = await op("share.new-link", { id: "nope" }), theirs = await op("share.new-link", { id: edit.id }, remote)
       check("share: a new link only for a share there, and only the owner's", none.status === 404 && theirs.status === 403, [none, theirs])
     }
