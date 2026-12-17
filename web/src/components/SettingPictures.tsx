@@ -1,21 +1,21 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 import { FileText, Folder, MousePointer2 } from "lucide-react"
-import { PACES, reduced } from "@/core/animation"
+import { moves, PACES, reduced } from "@/core/animation"
 import { setPrefs, usePrefs, type Animation, type FileBarFade } from "@/core/prefs"
 import { PROPERTIES_SHOWN, setEditor, type PropertiesShown } from "@/core/editorPrefs"
 import { choicePreview, switchPreview, type Preview } from "@/components/SettingPreview"
 import { Frame, Lights, line } from "@/components/ChoicePictures"
 import { cn } from "@/lib/utils"
 
-function Moving({ frames, ms, className, style, children }: { frames: Keyframe[]; ms: number; className?: string; style?: CSSProperties; children?: ReactNode }) {
+function Moving({ frames, ms, playsWhenOff, className, style, children }: { frames: Keyframe[]; ms: number; playsWhenOff?: boolean; className?: string; style?: CSSProperties; children?: ReactNode }) {
   const el = useRef<HTMLDivElement>(null)
   const { animation } = usePrefs()
   useEffect(() => {
-    if (!el.current || reduced()) return
+    if (!el.current || (playsWhenOff ? reduced() : !moves())) return
     const a = el.current.animate(frames, { duration: ms, iterations: Infinity })
     return () => a.cancel()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- frames are new each draw; restart only when animation is toggled
-  }, [animation, ms])
+  }, [animation, ms, playsWhenOff])
   return <div ref={el} className={className} style={style}>{children}</div>
 }
 const kf = (ms: number) => (t: number, k: Keyframe): Keyframe => ({ ...k, offset: Math.min(1, t / ms) })
@@ -127,7 +127,7 @@ const paneCards = (on: boolean) => (
   </Frame>
 )
 
-function Peek({ rail, shade, pace = "natural", pointer }: { rail?: boolean; shade?: boolean; pace?: Animation; pointer?: boolean }) {
+function Peek({ rail, shade, pace, pointer }: { rail?: boolean; shade?: boolean; pace?: Animation; pointer?: boolean }) {
   if (rail) return (
     <Frame>
       <div className="flex w-[11%] shrink-0 flex-col items-center gap-[5px] bg-sidebar pt-[5px]">
@@ -147,7 +147,7 @@ function Peek({ rail, shade, pace = "natural", pointer }: { rail?: boolean; shad
       <Pane><TabBar /><Note /></Pane>
       {shade && <Moving ms={ms} className="absolute inset-0 bg-black/20 dark:bg-black/50"
         frames={[at(0, { opacity: 0 }), at(1140, { opacity: 0 }), at(1420, { opacity: 1 }), at(3000, { opacity: 1 }), at(3120, { opacity: 0 }), at(ms, { opacity: 0 })]} />}
-      <Moving ms={ms} frames={slide} className="absolute inset-y-[3px] left-[3px] flex w-[36%] rounded-[4px] border-[0.5px] border-border shadow-[0_3px_10px_rgb(0_0_0/0.25)]">
+      <Moving ms={ms} frames={slide} playsWhenOff={!!pace} className="absolute inset-y-[3px] left-[3px] flex w-[36%] rounded-[4px] border-[0.5px] border-border shadow-[0_3px_10px_rgb(0_0_0/0.25)]">
         <Side w="100%" className="rounded-[4px]" />
       </Moving>
       {pointer && <Pointer ms={ms} rest={[2, 46]} path={[[0, 60, 58], [900, 2, 46], [2500, 2, 46], [3000, 62, 54], [ms, 60, 58]]} />}

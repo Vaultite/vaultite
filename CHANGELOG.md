@@ -11,6 +11,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Windows and Linux releases find their own updates: every check failed before it looked, so none was ever found.
 - Settings > About has Check for updates in the desktop app: it checks the app's channel (stable or Nightly) now,
   shows progress, and says it's up to date, offers Install and restart, or says why it couldn't.
+- Settings: with Animations off, the pictures of other settings stay still again; only the Animations setting's own
+  pictures play, to show how each pace moves.
 - The Linux AppImage carries its update information, with its `.zsync` beside it on each release (stable and
   nightly): AppImage managers (AppImageUpdate, Gear Lever, AM) update it, downloading only what changed.
 - A Markdown-style embed, `![document](_resources/doc.pdf)`, shows its file as `![[...]]` does: a PDF, audio, video
