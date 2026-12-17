@@ -22,7 +22,7 @@ export function Suggestion({ id, row: r, selected, words, onHover, onPick, onFor
   return (
     <div id={id} role="option" aria-selected={selected} data-suggestion={r.kind} data-url={r.url} data-container={r.kind === "tab" ? r.container ?? "" : undefined}
       onMouseMove={onHover} onClick={onPick}
-      className={cn("group flex h-9 cursor-pointer items-center gap-2.5 rounded-[7px] px-2.5 text-[13px]", selected && "bg-foreground/[0.07]")}>
+      className={cn("group flex h-10 cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-[13px]", selected && "bg-primary/10")}>
       {r.kind === "search"
         ? <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />
         : <SiteIcon url={r.url} className="size-4 shrink-0 text-muted-foreground" />}
