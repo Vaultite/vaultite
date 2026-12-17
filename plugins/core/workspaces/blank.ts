@@ -1,3 +1,4 @@
+export const LOOK = ["name", "icon", "tint", "container"] as const
 export type Obj = Record<string, unknown>
 export const isObj = (x: unknown): x is Obj => !!x && typeof x === "object"
 
@@ -16,7 +17,7 @@ export function blankLayout(layout: unknown): boolean {
 
 export function isBlank(d: unknown, defaultSidebars: (sidebars: unknown) => boolean): boolean {
   if (!isObj(d) || Array.isArray(d)) return true
-  if (["name", "icon", "tint", "container"].some((k) => { const v = d[k]; return typeof v === "string" && !!v.trim() })) return false
+  if (LOOK.some((k) => { const v = d[k]; return typeof v === "string" && !!v.trim() })) return false
   if (Array.isArray(d.pinned)) return false
   return blankLayout(d.layout) && defaultSidebars(d.sidebars)
 }

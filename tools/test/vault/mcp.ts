@@ -67,14 +67,22 @@ export default async ($: VaultTest) => {
     check("mcp: the tools from before the operations are ops now, once each; ops and call last", ["search", "read", "render", "list", "query", "write_note", "write_log", "add_timeline", "remember", "clip", "inbox_add"].every((n) => names.includes(n))
       && new Set(names).size === names.length && same(names.slice(-2), ["ops", "call"]), names)
     check("mcp: every tool has a schema, a description and its hints", listed.every((t) => t.inputSchema.type === "object" && t.description.length > 40 && typeof t.annotations.readOnlyHint === "boolean"), listed.filter((t) => t.description.length <= 40).map((t) => t.name))
-    check("mcp: hints from the op's kind (read only; a write isn't destructive; call may be)", listed.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort().join() === "actions,browser_code,browser_read,browser_screenshot,browser_sites,browser_snapshot,browser_tabs,browser_wait,calendar,chat_list,chat_read,choose,claude_limits,delegate_list,delegate_status,docs,events_wait,history,inbox,links,list,machine_health,ops,query,read,read_version,references_search,render,search,tags,which"
+    check("mcp: hints from the op's kind (read only; a write isn't destructive; call may be)", listed.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort().join() === "actions,browser_code,browser_read,browser_screenshot,browser_sites,browser_snapshot,browser_tabs,browser_wait,calendar,chat_list,chat_read,choose,claude_limits,delegate_list,delegate_status,docs,events_wait,history,inbox,links,list,machine_health,ops,query,read,read_version,references_search,render,search,tags,which,workspace_list"
       && listed.find((t) => t.name === "open").annotations.destructiveHint === false && listed.find((t) => t.name === "call").annotations.destructiveHint === true, listed.map((t) => [t.name, t.annotations]))
     const fake = { id: "lantern.clear", plugin: "lantern", summary: "Clear the lantern's log: every line goes.", help: "", kind: "destructive" as const, params: { type: "object" as const, properties: {} }, args: [], cli: null, mcp: "lantern_clear", result: null, owner: null, action: null }
     check("mcp: a destructive op is destructiveHint, titled by its summary's first clause", same(toolOf(fake).annotations, { readOnlyHint: false, destructiveHint: true }) && toolOf(fake).title === "Clear the lantern's log", toolOf(fake))
     check("mcp: an op can't take the generic tools' names", RESERVED.has("ops") && RESERVED.has("call") && !toolsOf([{ ...fake, mcp: "call" }]).some((t) => t.name === "call" && t.description.startsWith("Clear")))
+    const shared = { ...fake, help: "Restore from the log before clearing it." }
+    const pair = toolsOf([shared, { ...shared, id: "lantern.reset", mcp: "lantern_reset" }])
+    check("mcp: shared help once, one tool on its own still complete", pair[0].description.includes(shared.help) &&
+      pair[1].description === shared.summary && toolOf(shared).description.includes(shared.help))
     check("mcp: an unknown tool is -32602", (await rpc("tools/call", { name: "nope", arguments: {} })).error?.code === -32602)
     session.client = clientOf("claude-code")
 
+    const changed = await tool("workspace_look", { n: 9, icon: "book-open", tint: "teal" })
+    const desks = await tool("workspace_list", {})
+    check("mcp: change and read the workspace look", !changed.error && desks.text.includes("icon=book-open tint=teal"), [changed, desks])
+    await tool("workspace_look", { n: 9, clear: ["icon", "tint"] })
     let t = await tool("ops", {})
     check("mcp ops: lists every operation, the ones with a tool named", !t.error && t.text.includes("- `events.wait` (read, tool events_wait)") && t.text.includes("- `ui.command` (write)"), t.text.slice(0, 300))
     t = await tool("ops", { filter: "events" })

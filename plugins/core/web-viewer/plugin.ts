@@ -6,6 +6,7 @@ import { z } from "zod"
 import { OpError, pageFiles, Plugin, vaultPath, type OpCtx } from "../../../core/plugins.ts"
 import { parseTerminal } from "../../../core/agents.ts"
 import { Kind, writeAtomic, type Vault } from "../../../core/vault.ts"
+import { defaults, validBox } from "./boxes.ts"
 import { addBookmarks, addFolder, editBookmark, folderPath, readBookmarks, readFolders, removeBookmark, removeFolder, renameFolder, type Bookmark } from "./bookmarks.ts"
 import { addRule, BLOCKED, makeRule, readRules, removeRule } from "./elements.ts"
 import { siteName, styleFile, STYLES, template, type SiteStyle } from "./sitestyles.ts"
@@ -84,7 +85,12 @@ The browser is the desktop app's attached to this server; a server without one a
 
 type Sites = { container: string | null; access: "read" | "act"; home: boolean; sites: { site: string; account?: string; with?: string[] }[] }[]
 const NAMED = z.array(z.object({ id: z.string(), name: z.string().catch("") }).catch({ id: "", name: "" })).catch([])
-const containerName = (id: string | null) => (id === null ? "Default" : NAMED.parse(plugin.settings().containers).find((c) => c.id === id)?.name || id)
+function boxes() {
+  const { containers } = plugin.settings()
+  return Array.isArray(containers) ? NAMED.parse(containers).filter(validBox) : defaults
+}
+plugin.provide("browser:containers", () => boxes().map((c) => c.id))
+const containerName = (id: string | null) => (id === null ? "Default" : boxes().find((c) => c.id === id)?.name || id)
 plugin.op({
   id: "web-viewer.sites",
   cli: "browser sites",
@@ -760,7 +766,9 @@ plugin.op({
   id: "web-viewer.block",
   cli: "browser block",
   summary: "Hide part of a website in the desktop app's browser: a hiding rule added to the blocked elements list.",
-  help: `${RULES_HELP} Prefer selectors that last: a custom element's name, an id, a semantic attribute, not a generated class.
+  help: `${RULES_HELP}
+
+Prefer selectors that last: a custom element's name, an id, a semantic attribute, not a generated class.
 
   vau browser block "youtube.com##ytd-reel-shelf-renderer"
   vau browser block "#related" --site youtube.com`,

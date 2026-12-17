@@ -1,3 +1,4 @@
+import { defaults, validBox } from "./boxes.ts"
 import { COLORS, colorVar, currentWorkspace, isColor, openTab, webPages, type Color, viewTarget } from "@vaultite"
 import { settings, settingsRead, type Settings } from "./state.ts"
 import { linkChoice, ruleIn, whereIn, type Where } from "./where.ts"
@@ -12,22 +13,15 @@ export type Container = { id: string; name: string; color: Color
   agents?: "read" | "act" }
 export const colorOf = (c: Pick<Container, "color">) => colorVar(c.color)
 
-const DEFAULTS: Container[] = [
-  { id: "personal", name: "Personal", color: "blue" },
-  { id: "work", name: "Work", color: "orange" },
-  { id: "agents", name: "Agents", color: "purple", agents: "act" },
-]
-
-const ID = /^[a-z0-9]{1,24}$/
 const clean = (list: unknown): Container[] | null => Array.isArray(list)
-  ? list.flatMap((c): Container[] => c && typeof c === "object" && ID.test(String(c.id)) && typeof c.name === "string" && c.name.trim()
+  ? list.flatMap((c): Container[] => c && typeof c === "object" && typeof c.name === "string" && validBox(c)
     ? [{ id: c.id, name: c.name.trim().slice(0, 40), color: isColor(c.color) ? c.color : "gray",
         ...(Array.isArray(c.sites) && c.sites.length ? { sites: c.sites.filter((s: unknown): s is string => typeof s === "string" && !!s) } : {}),
         ...(c.lock === true ? { lock: true } : {}), ...(c.agents === "read" || c.agents === "act" ? { agents: c.agents } : {}) }]
     : [])
   : null
 
-export const containersOf = (s: Settings) => clean(s.containers) ?? DEFAULTS
+export const containersOf = (s: Settings): Container[] => clean(s.containers) ?? [...defaults]
 export const containers = () => containersOf(settings.get())
 export const useContainers = () => containersOf(settings.use())
 export const containerById = (id: string | null | undefined) => (id ? containers().find((c) => c.id === id) ?? null : null)

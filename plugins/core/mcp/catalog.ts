@@ -27,6 +27,13 @@ export function withoutExamples(help: string) {
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim()
 }
 
+function description(e: OpEntry, shared?: Set<string>) {
+  const help = withoutExamples(e.help)
+  if (!help || help === e.summary || shared?.has(help)) return e.summary
+  shared?.add(help)
+  return e.summary + "\n\n" + help
+}
+
 export function schemaFor(s: Schema): Schema {
   const { env: _e, stdin: _s, commas: _c, outside: _o, finds: _f, ...out } = s
   if (s.items) out.items = schemaFor(s.items)
@@ -36,13 +43,13 @@ export function schemaFor(s: Schema): Schema {
 }
 
 /** `format: "file"` parameters are ones ChatGPT fills with a file from the chat. */
-export function toolOf(e: OpEntry): Tool {
+export function toolOf(e: OpEntry, shared?: Set<string>): Tool {
   const files = Object.entries(e.params.properties ?? {}).filter(([, s]) => s.format === "file").map(([k]) => k)
   return {
     ...(files.length ? { meta: { "openai/fileParams": files } } : {}),
     name: e.mcp!,
     title: titleOf(e),
-    description: [e.summary, withoutExamples(e.help ?? "")].filter(Boolean).join("\n\n"),
+    description: description(e, shared),
     inputSchema: schemaFor(e.params),
     annotations: hints(e.kind),
     run: (args, ctx) => ctx.op(e.id, args),
@@ -56,10 +63,11 @@ function paramLine(k: string, s: Schema, required: boolean) {
 
 export function explain(e: OpEntry) {
   const props = e.params.properties ?? {}, req = e.params.required ?? []
+  const help = withoutExamples(e.help)
   return [
     `## ${e.id}`,
     `${e.summary} (${e.kind}${e.plugin ? `, ${e.plugin}` : ""}${e.mcp ? `; also the tool ${e.mcp}` : ""})`,
-    e.help?.trim() || null,
+    help === e.summary ? null : help,
     Object.keys(props).length ? Object.entries(props).map(([k, s]) => paramLine(k, s, req.includes(k))).join("\n") : "No parameters.",
     `Run it with call: {"id": "${e.id}", "params": {...}}.`,
   ].filter(Boolean).join("\n\n")
@@ -111,5 +119,6 @@ function generic(entries: OpEntry[]): Tool[] {
 }
 
 export function toolsOf(entries: OpEntry[]): Tool[] {
-  return [...entries.filter((e) => e.mcp && !RESERVED.has(e.mcp)).map(toolOf), ...generic(entries)]
+  const shared = new Set<string>()
+  return [...entries.flatMap((e) => e.mcp && !RESERVED.has(e.mcp) ? [toolOf(e, shared)] : []), ...generic(entries)]
 }

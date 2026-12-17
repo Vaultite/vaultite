@@ -1,5 +1,5 @@
 ## Plugin API names
-Every name a plugin imports, with its parameters and what it is (tools/plugin_api_doc.ts). What a plugin is made of:
+Every import by module. Shared signatures are described at their first occurrence. For plugin structure see
 `vau docs plugin-api`.
 
 ### `"@vaultite"` (index.tsx)
@@ -1001,7 +1001,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `COLORS`
 - `CONNECT_HEADER`: Set by Connect (plugins/core/mcp/connect.ts) on what it hands the app while the owner's tools are off over it.
 - `contentType(path)`: The Content-Type a file is served with, by its extension (the web app's files, a vault file's bytes).
-- `csvRecords(text)`: The records of a CSV with a header row, as objects keyed by the header's names.
+- `csvRecords(text)`
 - `daysBetween(a, b)`: Days from a to b (YYYY-MM-DD).
 - `defineOp(def)`: An op with its parameters' and result's types inferred: `params` written in place, or constants that `satisfies Param`.
 - `diffLines(a, b)`: How to turn a into b, as textedit's opcodes (equal runs and changed runs), for any number of lines.
@@ -1018,9 +1018,9 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `FileMoved`
 - `fileTarget(path)`
 - `fileTree(ctx)`
-- `fmtAgo(t, { short }?)`: How long ago `t` was (ms, or a stamp: stampMs): "just now", "5 min ago", "3 h ago", "2 d ago", "4 mo ago"; `short` for a one-line row: "now", "5m", "3h", "2d", "4mo".
+- `fmtAgo(t, { short }?)`
 - `fmtMin(m)`: 90 -> "1 h 30 min".
-- `formatDate(d, fmt?, opts?)`: `d` in a moment.js format (`YYYY-MM-DD`, `dddd, MMMM Do`, `gggg-[W]ww`, `h:mm A`, `LL`); text in [brackets] as it is.
+- `formatDate(d, fmt?, opts?)`
 - `fromInternet(req)`
 - `fromWsl(p, distro)`: A WSL path (absolute) as Windows sees it: /mnt/c/x is C:\x, the rest is \\wsl.localhost\<distro>\...
 - `frontmatterLinks(fm)`: The [[links]] in a file's frontmatter, with the key each is under (`project: "[[Lighthouse]]"`, a list's items, and `project: [[Lighthouse]]` unquoted too): [key, target].
@@ -1060,7 +1060,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `match(plugins, method, parts)`: The handler for a request path (parts under /api/), the wildcard values and the route's options.
 - `matchServed(plugins, prefix)`: The plugin serving an address outside /api/ (plugin.serve) by its first segment, among `plugins` (the ones on).
 - `matchSocket(plugins, parts)`: The plugin and socket for a WebSocket request path (parts under /api/), and the wildcard values.
-- `merge3(base, mine, actual, fuzzy?)`: Apply base -> mine onto `actual`, or null when a changed line was edited there too (a conflict).
+- `merge3(base, mine, actual, fuzzy?)`
 - `mergeJson(base, a, b, aWins)`: 3-way merge by key (arrays whole), or null when one side isn't JSON.
 - `mergeText(base, a, b, aWins, aFirst?)`: 3-way merge by line.
 - `movedFilePanels(s, src, dst)`: The setup with file (or folder) `src`'s panels following its move; `dst` null: it's gone, and they with it.
@@ -1071,7 +1071,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `noteLinks(text)`: Every link in a note's Markdown, outside code (fences and inline), as Obsidian counts them: [[links]], ![[embeds]] and Markdown links to files in the vault ([text](path), ![](path); not URLs, nor…
 - `onTailnet(url)`: An address on the tailnet (a .ts.net name, a 100.64/10 or fd7a:115c:a1e0:: address) or this machine's loopback: one a vault file or a caller names, so never a host its writer picks.
 - `OpCall`: An op being run, as plugin.around sees it: `plugin` is the op's (null: the core's).
-- `opcodes(a, b)`: How to turn a into b: equal runs and changed runs (replace / delete / insert).
+- `opcodes(a, b)`
 - `OpError`: What an op can't do, with what to do instead: a 400 over HTTP (`status`), the tool's error over MCP.
 - `OpsHost`: What the core gives plugins for operations and events (the App sets it for its vault: core/app.ts `host`).
 - `outliving(cmd, args, name)`: Under a systemd unit (`vau service` on Linux) restarting it kills its whole cgroup, detached children too (launchd leaves a new session alone): what a process that must outlive the server runs as,…
@@ -1080,17 +1080,17 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `ownerPathRefusal(pathname)`
 - `pageFiles(vaultOrMachinePaths, absInVault, refusal?)`
 - `pageText(type, body)`: A page's bytes as text, in the charset its header (`type`) or its <meta> names, else UTF-8.
-- `parseCsv(text)`: Rows of fields.
-- `parseDate(text, fmt, opts?)`: The date `text` names in a moment.js format (a week's first day), or null if the format doesn't write it ("2026-13-01" in YYYY-MM-DD); `loose`: what the text starts with, read as moment does.
+- `parseCsv(text)`
+- `parseDate(text, fmt, opts?)`
 - `parseSearch(q, opts?)`: A query as a tree (throws SearchError).
 - `parseTarget(to)`
 - `pathAsSaid(tree, raw, at?)`: A path as the user says it ("Today", "notes/idea") made a vault path: exact, with .md, any case, a file's name, or (not `exact`, a write's) one from before a folder moved; a web address is its web…
 - `peerCall(url, route, s?)`
 - `pinFile(entry)`: The file an entry is in (null: a search or a view).
-- `pinKind(entry)`: What an entry is: a path (`file`: a file or a folder), a heading (or block) in a note, a search, or a view (its tab's target: a web page, Inbox, a coding agent's conversation).
+- `pinKind(entry)`
 - `pinProblem(vault, entry)`: Why `entry` can't be pinned (a file or folder that isn't in the vault, an empty search), or null.
 - `pipeSockets(ws, up, failed)`: Joins `ws` to `up` (another machine's same socket) both ways, as they are: what's sent before it opens waits, its close comes back; `failed` when it can't be reached.
-- `placePin(list, path, on, before?)`: `list` with `path` pinned (at the end, or before `before`: moved there when it's pinned already and `before` is given; null or a page not in the list: the end; itself: where it is) or unpinned…
+- `placePin(list, path, on, before?)`
 - `privateApp(a, list)`: Whether an app (its bundle id and name) is on the list, by name or bundle id, in any case; `com.1password.*` covers a vendor's.
 - `Proc`: A process on this machine: its parent, its terminal's foreground group, when it started (epoch ms), its command line.
 - `processTable(maxAge?)`: Every process on this machine by pid, from one `ps` shared by every caller of the last `maxAge` ms.
@@ -1100,7 +1100,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `quoted(v, n?)`: Text in quotes on one line, cut at `n` characters: a description's way to cite what a call was given.
 - `readableImage(file)`: A file an agent can read: a HEIC photo (a phone's screenshot pasted into a terminal) as a JPEG beside it, the same size, the original kept; any other file, or one that can't be converted here, as…
 - `readFile(ctx, path)`
-- `readSidebars(raw)`: sidebars.json as it's saved (or a workspace's copy), checked; null when it has neither sidebar (unset: the default).
+- `readSidebars(raw)`
 - `readTypes(file)`: A types file's `types` ({"due": "date"}), read leniently: unknown types and odd keys are left out.
 - `recordSpan(s)`: Keep a finished span (the app's arrive through POST activity/perf).
 - `relocatedPin(vault, entry)`: A pin as it is now: its file where it was moved outside the app (Vault.relocated); a search as it is.
@@ -1116,7 +1116,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `RouteOptions`: `lock: false`: not held while it runs; `sync: false`: reads no vault, so neither held nor synced.
 - `running`: What this server runs now.
 - `runtimeDir()`: A folder only this user can use: a Mac's $TMPDIR is that already; Linux's /tmp is shared (another user could make the folder first and swap a script a shell runs), so $XDG_RUNTIME_DIR/vaultite,…
-- `sameSidebars(a, b)`: The same setup (what Workspaces compares to tell an unused workspace).
+- `sameSidebars(a, b)`
 - `saveFile(ctx, body)`
 - `SearchError`
 - `searchMatches(n, d)`: Whether a file matches.
@@ -1136,7 +1136,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `span(name, tags?, t0?)`: A span starting now (or at `t0`, a performance.now()): `mark` ends a part, `end` records it all.
 - `spans()`
 - `splitMachine(full)`: "claude-k3j2@studio" -> ["claude-k3j2", "studio"]; an id of this machine's -> [id, ""].
-- `stampMs(s)`: A stamp ("2026-10-01 12:00:00", the vault's local time; or an ISO date with its zone) as ms, NaN when unreadable.
+- `stampMs(s)`
 - `SYNC_PROTOCOL`
 - `syncKind(path, bytes?)`
 - `syncOrder(a, b)`: The later of two versions: Lamport clock, then device, then id; never the wall clock.
@@ -1148,7 +1148,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `today()`: Today on this machine, YYYY-MM-DD.
 - `toWsl(p, distro?)`: A Windows path as WSL sees it: C:\x is /mnt/c/x, \\wsl.localhost\<distro>\x (or \\wsl$\...) is /x in that distro; null for one it can't reach (another distro's, a network share).
 - `trustedPeer(url)`
-- `typedValue(type, v)`: A value as its type sorts and compares it: numbers and dates as numbers (ms), checkboxes as true or false; undefined when the type doesn't change how it compares.
+- `typedValue(type, v)`
 - `typeNotes(types, fm)`: What's wrong with a file's properties for the vault's types: one quiet note per key ("`due` is a date...").
 - `typeOf(types, key)`: The type of `key`: declared (exactly, else in any case), else implied, else null (the value's own).
 - `typeProblem(type, v)`: Why a value isn't a `type` (a short phrase after its key), or null when it is or it's empty.
@@ -1180,9 +1180,9 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `zipText(zip, name)`: An entry's text (UTF-8), or null when there's no such entry.
 
 ### `@vaultite/core/vault.ts` (plugin.ts: the vault's files)
-- `ARCHIVE_DIR`: The hidden folder archived files move into, inside their own folder (the Archive plugin).
+- `ARCHIVE_DIR`
 - `ArchiveHook`: onArchive's hooks (Vault.onArchive): the folder a file being archived (or unarchived) moves to, or null.
-- `archiveTwin(rel)`: The same path archived or not: People/Kai.md <-> People/.archive/Kai.md.
+- `archiveTwin(rel)`
 - `blank(v)`
 - `bodyLine(text)`: The line (0-based) of `text` that parseText's body starts on: a body's line n is the file's line n + this.
 - `cmp(a, b)`: Compare like Python: numbers, strings, and arrays of them element by element.
@@ -1199,10 +1199,10 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `FM`
 - `formatInput(abs, rel)`: A file as a plugin's reader of its format gets it (the services `text:<ext>`): its text, or for a file that isn't text (a workbook, a Word document, a book: core/filetypes.ts's "binary") its bytes.
 - `frontmatter(data, body?)`
-- `hasTag(tags, want)`: Whether a file's tags have this one, or one nested under it (`project` matches `project/lighthouse`).
+- `hasTag(tags, want)`
 - `iCloud`: iCloud Drive (macOS): a file it evicted (Optimize Mac Storage) or another device changed can be a placeholder a read can't bring down (errno 11, EDEADLK), asked for with `brctl download`.
-- `inArchive(rel)`: Whether a path is inside an archive folder (People/.archive/Kai.md): such a file is archived, key or not.
-- `isArchived(x)`: Whether a file (its frontmatter) or an item (a person, a routine: the vault puts `archived: true` on the items of archived files) is archived.
+- `inArchive(rel)`
+- `isArchived(x)`
 - `isHiddenPath(rel)`: A dot folder or file somewhere in the path, other than an archive folder: hidden unless hidden files are shown.
 - `Item`
 - `joinPath(folder, name)`: A folder and a name in it ("" is the vault's top).
@@ -1249,8 +1249,8 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `statFrom(st)`
 - `stemOf(rel)`
 - `str(v)`: A value as text, the way the app always showed it (null is "", booleans True/False as YAML read them).
-- `tagName(t)`: A tag written the way it's matched: no #, no slashes at its ends.
-- `tagsOf(fm, body)`: A file's tags: its frontmatter `tags` (or `tag`), then its inline #tags, each once.
+- `tagName(t)`
+- `tagsOf(fm, body)`
 - `truthy(v)`: Python-like truthiness: "", 0, null, false, [] and {} are all false.
 - `unarchived(rel)`: The path as if it weren't archived (People/.archive/Kai.md -> People/Kai.md): what kinds and homes go by.
 - `Vault`: In-memory index of the vault's files.
@@ -1318,7 +1318,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `notOnThisMachine(agent, id)`: A session to resume that isn't on this machine (a tab from a synced or shared workspace): a note, then a plain shell.
 - `numberOf(v)`: A number as stored, else 0.
 - `parseJson(v, schema?)`: A JSON text (its bytes too) as `schema`, else undefined; with no schema, its value, or null when it isn't JSON.
-- `parseTerminal(id)`: The agent terminal `id` runs, in which account, the session it resumes and the machine it's on; null: a shell.
+- `parseTerminal(id)`
 - `PERMISSION_MODES`: How much a session may do without asking the user, in Claude Code's words, least first (dontAsk: only what its rules allow, never asking).
 - `PermissionMode`
 - `priceList(table, sep?)`: A price table's entry for a model: the longest key it starts with (after `sep`, so "gpt-5" isn't "gpt-5.1"'s).

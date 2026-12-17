@@ -6,6 +6,7 @@ import { newCodeWorkspace } from "./preset"
 import { ALL_TABS, current, currentTab, cycle, host, lit, moveTab, openElsewhere, patch, showAllTabs, slots, SLOTS, switchTo, used } from "./state"
 
 export default definePlugin({
+  answers: { contrast: async (message, ended) => (await import("./contrast")).contrast(String(message.path), ended) },
   sidebarSetup: {
     get: () => {
       const n = current()

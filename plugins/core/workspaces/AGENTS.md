@@ -6,6 +6,12 @@ changes them. Every device uses them, phones too (the tab list's title switches)
 device's own (a new one is on 1); `vau context` says which the user's window is on. ⌃1 to ⌃9 switch (⌥1 to ⌥9 off a Mac), as does a two-finger swipe over a
 sidebar. Dragging one in the switcher (or `vau workspace reorder <n> <to>`) renumbers them: files, tabs and every window follow.
 
+Read the looks together with `vau workspace` or MCP `workspace_list`. While the app is saving panels and pins,
+use `vau workspace look 2 --name Writing --icon pen-line --tint teal`, MCP `workspace_look` or
+`POST /api/ops/workspace.look`. Omit fields to keep them. Use `--clear icon,tint` to remove them.
+Search names with `vau icons pen`. A vault image keeps its colors. The app checks its contrast against the active
+sidebar when a window can answer. The list reports problems in hand edits too.
+
 What the user sets of each is its own file, `.vaultite/plugins/workspaces/<n>.json` (none: nothing set); what's open in
 it (`layout`, `state`) is kept by the server, not in the vault (shared with the other machines, live: `vau kept
 workspaces/`). The other machines get what the user set at once too, before iCloud brings the file: an edit to the
@@ -25,7 +31,7 @@ instead of opening a tab; ⌘-click or a middle click still opens one, and ⌘D 
 - `name`: optional (the number's tooltip).
 - `icon`, `tint`, `container`: optional: an icon (a Lucide name, an emoji or `image:<vault path>`) shown for its number, in
   its tint (blue, orange, green, red, purple, pink, yellow, teal, indigo, gray), which the sidebars take a little of;
-  the Browser container (its id) its web pages open in when neither the page nor its site picks one.
+  the Browser container (an id in `workspace.list`’s `containers`) its web pages open in when neither the page nor its site picks one.
 - `sidebars`: shaped like `.vaultite/sidebars.json`; left out, it shows that file's (also what new workspaces start
   with). `vau panels` changes the current workspace's (`--workspace <n>` another's, `--vault` sidebars.json).
 - `pinned`: its pinned pages; left out, `.vaultite/pages.json`'s. The first pin or unpin in it copies that list. One

@@ -28,7 +28,7 @@ import { updateOps } from "./coreops/update.ts"
 import { commandList } from "./appsource.ts"
 import { SPLITS } from "./splitto.ts"
 import { propTypeOps } from "./coreops/proptypes.ts"
-import { topic, topics } from "./docs.ts"
+import { docsOps } from "./coreops/docs.ts"
 import { defineOp, type Op, OpError, quoted } from "./ops.ts"
 import { brief } from "./words.ts"
 import { isViewTarget, viewArg, viewTarget } from "./target.ts"
@@ -59,41 +59,6 @@ function opsOps(app: App): Op[] {
     text: (rows) => rows.length
       ? rows.map((r) => `- \`${r.id}\`${r.cli ? ` (vau ${r.cli})` : ""}: ${brief(r.summary)}`).join("\n") + "\n\n`vau <id> --help` explains one."
       : "No operation matches.",
-  })]
-}
-
-function docsOps(app: App): Op[] {
-  return [defineOp({
-    id: "docs.list",
-    summary: "List the docs topics: the vault in full, the app's settings, each plugin's file formats.",
-    kind: "read",
-    run: () => [{ id: "api", title: "Operations (the API)", plugin: null }, ...topics(app.plugins).map(({ id, title, plugin }) => ({ id, title, plugin }))],
-    text: (rows) => rows.map((t) => `- \`${t.id}\`: ${t.title}`).join("\n"),
-  }), defineOp({
-    id: "docs.read",
-    cli: "docs",
-    mcp: "docs",
-    summary: "The docs, read when needed: a kind of file's format (read it before writing one), the app's settings, the API.",
-    help: `Without a topic: the list. A topic is a plugin's id (its AGENTS.md, then its settings, blocks and operations)
-or one of the app's (vault, app, vault-plugins, from-other-apps, api: every operation); a title's words work too.
-
-  vau docs
-  vau docs people
-  vau docs "database views"`,
-    kind: "read",
-    params: { topic: { type: "string", description: "the topic's id (people, logs, app, api) or words of its title; leave out for the list" } },
-    args: ["topic"],
-    run: ({ topic: t }) => {
-      if (!t) return { topics: [{ id: "api", title: "Operations (the API)" }, ...topics(app.plugins).map(({ id, title }) => ({ id, title }))] }
-      if (t.trim().toLowerCase() === "api") return { id: "api", text: app.opsDoc() }
-      try {
-        const d = topic(app.plugins, t)
-        return { id: d.id, text: d.text }
-      } catch (e) {
-        throw new OpError(e instanceof Error ? e.message : String(e), 404)
-      }
-    },
-    text: (r) => (r.topics ? r.topics.map((t) => `- \`${t.id}\`: ${t.title}`).join("\n") : r.text),
   })]
 }
 

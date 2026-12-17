@@ -252,18 +252,6 @@ export function optionText(k: string, d: OptionDecl, label?: string) {
   return `\`${k}\`${label ? `, ${label}` : ""} (${bits.join(", ")}): ${d.description}`
 }
 
-export function blocksDoc(decls: BlockDecls): string {
-  const names = Object.keys(decls)
-  if (!names.length) return ""
-  const lines = [names.length > 1 ? "Blocks:" : "Block:"]
-  for (const n of names) {
-    const d = decls[n]
-    lines.push(`- \`${n}\`: ${d.description}`)
-    for (const [k, o] of Object.entries(d.options ?? {})) lines.push(`  - ${optionText(k, o)}`)
-  }
-  return lines.join("\n")
-}
-
 /** A plugin's settings declared like a block's options plus `label`, `labels` and `local` (this machine's own: bundles skip
  *  it). Choosing the `default` removes the key, so a vault only holds what the user chose. */
 export type SettingDecl = OptionDecl & { label: string; labels?: Record<string, string>; local?: boolean
