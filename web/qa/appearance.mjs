@@ -61,10 +61,10 @@ for (const [w, dark] of [[1440, false], [1440, true], [390, false], [390, true]]
     check("CSS snippets are inside Appearance", (await appearance.locator('section[aria-label="CSS snippets"]').count()) === 1)
     check("no CSS snippets panel of its own", !(await page.getByRole("heading", { name: "CSS snippets" }).count()))
     const text = await appearance.innerText()
-    const at = ["Theme", "Colour scheme", "Density", "Sidebars", "File icons", "New tabs open", "Fonts", "Note text size", "CSS snippets"].map((t) => text.indexOf(t))
+    const at = ["Theme", "Color scheme", "Density", "Sidebars", "File icons", "New tabs open", "Fonts", "Note text size", "CSS snippets"].map((t) => text.indexOf(t))
     check("in order: theme, colour scheme, density, sidebars, file icons, new tabs, fonts, CSS snippets", at.every((x, i) => x >= 0 && (!i || x > at[i - 1])), at)
-    const radios = () => appearance.getByRole("radiogroup", { name: "Colour scheme" }).getByRole("radio").evaluateAll((els) => els.map((e) => `${e.getAttribute("aria-label")}${e.getAttribute("aria-checked") === "true" ? "*" : ""}`))
-    const strip = appearance.getByRole("radiogroup", { name: "Colour scheme" })
+    const radios = () => appearance.getByRole("radiogroup", { name: "Color scheme" }).getByRole("radio").evaluateAll((els) => els.map((e) => `${e.getAttribute("aria-label")}${e.getAttribute("aria-checked") === "true" ? "*" : ""}`))
+    const strip = appearance.getByRole("radiogroup", { name: "Color scheme" })
     const all = 16 + themes.filter((t) => !t.problem).length
     check("every scheme in one strip, Classic in use, and Show all", (await radios()).length === all && (await radios()).includes("Classic*") && (await appearance.locator("[data-schemes-all]").count()) === 1, await radios())
     const sx = await strip.evaluate((el) => ({ scrolls: el.scrollWidth > el.clientWidth, left: Math.round(el.getBoundingClientRect().left), label: Math.round(el.closest("[data-settings-row]").getBoundingClientRect().left) }))

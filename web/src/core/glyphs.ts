@@ -1,6 +1,8 @@
+import type { GlyphImage } from "./fileimage"
 import type { ComponentType } from "react"
 
-export type Glyph = { id: string; kind: "icon" | "emoji" | "none"; name: string; code?: string; words: string[]; group: string
+export type Glyph = { id: string; kind: "icon" | "emoji" | "none" | "image"; name: string; code?: string; words: string[]; group: string
+  image?: GlyphImage & { src: string }
   mark?: ComponentType<{ className?: string }> }
 export type Section = { name: string; items: Glyph[] }
 export type Catalog = { icons: Glyph[]; emoji: Glyph[]; byId: Map<string, Glyph> }

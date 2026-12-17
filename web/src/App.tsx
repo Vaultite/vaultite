@@ -180,7 +180,7 @@ function sheet_(...a: Parameters<typeof detail_>): ReturnType<typeof detail_> {
 }
 
 const CORE_SHEETS: Record<string, [string, (store: Store, id: string) => React.ReactNode]> = {
-  schemes: ["Colour schemes", () => <SchemeGallery />],
+  schemes: ["Color schemes", () => <SchemeGallery />],
   fonts: ["Fonts", () => <FontsSheet />],
   "settings-section/": ["Settings", (store, id) => <SettingsSection store={store} id={id} />],
   hotkeys: ["Hotkeys", () => <HotkeysSheet />],
@@ -300,6 +300,15 @@ const Palettes = memo(function Palettes({ store }: { store: Store | null }) {
     </Suspense>
   )
 })
+
+function schemeCommands() {
+  return [
+    { id: "scheme:gruvbox", name: "Use Gruvbox colors (the default)", unlisted: true, when: () => getPrefs().scheme !== "gruvbox", run: () => setPrefs({ scheme: "gruvbox" }), icon: PaletteIcon },
+    { id: "scheme:default", name: "Use Classic colors", unlisted: true, when: () => getPrefs().scheme !== "default", run: () => setPrefs({ scheme: "default" }), icon: PaletteIcon },
+    { id: "scheme:search", name: "Search color schemes…", words: "colour list", run: chooseScheme, icon: PaletteIcon },
+    { id: "scheme:choose", name: "Change color scheme", words: "colour colours obsidian themes", run: () => openDetail("schemes"), icon: PaletteIcon, value: () => schemeName(), place: placeOf({ id: "setting:scheme", section: "appearance" }) },
+  ]
+}
 
 export default function App() {
   const { tab, detail, depth, prev } = useRoute()
@@ -488,9 +497,7 @@ export default function App() {
     { id: "theme:light", name: "Use light theme", unlisted: true, when: () => getPrefs().theme !== "light", run: () => setPrefs({ theme: "light" }), icon: Sun },
     { id: "theme:dark", name: "Use dark theme", unlisted: true, when: () => getPrefs().theme !== "dark", run: () => setPrefs({ theme: "dark" }), icon: Moon },
     { id: "theme:system", name: "Use the system's light or dark theme", unlisted: true, when: () => getPrefs().theme !== "system", run: () => setPrefs({ theme: "system" }), icon: SunMoon },
-    { id: "scheme:gruvbox", name: "Use Gruvbox colours (the default)", unlisted: true, when: () => getPrefs().scheme !== "gruvbox", run: () => setPrefs({ scheme: "gruvbox" }), icon: PaletteIcon },
-    { id: "scheme:default", name: "Use Classic colours", unlisted: true, when: () => getPrefs().scheme !== "default", run: () => setPrefs({ scheme: "default" }), icon: PaletteIcon },
-    { id: "scheme:choose", name: "Colour scheme…", words: "change color colours obsidian themes", run: chooseScheme, icon: PaletteIcon, value: () => schemeName(), place: placeOf({ id: "setting:scheme", section: "appearance" }) },
+    ...schemeCommands(),
     { id: "font:text", name: "Text font…", words: "change typeface notes", run: () => chooseFont("textFont"), icon: Type, ...fontSetting("textFont") },
     { id: "font:interface", name: "Interface font…", words: "change typeface ui", run: () => chooseFont("interfaceFont"), icon: Type, ...fontSetting("interfaceFont") },
     { id: "font:mono", name: "Monospace font…", words: "change typeface code terminal", run: () => chooseFont("monoFont"), icon: Type, ...fontSetting("monoFont") },

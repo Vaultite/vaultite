@@ -35,8 +35,19 @@ try {
   }
 
   // The scheme picker: moving previews, Esc goes back, Enter saves.
-  await command("Colour scheme")
-  check("the picker lists every scheme, the one in use checked", await until(async () => (await page.locator("[role=option]").count()) >= 16))
+  await page.keyboard.press(`${MOD}+P`)
+  const query = page.getByRole("combobox").first()
+  for (const text of ["color", "colour", "color scheme"]) {
+    await query.fill(text)
+    check(`${text} finds the gallery first`, await until(async () => (await page.getByRole("option").first().innerText()).includes("Change color scheme")))
+  }
+  await query.press("Enter")
+  const tiles = page.getByRole("dialog").getByRole("radio")
+  check("every scheme in the gallery, the one in use checked", await until(async () => (await tiles.count()) >= 16 && await tiles.first().getAttribute("aria-checked") === "true"))
+  await page.getByRole("radio", { name: "Nord", exact: true }).hover()
+  check("hover previews without saving", await until(async () => (await scheme()) === "nord") && json("appearance").scheme === "gruvbox")
+  await page.mouse.move(1, 1)
+  check("leaving the gallery restores the saved scheme", await until(async () => (await scheme()) === "gruvbox"))
   await page.keyboard.press("ArrowDown")
   const shown = await until(async () => { const s = await scheme(); return s !== "gruvbox" ? s : null })
   check("moving shows the app in the next scheme", !!shown && shown !== "gruvbox", shown)
@@ -46,7 +57,10 @@ try {
   check("Esc goes back to the saved scheme", await until(async () => (await scheme()) === "gruvbox"), await scheme())
   await command("Colour scheme")
   await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown")
-  const picked = await scheme()
+  const picked = await until(async () => {
+    const id = await page.locator("dialog [role=radio]:focus").getAttribute("value")
+    return id && (await scheme()) === id && id
+  })
   await page.keyboard.press("Enter")
   check("Enter keeps it", await until(() => json("appearance").scheme === picked) && (await scheme()) === picked, [picked, json("appearance").scheme])
 

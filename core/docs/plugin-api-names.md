@@ -523,7 +523,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `PageHeader({ title, subtitle, section, tabs, children, className })`: A page's large title, on desktop right under its tab's bar (ViewBar), like a file's.
 - `pageOf(store, plugin, name)`: A page a plugin brought, by its file name ("Activity"), wherever the user keeps it, or undefined.
 - `PageView`: A Markdown file drawn as a page while read (Dashboards); editing it edits its text in live preview, laid out as read with `editGrid`.
-- `PaletteFrame({ label, onClose, onKeyDown, aside, children })`: The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside closes it, the keyboard goes back.
+- `PaletteFrame({ width, label, onClose, onKeyDown, aside, children })`: The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside closes it, the keyboard goes back.
 - `Pane`: One view with its own history: what a tab shows, or one part of a split tab.
 - `paneById(id)`
 - `PaneCard({ shown, chip, pane, info })`
@@ -563,7 +563,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `PhoneSync`
 - `phoneVoiceNote()`: Open the iPhone app's own voice note (a widget's `vaultite://record`: App/VoiceNote.swift): Capacitor hands an address it doesn't serve to the system, which gives it back to the app.
 - `phrase(text)`
-- `pickIcon(a)`: Ask the user for an icon: `onPick` gets its name (`guitar`) or the emoji; `onClose` runs as it closes, picked or not.
+- `pickIcon(a)`: Ask the user for an icon: `onPick` gets its name (`guitar`), the emoji or `image:<vault path>`; `onClose` runs as it closes, picked or not.
 - `Picture({ width, height, className, children })`
 - `PIN_SEARCH`: A search pinned: "search:<query>".
 - `PIN_VIEW`: A view pinned, as a tab's target: "view:<name>" or "view:<name>/<arg>" (view:web/<address>: a web page).

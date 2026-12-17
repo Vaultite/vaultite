@@ -243,7 +243,7 @@ export { ZoomImage, ZoomInPlace, ZoomView } from "@/components/ZoomView"
 export { DockedFile, DockedViewToggle } from "@/components/DockedFile"
 export { DoIt } from "@/components/DoIt"
 // The address of a file's bytes (an image's src, a binary format's file; an iPhone photo as JPEG where needed).
-export { rawUrl } from "@/components/FileViewers"
+export { rawUrl } from "@/core/rawurl"
 export { formatSize, kindIcon } from "@/core/filekinds"
 export { AmbientButton } from "@/components/Ambient"
 export { CORNERS, useCornerDrag, useCornerStack, type Corner } from "@/components/CornerCard"

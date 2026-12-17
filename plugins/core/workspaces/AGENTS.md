@@ -23,7 +23,7 @@ and no tab list: `{"name": "Code", "icon": "bot", "sidebars": {"left": ["agents:
 With no tab list on screen (no tab bar, no Tabs panel), a session clicked in the Agents panel takes the focused pane's place
 instead of opening a tab; ⌘-click or a middle click still opens one, and ⌘D or a drag to a pane's edge splits.
 - `name`: optional (the number's tooltip).
-- `icon`, `tint`, `container`: optional: an icon (a Lucide name or an emoji) shown for its number, in
+- `icon`, `tint`, `container`: optional: an icon (a Lucide name, an emoji or `image:<vault path>`) shown for its number, in
   its tint (blue, orange, green, red, purple, pink, yellow, teal, indigo, gray), which the sidebars take a little of;
   the Browser container (its id) its web pages open in when neither the page nor its site picks one.
 - `sidebars`: shaped like `.vaultite/sidebars.json`; left out, it shows that file's (also what new workspaces start

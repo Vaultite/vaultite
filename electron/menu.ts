@@ -215,8 +215,8 @@ export function menuTemplate(ctx: MenuContext): MenuItemConstructorOptions[] {
       sub("Appearance", "palette", items(
         radio("theme:light", "Light"), radio("theme:dark", "Dark"), radio("theme:system", "Match the system"),
         sep,
-        radio("scheme:default", "Default colours"), radio("scheme:gruvbox", "Gruvbox"),
-        cmd("scheme:choose", "More colour schemes…"),
+        radio("scheme:default", "Default colors"), radio("scheme:gruvbox", "Gruvbox"),
+        cmd("scheme:choose", "Change color scheme"),
         sep,
         radio("density:compact", "Compact"), radio("density:comfortable", "Comfortable"),
         sep,

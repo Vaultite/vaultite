@@ -199,7 +199,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, trail, inpu
         const el = inputRef.current
         if (el && document.activeElement === el && e.target !== el) { e.preventDefault(); back.current = [el.selectionStart ?? 0, el.selectionEnd ?? 0] }
       }}
-        className="flex h-7 items-center gap-0.5 rounded-[6px] bg-foreground/[0.05] pr-0.5 has-[input:focus]:bg-background has-[input:focus]:ring-1 has-[input:focus]:ring-primary/50">
+        className="flex h-7 items-center gap-0.5 rounded-[6px] bg-card pr-0.5 ring-[0.5px] ring-border has-[input:focus]:bg-background has-[input:focus]:ring-1 has-[input:focus]:ring-primary/50">
         {lead}
         <input ref={inputRef} aria-label="Address" spellCheck={false} autoComplete="off" data-web-address placeholder="Search or type an address"
           role="combobox" aria-expanded={list} aria-controls="web-suggestions" aria-autocomplete="both"

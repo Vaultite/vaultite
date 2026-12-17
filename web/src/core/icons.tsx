@@ -26,11 +26,17 @@ const pascal = (name: string) => {
 
 const made = new Map<string, LucideIcon>()
 
-export function anyIcon(name: string): LucideIcon | null {
+export function anyIcon(name: string, image?: string): LucideIcon | null {
   const had = made.get(name)
   if (had) return had
   let icon: LucideIcon
-  if (isEmoji(name)) {
+  if (image) {
+    icon = forwardRef<SVGSVGElement, Props>(({ size = 24, color: _c, strokeWidth: _s, absoluteStrokeWidth: _a, ...rest }, ref) => (
+      <svg ref={ref} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...rest}>
+        <image href={image} width="24" height="24" />
+      </svg>
+    ))
+  } else if (isEmoji(name)) {
     icon = forwardRef<SVGSVGElement, Props>(({ size = 24, color: _c, strokeWidth: _s, absoluteStrokeWidth: _a, ...rest }, ref) => (
       <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...rest}>
         <text x="12" y="13" textAnchor="middle" dominantBaseline="central" fontSize="20">{name}</text>

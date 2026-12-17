@@ -6,6 +6,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- Choose a workspace or file icon from grouped icons, emoji and vault images. Crop or zoom a picture without changing the original.
+- Search for “color” or “colour” to preview schemes throughout the app. Hover or use the arrow keys, then press Enter to save or Escape to go back.
+
 - The Browser uses your notes’ background, headings and links on pages it darkens, and makes diagrams and white-backed screenshots easier to read.
 - Browser: Shields opens a live editor for site colors, type and reading width, with CSS a click away. The page menu is shorter and Shields hides the request count.
 

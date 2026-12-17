@@ -1,4 +1,6 @@
 import { createElement, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
+import { ImageOff } from "lucide-react"
+import { Picture } from "@/components/FileGlyph"
 import { namedIcon } from "@/core/pages"
 import type { Glyph } from "@/core/glyphs"
 import { CELL, HEAD, PAD, type Layout } from "@/core/glyphgrid"
@@ -6,6 +8,7 @@ import { useVirtual } from "@/core/virtual"
 import { cn } from "@/lib/utils"
 
 export function GlyphMark({ g, big = false }: { g: Glyph; big?: boolean }) {
+  if (g.image) return <Picture image={g.image} fallback={ImageOff} className="size-9" />
   if (g.mark) return createElement(g.mark, { className: big ? "size-6" : "size-[22px]" })
   if (g.kind === "emoji") return <span className={cn("leading-none", big ? "text-[26px]" : "text-[24px]")} aria-hidden>{g.id}</span>
   const icon = namedIcon(g.id)
@@ -29,11 +32,16 @@ const Row = memo(function Row({ index, items, start, sel, current, hands }: { in
   )
 })
 
-function Head({ index, name }: { index: number; name: string }) {
-  return <div data-vi={index} role="presentation" className="flex items-end px-3 pb-1 text-[12px] font-semibold text-muted-foreground" style={{ height: HEAD }}>{name}</div>
+function Head({ index, name, more }: { index: number; name: string; more?: () => void }) {
+  return <div data-vi={index} role="presentation" className="flex items-end justify-between px-3 pb-1 text-[12px] font-semibold text-muted-foreground" style={{ height: HEAD }}>
+    {name}
+    {more && <button type="button" onClick={more} aria-label={`See all ${name}`} className="cursor-pointer text-primary hover:underline">See all ›</button>}
+  </div>
 }
 
-export function GlyphGrid({ list, l, sel, current, label, onHover, onPick, onShown, empty }: {
+export function GlyphGrid({ list, l, sel, current, label, onHover, onPick, onShown, empty, more, compact }: {
+  compact?: boolean
+  more?: (name: string) => void
   list: RefObject<HTMLDivElement | null>; l: Layout; sel: number; current?: string; label: string
   onHover: (i: number) => void; onPick: (i: number) => void; onShown: (head: number) => void; empty: ReactNode
 }) {
@@ -62,13 +70,13 @@ export function GlyphGrid({ list, l, sel, current, label, onHover, onPick, onSho
   for (const { index, gap } of v.slots) {
     const x = l.lines[index]
     if (gap > 0.5) out.push(<div key={`gap${index}`} aria-hidden style={{ height: gap }} />)
-    out.push("head" in x ? <Head key={x.key} index={index} name={x.head} />
+    out.push("head" in x ? <Head key={x.key} index={index} name={x.head} more={more && x.head !== "Recent" ? () => more(x.head) : undefined} />
       : <Row key={x.key} index={index} items={x.items} start={x.start} sel={l.lineOf[sel] === index ? sel - x.start : -1} current={current} hands={stable} />)
   }
   if (v.rest > 0.5) out.push(<div key="rest" aria-hidden style={{ height: v.rest }} />)
   return (
     <div ref={list} id="glyph-grid" role="listbox" aria-label={label} onScroll={onScroll}
-      className="h-[min(408px,46dvh)] min-h-0 shrink overflow-y-auto overscroll-contain" style={{ padding: `${PAD}px 0` }}>
+      className="h-[min(408px,46dvh)] min-h-0 shrink overflow-y-auto overscroll-contain" style={{ padding: `${PAD}px 0`, height: compact && l.flat.length ? Math.min(408, l.tops[l.lines.length] + 2 * PAD) : undefined }}>
       {l.flat.length ? out : empty}
     </div>
   )

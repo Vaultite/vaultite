@@ -27,15 +27,14 @@ try {
   const name = () => page.$eval("[data-glyph-name]", (e) => e.textContent)
   const selected = () => page.$eval(`${GRID} [aria-selected=true]`, (e) => e.dataset.glyph).catch(() => null)
   const glyphs = () => page.$$eval(`${GRID} [data-glyph]`, (els) => els.map((e) => e.dataset.glyph))
-  const type = async (q) => { await page.fill("[role=dialog] input", q); await ui.idle() }
+  const type = async (q) => { await page.fill("[role=dialog] input[role=combobox]", q); await ui.idle() }
 
   await open()
   check("opens on the current one, named, not drawn twice", await selected() === "🥷" && await name() === "Ninja"
     && (await page.innerText("[data-glyph-about]")).includes(":ninja:"), [await selected(), await page.innerText("[data-glyph-about]")])
-  const groups = await page.$$eval("[data-glyph-groups] button", (els) => els.map((e) => e.getAttribute("aria-label")))
-  check("groups to jump to: recent, icons, then the emoji's", groups.slice(0, 3).join() === "Recent,Icons,Smileys & Emotion" && groups.includes("Flags"), groups)
-  const drawn = (await glyphs()).length
-  check("only the rows near the screen drawn, of thousands", drawn > 60 && drawn < 900, drawn)
+  const library = (name) => page.getByRole("dialog").getByRole("button", { name, exact: true })
+  check("all three libraries and upload", await library("Icons").isVisible() && await library("Emoji").isVisible()
+    && await library("Images").isVisible() && await library("Upload image…").isVisible())
   const cells = await glyphs()
   check("a workspace's picker starts with its own number, the current icon after it", cells[0] === "\u0000none" && cells[1] === "🥷", cells.slice(0, 3))
   await page.keyboard.press("ArrowDown"); await ui.idle()
@@ -47,8 +46,17 @@ try {
   check("Right and Down move along the grid, Up back", second !== "apple" && second !== null && await selected() === "apple", [second, await selected()])
   await page.keyboard.press("Tab"); await ui.idle()
   check("Tab: the next group's first", await selected() === "😀" && await name() === "Grinning face", [await selected(), await name()])
-  await page.click("[data-glyph-groups] button[aria-label=Flags]"); await ui.idle()
-  check("a group's button scrolls to it, far down", await until(async () => (await glyphs()).includes("🏁"), 2000) && await page.$eval(GRID, (e) => e.scrollTop) > 5000)
+  await library("Emoji").click()
+  const categories = page.getByRole("combobox", { name: "Filter by category" })
+  const groups = await categories.locator("option").allTextContents()
+  check("emoji grouped from Smileys to Flags", groups[1] === "Smileys & Emotion" && groups.includes("Flags"), groups)
+  const drawn = (await glyphs()).length
+  check("only the rows near the screen drawn, of thousands", drawn > 60 && drawn < 900, drawn)
+  await categories.selectOption({ label: "Flags" })
+  check("filtering to flags finds the checkered flag", await until(async () => (await glyphs()).includes("🏁"), 2000))
+  await library("Icons").click()
+  check("icons grouped by theme", (await categories.locator("option").allTextContents()).includes("Work & study"))
+  await library("All").click()
 
   await type("ninja")
   check("an emoji found by its name", (await glyphs())[0] === "🥷", await glyphs())
@@ -61,11 +69,65 @@ try {
   await page.keyboard.press("Enter")
   check("Enter picks it, kept in its file", await until(() => workspaces(B)[0]?.icon === "book-open", 5000), workspaces(B)[0])
 
+  await open()
+  const upload = async () => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Upload image…" }).click()])
+    await chooser.setFiles({ name: "Qa ws sunset.svg", mimeType: "image/svg+xml",
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/><rect x="30" width="10" height="20" fill="blue"/></svg>') })
+  }
+  const confirmIcon = page.getByRole("button", { name: "Set icon", exact: true })
+  let uploads = 0
+  page.on("request", (r) => { if (r.url().includes("/api/upload?")) uploads++ })
+  await upload()
+  await page.getByRole("button", { name: "Zoom in" }).click()
+  await page.getByRole("button", { name: "Cancel", exact: true }).click()
+  await page.waitForSelector(GRID)
+  check("icon: cancel saves nothing", !uploads && workspaces(B)[0]?.icon === "book-open")
+  await upload()
+  const zoomIn = page.getByRole("button", { name: "Zoom in" })
+  for (let i = 0; i < 4; i++) await zoomIn.click()
+  const frame = await page.locator('canvas[aria-label="Crop preview"]').boundingBox()
+  await page.mouse.move(frame.x + frame.width * 0.9, frame.y + frame.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(frame.x - frame.width, frame.y + frame.height / 2, { steps: 6 })
+  await page.mouse.up()
+  await confirmIcon.click()
+  const icon = await until(() => {
+    const value = workspaces(B)[0]?.icon
+    return value?.startsWith("image:") && value
+  }, 5000)
+  check("a PNG attachment and only its path in the workspace", icon && icon.endsWith(".png"), icon)
+  await page.reload()
+  await page.waitForSelector(`${SWITCHER} image`)
+  const pixels = await page.locator(SWITCHER + " image").evaluate(async (el) => {
+    const img = new Image()
+    img.src = el.getAttribute("href")
+    await img.decode()
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d")
+    ctx.drawImage(img, 0, 0)
+    return [img.width, img.height, ...ctx.getImageData(5, 48, 1, 1).data]
+  })
+  check("icon: zoom and pan saved only the blue end of the wide image", pixels.join() === "96,96,0,0,255,255", pixels)
+  await open()
+  await type("sun")
+  const image = page.locator(GRID).getByRole("option", { name: icon.slice(6), exact: true })
+  check("search shows icons, emoji and vault images together", (await glyphs()).includes("sun") && (await glyphs()).includes("☀️") && await image.isVisible())
+  check("vault images have a visible thumbnail", await until(() => image.locator("img").evaluate((img) => img.naturalWidth > 0)))
+  await image.click()
+  await page.getByRole("button", { name: "Cancel", exact: true }).click()
+  await library("Images").click()
+  check("cancel and switching libraries keep the search", (await page.getByPlaceholder("Search vault images…").inputValue()) === "sun")
+  await image.click()
+  await confirmIcon.click()
+  await page.locator(GRID).waitFor({ state: "detached" })
+  check("reuse the square vault image with no additional upload", uploads === 1 && workspaces(B)[0]?.icon === icon)
+
   await api("POST", "ops/settings.set", { name: "appearance", values: { iconPickerEmoji: false } })
   await until(() => page.evaluate(() => JSON.parse(localStorage.getItem("vaultite.prefs") ?? "{}").iconPickerEmoji === false), 5000)
   await open()
-  const off = await page.$$eval("[data-glyph-groups] button", (els) => els.map((e) => e.getAttribute("aria-label")))
-  check("emoji off: none to jump to, but a colon finds them", !off.some((g) => g.includes("Smileys")) && (await type(":ninja"), (await glyphs())[0] === "🥷"), off)
+  const off = await library("Emoji").isHidden()
+  check("emoji off: none to jump to, but a colon finds them", off && (await type(":ninja"), (await glyphs())[0] === "🥷"), off)
   await type("ninja")
   check("… and without it, none", (await glyphs()).length === 0 && /No icon matches/.test(await page.innerText("[role=dialog]")))
   await page.keyboard.press("Escape")
