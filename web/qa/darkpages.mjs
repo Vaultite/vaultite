@@ -212,12 +212,17 @@ check("the Shields menu has Dark pages for the site, on", await until(() => item
   await win.locator("[role=menu]").allInnerTexts().catch(() => []))
 await inPage("window.__kept = 1")
 await item.click()
-check("turned off: the site as it makes itself, at once, kept in darkPagesOff", await until(async () => near((await light())?.bg, [255, 255, 255], 4), 10000)
-  && (await filter()) === "none" && (settings().darkPagesOff ?? []).includes("127.0.0.1"), [await light(), settings().darkPagesOff])
+// The renderer removes its filter, Chromium paints and the server saves the switch independently.
+const barColor = () => win.locator("[data-web-page]:visible").getAttribute("data-web-color")
+check("turned off: the site as it makes itself, at once, kept in darkPagesOff", await until(async () => near((await light())?.bg, [255, 255, 255], 4)
+  && (await filter()) === "none" && (settings().darkPagesOff ?? []).includes("127.0.0.1"), 10000), [await light(), await filter(), settings().darkPagesOff])
+check("the bar picks up the site's light header", await until(async () => await barColor() === "#f6f8fa", 5000), await barColor())
 check("… its view's colour white again", /^#ffffff$/i.test(await viewColor() ?? ""), await viewColor())
 await button.click()
 await item.click()
 check("… and on again, no reload", await until(async () => near((await light())?.bg, GRUVBOX), 10000) && (await inPage("window.__kept")) === 1, await light())
+
+check("the bar drops the light header when Chromium darkens the page", await until(async () => await barColor() === null, 5000), await barColor())
 
 setLook({ theme: "dark", scheme: "nord" })
 check("another colour scheme: the page follows at once, no reload", await until(async () => near((await light())?.bg, NORD), 10000) && (await inPage("window.__kept")) === 1, await light())

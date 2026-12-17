@@ -22,4 +22,11 @@ export function painted(p: Page) {
   sendState(p)
 }
 setCanvasHandler((id) => { const p = pages.get(id), wc: WebContents | undefined = p?.view.webContents; if (p && !p.fresh && wc && !wc.isDestroyed()) p.view.setBackgroundColor(canvasOf(id)) })
+ipcMain.on("vaultite:web:bar-color", (e, color) => {
+  if (e.senderFrame !== e.sender.mainFrame || typeof color !== "string" || (color !== "" && !/^#[0-9a-f]{6}$/.test(color))) return
+  const p = pageOf(e.sender)
+  if (!p || (p.barColor ?? "") === color) return
+  p.barColor = color || undefined
+  sendState(p)
+})
 ipcMain.on("vaultite:web:painted", (e) => { const p = pageOf(e.sender); if (p && shows(e.sender.getURL())) { p.drewOwnPage = true; painted(p) } })

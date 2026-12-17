@@ -1,5 +1,5 @@
 import { RotateCcw, Settings2 } from "lucide-react"
-import { notifyError, openPluginSettings, type MenuItem } from "@vaultite"
+import { notifyError, openMenu, openPluginSettings, webPages, type MenuItem } from "@vaultite"
 import { engine, type Choice, type PagePermissions } from "./engine"
 import { kindIcon, kindName } from "./permissionkinds"
 
@@ -18,6 +18,15 @@ function macItems(p: PagePermissions): MenuItem[] {
   }])
 }
 
+export async function showPermissions(id: number, rect: DOMRect) {
+  const p = await engine("permissions:page", id).catch(() => null)
+  if (!p) return
+  const kinds = p.kinds.map((k) => ({ ...k, was: k.choice, default: k.kind === "notifications" ? "allow" as const : "ask" as const }))
+  const page = { ...p, kinds }
+  const items = () => siteItems(page, () => void webPages?.go(id, "reload"))
+  openMenu({ x: rect.left, y: rect.bottom + 4, flip: rect.top - 4 }, items(), false, items)
+}
+
 export type Shown = Omit<PagePermissions, "kinds"> & { kinds: (PagePermissions["kinds"][number] & { was: Choice; default: Choice })[] }
 export function siteItems(p: Shown, reload: () => void): MenuItem[] {
   const changed = p.kinds.some((k) => k.choice !== k.was)
@@ -30,6 +39,6 @@ export function siteItems(p: Shown, reload: () => void): MenuItem[] {
     ...(changed ? [{ label: "Reload to use the new settings", icon: RotateCcw, sep: true, run: reload }] : []),
     { label: "Reset permissions", icon: RotateCcw, sep: !changed, disabled: p.kinds.every((k) => k.choice === k.default),
       run: () => Promise.resolve(engine("permissions:clear", p.profile, p.site)).then(reload, (e) => notifyError(e, "Couldn't reset them")) },
-    { label: "Site permissions…", icon: Settings2, run: () => openPluginSettings("web-viewer", "permissions") },
+    { label: "All site permissions…", icon: Settings2, run: () => openPluginSettings("web-viewer", "permissions") },
   ]
 }

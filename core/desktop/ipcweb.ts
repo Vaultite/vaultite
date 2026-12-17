@@ -18,6 +18,8 @@ export type WebPageState = { url: string; title: string; back: boolean; forward:
   unsafe?: boolean; crashed?: boolean; typed?: boolean
   /** Its page has painted since it was made (older builds don't say). */
   painted?: boolean
+  /** The colour at the top of the page, as #rrggbb, when the page bar can match it. */
+  barColor?: string
   /** The address it was opened with (or last sent to), while only redirects and the page itself have moved it on since:
    *  moved to another container, it starts there again (a sign-in's first pages set cookies its last ones need). */
   opened?: string

@@ -1,0 +1,17 @@
+/* The focused address and its suggestions keep the app's scheme. */
+[data-web-color] > :is([data-web-bar], [data-web-marks]) {
+  background-color: var(--page-bar);
+  border-bottom-width: 0;
+}
+[data-web-color] > [data-web-marks],
+[data-web-color] > [data-web-bar] > :not([data-web-address-bar]),
+[data-web-color] > [data-web-bar] > [data-web-address-bar] > :first-child:not(:has(input:focus)) {
+  --foreground: var(--page-ink);
+  --muted-foreground: var(--page-muted);
+  --card: var(--page-bar);
+  --primary: var(--foreground);
+}
+[data-web-color] [data-web-address-bar] > :first-child:not(:has(input:focus)) {
+  background-color: color-mix(in srgb, var(--page-bar) 94%, var(--address-tint));
+}
+[data-web-color] [data-web-address]:not(:focus) { color: var(--foreground); }

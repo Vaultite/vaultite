@@ -13,7 +13,7 @@ setEngineHost({ windows: () => AppWindow.getAllWindows(), localUrl, logger, encl
 
 /** `radius`: its corners' (CSS px), where it meets its pane's rounded card's (one radius: Electron rounds all four). */
 type WebState = { url: string; title: string; back: boolean; forward: boolean; loading: boolean; error?: string; playing?: boolean; muted?: boolean
-  paused?: boolean; player?: boolean; zoom?: number; unsafe?: boolean; crashed?: boolean; typed?: boolean; painted?: boolean }
+  paused?: boolean; player?: boolean; zoom?: number; unsafe?: boolean; crashed?: boolean; typed?: boolean; painted?: boolean; barColor?: string }
 export type Page = Owned<AppWindow> & { view: WebContentsView; error?: string
   cert?: { url: string; host: string; fp: string }
   crashed?: boolean
@@ -34,6 +34,7 @@ export type Page = Owned<AppWindow> & { view: WebContentsView; error?: string
   downloaded?: boolean
   restoring?: boolean
   blankBehind?: boolean
+  barColor?: string
   fresh: boolean
   drawn?: boolean; spot: Spot; drew?: number; seeing?: Promise<void>
   mayBeStale?: boolean; drewOwnPage?: boolean
@@ -78,6 +79,7 @@ export function stateOf(p: Page): WebState {
     ...(playingNow(p) ? { playing: true } : {}), ...(wc.isAudioMuted() ? { muted: true } : {}), ...(p.paused ? { paused: true } : {}), ...(p.player ? { player: true } : {}), ...(Math.abs(zoom - 1) > 0.001 ? { zoom } : {}),
     ...(p.cert && p.error ? { unsafe: true } : {}), ...(p.crashed ? { crashed: true } : {}), ...([...p.typed.values()].some(Boolean) ? { typed: true } : {}),
     ...(p.fresh ? {} : { painted: true }),
+    ...(!blank && p.barColor ? { barColor: p.barColor } : {}),
     ...(p.flow.opened && p.flow.opened !== wc.getURL() ? { opened: p.flow.opened } : {}), ...(p.flow.signIn ? { signIn: p.flow.signIn } : {}) }
 }
 

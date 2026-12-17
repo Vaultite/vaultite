@@ -20,7 +20,6 @@ import { argOf, containerById, containers, destination, keepOutside, keptOutside
 import { fallbackFor, fallsBack, guessedFor, openWebTab, useDraft } from "./drafts"
 import { markTyped } from "./history"
 import { pickElement, ShieldsButton } from "./shields"
-import { SiteInfoButton } from "./SiteInfo"
 import { LoginButton } from "./LoginFill"
 import { Start } from "./Start"
 import { openBookmark, StarButton, starOf } from "./Star"
@@ -37,6 +36,7 @@ import { framing } from "./framed"
 import FramedPage from "./FramedPage"
 import { useThumbs } from "./thumbs"
 import { usePageShade } from "./pageshade"
+import "./pagebar.css"
 export { WebPicture } from "./WebPicture"
 
 type Props = { arg: string; focused: boolean; setArg: (arg: string) => void }
@@ -54,6 +54,27 @@ function Elsewhere({ url }: { url: string }) {
       <a href={url} target="_blank" rel="noreferrer" className="mt-3 max-w-full truncate text-[15px] text-primary hover:underline">Open {hostOf(url)}</a>
     </div>
   )
+}
+
+// Pick one ink for the whole bar. Where a wash towards the ink would drop below 4.5:1, tint the field away from it.
+function barColors(hex?: string): (React.CSSProperties & Record<`--${string}`, string>) | undefined {
+  if (!hex) return
+  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const luminance = (mix = 0, target = 0) => {
+    const [r, g, b] = channels.map((c) => linear(c * (1 - mix) + target * mix))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const white = 1.05 / (luminance() + 0.05) >= 4.5
+  const ink = white ? "white" : "black"
+  const field = luminance(0.06, white ? 1 : 0)
+  const enough = (white ? 1.05 / (field + 0.05) : (field + 0.05) / 0.05) >= 4.5
+  return {
+    "--page-bar": hex,
+    "--page-ink": ink,
+    "--page-muted": enough ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
+    "--address-tint": enough ? ink : white ? "black" : "white",
+  }
 }
 
 function pageArea(r: DOMRect) {
@@ -406,9 +427,11 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
       { label: "Show full history", icon: History, sep: list.length > 0, run: () => openView("web-history", { newTab: true }) },
     ])
   }
+  const barColor = id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined
   const barMenu = (e: React.MouseEvent) => { if (!(e.target instanceof Element && e.target.closest("button, input, [role=listbox]"))) menuFor(() => barItems())(e) }
   return (
-    <div className={cn("relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}>
+    <div className={cn("relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
+      data-web-color={barColor} style={barColors(barColor)}>
       <div ref={bar} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 bg-background shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
@@ -422,7 +445,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
         <AddressBar url={state.url} tab={tab} more={() => barItems()} blank={blank} draft={draft} setDraft={setDraft} inputRef={address} onGo={go} onTurn={turn} onTarget={setTarget}
           onLeave={() => { if (id) void web.go(id, "focus") }}
           lead={<ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />}
-          trail={id > 0 && onWeb ? <><SiteInfoButton id={id} url={state.url} loading={state.loading} />{state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}<LoginButton id={id} url={state.url} container={container} shown={!tabHidden} /><ShieldsButton id={id} url={state.url} loading={state.loading} /><StarButton url={state.url} title={state.title} /></> : null} />
+          trail={id > 0 && onWeb ? <>{state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}<LoginButton id={id} url={state.url} container={container} shown={!tabHidden} /><ShieldsButton id={id} url={state.url} loading={state.loading} /><StarButton url={state.url} title={state.title} /></> : null} />
         {id > 0 && <AgentChip id={id} />}
         {(state.playing || state.muted) && (
           <BarButton icon={state.muted ? VolumeX : Volume2} label={state.muted ? "Unmute tab" : "Mute tab"} onClick={() => void web.go(id, state.muted ? "unmute" : "mute")} />

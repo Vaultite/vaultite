@@ -43,7 +43,7 @@ export default function PermissionsSettings() {
           )}
           {!!rows?.length && <div className="mt-2"><Button size="small" onClick={() => void Promise.all([...groups.values()].map((l) => engine("permissions:clear", l[0].profile, l[0].site))).then(refresh, (e) => notifyError(e, "Couldn't reset them"))}>Reset all</Button></div>}
           <p className="mt-1.5 px-1 text-[13px] leading-[18px] text-muted-foreground">
-            What each site may use: the camera, the microphone, your location, notifications. A site asks the first time; a page's site information button (left of Shields in its address bar) changes it there. Each container keeps its own.
+            To change permissions for the current site, open Shields in the address bar and choose Site permissions. Each container keeps its own choices.
           </p>
         </div>
       </Section>
