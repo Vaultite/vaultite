@@ -74,7 +74,8 @@ check("… signed in there", await until(async () => (await visible())?.text ===
 check("… the bar says Work", await until(async () => (await win.locator("[data-web-page] [data-web-container=work]:visible").count()) === 1, 5000),
   await win.locator("[data-web-container]").evaluateAll((l) => l.map((e) => e.getAttribute("data-web-container"))))
 check("… the tab's icon has its colour", await until(async () => (await win.locator("[role=tab][aria-selected=true] [data-container-tint]").count()) === 1, 5000), await activeTab())
-check("… its chip inside the address", await win.locator("[data-web-page] [data-web-address-bar] [data-web-container=work]:visible").count() === 1, null)
+check("… its chip to the left of the address", await win.locator("[data-web-page] [data-web-bar] [data-web-container=work]:visible").evaluate((chip) =>
+  chip.getBoundingClientRect().right <= chip.closest("[data-web-bar]").querySelector("[data-web-address-bar]").getBoundingClientRect().left), null)
 const lined = () => win.locator("[data-tab-id]:has([role=tab][aria-selected=true]) > [data-tab-color]").count()
 check("… a line in its colour along the tab's top", await until(async () => (await lined()) === 1, 5000), null)
 

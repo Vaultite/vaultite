@@ -8,10 +8,6 @@
 [data-web-color] > [data-web-bar] > [data-web-address-bar] > :first-child {
   --foreground: var(--page-ink);
   --muted-foreground: var(--page-muted);
-  --card: var(--page-bar);
+  --tertiary: var(--page-muted);
   --primary: var(--foreground);
 }
-[data-web-color] [data-web-address-bar] > :first-child {
-  background-color: color-mix(in srgb, var(--page-bar) 94%, var(--address-tint));
-}
-[data-web-color] [data-web-address] { color: var(--foreground); }

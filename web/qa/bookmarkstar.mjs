@@ -41,7 +41,7 @@ const menuText = () => menu().innerText().catch(() => "")
 check("a page not bookmarked: an outline star at the end of the address bar", await until(async () => (await star.getAttribute("data-web-star").catch(() => null)) === "off", 20000),
   await win.locator("[data-web-address-bar]").innerHTML().catch(() => ""))
 const bar = await win.locator("[data-web-page] [data-web-address-bar]:visible").boundingBox(), at = await star.boundingBox()
-check("… last in the field, at its right end", !!bar && !!at && bar.x + bar.width - (at.x + at.width) < 8, { bar, at })
+check("… a separate action to the right of the address", !!bar && !!at && at.x >= bar.x + bar.width, { bar, at })
 check("(the page's title has come)", await until(() => win.locator("[data-tab-strip] [role=tab]", { hasText: "Lighthouse field notes" }).count(), 20000))
 
 await star.click()

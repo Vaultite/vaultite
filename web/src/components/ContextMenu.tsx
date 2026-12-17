@@ -20,6 +20,9 @@ import type { IconType } from "@/core/icons"
 
 export type MenuItem = {
   label: string; icon?: IconType; run: () => void; danger?: boolean; disabled?: boolean
+  /** A stable identity for rows that can share a label, including while the list updates. */
+  rowId?: string
+  detail?: string
   /** A choice: a check shows on the one that's on. */
   checked?: boolean
   /** Muted text at the row's right end: where it is (a panel in the other sidebar: Right sidebar). */
@@ -316,6 +319,7 @@ function Menu({ at, items, up, again }: { at: MenuAt; items: MenuItem[]; up?: bo
 }
 
 const LONG = 10
+const rowId = (it: MenuItem) => it.rowId ?? it.label
 type Found = { it: MenuItem; at: number[] }
 function found(items: MenuItem[], q: string): Found[] {
   const out: (Found & { score: number; where: string })[] = []
@@ -352,11 +356,12 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
   const [width, setWidth] = useState<number>()
   const hits = query ? found(shown, query) : null
   const rows = hits ? hits.map((f) => f.it) : shown
+  const detailed = shown.some((it) => it.detail)
   const lead = rows.some((it) => it.icon || it.items)
   const bestAt = rows.findIndex((it) => !it.caption && !it.field && !it.colors && !it.segments && !it.disabled)
   const trailing = rows.some((it) => it.checked !== undefined && it.icon)
-  const [sub, setSub] = useState<{ label: string; rect: DOMRect; focus: boolean } | null>(null)
-  const subAt = sub ? rows.findIndex((it) => it.label === sub.label) : -1
+  const [sub, setSub] = useState<{ id: string; rect: DOMRect; focus: boolean } | null>(null)
+  const subAt = sub ? rows.findIndex((it) => rowId(it) === sub.id) : -1
   const into = (i: number) => { setTrail([...trail, ...(hits ? hits[i].at : [i])]); setQuery("") }
   const back = () => { setTrail(trail.slice(0, -1)); setQuery("") }
   useLayoutEffect(() => {
@@ -390,7 +395,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
     toField.current = false
   }, [query])
   useEffect(() => () => clearTimeout(timer.current), [])
-  const open = (i: number, el: HTMLElement, focusFirst: boolean) => { clearTimeout(timer.current); setSub({ label: rows[i].label, rect: el.getBoundingClientRect(), focus: focusFirst }) }
+  const open = (i: number, el: HTMLElement, focusFirst: boolean) => { clearTimeout(timer.current); setSub({ id: rowId(rows[i]), rect: el.getBoundingClientRect(), focus: focusFirst }) }
   const type = (q: string, focusField = false) => {
     if (!query) setWidth(ref.current?.offsetWidth)
     toField.current = focusField
@@ -439,12 +444,13 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
   return (
     <div ref={ref} role="menu" data-menu-list tabIndex={-1} onKeyDown={onKey} style={{ ...(pos ? { left: pos.x, top: pos.y } : { left: 0, top: 0, visibility: "hidden" }), minWidth: width }}
       onPointerEnter={() => { clearTimeout(timer.current); onHover?.() }}
-      className="glass-strong fixed z-[61] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] min-w-56 overflow-y-auto overscroll-contain rounded-[12px] p-1 shadow-xl outline-none md:min-w-48 md:rounded-[10px]">
+      className={cn("glass-strong fixed z-[61] max-h-[calc(100dvh-1rem)] max-w-[min(22rem,100vw-1rem)] min-w-56 overflow-y-auto overscroll-contain rounded-[12px] p-1 shadow-xl outline-none md:min-w-48 md:rounded-[10px]",
+        detailed && "w-80 max-h-[min(32rem,100dvh-1rem)] p-1.5")}>
       {parent && (
         <button type="button" onClick={back}
           className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 text-left text-[17px] font-medium whitespace-nowrap text-muted-foreground hover:bg-foreground/[0.07] focus-visible:bg-foreground/[0.07] focus-visible:outline-none">
           <ChevronLeft className={icon} strokeWidth={2} />
-          <span className="flex-1">{parent.label}</span>
+          <span className="min-w-0 flex-1 truncate">{parent.label}</span>
         </button>
       )}
       {parent && <div role="separator" className="mx-2.5 my-1 h-px bg-border" />}
@@ -459,7 +465,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
       </>}
       {hits && !hits.length && <p className="px-3 py-2 text-[17px] text-muted-foreground md:px-2.5 md:py-1 md:text-[13px]">{t("No matches")}</p>}
       {rows.map((it, i) => (
-        <Fragment key={hits ? hits[i].at.join() : it.label}>
+        <Fragment key={hits ? hits[i].at.join() : rowId(it)}>
           {it.sep && <div role="separator" className="mx-2.5 my-1 h-px bg-border" />}
           {it.field ? <MenuField it={it} first={() => ref.current?.querySelector<HTMLElement>(":scope > button:not(:disabled)")} />
           : it.colors ? <MenuColors it={it} redraw={again} />
@@ -490,11 +496,11 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
             }}
             onAuxClick={it.middle && !it.disabled ? (e) => { if (e.button !== 1) return; e.preventDefault(); closeMenu(); runOrSay(it.middle!, it.label) } : undefined}
             className={cn("relative flex h-11 w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 text-left text-[17px] whitespace-nowrap hover:bg-foreground/[0.07] focus-visible:bg-foreground/[0.07] focus-visible:outline-none disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent md:h-7 md:gap-2.5 md:rounded-[4px] md:px-2.5 md:text-[13px]",
+              it.detail && "h-14 md:h-12 md:rounded-md", it.progress !== undefined && "h-16 pb-1.5 md:h-14",
               it.danger && "text-destructive", (subAt === i || (inField && query && i === bestAt)) && "bg-foreground/[0.07]")}>
             {!trailing && it.checked !== undefined && <Check className={cn(icon, !it.checked && "invisible")} strokeWidth={2.5} />}
             {(trailing || it.checked === undefined) && (it.icon ? <it.icon className={icon} strokeWidth={2} /> : lead && <span className={icon} />)}
-            <span className="min-w-0 flex-1 truncate">{it.label}</span>
-            {it.hint && <span data-rebind={it.keysOf} className="-mr-1 ml-3 shrink-0 px-1 text-muted-foreground">{it.hint}</span>}
+            <MenuLabel it={it} />
             {trailing && it.checked !== undefined && <Check className={cn(icon, "-mr-1", !it.checked && "invisible")} strokeWidth={2.5} />}
             {it.items && (it.split
               ? <span data-menu-more className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center border-l-[0.5px] border-border md:-mr-2.5 md:h-7 md:w-7 md:border-l-0">
@@ -508,7 +514,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
       {/* Portalled: the list's backdrop-filter would be the fixed submenu's containing block. Into the menu's
           dialog when there is one: outside it is inert. */}
       {sub && !drill && rows[subAt]?.items && createPortal(
-        <MenuList key={sub.label} items={rows[subAt].items!} beside={sub.rect} focus={sub.focus} again={again} onHover={() => clearTimeout(timer.current)}
+        <MenuList key={sub.id} items={rows[subAt].items!} beside={sub.rect} focus={sub.focus} again={again} onHover={() => clearTimeout(timer.current)}
           onBack={(refocus) => {
             const i = subAt
             setSub(null)
@@ -520,11 +526,21 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
   )
 }
 
+function MenuLabel({ it }: { it: MenuItem }) {
+  return <>
+    {it.detail ? <span className="min-w-0 flex-1">
+      <span className="block truncate font-medium">{it.label}</span>
+      <span className="block truncate text-[12px] text-muted-foreground tabular-nums">{it.detail}</span>
+    </span> : <span className="min-w-0 flex-1 truncate">{it.label}</span>}
+    {it.hint && <span data-rebind={it.keysOf} className="-mr-1 ml-3 max-w-[48%] shrink-0 truncate px-1 text-muted-foreground">{it.hint}</span>}
+  </>
+}
+
 function MenuProgress({ value }: { value: number }) {
   const known = value >= 0
   return (
     <span aria-hidden data-menu-progress={known ? Math.round(value * 100) : "unknown"}
-      className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[3px] overflow-hidden rounded-full bg-foreground/[0.1] md:inset-x-2.5 md:bottom-[3px] md:h-[2px]">
+      className="pointer-events-none absolute inset-x-3 bottom-1.5 h-[3px] overflow-hidden rounded-full bg-foreground/[0.1] md:right-9 md:bottom-1.5 md:left-9">
       <span className={cn("block h-full rounded-full bg-primary [transition:width_var(--motion)_linear]", !known && "w-full animate-pulse opacity-60")}
         style={known ? { width: `${Math.max(2, Math.min(100, value * 100))}%` } : undefined} />
     </span>

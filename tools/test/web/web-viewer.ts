@@ -3,7 +3,10 @@ import { plugin, type Any } from "./lib.ts"
 
 // ---------- Browser: what's typed in the address bar (plugins/core/web-viewer/address.ts) ----------
 {
-  const { addressOf, guessedHttps, hostOf, httpFallback, siteName } = await import("../../../plugins/core/web-viewer/address.ts")
+  const { addressOf, startUrl, guessedHttps, hostOf, httpFallback, siteName } = await import("../../../plugins/core/web-viewer/address.ts")
+  check("Browser: web tabs accept a site or an HTTP address", startUrl(" example.com/path ") === "https://example.com/path"
+    && startUrl("http://localhost:3000/") === "http://localhost:3000/")
+  check("Browser: invalid start pages stay blank", [undefined, "", "search terms", "javascript:alert(1)", "file:///tmp", "https://u:p@example.com", "https://"].every((v) => !startUrl(v)))
   check("Browser: a group of a site's tabs is named after it, none for this machine", siteName("https://www.github.com/a") === "Github"
     && siteName("https://news.bbc.co.uk/") === "Bbc" && siteName("http://localhost:3000/") === null && siteName("http://192.168.1.2/") === null)
   check("Browser: an address with its scheme as it is", addressOf(" https://example.com/a?b=1#c ") === "https://example.com/a?b=1#c")

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react"
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronsRight, ExternalLink, Folder, FolderPlus, Link, Pencil, BookOpen, Star, Trash2 } from "lucide-react"
 import { cn, commandKeys, copyText, getStore, menuBelow, menuFor, op, reorder, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useSlide, useStore, type MenuItem, viewTarget, webPlace } from "@vaultite"
 import { hostOf } from "./address"
@@ -13,6 +13,12 @@ const parentOf = (f: string) => f.split("/").slice(0, -1).join("/")
 const nameOf = (f: string) => f.split("/").pop() ?? f
 const labelOf = (b: Bookmark) => b.title || hostOf(b.url)
 
+function linkItem(b: Bookmark, open: Open): MenuItem {
+  const host = hostOf(b.url)
+  return { label: labelOf(b), rowId: b.url, detail: b.title && b.title !== host ? host : undefined, icon: siteIcon(b.url),
+    run: () => open(b.url, "here"), middle: () => open(b.url, "back") }
+}
+
 function foldersIn(parent: string, folders: string[], marks: Bookmark[]) {
   const all = [...new Set([...folders, ...marks.map((b) => b.folder).filter(Boolean)])]
   return all.filter((f) => parentOf(f) === parent)
@@ -22,7 +28,7 @@ function folderItems(folder: string, open: Open): MenuItem[] {
   const marks = getStore()?.bookmarks ?? NONE, folders = getStore()?.bookmarkFolders ?? NO
   const links = marks.filter((b) => b.folder === folder)
   const items: MenuItem[] = [
-    ...links.map((b): MenuItem => ({ label: labelOf(b), icon: siteIcon(b.url), run: () => open(b.url, "here") })),
+    ...links.map((b) => linkItem(b, open)),
     ...foldersIn(folder, folders, marks).map((f, i): MenuItem => ({ label: nameOf(f), icon: Folder, sep: i === 0 && links.length > 0, run: () => {}, items: folderItems(f, open) })),
   ]
   if (!items.length) return [{ label: "Empty", disabled: true, run: () => {} }]
@@ -36,10 +42,10 @@ type Hit = { into: string } | { order: string[]; before: string; add?: { url: st
 export function BookmarksBar({ open, page }: { open: Open; page: { url: string; title: string } }) {
   const marks = useStore().store?.bookmarks ?? NONE
   const folders = useStore().store?.bookmarkFolders ?? NO
-  const links = marks.filter((b) => !b.folder)
-  const tops = foldersIn("", folders, marks)
+  const links = useMemo(() => marks.filter((b) => !b.folder), [marks])
+  const tops = useMemo(() => foldersIn("", folders, marks), [folders, marks])
   const box = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState(Infinity)
+  const [fit, setFit] = useState(0)
 
   const count = links.length + tops.length
   useLayoutEffect(() => {
@@ -123,7 +129,7 @@ export function BookmarksBar({ open, page }: { open: Open; page: { url: string; 
           Bookmark pages{commandKeys("web:bookmark") ? ` with ${commandKeys("web:bookmark")}` : ""} or drag tabs here for quick access
         </span>}
         {links.map((b, i) => {
-          const Icon = siteIcon(b.url)
+          const Icon = hidden(i) ? null : siteIcon(b.url)
           return (
             <button key={b.url} type="button" data-slide={b.url} data-web-mark={b.url} data-tip={`${labelOf(b)}\n${b.url}`}
               className={cn(chip, hidden(i) && "invisible", lifted === b.url && "opacity-40")}
@@ -131,7 +137,7 @@ export function BookmarksBar({ open, page }: { open: Open; page: { url: string; 
               onClick={(e) => open(b.url, e.metaKey || e.ctrlKey ? (e.shiftKey ? "front" : "back") : "here")}
               onAuxClick={(e) => { if (e.button === 1) open(b.url, "back") }}
               onContextMenu={(e) => { const el = e.currentTarget; menuFor(() => markMenu(b, el))(e) }}>
-              <Icon className="size-3.5 shrink-0" strokeWidth={2} />
+              {Icon ? <Icon className="size-3.5 shrink-0" strokeWidth={2} /> : <span className="size-3.5 shrink-0" />}
               {b.title && <span className="min-w-0 truncate">{b.title}</span>}
             </button>
           )
@@ -149,9 +155,9 @@ export function BookmarksBar({ open, page }: { open: Open; page: { url: string; 
         <button type="button" aria-label="More bookmarks" aria-haspopup="menu" data-tip="More bookmarks" data-web-marks-more
           className="absolute right-1.5 flex size-6 cursor-pointer items-center justify-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground"
           onClick={(e) => menuBelow(e, [
-            ...links.slice(fit).map((b): MenuItem => ({ label: labelOf(b), icon: siteIcon(b.url), run: () => open(b.url, "here") })),
+            ...links.slice(fit).map((b) => linkItem(b, open)),
             ...tops.filter((_, j) => links.length + j >= fit).map((f): MenuItem => ({ label: nameOf(f), icon: Folder, run: () => {}, items: folderItems(f, open) })),
-          ])} onContextMenu={menuFor(barMenu)}>
+          ], { end: true })} onContextMenu={menuFor(barMenu)}>
           <ChevronsRight className="size-3.5" strokeWidth={2} />
         </button>
       )}

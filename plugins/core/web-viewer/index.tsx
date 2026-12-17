@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useEffect } from "react"
 import { Bookmark, Bot, Box, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Code, Copy, CopyPlus, Download, Eraser, FileCode2, ExternalLink, Globe, Hand, History, KeyRound, Lock, MonitorPlay, MousePointer2, MousePointerSquareDashed, Paintbrush, PanelTopClose, PencilLine, Play, Printer, Puzzle, RectangleEllipsis, RotateCw, Scissors, Search, Timer, User, Volume2, VolumeX } from "lucide-react"
 import { Arriving, choose, closePane, closeView, definePlugin, detailPath, setFocusedPane, getStore, getTabLayout, isMac, isViewOpen, isWindows, modifiedSteps, newTabId, notify, notifyError, openDetail, openInSplit, openTab, openView, openWebLink, allPanes, focusedPane, shownTab, post, runCommandById, runShortcut, typingIn, saveAttachments, selectPane, systemNotify, selectedText, trace, useCommandList, useEnabled, webPageActions, webPages, type Choice, type WebEvent, viewTarget, isViewOf, fileTarget } from "@vaultite"
-import { hostOf, searchUrl, siteName } from "./address"
+import { hostOf, searchUrl, siteName, startUrl } from "./address"
 import { addContainer, argOf, chosenFor, colorOf, destination, keepOutside, openBehind, useContainers, containerById, containerOfProfile, containers, profileIn, sitesColor, sitesTitle, splitArg, viewSource } from "./containers"
 import { iconCame, siteIcon, spinnerIcon } from "./icons"
 import { framedSite } from "./framed"
@@ -73,8 +73,14 @@ function opened(m: Extract<WebEvent, { type: "open" }>) {
 const openExtensions = () => openView("web-extensions", { newTab: !isViewOpen("view:web-extensions") })
 setExtensionsOpener(openExtensions)
 
+function newWebArg(container: string | null = null) {
+  const url = startUrl(settings.get().newTabUrl)
+  if (!url) return container ? argOf("", container) : undefined
+  return argOf(url, container ?? destination(url, { from: null, fresh: true }).container)
+}
+
 function askAddress(container: string | null = null) {
-  openView(`web/${argOf("", container)}`, { another: true })
+  openView(viewTarget("web", newWebArg(container)), { another: true })
 }
 
 async function duplicate(arg: string, tab: string) {
@@ -247,7 +253,7 @@ export default definePlugin({
         const can = !!(dir < 0 ? p.state().back : p.state().forward)
         return { can, go: async () => { const went = await web.go(p.id, dir < 0 ? "back" : "forward").catch(() => can); return typeof went === "boolean" ? went : can } }
       },
-      asNewTab: { label: "Web page", here: () => !!webPages },
+      asNewTab: { label: "Web page", here: () => !!webPages, arg: newWebArg },
       argState: true,
       pinAs: (arg) => (/^https?:\/\//i.test(splitArg(arg).url) ? arg : null),
       pinLabel: (arg) => { const { url } = splitArg(arg); return titleOf(url) ?? framedSite(url)?.title },

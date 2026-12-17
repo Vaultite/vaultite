@@ -147,9 +147,9 @@ export function ShieldsButton({ id, url, loading }: { id: number; url: string; l
   return (
     <button type="button" aria-label="Shields" aria-haspopup="menu" data-tip="Shields and site permissions"
       data-web-shields={up ? "up" : "down"} data-count={count} onClick={(e) => menuBelow(e, menu(e.currentTarget))}
-      className={cn("flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] hover:bg-foreground/[0.07] hover:text-foreground",
+      className={cn("flex size-7 @max-md/bar:size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] hover:bg-foreground/[0.07] hover:text-foreground",
         up ? "text-muted-foreground" : "text-tertiary")}>
-      <Icon className="size-3.5" strokeWidth={2} />
+      <Icon className="size-4" strokeWidth={2} />
     </button>
   )
 }

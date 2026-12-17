@@ -6,6 +6,7 @@ import fs from "node:fs"
 import http from "node:http"
 import os from "node:os"
 import path from "node:path"
+import { app as appUI } from "./lib/app.mjs"
 import { ROOT, qa, until, wait, keepAwake } from "./lib/qa.mjs"
 
 const { args: [VAULT], check, watch, done } = await qa(import.meta.url, { chrome: false })
@@ -50,11 +51,15 @@ const field = () => win.locator("[data-web-page] [data-web-address]:visible")
 const value = () => field().inputValue()
 const addressLook = () => field().evaluate((el) => {
   const box = getComputedStyle(el.parentElement)
-  return { fill: box.backgroundColor, text: getComputedStyle(el).color, ring: box.boxShadow }
+  const bar = el.closest("[data-web-bar]").getBoundingClientRect()
+  const rect = el.getBoundingClientRect(), style = getComputedStyle(el)
+  const offset = (rect.left + rect.right - bar.left - bar.right) / 2
+  return { fill: box.backgroundColor, text: style.color, plain: box.boxShadow === "none" && style.boxShadow === "none",
+    offset, centered: Math.abs(offset) <= 1 && style.textAlign === "center" }
 })
-const keepsColors = async (before, focused) => {
+const keepsColors = async (before) => {
   const now = await addressLook()
-  return now.fill === before.fill && now.text === before.text && (now.ring !== before.ring) === focused
+  return now.fill === before.fill && now.text === before.text && now.plain && now.centered
 }
 // (Playwright's click reaches only the field's DOM, leaving the keyboard in a web page that had it: xvfb)
 const clickField = async () => { await field().click(); await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0].webContents.focus()) }
@@ -65,20 +70,26 @@ const tabs = () => win.locator("[role=tablist] [role=tab]").count()
 
 await open(`view:web/${SITE}/one`)
 check("a page in no container", await until(async () => (await visible())?.url === `${SITE}/one`, 15000), await visible())
-check("the address shows the page's (http shown, as it's not secure)", await until(async () => (await value()) === `${SITE}/one`, 5000), await value())
+check("HTTP shows the host with a security warning", await until(async () => (await value()) === new URL(SITE).host && await win.locator('[data-web-address-bar] [aria-label="Not secure"]:visible').count() === 1, 5000), await value())
 check("the site colours the bar", await until(async () => await win.locator("[data-web-page]:visible").getAttribute("data-web-color") === "#1e2933", 5000))
 const idle = await addressLook()
+check("centered resting address without a box", idle.fill === "rgba(0, 0, 0, 0)" && idle.plain && idle.centered, idle)
 await clickField()
-check("a click adds a focus ring without changing the address colours", await keepsColors(idle, true), await addressLook())
+check("a click selects the full URL", (await value()) === `${SITE}/one` && await field().evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length), await value())
+check("a click keeps the centered address and site colours without an underline", await keepsColors(idle), await addressLook())
 await win.keyboard.type("hello draft")
 check("typing lists suggestions", await until(() => win.locator("[data-web-suggestions]").count().then((n) => n === 1), 3000), null)
-check("typing with suggestions open keeps the site's colours", await keepsColors(idle, true), await addressLook())
+check("suggestions are centered under the address", await win.locator("[data-web-suggestions]").evaluate((list) => {
+  const bar = list.closest("[data-web-bar]").getBoundingClientRect(), rect = list.getBoundingClientRect()
+  return Math.abs(rect.left + rect.right - bar.left - bar.right) <= 2
+}))
+check("typing with suggestions open keeps the site's colours", await keepsColors(idle), await addressLook())
 await field().evaluate((el) => el.blur())
-check("blur removes the ring and keeps the site's colours", await keepsColors(idle, false), await addressLook())
+check("blur keeps the site's colours", await keepsColors(idle), await addressLook())
 check("leaving the field keeps what's typed, the list closed", (await value()) === "hello draft" && (await win.locator("[data-web-suggestions]").count()) === 0, await value())
 await open(`view:web/${SITE}/two`)
 await until(async () => (await visible())?.url === `${SITE}/two`, 15000)
-check("another tab: its own address", (await value()) === `${SITE}/two`, await value())
+check("another tab: its own address", (await value()) === new URL(SITE).host && (await visible())?.url === `${SITE}/two`, await value())
 await win.locator("[role=tab]", { hasText: "One" }).first().click()
 check("back on the tab: the draft is still there", await until(async () => (await value()) === "hello draft", 5000), await value())
 await clickField()
@@ -106,12 +117,12 @@ await win.keyboard.press("Enter")
 const moved = await until(async () => { const v = await visible(); return v?.url === `http://${LOCAL}/who` && v.partition === "persist:web-c-personal" && v.title === "Who" && v }, 15000)
 check("Enter: it opens in Personal, the chosen one", !!moved, await visible())
 check("… with its back history from before the move", !!moved && moved.back && moved.past.includes(`${SITE}/one`), moved)
-check("… the address shows it, trimmed while not edited", await until(async () => (await value()) === `http://${LOCAL}/who`, 5000), await value())
+check("… the address shows it, trimmed while not edited", await until(async () => (await value()) === LOCAL, 5000), await value())
 
 await win.locator("[role=tab][aria-selected=true]").click()
 await win.keyboard.press(process.platform === "darwin" ? "Meta+L" : "Control+L")
 check("⌘L with the keyboard in the app: the address", await until(typing, 3000), null)
-check("⌘L keeps the site's colours and shows the ring", await until(() => keepsColors(idle, true), 3000), await addressLook())
+check("⌘L keeps the site colours without an underline", await until(() => keepsColors(idle), 3000), await addressLook())
 if (!(await typing())) await clickField()
 await win.keyboard.type("nas:5000")
 check("a name with a port is an address (http), not a search", await until(async () => (await win.locator("[data-suggestion]").first().getAttribute("data-url").catch(() => "")) === "http://nas:5000/", 3000),
@@ -154,6 +165,22 @@ await win.keyboard.type(`${LOCAL}/shifted`)
 await until(async () => (await options())[0]?.startsWith("Open"), 3000)
 await win.keyboard.press("Shift+Enter")
 check("⇧Enter on an address opens it, no note made of it", await until(async () => (await visible())?.url === `http://${LOCAL}/shifted`, 10000) && !notes().length, { v: await visible(), notes: notes() })
+
+const ui = appUI(win)
+await win.reload()
+await win.waitForSelector("[role=tree]")
+await ui.idle()
+const newTabFile = ".vaultite/newtab.json"
+await ui.sees(newTabFile, () => own(newTabFile, { opens: "view:web" }))
+await newTab()
+check("Web page opens the start page with the address ready", await until(async () => await typing() && await win.locator("[data-web-start]:visible").count(), 5000))
+const file = ".vaultite/plugins/web-viewer/data.json"
+await ui.sees(file, () => own(file, { ...JSON.parse(fs.readFileSync(path.join(VAULT, file), "utf8")), newTabUrl: `${LOCAL}/home` }))
+await newTab()
+check("a custom new web tab opens the configured site in its container", await until(async () => {
+  const page = await visible()
+  return page?.url === `http://${LOCAL}/home` && page.partition === "persist:web-c-work"
+}, 10000), await visible())
 
 await app.close()
 server.close()

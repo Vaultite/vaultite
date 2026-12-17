@@ -329,7 +329,7 @@ export type ViewDef = {
   wide?: boolean
   /** It can be what a new tab opens (newtab.json `opens`: `view:<name>`), named so where that's chosen ("Web page");
    *  `here` false where it can't show (a blank tab opens instead). */
-  asNewTab?: { label: string; here?: () => boolean }
+  asNewTab?: { label: string; here?: () => boolean; arg?: () => string | undefined }
   /** The tab a new tab of it opens beside, in that tab's pane and tab group, when one shows it (`file:Notes/Idea.md`: a
    *  session started on that note), as a browser opens a tab beside the one it came from; null: beside the current one. */
   opensBeside?: (arg: string) => string | null
