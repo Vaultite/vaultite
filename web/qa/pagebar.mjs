@@ -18,7 +18,7 @@ keepAwake(300)
 
 const server = http.createServer((_req, res) => {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
-  res.end(`<!doctype html><title>Long read</title><body style="margin:0;background:#202020;color:#ddd"><p style="margin:0;padding:8px;background:var(--header,transparent)">Top line</p><div style="height:2000px"></div>`)
+  res.end(`<!doctype html><title>Long read</title><body style="margin:0;background:#202020;color:#ddd"><div style="position:fixed;inset:0 0 auto;height:2px;opacity:0;background:#007aff"></div><p style="margin:0;padding:8px;background:var(--header,transparent)">Top line</p><div style="height:2000px"></div>`)
 })
 await new Promise((ok, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", ok) })
 const SITE = `http://127.0.0.1:${server.address().port}`
@@ -77,6 +77,8 @@ const changeHeader = (background) => app.evaluate(({ BaseWindow }, bg) => {
   const v = w.contentView.children.find((c) => c.webContents && c.webContents !== w.webContents && c.getVisible())
   return v.webContents.executeJavaScript(`document.body.style.setProperty("--header", ${JSON.stringify(bg)})`)
 }, background)
+await changeHeader("#000000")
+check("an invisible blue progress strip leaves the bar the colour of the header below it", await until(async () => await color() === "rgb(0, 0, 0)", 5000), await color())
 await changeHeader("#fae8ce")
 check("a light header takes precedence over the dark body, with a dark address", await until(async () => await color() === "rgb(250, 232, 206)", 5000)
   && await addressInk() === "rgb(0, 0, 0)", [await color(), await addressInk()])

@@ -100,10 +100,10 @@ if (/^https?:/.test(location.href)) {
     const scheme = getComputedStyle(root).colorScheme
     return /dark/.test(scheme) && (!/light/.test(scheme) || matchMedia("(prefers-color-scheme: dark)").matches)
   }
-  // The bar meets the top of the page. Look past buttons and logos for a shared header colour.
+  // Sample below thin progress bars. Even at zero opacity they can intercept every hit at the very top.
   const hex = (c) => c[3] === 255 ? "#" + Array.from(c.slice(0, 3), (v) => v.toString(16).padStart(2, "0")).join("") : ""
   function edgeAt(x) {
-    for (let el = document.elementFromPoint(innerWidth * x, 1); el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    for (let el = document.elementFromPoint(innerWidth * x, 8); el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
       const color = hex(rgba(getComputedStyle(el).backgroundColor))
       if (color) return color
     }
