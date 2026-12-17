@@ -2,6 +2,7 @@
 // once it quit and nothing opened it again, then opened (a stand-in: no real app starts, quits or shows). In npm test.
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process"
 import fs from "node:fs"
+import { EventEmitter } from "node:events"
 import http from "node:http"
 import path from "node:path"
 import { check, exit, freePort, modesEnforced, section, sleep, standIn, summary, tempDir } from "./test/lib.ts"
@@ -464,6 +465,55 @@ await section("updates that keep failing are told by one vault's server (electro
 await section("a release's updaters are there as updates.ts imports them (electron-updater, by import())", async () => {
   const updater = await import("electron-updater")
   check("Mac, Windows, AppImage and deb: each a named export", ["MacUpdater", "NsisUpdater", "AppImageUpdater", "DebUpdater"].every((name) => name in updater))
+})
+
+type SquirrelThen = "ready" | "refused" | "silent" | "fetch-failed"
+const SQUIRREL_WAITS = { feed: 2000, download: 2000, squirrel: 300 }
+function fakeMacUpdater(then: SquirrelThen) {
+  const native = new EventEmitter(), updater = new EventEmitter()
+  native.on("error", (e: Error) => updater.emit("error", e))
+  updater.on("error", () => {})
+  const downloadPromise = new Promise<string[]>((done, fail) => {
+    updater.emit("update-downloaded", { version: "1.2.3" })
+    native.once("error", fail)
+    setImmediate(() => {
+      if (then === "fetch-failed") return void native.emit("error", new Error("Update check failed. The server sent an invalid response."))
+      native.removeListener("error", fail)
+      done([])
+      setTimeout(() => {
+        if (then === "ready") native.emit("update-downloaded", {}, "", "1.2.3", new Date(), "")
+        if (then === "refused") native.emit("error", new Error("Code signature at URL file:///tmp/x did not pass validation: code has no resources but signature indicates they must be present"))
+      }, 20)
+    })
+  })
+  return { native, u: { checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: "1.2.3" }, downloadPromise }) } }
+}
+async function lookOnMac(then: SquirrelThen | "windows") {
+  const { lookRelease } = await import("../electron/releaselook.ts")
+  const found: string[] = [], log: string[] = [], m = fakeMacUpdater(then === "windows" ? "silent" : then), at = Date.now()
+  const outcome = await lookRelease(async () => m.u, then === "windows" ? null : m.native, { found: (v) => found.push(v), log: (l) => log.push(l) }, SQUIRREL_WAITS)
+  return { said: outcome.kind === "failed" ? outcome.why : outcome.kind, outcome, found, log, ms: Date.now() - at, left: m.native.listenerCount("error") + m.native.listenerCount("update-downloaded") }
+}
+
+await section("a Mac release's look as electron-updater 6.8.9's MacUpdater runs it (its own update-downloaded first, its download done once Squirrel.Mac fetched the zip, Squirrel's verdict only an event after): over at that verdict (electron/releaselook.ts)", async () => {
+  const ready = await lookOnMac("ready"), refused = await lookOnMac("refused"), silent = await lookOnMac("silent"), fetch = await lookOnMac("fetch-failed")
+  check("Squirrel has it ready: downloaded, once it said so", ready.said === "downloaded" && ready.found.join() === "1.2.3" && ready.ms >= 15, ready)
+  check("Squirrel refuses it after the download: failed, why in plain words, and logged", refused.said === "macOS didn't accept the new version's signature (update.log says why)."
+    && refused.log.some((l) => l.includes("signature")), refused)
+  check("Squirrel says nothing: failed once its wait is over, not left looking", silent.said.startsWith("macOS's updater didn't finish") && silent.ms >= SQUIRREL_WAITS.squirrel, silent)
+  check("Squirrel fails while it fetches: said as Squirrel's", fetch.said === "macOS's updater couldn't prepare the new version (update.log says why).", fetch)
+  check("each look takes its listeners off Squirrel again", [ready, refused, silent, fetch].every((r) => r.left === 1))
+  const win = await lookOnMac("windows")
+  check("Windows and Linux (no Squirrel): downloaded when the download is", win.said === "downloaded" && win.ms < SQUIRREL_WAITS.squirrel, win)
+})
+
+await section("a release's look that failed: told when asked by hand, else only over (electron/updatelogic.ts)", async () => {
+  const { START, step } = await import("../electron/updatelogic.ts")
+  const why = "macOS didn't accept the new version's signature (update.log says why)."
+  const looked = (byHand: boolean) => step(step(START, { type: "check", byHand, via: "release", off: false, recent: false }).to,
+    { type: "release-looked", outcome: { kind: "failed", why }, quitting: false })
+  check("by hand (Settings, the menu): its why told", looked(true).do.some((d) => d.kind === "failed" && d.tell === "dialog" && d.why === why) && looked(true).to.look.kind === "idle")
+  check("on the timer: over, nothing told", looked(false).to.look.kind === "idle" && !looked(false).do.some((d) => d.kind === "failed"))
 })
 
 await section("a Linux package the feed doesn't serve is its package manager's to update (electron/updatelogic.ts)", async () => {

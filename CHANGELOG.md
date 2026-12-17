@@ -10,7 +10,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   service's record of it: the service writes it again. It waited 90 s and said the service didn't start.
 - Windows and Linux releases find their own updates: every check failed before it looked, so none was ever found.
 - Settings > About has Check for updates in the desktop app: it checks the app's channel (stable or Nightly) now,
-  shows progress, and says it's up to date, offers Install and restart, or says why it couldn't.
+  shows progress, and says it's up to date, offers Install and restart, or says why it couldn't: on a Mac too when
+  macOS's updater turns the new version down, which it used to keep quiet about.
 - Phone: a picture shows its folder line again, with its labels (Origin) to see and change.
 - Settings: with Animations off, the pictures of other settings stay still again; only the Animations setting's own
   pictures play, to show how each pace moves.

@@ -7,13 +7,13 @@ import os from "node:os"
 import path from "node:path"
 import { Readable } from "node:stream"
 import type { AppUpdates, UpdateStatus } from "../core/contracts/version.ts"
-import { plainError, sentence } from "../core/plainerror.ts"
 import { BRANCH, CODE, DEV, SHELL, WORKTREE } from "./identity.ts"
 import { relaunchSoon, storeLook, storeOn, storeReady, storeStatus, type StoreHost } from "./storehost.ts"
 import { relaunchOptions } from "./argv.ts"
 import type { UpdateCheck, UpdateMode, UpdateSource } from "../core/desktop/ipcupdates.ts"
 import { RELEASE } from "./mainbase.ts"
-import { browserHold, describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type Offer, type ReleaseOutcome,
+import { lookRelease, within } from "./releaselook.ts"
+import { browserHold, describe, failed, failedMessage, menuItem, offerMessage, packageManaged, restartWaitsOn, START, statusOf, step, type Current, type Effect, type How, type Leave, type Offer,
   type UpdateEvent, type Updates } from "./updatelogic.ts"
 
 const LOOK_EVERY = 3 * 60_000
@@ -380,25 +380,8 @@ async function releaseUpdater() {
   return (releases = u)
 }
 
-function within<T>(p: Promise<T>, ms: number, why: string): Promise<T> {
-  let t: ReturnType<typeof setTimeout> | undefined
-  return Promise.race([p, new Promise<never>((_ok, fail) => { t = setTimeout(() => fail(new Error(why)), ms) })]).finally(() => clearTimeout(t))
-}
-
 async function checkRelease() {
-  let outcome: ReleaseOutcome = { kind: "current" }
-  try {
-    const u = await releaseUpdater()
-    const r = await within(u.checkForUpdates(), 2 * 60_000, "The update feed didn't answer")
-    if (r?.isUpdateAvailable) {
-      send({ type: "release-found", version: r.updateInfo.version })
-      if (r.downloadPromise) await within(r.downloadPromise, 30 * 60_000, "The download stalled")
-      outcome = { kind: "downloaded" }
-    }
-  } catch (e) {
-    logUpdate(`updates: the release check failed: ${said(e)}`)
-    outcome = { kind: "failed", why: sentence(plainError(e).reason ?? "something went wrong while getting it") }
-  }
+  const outcome = await lookRelease(releaseUpdater, MAC ? autoUpdater : null, { found: (version) => send({ type: "release-found", version }), log: logUpdate })
   send({ type: "release-looked", outcome, quitting: host.quitting() })
 }
 
