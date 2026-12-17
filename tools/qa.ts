@@ -29,7 +29,7 @@ const TIMEOUT = 8 * 60_000
 const UNDATED = new Set(["counts", "requests", "a11y", "visual"])
 /** Budgets of the app alone: without Vaultite/plugins' own (its bundles, renders and polls, dispatch's every 5 s, aren't
  *  this repo's to pin). */
-const ALONE = new Set(["counts", "requests"])
+const ALONE = new Set(["counts", "requests", "wakeups"])
 
 const argv = process.argv.slice(2)
 if (argv.includes("--lint")) process.exit(lint())

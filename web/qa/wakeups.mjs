@@ -10,7 +10,7 @@ const { args: [B0, CALLBACKS], browser, check, watch, done } = await qa(import.m
 const B = B0.endsWith("/") ? B0 : `${B0}/`
 const PRINT = process.argv.includes("--print")
 const SECS = { shown: 60, hidden: 30 }
-// Callbacks a minute (one note; the page's ~15 shown, ~3 hidden; the server's 1782, 163 timers, and 340, 106; on macOS 2450 and 394, its 4 walks a minute shown): a new poll shows here.
+// Callbacks a minute, of the app alone (tools/qa.ts ALONE): with Vaultite/plugins, dispatch's 5 s poll has the server walk the vault every 15 s. A new poll shows here.
 const LIMITS = { shown: 30, hidden: 30 }
 const SERVER = process.platform === "darwin"
   ? { shown: { all: 2600, timers: 175 }, hidden: { all: 420, timers: 115 } }
