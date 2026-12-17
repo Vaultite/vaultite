@@ -565,7 +565,9 @@ export default async ($: VaultTest) => {
     const cc = app.plugins.find((p) => p.id === "claude-code")!.services, was = { ...cc }
     const agent = request({ host: "127.0.0.1:8793", "x-vaultite-client": "cli", "x-vaultite-agent": "claude-code" }, { remote: "127.0.0.1" })
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), "jobs-stuck-")), started: Any[] = [], ids = new Set<string>()
-    cc["agent:claude"] = async (start: Any) => { started.push(start); return { command: agentLine("stty -icanon -echo 2>/dev/null; sleep 0.3; printf '\\033]7501;state=working\\033\\\\'; IFS= read -r k; echo \"$k\" >> told.txt; printf '\\033]7501;state=working\\033\\\\'; sleep 600"), cwd: null } }
+    const mergingMsg = Buffer.from("Merging").toString("base64")
+    const worker = agentLine(`stty -icanon -echo 2>/dev/null; sleep 0.3; printf '\\033]7501;state=working\\033\\\\'; IFS= read -r k; echo "$k" >> told.txt; printf '\\033]7501;state=working:msg=${mergingMsg}\\033\\\\'; sleep 600`)
+    cc["agent:claude"] = async (start: Any) => { started.push(start); return { command: worker, cwd: null } }
     cc["agent-turn:claude"] = async () => ({ session: "sess-stuck", text: "", files: [], at: Date.now() - 3600_000, final: false })
     const job = async (id: string) => (await api("POST", "ops/companion.job", { id }))[1]
     const stuckNow = (id: string) => waitFor(async () => { const r = await job(id); ids.add(r.terminal); return r.state === "needs you" && r.waits?.kind === "stuck" && r }, 15000, 200)
@@ -601,13 +603,13 @@ export default async ($: VaultTest) => {
       cc["agent-turn:claude"] = async () => ({ session: "sess-stuck2", text: "", files: [], at: Date.now() - 3600_000, final: false })
       const [, c] = await asItsTool(() => api("POST", "ops/companion.handoff", { task: "Read more sheets", cwd: plain }, agent))
       await waitFor(async () => { const r = await job(c.id); ids.add(r.terminal); return r.state === "working" && r.session === "sess-stuck2" }, 10000, 100)
-      const [sl2] = await asItsTool(() => api("POST", "ops/companion.handoff", { task: "They kept it: merge it", job: c.id, land: true }, agent))
+      const [sl2, bl2] = await asItsTool(() => api("POST", "ops/companion.handoff", { task: "They kept it: merge it", job: c.id, land: true }, agent))
       const merging = await job(c.id)
       const was = { state: merging.state, land: !!merging.land && merging.land.at === undefined }
       const [s5, r5] = await asItsTool(() => api("POST", "ops/companion.job-stop", { id: c.id }, agent))
       ids.add("resume-claude-sess-stuck2")
       check("job-stop by an agent of a job at work, told to merge: it follows its state (stopped, not refused as ready for review), its conversation kept to resume",
-        sl2 === 200 && was.state === "working" && was.land && s5 === 200 && r5.state === "stopped" && r5.link === "view:terminal/resume-claude-sess-stuck2", [was, s5, r5])
+        sl2 === 200 && was.state === "working" && was.land && s5 === 200 && r5.state === "stopped" && r5.link === "view:terminal/resume-claude-sess-stuck2", [sl2, bl2, was, s5, r5])
     } finally {
       Wk.paced({ stuck: L.PACE.stuck })
       Object.assign(cc, was)
