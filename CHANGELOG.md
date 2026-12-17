@@ -7,6 +7,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 ## Unreleased
 
 - The Browser uses your notes’ background, headings and links on pages it darkens, and makes diagrams and white-backed screenshots easier to read.
+- Browser: Shields opens a live editor for site colors, type and reading width, with CSS a click away. The page menu is shorter and Shields hides the request count.
 
 ## 0.16.0 (2026-12-16)
 

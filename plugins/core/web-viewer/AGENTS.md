@@ -71,6 +71,8 @@ the vault. On the web and phones a web tab links out instead.
   apply with Shields down too. `vau browser block "<site>##<selector>"` (or `--site`), `unblock <rule>`,
   `blocked [site]`. Prefer selectors that last (a custom element's name, an id, a semantic attribute), never a generated
   class. A managed extension's blocking isn't here, and nothing here gets around it.
+- In Shields, Style this site (Edit style when saved) previews colors, type and reading width. CSS edits the same
+  draft. Save applies it to the site and its subdomains. Reset visual edits keeps custom CSS.
 - Site styles: `.vaultite/plugins/web-viewer/sites/<site>.css` (its subdomains too; a host's own file, like
   `docs.google.com.css`, over its parent site's), applied before pages paint and again on save. Every declaration wins
   over the site's (the app makes it !important, in a layer), so write none. A rule setting a font (`font-family`,

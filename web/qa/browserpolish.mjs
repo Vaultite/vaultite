@@ -37,9 +37,10 @@ execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyo
   "-days", "1", "-subj", "/CN=127.0.0.1"], { stdio: "ignore" })
 const SECURE = `https://127.0.0.1:${await listen(https.createServer({ key: fs.readFileSync(path.join(TMP, "key.pem")), cert: fs.readFileSync(path.join(TMP, "cert.pem")) }, handler))}`
 
+const noProxy = [process.env.no_proxy || process.env.NO_PROXY, "nowhere.invalid"].filter(Boolean).join(",")
 const app = await _electron.launch({
-  executablePath: path.join(ROOT, "node_modules/.bin/electron"), args: [ROOT, "--vault", VAULT],
-  env: { ...process.env, VAULTITE_QUIET: process.env.SHOW ? "" : "1", VAULTITE_USER_DATA: path.join(TMP, "userData"), VAULTITE_LOCAL: path.join(TMP, "local") },
+  executablePath: path.join(ROOT, "node_modules/.bin/electron"), args: [ROOT, "--vault", VAULT, "--host-resolver-rules=MAP nowhere.invalid ~NOTFOUND"],
+  env: { ...process.env, NO_PROXY: noProxy, no_proxy: noProxy, VAULTITE_QUIET: process.env.SHOW ? "" : "1", VAULTITE_USER_DATA: path.join(TMP, "userData"), VAULTITE_LOCAL: path.join(TMP, "local") },
 })
 const win = await app.firstWindow()
 watch(win, { console: true, fail: false })
@@ -74,7 +75,7 @@ await win.evaluate(() => dispatchEvent(new Event("online")))
 check("… tried again on its own once the Mac is back online", await until(async () => (await tries()) > 0, 5000), await tries())
 
 await open(`${SITE}/forbidden?token=secret`)
-const title = () => win.locator("[data-web-error-title]:visible").innerText().catch(() => "")
+const title = async () => (await win.locator("[data-web-error-title]:visible").allInnerTexts()).join("")
 check("an empty 403: the error view, naming the site, never a white tab", await until(async () => /127\.0\.0\.1:\d+ denied access/.test(await title()), 15000)
   && (await win.locator("[data-web-error]:visible").getAttribute("data-web-error")) === "HTTP ERROR 403"
   && !!(await until(async () => !(await pages()).some((p) => p.visible && p.url.includes("/forbidden")), 3000)), [await title(), await pages()])
@@ -92,8 +93,8 @@ check("… its 404 in the timeline", await until(async () => (await loads()).som
 
 await open(`${SECURE}/`)
 const unsafe = win.locator("[data-web-unsafe]:visible")
-check("a self-signed certificate: Your connection isn't private", !!(await until(() => unsafe.count(), 15000)) && /Your connection isn.t private/.test(await unsafe.innerText()), [await unsafe.count(), await win.locator("[data-web-error]:visible").getAttribute("data-web-error").catch(() => null), await pages()])
-check("… the page isn't shown under it", !(await pages()).some((p) => p.visible && p.url.startsWith(SECURE)), await pages())
+check("a self-signed certificate: Your connection isn't private", !!(await until(() => unsafe.count(), 15000)) && /Your connection isn.t private/.test(await unsafe.innerText()), [await unsafe.count(), await error.count() && await error.getAttribute("data-web-error"), await pages()])
+check("… Electron hides the native view once the warning mounts", await until(async () => !(await pages()).some((p) => p.visible && p.url.startsWith(SECURE)), 3000), await pages())
 check("… nothing to go on with till Advanced", await win.locator("[data-web-unsafe-go]:visible").count() === 0)
 await win.locator("[data-web-unsafe-more]:visible").click()
 await win.locator("[data-web-unsafe-go]:visible").click()
@@ -147,7 +148,13 @@ await inPage(typedPage.wc, `document.querySelector("#note").value = ""; document
 check("… cleared: it doesn't any more", await until(async () => !(await listed()).some((p) => p.typed), 5000), await listed())
 
 await win.locator("[data-web-more]:visible").click()
-await win.getByRole("menuitem", { name: "View page source" }).click()
+const more = win.locator("[role=menu]:visible").first()
+check("the page menu keeps Find and Print without duplicate actions", await until(async () => {
+  const text = await more.innerText()
+  return text.includes("Find in page") && text.includes("Print") && !/Bookmark this page|View page source|Block an element|Open in another browser/.test(text)
+}, 5000), await more.innerText())
+await win.keyboard.press("Escape")
+await ui({ action: "command", id: "web:source" })
 check("View page source: a tab of its own at view-source:", await until(async () => (await shownPage())?.url === `view-source:${SITE}/article`, 10000), await pages())
 check("… named by it", await until(async () => (await tabs()).some((t) => t?.includes("view-source:")), 5000), await tabs())
 

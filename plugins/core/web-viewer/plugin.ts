@@ -853,6 +853,7 @@ mid-light box (#ccc) light under text it made light. A style that makes the page
   kind: "write",
   params: {
     site: { type: "string", description: "the site (youtube.com); none: the sites that have a style" },
+    base: { type: "string", description: "only change the style if its CSS still matches this text" },
     css: { type: "string", description: "its whole CSS, replacing what it had" },
     remove: { type: "boolean", description: "remove its style (the file goes to the trash)" },
   },
@@ -863,6 +864,9 @@ mid-light box (#ccc) light under text it made light. A style that makes the page
     const site = siteName(clean(p.site, 300))
     if (!site) throw new OpError("give a `site` like youtube.com")
     const rel = styleFile(site), had = fs.existsSync(v.abs(rel))
+    if (p.base !== undefined && (had ? fs.readFileSync(v.abs(rel), "utf8") : "") !== p.base) {
+      throw new OpError("The style changed elsewhere. Copy your edits and reopen the style before saving.")
+    }
     if (p.remove === true) {
       if (had) v.toTrash(rel)
       return { site, path: rel, removed: had }

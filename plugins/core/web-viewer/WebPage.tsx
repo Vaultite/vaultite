@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { AppWindow, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Ellipsis, FileCode2, FileWarning, Globe, History, Lock, MonitorPlay, MousePointer2, MousePointerSquareDashed, Pause, PictureInPicture2, Play, Printer, RotateCw, Scissors,
-  Search, ShieldAlert, Star, Undo2, Volume2, VolumeX, WifiOff, X, type LucideIcon } from "lucide-react"
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
+import { AppWindow, ArrowLeft, ArrowRight, Check, ChevronDown, Ellipsis, FileWarning, Globe, History, Lock, MonitorPlay, MousePointer2, Pause, PictureInPicture2, Play, Printer, RotateCw, Scissors,
+  Search, ShieldAlert, Undo2, Volume2, VolumeX, WifiOff, X, type LucideIcon } from "lucide-react"
 import {
-  Button, canNavigate, cn, commandKeys, getTabLayout, ink, menuBelow, menuFor, navigate, navigateInNewTab, notify, notifyError, onPaneMotion, openInSplit, paneLanded, openMenu, openView, allPanes, PaneControls, post, trace, typingIn, useEnabled, usePane, usePaneTopBar, useStore, useZoomTarget, webPageActions, webPages,
+  Arriving, Button, canNavigate, cn, commandKeys, getTabLayout, ink, menuBelow, menuFor, navigate, navigateInNewTab, notify, notifyError, onPaneMotion, openInSplit, paneLanded, openMenu, openView, allPanes, PaneControls, post, trace, typingIn, useEnabled, usePane, usePaneTopBar, useStore, useZoomTarget, webPageActions, webPages,
   type MenuItem, type WebPageAction, type WebPageState, type WebPages, isViewOf, fileTarget
 } from "@vaultite"
+import { siteName } from "./sitestyles"
 import { hostOf } from "./address"
 import { floatCover, hitCover, matters, moved, painted, passPointer, popupOpen, setCover, setHole, SLIDES } from "./layers"
 import { placementStart, placeStep, type Look, type PlaceEffect, type PlaceEvent, type Seen, worthTracing } from "./placement"
@@ -16,13 +17,13 @@ import { DownloadsButton } from "./downloads"
 import { useSignInReached, watchTab } from "./linklogins"
 import { movedFrom } from "./where.ts"
 import { manageContainers } from "./sitespanel"
-import { argOf, containerById, containers, destination, keepOutside, keptOutside, openBehind, profileIn, splitArg, viewSource } from "./containers"
+import { argOf, containerById, containers, destination, keepOutside, keptOutside, openBehind, profileIn, splitArg } from "./containers"
 import { fallbackFor, fallsBack, guessedFor, openWebTab, useDraft } from "./drafts"
 import { markTyped } from "./history"
-import { pickElement, ShieldsButton } from "./shields"
+import { ShieldsButton } from "./shields"
 import { LoginButton } from "./LoginFill"
 import { Start } from "./Start"
-import { openBookmark, StarButton, starOf } from "./Star"
+import { StarButton } from "./Star"
 import { Passkey } from "./Passkey"
 import { forgetUnheard, hasKeyboard, openedFromApp, passkeyAsks, setFocusedPage, setOnScreen, setPlayer, settings, settingsRead, setTitle, shown, takeUnheard, type FindAsk } from "./state"
 import { FindBar, findOpen, setFindOpen, type Found } from "./FindBar"
@@ -104,6 +105,8 @@ const stillWeb = (id: string) => {
 
 const HIDDEN_WINDOWS_GET_NO_ANIMATION_FRAMES_MS = 50
 
+const StyleEditor = lazy(() => import("./StyleEditor"))
+
 function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: WebPages }) {
   const { pane: tab, hidden: tabHidden } = usePane(), group = tab
   const { container, url: arg } = splitArg(tabArg)
@@ -113,6 +116,9 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   const bar = useRef<HTMLDivElement>(null)
   const [id, setId] = useState(0)
   const [state, setState] = useState<WebPageState>({ url: arg, title: "", back: false, forward: false, loading: http(arg) })
+  const [editing, setEditing] = useState("")
+  const host = siteName(state.url)
+  useEffect(() => { setEditing("") }, [host])
   const [saving, setSaving] = useState(false)
   useEnabled()
   const passkey = passkeyAsks.use((m) => (id ? m.get(id) : undefined))
@@ -230,6 +236,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     if (!id) return
     shown.set(id, {
       group, tab, container, url: () => live.current.state.url, state: () => live.current.state, onState: setState, clip: () => void clipRef.current(),
+      editStyle: () => setEditing(siteName(live.current.state.url)),
       find: askFind, found: (active, matches) => { if (findOpen(tab)) setFound({ active, matches }) },
       focusAddress: () => { address.current?.focus(); address.current?.select() }, inPlayer: () => !!live.current.state.player,
     })
@@ -409,7 +416,6 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     if (!z || typeof z !== "object" || !("zoom" in z) || typeof z.zoom !== "number" || !("host" in z) || typeof z.host !== "string") return null
     return { text: `${z.host.replace(/^www\./, "")} ${Math.round(z.zoom * 100)}%`, actual: Math.abs(z.zoom - 1) < 0.001 }
   } : null)
-  const bookmarked = useStore().store?.bookmarks?.some((b) => b.url === state.url) ?? false
   const store = useStore().store, always = settings.use().bookmarksBar === "shown"
   const marks = !barHid && (always || (blank && !!(store?.bookmarks?.length || store?.bookmarkFolders?.length)))
   const actions = onWeb ? webPageActions({ url: state.url, title: state.title }) : []
@@ -430,7 +436,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   const barColor = id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined
   const barMenu = (e: React.MouseEvent) => { if (!(e.target instanceof Element && e.target.closest("button, input, [role=listbox]"))) menuFor(() => barItems())(e) }
   return (
-    <div className={cn("relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
+    <div className={cn("@container/site relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
       data-web-color={barColor} style={barColors(barColor)}>
       <div ref={bar} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border px-1.5",
@@ -454,13 +460,8 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
         <ExtensionButtons bar={ext} className="@max-md/bar:hidden" />
         <SaveButton disabled={!id || !onWeb} saving={saving} onSave={() => void clip()} actions={actions.filter((a) => a.kind === "save")} />
         <MoreButton disabled={!onWeb} items={(at) => [
-          { label: bookmarked ? "Edit bookmark…" : "Bookmark this page…", icon: Star, hint: commandKeys("web:bookmark") || undefined,
-            run: () => openBookmark(state.url, state.title, (starOf(id) ?? at).getBoundingClientRect()) },
           ...(id && web.find ? [{ label: "Find in page…", icon: Search, hint: commandKeys("web:find") || undefined, run: () => askFind("open") }] : []),
           ...(id ? [{ label: "Print…", icon: Printer, run: () => web.go(id, "print") }] : []),
-          { label: "View page source", icon: FileCode2, hint: commandKeys("web:source") || undefined, run: () => viewSource(state.url, container, tab) },
-          ...(web.engine && id ? [{ label: "Block an element…", icon: MousePointerSquareDashed, run: () => pickElement(id) }] : []),
-          { label: "Open in another browser", icon: ArrowUpRight, run: () => web.external(state.url) },
           ...(web.player && id ? [away
             ? { label: "Bring back from player", icon: Undo2, sep: true, run: () => setPlayer(id, false) }
             : { label: "Open as player", icon: MonitorPlay, hint: commandKeys("web:player") || undefined, sep: true, run: () => setPlayer(id, true) }] : []),
@@ -475,20 +476,25 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
       {marks && <BookmarksBar page={{ url: state.url, title: state.title }} open={(to, place) => go(to, "bookmark", place)} />}
       {ask && id > 0 && <FindBar web={web} id={id} tab={tab} ask={ask} found={found} className={barHid ? "top-2" : marks ? "top-20" : "top-12"}
         close={() => { setFindOpen(tab, false); setAsk(null); setFound(null); void web.go(id, "focus") }} />}
-      <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-background" data-web-box>
-        <div aria-hidden data-web-cut className="pointer-events-none absolute inset-0 [-webkit-app-region:no-drag]" />
-        {framed && <img src={frame.src} alt="" data-web-frame draggable={false} className="pointer-events-none absolute top-0 left-0 max-w-none select-none"
-          style={{ width: frame.width, height: frame.height }} />}
-        {blank && <Start onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")} />}
-        {away && <Away onShow={() => setPlayer(id, true)} onBack={() => setPlayer(id, false)} />}
-        {passkey && <Passkey ask={passkey} />}
-        {held && agent && <AgentWatch page={agent} shown={!tabHidden} />}
-        {blank ? null : state.crashed ? <Crashed url={state.url || arg} onReload={() => void web.go(id, "reload")} />
-          : state.error && state.unsafe ? <Unsafe error={state.error} url={state.url || arg} onBack={() => (state.back ? void web.go(id, "back") : setTabArg(argOf("", container)))}
-            onGo={() => void web.go(id, "allow-cert")} />
-          : state.error && !falling && <Problem error={state.error} url={state.url || arg} onRetry={() => void web.go(id, "reload")} />}
-        {locked && inside && <Locked name={inside.name} unlock={() => void Promise.resolve(web.engine?.("lock:unlock", profileIn(container), inside.name))
-          .then((ok) => { if (ok === true) setLocked(false) }, (e) => notifyError(e, "Couldn't unlock it"))} />}
+      <div className="flex min-h-0 flex-1 @max-xl/site:flex-col">
+        <div ref={box} className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-background" data-web-box>
+          <div aria-hidden data-web-cut className="pointer-events-none absolute inset-0 [-webkit-app-region:no-drag]" />
+          {framed && <img src={frame.src} alt="" data-web-frame draggable={false} className="pointer-events-none absolute top-0 left-0 max-w-none select-none"
+            style={{ width: frame.width, height: frame.height }} />}
+          {blank && <Start onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")} />}
+          {away && <Away onShow={() => setPlayer(id, true)} onBack={() => setPlayer(id, false)} />}
+          {passkey && <Passkey ask={passkey} />}
+          {held && agent && <AgentWatch page={agent} shown={!tabHidden} />}
+          {blank ? null : state.crashed ? <Crashed url={state.url || arg} onReload={() => void web.go(id, "reload")} />
+            : state.error && state.unsafe ? <Unsafe error={state.error} url={state.url || arg} onBack={() => (state.back ? void web.go(id, "back") : setTabArg(argOf("", container)))}
+              onGo={() => void web.go(id, "allow-cert")} />
+            : state.error && !falling && <Problem error={state.error} url={state.url || arg} onRetry={() => void web.go(id, "reload")} />}
+          {locked && inside && <Locked name={inside.name} unlock={() => void Promise.resolve(web.engine?.("lock:unlock", profileIn(container), inside.name))
+            .then((ok) => { if (ok === true) setLocked(false) }, (e) => notifyError(e, "Couldn't unlock it"))} />}
+        </div>
+        {editing && editing === host && <Suspense fallback={<Arriving className="w-[324px] max-w-full bg-card" />}>
+          <StyleEditor host={host} hidden={!!tabHidden} close={() => setEditing("")} />
+        </Suspense>}
       </div>
       {id > 0 && <AskCard id={id} />}
     </div>

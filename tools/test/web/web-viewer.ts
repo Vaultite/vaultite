@@ -140,6 +140,20 @@ import { plugin, type Any } from "./lib.ts"
   check("blocked elements: what isn't a rule isn't made one", makeRule("a\nb") === null && makeRule(".x", "not a site!") === null && makeRule("## heading") === null)
 }
 
+{
+  const { adjust, controls, resetVisual, palettes } = await import("../../../plugins/core/web-viewer/visualstyle.ts")
+  const manual = "/* my CSS */\n@media print { a { color: red } }\n"
+  const first = adjust(manual, { ...palettes[0], width: "680px", font: "Georgia, serif" })
+  const next = adjust(first, { width: "720px", spacing: "1.7" })
+  check("visual style: controls follow the CSS, including theme variables", controls(next).width === "720px" && controls(next).text === palettes[0].text
+    && controls(next).spacing === "1.7" && controls(next).font === "Georgia, serif" && !next.includes("680px"), next)
+  check("visual style: reset leaves existing CSS untouched", resetVisual(next) === manual, resetVisual(next))
+  const custom = next.replace("Georgia, serif", "CustomFont") + ".item { font-size: 24px }"
+  const reset = resetVisual(adjust(custom, { width: "" }))
+  check("visual style: preserve manual edits inside and outside visual rules", !controls(custom).font && reset.includes("CustomFont")
+    && reset.endsWith(".item { font-size: 24px }") && !reset.includes("margin-inline"), reset)
+}
+
 // ---------- Browser: site styles win over the site's own (plugins/core/web-viewer/sitestyles.ts) ----------
 {
   const { winning } = await import("../../../plugins/core/web-viewer/sitestyles.ts")
