@@ -15,10 +15,15 @@ function lookVars() {
   return `:root { ${vars.filter(([, x]) => x).map(([k, x]) => `--vault-${k}: ${x};`).join(" ")} }`
 }
 
-function colorOf(token: string, or: string) {
-  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })
+let swatch: OffscreenCanvasRenderingContext2D | null
+function colorOf(token: string, or: string, ink = false) {
+  const ctx = swatch ??= new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })
   if (!ctx) return ""
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(token).trim() || or
+  const style = getComputedStyle(document.documentElement)
+  const color = style.getPropertyValue(token).trim() || or
+  ctx.clearRect(0, 0, 1, 1)
+  ctx.fillStyle = or
+  ctx.fillStyle = ink ? `oklch(from ${color} ${style.getPropertyValue("--ink-l")} c h)` : color
   ctx.fillRect(0, 0, 1, 1)
   return `#${[...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((x) => x.toString(16).padStart(2, "0")).join("")}`
 }
@@ -55,13 +60,19 @@ export function useSiteStyles() {
   useEffect(() => { if (webPages?.engine) void tell(vars, on) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const darkLook = () => ({ dark: document.documentElement.classList.contains("dark"), bg: background(), fg: colorOf("--foreground", "#000") })
+function darkLook() {
+  const dark = document.documentElement.classList.contains("dark"), fg = colorOf("--foreground", "#000")
+  const accent = (name: string) => colorOf(name, fg, true)
+  const ink = dark ? { muted: colorOf("--muted-foreground", fg), link: accent("--primary"),
+    h1: accent("--h1"), h2: accent("--h2"), h3: accent("--h3") } : undefined
+  return { dark, bg: background(), fg, ink }
+}
 
 export function useDarkPages() {
   const s = settings.use()
   const [look, setLook] = useState(darkLook)
   useEffect(() => onLook(() => setLook(darkLook())), [])
-  const choice = { on: look.dark && s.darkPages !== false, look: s.darkPagesLook === "dark" ? "dark" : "theme", bg: look.bg, fg: look.fg,
+  const choice = { on: look.dark && s.darkPages !== false, look: s.darkPagesLook === "dark" ? "dark" : "theme", bg: look.bg, fg: look.fg, ink: look.ink,
     off: s.darkPagesOff ?? NONE }
   const key = JSON.stringify(choice)
   useEffect(() => { void Promise.resolve(webPages?.engine?.("darkmode:set", choice)).catch(() => {}) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps

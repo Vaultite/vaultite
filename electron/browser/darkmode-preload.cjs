@@ -33,11 +33,64 @@ if (/^https?:/.test(location.href)) {
   const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
   const luminance = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
   const fill = (el) => { const c = rgba(getComputedStyle(el).backgroundColor); return c[3] > 128 ? c : null }
-  /** The page's own background (computed: what the site asks, before auto dark paints it), else what's under the
-   *  window's middle, else its canvas (dark when its colour scheme is). The root's is the sheet's while it's in. */
+  // A small nearest-neighbour sample distinguishes flat, white-backed screenshots from photos and transparent art.
+  function whitePaper(img) {
+    const ctx = new OffscreenCanvas(32, 32).getContext("2d", { willReadFrequently: true })
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(img, 0, 0, 32, 32)
+    const pixels = new Uint32Array(ctx.getImageData(0, 0, 32, 32).data.buffer)
+    const colors = new Set()
+    let white = 0
+    for (const pixel of pixels) {
+      if (pixel >>> 24 !== 255) return false
+      if (pixel === 0xffffffff) white++
+      colors.add(pixel)
+    }
+    return white > pixels.length * 0.6 && white < pixels.length && colors.size < 100
+  }
+  const sampled = new WeakMap()
+  function screenshot(img) {
+    if (!img.complete || img.naturalWidth < 400 || img.naturalHeight < 200 || !img.src || img.src !== img.currentSrc) return false
+    const url = new URL(img.src)
+    if (url.origin !== location.origin || !/\.png$/i.test(url.pathname)) return false
+    const cached = sampled.get(img)
+    if (cached?.src === img.src) return cached.white
+    let white = false
+    try { white = whitePaper(img) } catch { /* tainted or undecodable */ }
+    sampled.set(img, { src: img.src, white })
+    return white
+  }
+  function screenshotRules() {
+    const slides = []
+    for (let i = 0; i < 16; i++) {
+      const img = document.images[i]
+      if (!img) break
+      if (screenshot(img)) slides.push(`img[src="${CSS.escape(img.getAttribute("src"))}"]`)
+    }
+    return slides.length ? `${slides.join(",")} { filter: ${choice.paperFilter} }` : ""
+  }
+  let paper = ""
+  function clearPaper() {
+    if (paper) webFrame.removeInsertedCSS(paper)
+    paper = ""
+  }
+  const pale = (c) => c && c[3] === 255 && Math.min(c[0], c[1], c[2]) >= 220
+  function pagePaper() {
+    const body = document.body, root = document.documentElement
+    const surfaces = main || pale(fill(root)) ? ["html"] : []
+    if (body && pale(fill(body))) surfaces.push("body")
+    for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el && el !== root && el !== body; el = el.parentElement) {
+      if (!el.id || !pale(fill(el))) continue
+      const r = el.getBoundingClientRect()
+      if (r.width >= innerWidth * 0.6 && r.height >= innerHeight * 0.75) surfaces.push("#" + CSS.escape(el.id))
+    }
+    const background = surfaces.length ? `${surfaces.join(",")} { background-color: ${choice.bg} !important }` : ""
+    const rules = background + (main ? screenshotRules() : "")
+    return rules ? webFrame.insertCSS(`@layer vaultite-dark { ${rules} }`) : ""
+  }
   function ownDark() {
     const root = document.documentElement, body = document.body
-    let c = (body && fill(body)) || (sheet ? null : fill(root))
+    let c = (body && fill(body)) || fill(root)
     if (!c && body) {
       for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el && el !== body && el !== root; el = el.parentElement) {
         if ((c = fill(el))) break
@@ -72,11 +125,17 @@ if (/^https?:/.test(location.href)) {
   }
   let lastColor = ""
   function check() {
-    if (!main || !document.documentElement) return
+    if (!document.documentElement) return
+    clearPaper()
+    if (!main) {
+      if (choice?.bg) paper = pagePaper()
+      return
+    }
     if (choice) {
       let d = dark
       try { d = ownDark() } catch { return }
       if (d !== dark) { dark = d; show() }
+      if (!dark && choice.bg) paper = pagePaper()
       if (d !== told) { told = d; ipcRenderer.send("vaultite:darkmode:dark", d) }
     }
     if (!document.body) return
@@ -93,7 +152,9 @@ if (/^https?:/.test(location.href)) {
   // (a site style arriving or changing after the page loaded can make it dark, or light again: judged as it now looks)
   ipcRenderer.on("vaultite:sitestyles:css", () => requestAnimationFrame(check))
 
-  if (main) {
+  if (!main) {
+    document.addEventListener("DOMContentLoaded", check, { once: true })
+  } else {
     // (the first frame's animation callback runs before it paints: decided by then, no frame shows the other way)
     const first = () => {
       if (!document.body && document.readyState === "loading") requestAnimationFrame(first)

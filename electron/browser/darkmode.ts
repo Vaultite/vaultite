@@ -2,17 +2,14 @@
 // its own look): Chromium's auto dark mode over the DevTools protocol, plus the theme's tint (darkcolors.ts) on light pages.
 import { ipcMain, type Session } from "electron"
 import { fileURLToPath } from "node:url"
-import { AUTO_BG, tintFilter } from "./darkcolors.ts"
+import { AUTO_BG, solidInk, textFill, tintFilter } from "./darkcolors.ts"
 import { cdp, type CdpParams } from "./cdp.ts"
 import { DARK } from "./pagewire.ts"
 import { canvasChanged, canvasFrom, eachPage, eachSession, handle, type EnginePage, type EngineWindow } from "./engine.ts"
 
 const PRELOAD = fileURLToPath(new URL("./darkmode-preload.cjs", import.meta.url))
 
-type Look = "theme" | "dark"
-/** What a window's app tells: whether pages go dark (its look is dark and the Browser's setting on), how, its colours, and
- *  the sites turned off for. */
-type Choice = { on: boolean; look: Look; bg: string; fg: string; off: string[] }
+type Choice = ReturnType<typeof DARK.parse>
 const NONE: Choice = { on: false, look: "theme", bg: "#000000", fg: "#ffffff", off: [] }
 const choices = new Map<number, Choice>()
 let lastChoice = NONE
@@ -39,32 +36,38 @@ const darkens = (c: Choice, host: string) => c.on && !!host && !onSite(c.off, ho
 
 // ---------- the sheet ----------
 
-/** Canvases: auto dark never reaches what a script draws (Google Docs' text), so they're inverted onto auto dark's ramp,
- *  hues kept. */
-const CANVAS = `canvas { filter: invert(${(1 - AUTO_BG).toFixed(4)}) hue-rotate(180deg) !important }`
-/** A light page's sheet, in "theme": the tint over the page, the canvas (the root's background, which no filter reaches)
- *  in the theme's background, and the top layer (dialogs, popovers, full screen), drawn outside the root, tinted too. */
-const themed = (c: Choice) => {
-  const t = tintFilter(c.bg, c.fg)
-  return `html { filter: ${t} !important; background-color: ${c.bg} !important }
-:is(:modal, :popover-open, :fullscreen):not(video, img) { filter: ${t} !important }
-${CANVAS}`
+// Auto dark misses canvas pixels and the black ink of inline SVG line diagrams.
+const CANVAS = `invert(${(1 - AUTO_BG).toFixed(4)}) hue-rotate(180deg)`
+const BLACK = '[fill="black" i], [fill="#000"], [fill="#000000"], [fill="rgb(0,0,0)"], [fill="rgb(0, 0, 0)"]'
+const OUTLINE = '[fill="none"], [style*="fill:none"], [style*="fill: none"]'
+const sheets = new Map<string, { css: string; bg: string; paperFilter: string }>()
+function themedOf({ bg, fg, ink }: Choice) {
+  const key = JSON.stringify([bg, fg, ink]), had = sheets.get(key)
+  if (had) return had
+  const tint = tintFilter(bg, fg)
+  const accent = ink ? `h1 { -webkit-text-fill-color: ${solidInk(ink.h1)} }
+h2 { -webkit-text-fill-color: ${solidInk(ink.h2)} }
+h3 { -webkit-text-fill-color: ${solidInk(ink.h3)} }
+a:any-link:not([role="button"]) {
+  -webkit-text-fill-color: ${textFill(fg, ink.muted, ink.link)};
+  text-decoration-color: color-mix(in srgb, ${ink.link} 35%, transparent);
 }
-const sheets = new Map<string, string>()
-const themedOf = (c: Choice) => {
-  const k = `${c.bg} ${c.fg}`
-  let s = sheets.get(k)
-  if (!s) { if (sheets.size > 20) sheets.clear(); sheets.set(k, (s = themed(c))) }
-  return s
+a:any-link:hover { -webkit-text-fill-color: ${solidInk(fg)}; text-decoration-color: ${ink.link} }` : ""
+  const css = `html { -webkit-text-fill-color: ${textFill(fg, ink?.muted ?? fg)} }
+${accent}
+canvas { filter: ${CANVAS} ${tint} !important }
+svg:has(> text:is(${BLACK})):has(> path:is(${OUTLINE})):not(:has(image, foreignObject)) { filter: ${CANVAS} ${tint} }`
+  if (sheets.size > 20) sheets.clear()
+  const theme = { css, bg, paperFilter: `${CANVAS} brightness(1.4) contrast(1.065) ${tint}` }
+  sheets.set(key, theme)
+  return theme
 }
 
-/** What a frame of page `s` applies: null, nothing (dark pages are off for its site); else its sheet, a main frame's
- *  only while its page is light (which it finds out itself), another frame's while the page is. */
 function frameChoice(s: State | undefined, url: string, main: boolean) {
   const c = choiceOf(s?.p.win)
   if (!darkens(c, hostOf(main ? url : s?.url ?? url))) return null
-  if (c.look !== "theme") return { css: "" }
-  return { css: main ? themedOf(c) : s?.native ? "" : CANVAS }
+  if (c.look !== "theme" || (!main && s?.native)) return { css: "" }
+  return themedOf(c)
 }
 
 // ---------- the DevTools protocol: prefers-color-scheme and auto dark, the page's and its other sites' frames ----------

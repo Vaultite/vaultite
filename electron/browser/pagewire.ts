@@ -8,8 +8,10 @@ export const SHIELDS = objectOr(z.object({ on: z.unknown().optional(), down: str
 
 const HEX = (or: string) => z.string().regex(/^#[0-9a-f]{6}$/i).transform((h) => h.toLowerCase()).catch(or)
 const SITES = z.array(z.unknown()).catch([]).transform((a) => a.flatMap((x) => (typeof x === "string" && /^[a-z0-9.-]{1,253}$/.test(x) ? [x] : [])).slice(0, 2000))
+const accent = z.string().regex(/^#[0-9a-f]{6}$/i)
+const ink = z.object({ muted: accent, link: accent, h1: accent, h2: accent, h3: accent })
 export const DARK = objectOr(z.object({ on: z.unknown().optional().transform((v) => v === true), look: z.unknown().optional().transform((v) => (v === "dark" ? "dark" : "theme")),
-  bg: HEX("#000000"), fg: HEX("#ffffff"), off: SITES }))
+  bg: HEX("#000000"), fg: HEX("#ffffff"), ink: ink.optional().catch(undefined), off: SITES }))
 
 const STYLE = z.object({ site: z.string().regex(/^[a-z0-9.-]+$/), css: z.string().max(1_000_000) })
 export const SITE_STYLES = objectOr(z.object({ vars: z.string().max(20_000).catch(""),
