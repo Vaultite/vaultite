@@ -1,5 +1,5 @@
 // Lighthouse's frontend: ```block-lighthouse, drawn from its route (GET /api/lighthouse).
-import { definePlugin, notify, Panel, useLive } from "@vaultite"
+import { createFile, definePlugin, notify, Panel, useLive } from "@vaultite"
 import { Lamp } from "lucide-react"
 import { EditorView, WidgetType } from "@codemirror/view"
 import { label } from "./label"
@@ -21,6 +21,7 @@ function BeamCard() {
 
 export default definePlugin({
   blocks: { lighthouse: () => <BeamCard /> },
+  newFiles: [{ label: "New keeper", icon: Lamp, make: async (folder) => (await createFile(folder, "Keeper", "---\ntype: keeper\n---\n")).path }],
   commands: [{ id: "lighthouse:beam", name: "Say the lighthouse's beam", run: () => notify("The beam is on") },
     { id: "lighthouse:mark", name: "Mark the lamp", run: () => notify(new LampMark().toDOM().textContent ?? "") },
     { id: "lighthouse:logbook", name: "Read the lighthouse's logbook", run: async () => notify((await import("./logbook")).logbook()) },

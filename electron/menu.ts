@@ -137,6 +137,7 @@ export function menuTemplate(ctx: MenuContext): MenuItemConstructorOptions[] {
       cmd("file:new", "New note", "file-plus", { key: "Mod+N", always: true }),
       cmd("templates:new", "New note from template", "file-stack"),
       cmd("canvas:new", "New canvas", "layout-dashboard"),
+      cmd("excalidraw:new", "New drawing", "pen-tool"),
       cmd("query:new-base", "New base", "table"),
       cmd("tab:new", "New tab", "square-plus", { key: "Mod+T", always: true }),
       cmd("tab:reopen", "Reopen closed tab", "rotate-ccw", { key: "Mod+Shift+T", always: true }),

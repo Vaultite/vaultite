@@ -24,10 +24,10 @@ import { ARCHIVE_DIR } from "../../../core/fileprops.ts"
 import { kindIcon } from "@/core/filekinds"
 import { pictureOf, withPicture, type DrawnIcon } from "@/core/filepicture"
 import type { FileIcon, FileMark, FileRow, FileRowPart, NewFile } from "@/core/define"
-import { fileIcons, fileMarks, fileViewFor, formatFor, pluginNewFiles, useFileRows } from "@/core/plugins"
+import { fileIcons, fileMarks, fileViewFor, formatFor, onPluginsChanged, pluginNewFiles, useFileRows } from "@/core/plugins"
 import { showPanel } from "@/core/sidebarmode"
 import { getPrefs, setPrefs, usePrefs, type FileSort } from "@/core/prefs"
-import { commandItems, menuBelow, menuFor, type MenuItem } from "@/components/ContextMenu"
+import { commandItems, menuBelow, openMenu, replaceMenu, type MenuItem } from "@/components/ContextMenu"
 import { changeIcon, copyPathItem, duplicate, duplicateItem, filesMenu, grouped, iconChangeable, moreItem, noGroups, openFolderItem, openItem, pluginFileGroups, remove, removeMany, renameItem, revealItem, topmost } from "@/components/FileActions"
 import { registerCommands } from "@/core/commands"
 import { currentRow } from "@/core/keylist"
@@ -507,7 +507,7 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
       ]
     }
     const locked = !n.path || isProtected(n.path)
-    const kinds = pluginNewFiles(disabled).map((nf): MenuItem => ({ label: nf.label, icon: nf.icon, run: () => newOf(nf, here).catch((e) => notifyError(e, t("Couldn't make it"))) }))
+    const kinds = pluginNewFiles(getPrefs().disabled).map((nf): MenuItem => ({ label: nf.label, icon: nf.icon, run: () => newOf(nf, here).catch((e) => notifyError(e, t("Couldn't make it"))) }))
     const plug = n.path ? pluginFileGroups(n.path, undefined, n.folder) : noGroups
     return grouped([
       file ? [
@@ -532,8 +532,18 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
     ])
   }
   useSelectable(SELECT, { menu: (keys) => filesMenu(keys, { newTab: (p) => openFile(p, { newTab: true, pane }) }), noun: ["item", "items"] })
-  const menuOf = (n: Node) => (n.path ? rowMenu(SELECT, n.path, () => items(n)) : () => items(n))
-  const onMenu = (e: MouseEvent, n: Node) => menuFor(menuOf(n))(e)
+  const onMenu = (e: MouseEvent, n: Node, below = false) => {
+    const build = n.path ? rowMenu(SELECT, n.path, () => items(n)) : () => items(n)
+    let current = build()
+    const closed = onPluginsChanged(() => {
+      const next = build()
+      replaceMenu(current, next)
+      current = next
+    })
+    if (below) return menuBelow(e, current, { closed })
+    e.preventDefault(); e.stopPropagation()
+    openMenu({ x: e.clientX, y: e.clientY }, current, false, build, closed)
+  }
   const swipe = (n: Node): SwipeAction[] => {
     if (!n.path || n.path === ".trash" || isProtected(n.path)) return []
     if (inTrash(n.path)) return [{ label: t("Restore"), icon: RotateCcw, run: () => restore(n), removes: true }, { label: t("Delete"), icon: Trash2, run: () => remove(n.path), danger: true }]
@@ -619,7 +629,7 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
   }
 
   const on = useRef<RowHandlers>(null!)
-  on.current = { press, menu: onMenu, more: (e, n) => menuBelow(e, menuOf(n)()), rename, cancelRename: (n) => { setRenaming(null); focusRow(n.path) },
+  on.current = { press, menu: onMenu, more: (e, n) => onMenu(e, n, true), rename, cancelRename: (n) => { setRenaming(null); focusRow(n.path) },
     nameProblem: (n, name) => renamingTo(n, name).why, swipe }
   const { marks, icons } = usePluginRows(store, disabled)
   const decor = useFileRows(disabled)

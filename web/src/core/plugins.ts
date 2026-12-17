@@ -122,6 +122,7 @@ export function hostPlugins(host: string, info: PluginHost | null, list: HostedP
 }
 
 export const usePluginsVersion = () => pluginsChanged.use()
+export const onPluginsChanged = pluginsChanged.subscribe
 
 let byId: { generation: number; map: Map<string, Plugin> } | null = null
 export const pluginById = (id: string) => {

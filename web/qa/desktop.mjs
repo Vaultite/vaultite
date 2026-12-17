@@ -8,7 +8,8 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { app as appOf } from "./lib/app.mjs"
-import { PROMPT, ROOT, SELECT_WORD, desktopApp, qa, terminalText, until } from "./lib/qa.mjs"
+import { PROMPT, ROOT, SELECT_WORD, apiAt, desktopApp, qa, terminalText, until } from "./lib/qa.mjs"
+import { officialPlugins } from "../../tools/qa_plugins.ts"
 import { pathToFileURL } from "node:url"
 import { gitEnv } from "../../core/gitenv.ts"
 
@@ -410,6 +411,20 @@ check("closing a window stops its server", await until(async () => { try { await
 const kept = () => { const s = JSON.parse(fs.readFileSync(path.join(TMP, "userData", "vaults.json"), "utf8")); return s.vaults.length === 2 && s.vaults.find((v) => v.path === VAULT).open === true && s.vaults.find((v) => v.path !== VAULT).open === false }
 check("the vault list is kept in userData", await until(kept, 5000), fs.readFileSync(path.join(TMP, "userData", "vaults.json"), "utf8"))
 
+{
+  const api = apiAt(`${origin}/`)
+  const drawing = async () => (await menuInfo())["File > New drawing"]
+  await api("POST", "ops/plugin.install", { source: path.join(officialPlugins(), "excalidraw") })
+  await api("POST", "ops/plugin.enable", { id: "excalidraw" })
+  const entry = await until(drawing, 15000)
+  check("Excalidraw adds File > New drawing", entry?.enabled && entry.visible && (!MAC || entry.icon), entry)
+  if (entry) {
+    await menuClick("New drawing")
+    check("it opens a standalone drawing", await until(async () => win.url().endsWith(".excalidraw") && await win.locator(".excalidraw canvas").first().isVisible(), 15000), win.url())
+  }
+  await api("POST", "ops/plugin.disable", { id: "excalidraw" })
+  check("turning off Excalidraw removes File > New drawing", await until(async () => !(await drawing()), 10000))
+}
 noErrors()
 const port1 = new URL(origin).port
 await app.close()
