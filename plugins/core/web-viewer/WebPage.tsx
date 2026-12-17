@@ -20,7 +20,6 @@ import { argOf, containerById, containers, destination, keepOutside, keptOutside
 import { fallbackFor, fallsBack, guessedFor, openWebTab, useDraft } from "./drafts"
 import { markTyped } from "./history"
 import { pickElement, ShieldsButton } from "./shields"
-import { SiteInfoButton } from "./SiteInfo"
 import { LoginButton } from "./LoginFill"
 import { Start } from "./Start"
 import { openBookmark, StarButton, starOf } from "./Star"
@@ -408,7 +407,8 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   }
   const barMenu = (e: React.MouseEvent) => { if (!(e.target instanceof Element && e.target.closest("button, input, [role=listbox]"))) menuFor(() => barItems())(e) }
   return (
-    <div className={cn("relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}>
+    <div className={cn("relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
+      data-web-color={id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined}>
       <div ref={bar} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 bg-background shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
@@ -422,7 +422,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
         <AddressBar url={state.url} tab={tab} more={() => barItems()} blank={blank} draft={draft} setDraft={setDraft} inputRef={address} onGo={go} onTurn={turn} onTarget={setTarget}
           onLeave={() => { if (id) void web.go(id, "focus") }}
           lead={<ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />}
-          trail={id > 0 && onWeb ? <><SiteInfoButton id={id} url={state.url} loading={state.loading} />{state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}<LoginButton id={id} url={state.url} container={container} shown={!tabHidden} /><ShieldsButton id={id} url={state.url} loading={state.loading} /><StarButton url={state.url} title={state.title} /></> : null} />
+          trail={id > 0 && onWeb ? <>{state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}<LoginButton id={id} url={state.url} container={container} shown={!tabHidden} /><ShieldsButton id={id} url={state.url} loading={state.loading} /><StarButton url={state.url} title={state.title} /></> : null} />
         {id > 0 && <AgentChip id={id} />}
         {(state.playing || state.muted) && (
           <BarButton icon={state.muted ? VolumeX : Volume2} label={state.muted ? "Unmute tab" : "Mute tab"} onClick={() => void web.go(id, state.muted ? "unmute" : "mute")} />

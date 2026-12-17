@@ -18,7 +18,7 @@ keepAwake(300)
 
 const server = http.createServer((_req, res) => {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
-  res.end(`<!doctype html><title>Long read</title><body style="margin:0;background:#202020;color:#ddd"><p style="margin:0;padding:8px">Top line</p><div style="height:2000px"></div>`)
+  res.end(`<!doctype html><title>Long read</title><body style="margin:0;background:#202020;color:#ddd"><p style="margin:0;padding:8px;background:var(--header,transparent)">Top line</p><div style="height:2000px"></div>`)
 })
 await new Promise((ok, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", ok) })
 const SITE = `http://127.0.0.1:${server.address().port}`
@@ -66,6 +66,22 @@ const away = async () => {
 // ---------- shown: the bar above the page ----------
 await open(`view:web/${SITE}/read`)
 check("a web page under its bar", await until(async () => { const l = await look(); return l.page && l.bar === "shown" && l.page.top >= l.barBottom - 1 }, 15000), await look())
+
+const bar = win.locator("[data-web-bar]:visible")
+const color = () => bar.evaluate((el) => getComputedStyle(el).backgroundColor)
+const addressInk = () => bar.locator("[data-web-address]").evaluate((el) => getComputedStyle(el).color)
+check("a dark page flows into the bar, with a light address", await until(async () => await color() === "rgb(32, 32, 32)", 5000)
+  && await bar.evaluate((el) => getComputedStyle(el).borderBottomWidth === "0px") && await addressInk() === "rgb(255, 255, 255)", [await color(), await addressInk()])
+const changeHeader = (background) => app.evaluate(({ BaseWindow }, bg) => {
+  const w = BaseWindow.getAllWindows()[0]
+  const v = w.contentView.children.find((c) => c.webContents && c.webContents !== w.webContents && c.getVisible())
+  return v.webContents.executeJavaScript(`document.body.style.setProperty("--header", ${JSON.stringify(bg)})`)
+}, background)
+await changeHeader("#fae8ce")
+check("a light header takes precedence over the dark body, with a dark address", await until(async () => await color() === "rgb(250, 232, 206)", 5000)
+  && await addressInk() === "rgb(0, 0, 0)", [await color(), await addressInk()])
+await changeHeader("transparent")
+check("the page colour comes back when the header clears", await until(async () => await color() === "rgb(32, 32, 32)", 5000), await color())
 
 // ---------- hidden: the page fills its tab ----------
 await setting({ pageBar: "hidden" })
@@ -133,6 +149,7 @@ check("… and goes when the keyboard leaves it", await until(async () => (await
 
 // ---------- a new tab: its address to type ----------
 await open("view:web")
+check("a new tab has no site colour", await win.locator("[data-web-page][data-web-color]:visible").count() === 0)
 check("a new tab has the bar out", await until(async () => (await look()).bar === "out", 5000), await look())
 await win.keyboard.press(process.platform === "darwin" ? "Meta+W" : "Control+W")
 await wait(500)

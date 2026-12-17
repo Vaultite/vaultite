@@ -82,6 +82,13 @@ await button.click()
 const item = win.locator("[role^=menuitem]", { hasText: /^Shields for 127\.0\.0\.1/ })
 check("the menu says what was blocked and has the site's switch", await until(async () => (await item.count()) === 1, 5000)
   && (await win.getByText("1 request blocked on this page").count()) === 1, await win.locator("[role=menu]").innerText().catch(() => ""))
+check("the address keeps the star and shield without a separate site button", await win.locator("[data-web-star]").count() === 1
+  && await win.locator("[data-web-site-info]").count() === 0)
+await win.locator("[role^=menuitem]", { hasText: /^Site permissions/ }).click()
+check("Shields opens this site's permission choices", await until(async () => await win.getByText("What 127.0.0.1 may use").isVisible(), 5000)
+  && await win.locator("[role^=menuitem]", { hasText: /^Camera/ }).isVisible(), await win.locator("[role=menu]").innerText().catch(() => ""))
+await win.keyboard.press("Escape")
+await button.click()
 await item.click()
 check("Shields down: the page reloads with nothing blocked", await until(async () => open(await seen()), 10000), await seen())
 check("… the site kept in the plugin's settings", await until(() => JSON.parse(fs.readFileSync(dataFile, "utf8")).shieldsDown?.includes("127.0.0.1"), 5000),

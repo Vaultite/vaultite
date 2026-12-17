@@ -47,12 +47,41 @@ if (/^https?:/.test(location.href)) {
     const scheme = getComputedStyle(root).colorScheme
     return /dark/.test(scheme) && (!/light/.test(scheme) || matchMedia("(prefers-color-scheme: dark)").matches)
   }
+  // The bar meets the top of the page. Look past buttons and logos for a shared header colour.
+  const hex = (c) => c[3] === 255 ? "#" + Array.from(c.slice(0, 3), (v) => v.toString(16).padStart(2, "0")).join("") : ""
+  function edgeAt(x) {
+    for (let el = document.elementFromPoint(innerWidth * x, 1); el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      const color = hex(rgba(getComputedStyle(el).backgroundColor))
+      if (color) return color
+    }
+    return ""
+  }
+  function barColor() {
+    // Computed colours on a light page Chromium darkened are still light. Keep the app's dark bar there.
+    if (choice && !dark) return ""
+    const middle = edgeAt(0.5), left = edgeAt(0.2)
+    if (middle && middle === left) return middle
+    const right = edgeAt(0.8)
+    if (right && (right === middle || right === left)) return right
+    for (const meta of document.head?.querySelectorAll('meta[name="theme-color" i]') ?? []) {
+      if (meta.media && !matchMedia(meta.media).matches) continue
+      const color = hex(rgba(meta.content))
+      if (color) return color
+    }
+    return hex(rgba(getComputedStyle(document.body).backgroundColor)) || hex(rgba(getComputedStyle(document.documentElement).backgroundColor))
+  }
+  let lastColor = ""
   function check() {
-    if (!main || !choice || !document.documentElement) return
-    let d = dark
-    try { d = ownDark() } catch { return }
-    if (d !== dark) { dark = d; show() }
-    if (d !== told) { told = d; ipcRenderer.send("vaultite:darkmode:dark", d) }
+    if (!main || !document.documentElement) return
+    if (choice) {
+      let d = dark
+      try { d = ownDark() } catch { return }
+      if (d !== dark) { dark = d; show() }
+      if (d !== told) { told = d; ipcRenderer.send("vaultite:darkmode:dark", d) }
+    }
+    if (!document.body) return
+    const color = barColor()
+    if (color !== lastColor) { lastColor = color; ipcRenderer.send("vaultite:web:bar-color", color) }
   }
 
   const take = (c) => {
@@ -71,7 +100,23 @@ if (/^https?:/.test(location.href)) {
       else check()
     }
     requestAnimationFrame(first)
-    document.addEventListener("DOMContentLoaded", check, { once: true })
+    let pending = false
+    const schedule = () => {
+      if (pending) return
+      pending = true
+      setTimeout(() => requestAnimationFrame(() => { pending = false; check() }), 100)
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      const changes = new MutationObserver(schedule)
+      const theme = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-color-mode"] }
+      changes.observe(document.documentElement, theme)
+      if (document.body) changes.observe(document.body, theme)
+      if (document.head) changes.observe(document.head, { subtree: true, childList: true, attributeFilter: ["content", "media"] })
+      check()
+    }, { once: true })
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule)
+    addEventListener("resize", schedule)
+    addEventListener("pageshow", (e) => { if (e.persisted) { lastColor = ""; schedule() } })
     addEventListener("load", () => { check(); setTimeout(check, 1000) }, { once: true })
     try { navigation.addEventListener("navigatesuccess", () => requestAnimationFrame(check)) } catch { /* no Navigation API */ }
   }

@@ -168,7 +168,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
   wc.on("did-stop-loading", changed)
   // A pinch magnifies the page, as Safari's does (Electron turns it off); each new renderer is told again.
   void wc.setVisualZoomLevelLimits(1, 3).catch(() => {})
-  wc.on("did-navigate", (_e, to, code) => { p.status = code; p.sound = playback(); p.paused = false; p.typed.clear(); noteVisit(profile, to); if (!p.agent && !pageHeld(p.id)) zoomTo(p, zoomOf(hostOfUrl(to))); void wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); changed(); keepPast(p) })
+  wc.on("did-navigate", (_e, to, code) => { p.status = code; p.barColor = undefined; p.sound = playback(); p.paused = false; p.typed.clear(); noteVisit(profile, to); if (!p.agent && !pageHeld(p.id)) zoomTo(p, zoomOf(hostOfUrl(to))); void wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); changed(); keepPast(p) })
   wc.on("found-in-page", (_e, r) => tell(p.win, { type: "found", id: p.id, request: r.requestId, active: r.activeMatchOrdinal, matches: r.matches, final: r.finalUpdate }))
   // (loaded and still not told it painted, a page with no paint timing (an extension's): its canvas a moment later)
   wc.on("did-finish-load", () => {

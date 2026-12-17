@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { EyeOff, FileText, Moon, MousePointerSquareDashed, Paintbrush, Settings2, Shield, ShieldOff } from "lucide-react"
+import { EyeOff, FileText, Moon, MousePointerSquareDashed, Paintbrush, Settings2, Shield, ShieldOff, SlidersHorizontal } from "lucide-react"
 import { cell, cn, getStore, menuBelow, notify, notifyError, numberText, op, openFile, openPluginSettings, useStore, webPages, type MenuItem } from "@vaultite"
 import { BLOCKED, onSite, PRESETS, type ElementRule } from "./elements"
 import { siteName, type SiteStyle } from "./sitestyles"
@@ -131,10 +131,14 @@ export function ShieldsButton({ id, url, loading }: { id: number; url: string; l
     await tellEngine()
     reload()
   }
-  const menu = (): MenuItem[] => [
+  const menu = (at: HTMLElement): MenuItem[] => [
     { caption: true, label: !on ? "Shields are off for every site" : !up ? `Nothing is blocked on ${site}`
       : count ? `${numberText(count)} ${count === 1 ? "request" : "requests"} blocked on this page` : "Nothing blocked on this page", run: () => {} },
     on ? { label: `Shields for ${site}`, icon: Shield, checked: up, run: () => setDown(up) } : { label: "Shields", icon: Shield, checked: false, run: () => turnOn() },
+    { label: "Site permissions…", icon: SlidersHorizontal, run: () => {
+      const rect = at.getBoundingClientRect()
+      void import("./sitemenu").then((m) => m.showPermissions(id, rect))
+    } },
     ...hiddenItems(id, site, note, s.hide ?? []),
     ...styleItems(url, styles, s.unstyled ?? []),
     ...darkItems(url, s.darkPagesOff ?? []),
@@ -142,8 +146,8 @@ export function ShieldsButton({ id, url, loading }: { id: number; url: string; l
   ]
   const Icon = up ? Shield : ShieldOff
   return (
-    <button type="button" aria-label={up && count > 0 ? `Shields: ${numberText(count)} blocked` : "Shields"} aria-haspopup="menu" data-tip="Shields"
-      data-web-shields={up ? "up" : "down"} data-count={count} onClick={(e) => menuBelow(e, menu())}
+    <button type="button" aria-label={up && count > 0 ? `Shields: ${numberText(count)} blocked` : "Shields"} aria-haspopup="menu" data-tip="Shields and site permissions"
+      data-web-shields={up ? "up" : "down"} data-count={count} onClick={(e) => menuBelow(e, menu(e.currentTarget))}
       className={cn("flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] hover:bg-foreground/[0.07] hover:text-foreground",
         up ? "text-muted-foreground" : "text-tertiary")}>
       <Icon className="size-3.5" strokeWidth={2} />

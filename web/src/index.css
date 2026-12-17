@@ -311,6 +311,28 @@ html[data-over-pages] .glass-strong { background: linear-gradient(var(--popover)
 }
 /* Forced colours (Windows' contrast themes) drop box-shadows, which draw the focus rings: an outline in the system's. */
 @media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight !important; outline-offset: 1px; } }
+/* Only the page's own bars take its colour. The focused address and its suggestions keep the app's scheme. */
+@supports (color: contrast-color(white)) {
+  [data-web-color] { --page-bar: attr(data-web-color type(<color>)); }
+  [data-web-color] > :is([data-web-bar], [data-web-marks]) {
+    background-color: var(--page-bar);
+    border-bottom-width: 0;
+  }
+  [data-web-color] > [data-web-marks],
+  [data-web-color] > [data-web-bar] > :not([data-web-address-bar]),
+  [data-web-color] > [data-web-bar] > [data-web-address-bar] > :first-child:not(:has(input:focus)) {
+    --foreground: contrast-color(var(--page-bar));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 84%, var(--page-bar));
+    --card: var(--page-bar);
+    --primary: var(--foreground);
+  }
+  [data-web-color] [data-web-address-bar] > :first-child:not(:has(input:focus)) {
+    --field: color-mix(in srgb, var(--page-bar) 94%, contrast-color(var(--page-bar)));
+    --foreground: contrast-color(var(--field));
+    background-color: var(--field);
+  }
+  [data-web-color] [data-web-address]:not(:focus) { color: var(--foreground); }
+}
 /* Text on a solid named colour (`--tint`: a tab group's chip, a swatch's check): white, or near black on a light one,
    by its lightness, so every scheme's colours stay readable. */
 .on-tint { color: #fff; color: oklch(from var(--tint) clamp(0.22, (0.72 - l) * 1000, 1) 0 0); }
