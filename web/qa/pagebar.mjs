@@ -80,6 +80,9 @@ const changeHeader = (background) => app.evaluate(({ BaseWindow }, bg) => {
 await changeHeader("#fae8ce")
 check("a light header takes precedence over the dark body, with a dark address", await until(async () => await color() === "rgb(250, 232, 206)", 5000)
   && await addressInk() === "rgb(0, 0, 0)", [await color(), await addressInk()])
+await changeHeader("#737373")
+check("the address contrasts with its lighter field on a mid-grey bar", await until(async () => await color() === "rgb(115, 115, 115)", 5000)
+  && await addressInk() === "rgb(0, 0, 0)", [await color(), await addressInk()])
 await changeHeader("transparent")
 check("the page colour comes back when the header clears", await until(async () => await color() === "rgb(32, 32, 32)", 5000), await color())
 

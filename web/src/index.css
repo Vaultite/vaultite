@@ -321,15 +321,14 @@ html[data-over-pages] .glass-strong { background: linear-gradient(var(--popover)
   [data-web-color] > [data-web-marks],
   [data-web-color] > [data-web-bar] > :not([data-web-address-bar]),
   [data-web-color] > [data-web-bar] > [data-web-address-bar] > :first-child:not(:has(input:focus)) {
-    --foreground: contrast-color(var(--page-bar));
+    --foreground: contrast-color(var(--address-fill, var(--page-bar)));
     --muted-foreground: color-mix(in srgb, var(--foreground) 84%, var(--page-bar));
     --card: var(--page-bar);
     --primary: var(--foreground);
   }
   [data-web-color] [data-web-address-bar] > :first-child:not(:has(input:focus)) {
-    --field: color-mix(in srgb, var(--page-bar) 94%, contrast-color(var(--page-bar)));
-    --foreground: contrast-color(var(--field));
-    background-color: var(--field);
+    --address-fill: color-mix(in srgb, var(--page-bar) 94%, contrast-color(var(--page-bar)));
+    background-color: var(--address-fill);
   }
   [data-web-color] [data-web-address]:not(:focus) { color: var(--foreground); }
 }
