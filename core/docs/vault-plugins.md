@@ -170,6 +170,10 @@ in a sheet guards what isn't saved with `useSheetGuard(() => lines)`.
   its own. `ctx.place` is "page", "sheet" or "print"; an item added to `note.end` with `print: true` is in an exported
   PDF too. `noteTop` and `noteEnd`, the earlier names, still work: `add["note.top"]` after the properties (its `sort`
   counted from them) and `add["note.end"]`.
+- `namedIcon(name)` accepts vault image paths and light/dark pairs (`vau docs app`). Use
+  `<IconSlot icon={Icon} className="size-4" />` from `@vaultite` for a changing icon. Key the row by the
+  item to keep its last mark until the replacement loads. Set `surface="dark"` or `surface="light"` for
+  a fixed background. Otherwise it follows the window.
 - `fileIcons: (store) => ({ [path]: { icon: "user", image: { path: "People/Portraits/Alice Park.jpg", round: true } } })` gives files an
   icon, or a picture, an image file in the vault (never an address), drawn wherever the app draws a file's icon (the
   tree, tabs, lists, backlinks, its title) and before links to it; `<FileGlyph path={path} />` draws a file's in rows of

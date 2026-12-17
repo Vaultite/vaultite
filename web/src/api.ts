@@ -69,6 +69,7 @@ export { moves } from "@/core/animation"
 /** FLIP: an element laid out in its new place glides there from where it was (nothing when things are kept still). */
 export { slideFrom } from "@/core/animation"
 export { pickIcon } from "@/core/iconask"
+export { IconSlot } from "@/core/imageicon"
 export { BrandIcon, GitHubIcon } from "@/core/icons"
 export { agentNamed } from "@/core/knownagents"
 // The tabs and splits as a whole (Workspaces keeps one per workspace).

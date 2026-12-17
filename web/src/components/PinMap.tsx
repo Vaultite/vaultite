@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { useEffect, useRef } from "react"
 import { useNearScreen } from "@/core/near"
 import { partRoot } from "@/core/roots"
@@ -55,13 +56,24 @@ function pinElement(it: Item) {
   const colors = new Set(it.pins.map((p) => p.color ?? DEFAULT_COLOR))
   const dot = el("span", one ? "nm-dot" : "nm-dot nm-group", one ? undefined : String(it.pins.length))
   dot.style.setProperty("--c", colors.size === 1 ? [...colors][0] : DEFAULT_COLOR)
-  const Icon = one?.icon ? namedIcon(one.icon) : null
-  if (Icon) { dot.classList.add("nm-has-icon"); partRoot(dot).render(<Icon className="size-3.5" strokeWidth={2.5} />) }
+  let root: ReturnType<typeof partRoot> | undefined
+  let last: string | undefined
+  const update = (name?: string) => {
+    if (last === name) return
+    last = name
+    const Icon = namedIcon(name)
+    dot.classList.toggle("nm-has-icon", !!Icon)
+    if (Icon) {
+      root ??= partRoot(dot)
+      root.render(<IconSlot icon={Icon} surface="dark" className="size-3.5" strokeWidth={2.5} />)
+    } else root?.render(null)
+  }
+  update(one?.icon)
   b.append(dot, el("span", "nm-label", one ? one.title : `${it.pins.length} places`))
   b.setAttribute("aria-label", one ? one.title : `${it.pins.length} places: ${it.pins.map((p) => p.title).join(", ")}`)
   b.dataset.pin = one ? one.id : ""
   if (one) b.dataset.opens = ""
-  return b
+  return { node: b, update, dispose: () => root?.unmount() }
 }
 
 function popupContent(it: Item, onOpen: (id: string, newTab: boolean) => void, close: () => void) {
@@ -113,17 +125,21 @@ export default function PinMap({ pins, onOpen, onFail, zoom }: {
     const { map } = started
     mapRef.current = map
 
-    const markers = new Map<string, Marker>()
+    const markers = new Map<string, ReturnType<typeof pinElement> & { marker: Marker }>()
     let popup: maplibregl.Popup | null = null
     const closePopup = () => { popup?.remove(); popup = null }
     const render = () => {
       const items = cluster(map, live.current.pins)
       const keep = new Set(items.map((i) => i.key))
-      for (const [k, m] of markers) if (!keep.has(k)) { m.remove(); markers.delete(k) }
+      for (const [k, m] of markers) if (!keep.has(k)) { m.dispose(); m.marker.remove(); markers.delete(k) }
       for (const it of items) {
         const known = markers.get(it.key)
-        if (known) { known.setLngLat([it.lon, it.lat]); continue }
-        const node = pinElement(it)
+        if (known) {
+          known.marker.setLngLat([it.lon, it.lat])
+          if (it.pins.length === 1) known.update(it.pins[0].icon)
+          continue
+        }
+        const pin = pinElement(it), { node } = pin
         node.addEventListener("click", (e) => {
           e.stopPropagation()
           closePopup()
@@ -137,12 +153,16 @@ export default function PinMap({ pins, onOpen, onFail, zoom }: {
           popup = new maplibregl.Popup({ closeButton: false, className: "nm-popup", maxWidth: "280px", offset: 18 })
             .setLngLat([it.lon, it.lat]).setDOMContent(popupContent(it, live.current.onOpen, closePopup)).addTo(map)
         })
-        markers.set(it.key, new maplibregl.Marker({ element: node, anchor: "center" }).setLngLat([it.lon, it.lat]).addTo(map))
+        const marker = new maplibregl.Marker({ element: node, anchor: "center" }).setLngLat([it.lon, it.lat]).addTo(map)
+        markers.set(it.key, { ...pin, marker })
       }
     }
     map.on("zoomend", render)
     map.on("resize", render)
-    return () => { started.stop(); mapRef.current = null; redraw.current = null }
+    return () => {
+      started.stop(); mapRef.current = null; redraw.current = null
+      for (const pin of markers.values()) pin.dispose()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the map is made once; it reads pins and callbacks through live
   }, [near])
 

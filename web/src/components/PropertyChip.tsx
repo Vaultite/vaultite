@@ -1,3 +1,5 @@
+import { pickIcon } from "@/core/iconask"
+import { IconSlot } from "@/core/imageicon"
 import { useState, type MouseEvent } from "react"
 import { refuse } from "@/core/animation"
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CircleDashed, CircleHelp, Plus, X, type LucideIcon } from "lucide-react"
@@ -93,7 +95,7 @@ export function PropertyChip(p: ChipProps) {
   if (place === "status") {
     return (
       <button {...attrs} data-tip-side="top" className="flex h-6 cursor-pointer items-center gap-1 rounded-[5px] px-1.5 hover:bg-foreground/[0.06] hover:text-foreground">
-        <Icon className="size-3.5" strokeWidth={2.25} style={o ? { color: o.color } : undefined} />
+        <IconSlot icon={Icon} className="size-3.5" strokeWidth={2.25} style={o ? { color: o.color } : undefined} />
         <span>{o?.label ?? unset}</span>
       </button>
     )
@@ -106,7 +108,7 @@ export function PropertyChip(p: ChipProps) {
           : "-my-1.5 h-11 px-1 text-[13px] active:opacity-50 md:h-8 md:my-0 md:rounded-[6px] md:px-1.5 md:hover:bg-foreground/[0.06]",
         o ? "" : "justify-center text-muted-foreground hover:text-foreground", !o && (bar ? "w-7 px-0" : "w-11 md:w-8"))}
       style={o ? { color: o.color } : undefined}>
-      <Icon className={bar ? "size-3.5" : "size-4"} strokeWidth={2.25} />
+      <IconSlot icon={Icon} className={bar ? "size-3.5" : "size-4"} strokeWidth={2.25} />
       {o && <span>{o.label}</span>}
     </button>
   )
@@ -176,7 +178,7 @@ export function ChipValuesEditor({ values: saved, onChange: save, label = "Value
               <button type="button" onClick={() => setOpen(unfolded ? null : i)} aria-expanded={unfolded} aria-label={`${chipLabel(v)}: colour, icon and line`}
                 className="flex shrink-0 cursor-pointer items-center gap-0.5 rounded-[6px] py-1 pr-0.5 pl-1 hover:bg-foreground/[0.06]">
                 {unfolded ? <ChevronDown className="size-3.5 text-tertiary" strokeWidth={2.5} /> : <ChevronRight className="size-3.5 text-tertiary" strokeWidth={2.5} />}
-                <Icon className="size-4" strokeWidth={2.25} style={{ color: tintOf(v.tint) ?? "var(--muted-foreground)" }} />
+                <IconSlot icon={Icon} className="size-4" strokeWidth={2.25} style={{ color: tintOf(v.tint) ?? "var(--muted-foreground)" }} />
               </button>
               <Text value={v.label ?? ""} placeholder={capitalize(v.value)} label="Label" set={(s) => put(i, { label: s })} className="flex-1" />
               <Text value={v.value} label="Value written in the file" set={(s) => put(i, { value: s })} check={taken(i)} className="w-24 font-mono md:w-28 md:text-[13px]" />
@@ -207,6 +209,10 @@ function ValueDetails({ v, put }: { v: ChipValue; put: (x: Partial<ChipValue>) =
             style={{ background: `var(--${t})` }} />
         ))}
       </div>
+      <button type="button" className="min-h-11 cursor-pointer text-sm font-medium text-primary hover:underline md:min-h-7"
+        onClick={() => pickIcon({ title: `${chipLabel(v)} icon`, imageFor: "", current: v.icon, onPick: (icon) => put({ icon }) })}>
+        Browse all icons and images
+      </button>
       <div role="radiogroup" aria-label="Icon" className="flex flex-wrap gap-0.5">
         {iconChoices().map(([n, I]) => {
           const on = namedIcon(v.icon) === I

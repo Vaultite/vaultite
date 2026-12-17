@@ -7,6 +7,7 @@ import { setAsideWorkspaces, workspaces, wsDir } from "./lib/wsfiles.mjs"
 const { args: [B, VAULT], browser, check, watch, done } = await qa(import.meta.url)
 const api = apiAt(B, { "X-Vaultite-Client": "app/qa" })
 
+const appearance = await api("GET", "config/appearance")
 const PLUGINS = path.join(VAULT, ".vaultite/plugins.json")
 const pluginsBefore = readFileSync(PLUGINS, "utf8")
 const putBack = setAsideWorkspaces(B)
@@ -123,8 +124,8 @@ try {
   await page.locator(GRID).waitFor({ state: "detached" })
   check("reuse the square vault image with no additional upload", uploads === 1 && workspaces(B)[0]?.icon === icon)
 
-  const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"))
-  const shade = dark ? "black" : "white"
+  const onDark = await page.evaluate(() => document.documentElement.classList.contains("dark"))
+  const shade = onDark ? "black" : "white"
   const mark = "Qa ws mark.svg"
   writeFileSync(path.join(VAULT, mark), `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="${shade}"/></svg>`)
   const changed = await apiAt(B)("POST", "ops/workspace.look", { n: 1, icon: "image:" + mark, tint: "teal" })
@@ -132,6 +133,52 @@ try {
   await page.waitForSelector(`${SWITCHER} [data-workspace-icon="image:${mark}"]`)
   const restored = await api("POST", "ops/workspace.look", { n: 1, icon: "book-open", clear: ["tint"] })
   check("named icon follows the theme", restored.warnings?.length === 0, restored)
+
+  const dark = "Qa night mark.svg"
+  const writeMark = (body) => writeFileSync(path.join(VAULT, dark), body)
+  const circle = (color) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="11" fill="${color}"/></svg>`
+  const shown = page.locator(`${SWITCHER} image[visibility=visible]`)
+  const visible = (file) => until(async () => (await shown.getAttribute("href"))?.includes(encodeURIComponent(file)), 5000)
+  const light = icon.slice(6)
+  const pair = `${icon} | ${dark}`
+  await api("POST", "ops/settings.set", { name: "appearance", values: { theme: "system", scheme: "default" } })
+  await page.emulateMedia({ colorScheme: "dark" })
+  await api("PUT", "workspaces/1", { icon: pair })
+  check("icon: missing dark mark uses light", await until(async () =>
+    await page.locator(SWITCHER + " [data-workspace-icon]").getAttribute("data-workspace-icon") === pair && await visible(light), 5000))
+  const gate = Promise.withResolvers()
+  await page.route("**/api/raw/*mark.svg*", async (route) => { await gate.promise; await route.continue() })
+  try {
+    writeMark(circle("white"))
+    await page.locator(SWITCHER + " image[visibility=hidden]").waitFor({ state: "attached", timeout: 8000 })
+    check("icon: the loaded image stays visible while its replacement is pending", await visible(light))
+  } finally { gate.resolve() }
+  await page.unrouteAll({ behavior: "wait" })
+  check("icon: late arrival paints without another settings change", await visible(dark))
+  const paired = await apiAt(B)("POST", "ops/workspace.look", { n: 1, icon: pair })
+  check("agent accepts a pair and checks the white mark on the dark sidebar", paired.icon === pair && paired.warnings?.length === 0, paired)
+  const broken = page.waitForResponse((r) => r.url().includes("mark.svg"))
+  writeMark("broken")
+  await broken
+  check("icon: unreadable variant falls back to the other", await visible(light))
+  writeMark(circle("yellow"))
+  check("icon: repaired in place", await visible(dark))
+  await page.emulateMedia({ colorScheme: "light" })
+  check("icon: system theme change", await visible(light))
+  await open()
+  await library("Images").click()
+  check("icon: both variants open for editing", await page.getByLabel("Light and dark images").isChecked())
+  await library("Dark").click()
+  const tile = page.locator(GRID).getByRole("option", { name: dark, exact: true })
+  await tile.scrollIntoViewIfNeeded()
+  const before = await tile.locator("img").getAttribute("src")
+  writeMark(circle("green"))
+  check("icon: the picker follows edits", await until(async () => await tile.locator("img").getAttribute("src") !== before, 5000))
+  await tile.click()
+  await library("Use for dark").click()
+  await confirmIcon.click()
+  await page.locator(GRID).waitFor({ state: "detached" })
+  check("icon: both paths round trip without an upload", uploads === 1 && workspaces(B)[0]?.icon === pair)
   await api("POST", "ops/settings.set", { name: "appearance", values: { iconPickerEmoji: false } })
   await until(() => page.evaluate(() => JSON.parse(localStorage.getItem("vaultite.prefs") ?? "{}").iconPickerEmoji === false), 5000)
   await open()
@@ -141,7 +188,7 @@ try {
   check("… and without it, none", (await glyphs()).length === 0 && /No icon matches/.test(await page.innerText("[role=dialog]")))
   await page.keyboard.press("Escape")
 } finally {
-  await api("POST", "ops/settings.set", { name: "appearance", values: { iconPickerEmoji: null } }).catch(() => {})
+  await api("PUT", "config/appearance", appearance).catch(() => {})
   writeFileSync(PLUGINS, pluginsBefore)
   putBack()
 }

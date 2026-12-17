@@ -559,7 +559,7 @@ export type SidebarSetup = { get: () => Sidebars | null; set: (next: Sidebars) =
 /** A workspace as other plugins see it: its number, its name (or "Workspace 2") and the places its tabs show (tab
  *  targets: "view:terminal/abc", "file:Notes/Idea.md"). */
 export type WorkspaceInfo = { n: number; label: string; places: string[]
-  /** Its icon (a Lucide name or an emoji) and tint (a named colour), as its number shows; the container its web pages
+  /** Its icon (a Lucide name, emoji or vault image) and tint (a named colour), as its number shows; the container its web pages
    *  open in (one of `containers`), when it has one. */
   icon?: string; tint?: Color; container?: string }
 /** Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's. */

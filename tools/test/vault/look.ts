@@ -12,6 +12,12 @@ export async function workspaceLook({ api, check, readWs, write, WS_DIR, clearWs
     const [status] = await look(bad)
     check("workspace: reject a bad look without writing", status === 400 && readWs().workspaces[8].icon === "origami", [bad, status])
   }
+  write("Day.svg", "<svg/>")
+  const [missing, problem] = await look({ icon: "image:Day.svg | Night.svg" })
+  check("workspace: validate the second image too", missing === 400 && JSON.stringify(problem).includes("Night.svg"), problem)
+  write("Night.svg", "<svg/>")
+  const pair = await vau("workspace", "look", "9", "--icon", "image:Day.svg | Night.svg")
+  check("workspace: set an image pair from the CLI", pair.code === 0 && readWs().workspaces[8].icon === "image:Day.svg | Night.svg", pair)
   await concurrent(api, check, readWs)
   write(`${WS_DIR}/9.json`, JSON.stringify({ icon: "image:Lost.png", tint: "typo" }))
   const [, listed] = await api("POST", "ops/workspace.list", {})

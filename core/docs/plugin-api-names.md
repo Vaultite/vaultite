@@ -338,6 +338,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `iconAt(path)`: A vault file's icon as the tree draws it, by its path (a note, an image, a recording...).
 - `iconNamed(name)`: An icon a plugin adds by name (`icons` in its definition), on or off: a file's `icon: claude`, Terminal's Claude sessions.
 - `iconOf(f?)`: A file's own icon (its `icon:`), or the icon of the plugin that brought it, or of the plugin whose kind of file it is (a dashboard's, a person's), or the core's for its own kind (Me), if any.
+- `IconSlot({ icon, surface, fallback, … })`: Keep the last icon while the next loads, following the applied theme unless given a fixed surface.
 - `inArchive(rel)`: Whether a path is inside an archive folder (People/.archive/Kai.md): such a file is archived, key or not.
 - `INCOMING`: The key of what comes in from elsewhere: a gap where it would land, drawn by its list (its `[data-slide]` element, absolutely placed or last in the list; sized like the list's own unless…
 - `ink(color)`: A colour token as text: its lightness held where it reads on a card (--ink-l in index.css; a class is `text-ink-(--red)`).
@@ -434,7 +435,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `moveManyInto(paths, folder, { before, reveal }?)`: Move several files and folders into a folder, then one toast with Undo for all of them.
 - `moves()`: Whether things move: nothing asks for stillness, and Web Animations are there.
 - `mutate(f)`: Change the store optimistically, after a write: f returns a new store, with new objects where it changed (never one changed in place: the store's objects are also the server's last state, which…
-- `namedIcon(name?)`: An icon by its name (`dumbbell`): one of ICONS, one a plugin adds, any other of Lucide's, or an emoji; null for none.
+- `namedIcon(name?)`: An icon by its name (`dumbbell`): one of ICONS, one a plugin adds, any other of Lucide's, an emoji or a vault image; null for none.
 - `navClicks(dir, pane?)`
 - `navigate(dir)`: Back (-1) or forward (1) in the focused pane's history.
 - `navigateInNewTab(dir, { pane, front }?)`
@@ -563,7 +564,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `PhoneSync`
 - `phoneVoiceNote()`: Open the iPhone app's own voice note (a widget's `vaultite://record`: App/VoiceNote.swift): Capacitor hands an address it doesn't serve to the system, which gives it back to the app.
 - `phrase(text)`
-- `pickIcon(a)`: Ask the user for an icon: `onPick` gets its name (`guitar`), the emoji or `image:<vault path>`; `onClose` runs as it closes, picked or not.
+- `pickIcon(a)`: Ask the user for an icon: `onPick` gets its name (`guitar`), the emoji or `image:<light path> | <dark path>` (dark optional); `onClose` runs as it closes, picked or not.
 - `Picture({ width, height, className, children })`
 - `PIN_SEARCH`: A search pinned: "search:<query>".
 - `PIN_VIEW`: A view pinned, as a tab's target: "view:<name>" or "view:<name>/<arg>" (view:web/<address>: a web page).
@@ -1033,6 +1034,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `hostOps(vault, host)`: The App gives its vault's plugins operations and events (core/app.ts).
 - `htmlToMarkdown(html, media?)`: HTML as Markdown, as a paste into a note makes it (core/htmlmd.ts); loaded when first asked, as turndown is heavy.
 - `HTTPError`
+- `iconImages(name?)`
 - `inDesktop()`
 - `isColor(c)`
 - `isFileTarget(to)`
@@ -1065,6 +1067,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `mergeText(base, a, b, aWins, aFirst?)`: 3-way merge by line.
 - `movedFilePanels(s, src, dst)`: The setup with file (or folder) `src`'s panels following its move; `dst` null: it's gone, and they with it.
 - `moveFile(ctx, from, to)`
+- `moveIcon(name, moved)`
 - `nodeId(n)`: The id a version has: a hash of everything else in it, so two devices that make the same merge agree on it.
 - `noDesktop()`
 - `NOT_THE_USER`: Why a caller may not answer for the user, as its refusal says.

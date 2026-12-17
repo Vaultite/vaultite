@@ -1,3 +1,4 @@
+import { IconSlot } from "@/core/imageicon"
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from "react"
 import {
   Archive, ArrowUpNarrowWide, Bot, ChevronRight, ChevronsDownUp, ChevronsUpDown, Ellipsis, FileBraces, FileInput, FilePlus, FileText, Folder,
@@ -764,7 +765,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
   const archived = !!n.file?.archived || archives(n.path)
   const pad = (compact ? 1.5 : 1) + depth * indent
   const field = useRef<HTMLInputElement>(null), picking = useRef(false)
-  const renamingIcon = renaming && <Icon className={cn("shrink-0 text-muted-foreground", compact ? "size-[15px]" : "size-[18px]")} strokeWidth={2} />
+  const renamingIcon = renaming && <IconSlot icon={Icon} className={cn("shrink-0 text-muted-foreground", compact ? "size-[15px]" : "size-[18px]")} strokeWidth={2} />
   const click = (e: MouseEvent) => {
     if (selectClick(e, SELECT, n.path, currentFile())) return
     if (n.folder) return rows.opened.toggle(n.path)
@@ -807,7 +808,7 @@ const TreeRow = memo(function TreeRow({ n, depth, pos, size, index, rows, isOpen
               ? <ChevronRight className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--motion-fast)", isOpen && "rotate-90")} strokeWidth={2.5} />
               : <span className="w-3.5 shrink-0" />}
             {decor?.before?.length ? <RowNodes nodes={decor.before} />
-              : fileIcons && <Icon className={cn("shrink-0", compact ? "size-[15px]" : "size-[18px]", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
+              : fileIcons && <IconSlot icon={Icon} className={cn("shrink-0", compact ? "size-[15px]" : "size-[18px]", !tint && "text-muted-foreground")} strokeWidth={2} style={tint ? { color: tint } : undefined} />}
             <span {...partProps(decor?.name)} className={cn(decor?.name?.className, "min-w-0 flex-1", compact ? "truncate" : "py-2.5 leading-[22px] break-words", faint && "text-muted-foreground")}>{n.name}</span>
             {!!decor?.after?.length && <RowNodes nodes={decor.after} />}
             {mark && <span data-file-mark data-tip={mark.tip} className={cn("shrink-0 tabular-nums", compact ? "text-[11px]" : "text-[13px]",
