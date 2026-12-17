@@ -220,11 +220,11 @@ try {
   const row = (label) => page.locator("[data-tabs-panel] [data-open-tab]", { hasText: label }).first()
   const sh = await row("Start here").boundingBox()
   release = await hold(row("Lighthouse"), sh.x + sh.width / 2, sh.y + sh.height * 0.8)
-  const moving = await page.locator("[data-tabs-panel] [data-slide] [data-open-tab]", { hasText: "Lighthouse" }).first().evaluate(async (e) => {
-    await new Promise((r) => setTimeout(r, 400))
-    const box = e.parentElement, set = box.dataset.lineOf, line = set && box.parentElement.querySelector(`:scope > [data-group-line="${set}"]`), r = box.getBoundingClientRect()
+  const making = () => page.locator("[data-tabs-panel] [data-slide] [data-open-tab]", { hasText: "Lighthouse" }).first().evaluate((e) => {
+    const box = e.closest("[data-slide]"), set = box.dataset.lineOf, line = set && box.parentElement.querySelector(`:scope > [data-group-line="${set}"]`), r = box.getBoundingClientRect()
     return { moved: !!box.style.transform, rail: !!line && line.getBoundingClientRect().bottom > r.top + r.height / 2 }
   }, null, { timeout: 10_000 }).catch(() => null)
+  const moving = (await until(async () => { const m = await making(); return m?.moved && m.rail ? m : null }, 3000)) ?? (await making())
   check("in the panel too: dragged over a group's last row, the rows make way, the group's line beside it", moving?.moved && moving.rail, moving)
   await page.screenshot({ path: `${OUT}vertical-dragging.png`, clip: { x: 0, y: 0, width: 360, height: 400 } })
   await release()
