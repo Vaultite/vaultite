@@ -96,9 +96,9 @@ function Phone() {
 
   const open = async (url: string) => {
     setOpening(url); setError(null)
-    const r = await phoneApp!.probe({ url }).catch((e: Error) => ({ ok: false, error: e.message }))
+    const r = await phoneApp!.probe({ url }).catch((e: Error) => ({ ok: false, signin: false, error: e.message }))
     if (r.ok) {
-      setTimeout(() => { setOpening(null); setError({ url, text: "It answered, but its page didn't load" }) }, 15_000)
+      if (!r.signin) setTimeout(() => { setOpening(null); setError({ url, text: "It answered, but its page didn't load" }) }, 15_000)
       return phoneApp!.open({ url }).catch((e: Error) => { setOpening(null); setError({ url, text: plainText(e) }) })
     }
     setOpening(null)
@@ -148,7 +148,7 @@ function Phone() {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[17px]">{s.name}</span>
                     <span className="truncate text-[13px] text-muted-foreground">{new URL(s.url).host}</span>
-                    {error?.url === s.url && <span role="alert" className="text-[13px] text-destructive">{error.text}. Is Tailscale on and the server awake?</span>}
+                    {error?.url === s.url && <span role="alert" className="text-[13px] text-destructive">{error.text}. Is the server awake, and Tailscale on for a tailnet address?</span>}
                   </span>
                   {opening === s.url && <LoaderCircle className="size-5 shrink-0 animate-spin text-muted-foreground" strokeWidth={2} />}
                 </button>
@@ -179,7 +179,7 @@ function Phone() {
           </form>
           {error && !error.url && <p role="alert" className="px-4 pt-1.5 text-[13px] text-destructive">{error.text}</p>}
           <p className="px-4 pt-1.5 text-[13px] text-muted-foreground">
-            Vaultite runs on your machine. Serve it on your tailnet (Tailscale Serve), turn on Tailscale on this {phoneName}, and add its address.
+            Vaultite runs on your machine. Serve it on your tailnet (Tailscale Serve) and turn on Tailscale on this {phoneName}, or put it behind a sign-in proxy of your own (https); then add its address. A proxy's sign-in opens here when it asks.
           </p>
         </section>
       )}

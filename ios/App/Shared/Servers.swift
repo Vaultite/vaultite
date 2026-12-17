@@ -17,6 +17,21 @@ enum Servers {
         return .standard
     }()
 
+    /// The servers' cookies (a sign-in proxy's session, SignIn.swift): the app group's, so the share extension has them.
+    static let cookies: HTTPCookieStorage = {
+        if let group = Bundle.main.object(forInfoDictionaryKey: "VaultiteAppGroup") as? String, !group.isEmpty {
+            return HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: group)
+        }
+        return .shared
+    }()
+
+    /// What asks the servers' API from here, with their cookies.
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.httpCookieStorage = cookies
+        return URLSession(configuration: c)
+    }()
+
     static var list: [Server] {
         get { defaults.data(forKey: "servers").flatMap { try? JSONDecoder().decode([Server].self, from: $0) } ?? [] }
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "servers") }
@@ -67,7 +82,7 @@ enum Servers {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         let answer = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if !(200..<300).contains(status) { throw Failure(answer["error"] as? String ?? "The server answered \(status)", status: status) }
@@ -88,7 +103,7 @@ enum Servers {
         request.httpMethod = "POST"
         if let client { request.setValue(client, forHTTPHeaderField: "X-Vaultite-Client") }
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        let (data, response) = try await URLSession.shared.upload(for: request, fromFile: file)
+        let (data, response) = try await session.upload(for: request, fromFile: file)
         let answer = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if !(200..<300).contains(status) { throw Failure(answer["error"] as? String ?? "The server answered \(status)", status: status) }

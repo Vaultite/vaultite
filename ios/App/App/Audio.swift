@@ -201,7 +201,7 @@ final class Audio: NSObject {
     private func start(at t: Double?) {
         guard let path, let remote else { return }
         let url = Downloads.shared.file(for: path) ?? remote
-        let item = AVPlayerItem(url: url)
+        let item = AVPlayerItem(asset: AVURLAsset(url: url, options: [AVURLAssetHTTPCookiesKey: Servers.cookies.cookies(for: url) ?? []]))
         // Low-bitrate speech is a few MB an hour: minutes ahead ride out a dead zone on a walk.
         item.preferredForwardBufferDuration = 600
         pendingSeek = (t ?? 0) > 0 ? t : nil

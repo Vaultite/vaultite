@@ -22,7 +22,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
   GHCR.
 - A sign-in proxy of your own (Pangolin with Pocket ID, Authelia) can know you as the owner instead of Tailscale: set
   `signin` in data/config.json (its host, header and your sign-in), off until then. Machines and sync reach a machine
-  behind one by its https address, with a token per machine.
+  behind one by its https address, with a token per machine, and the phone and desktop apps add its https address and
+  sign in through it in a sheet or window naming the site (not with passkeys, which apps can't use there).
 - The server stays quiet on a vault with symlinks to folders outside it: each link's folder is watched, so requests
   no longer read the whole vault each time (a core's worth of CPU on a vault of 40,000 files). The menu bar's checks, a
   turned-off Companion's socket and the inbox's decisions no longer read the vault either.

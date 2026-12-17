@@ -24,20 +24,21 @@ class AppViewController: CAPBridgeViewController {
         _ = LocalStore.shared // (its network monitor knows the path by the time a page asks)
         // A server's page that doesn't load (unreachable, or reloaded after iOS ended the page in the background) opens
         // the offline app on its vault's copy, else goes back to the first screen, saying why, instead of a blank screen.
-        if let webView, let local = bridge?.config.localURL {
-            let fallback = LoadFallback(inner: webView.navigationDelegate) { [weak webView] failed, why in
+        if let webView {
+            let fallback = LoadFallback(inner: webView.navigationDelegate) { [weak self, weak webView] failed, why in
                 if let vault = LocalStore.vault(for: failed), LocalStore.hasCopy(vault), let url = LocalStore.offlineURL(vault) {
                     LocalStore.offlineVault = vault
                     _ = webView?.load(URLRequest(url: url))
                     return
                 }
-                var to = URLComponents(url: local.appendingPathComponent("phone.html"), resolvingAgainstBaseURL: false)
-                to?.queryItems = [URLQueryItem(name: "failed", value: failed), URLQueryItem(name: "why", value: why)]
-                if let url = to?.url { _ = webView?.load(URLRequest(url: url)) }
+                self?.firstScreen([URLQueryItem(name: "failed", value: failed), URLQueryItem(name: "why", value: why)])
             }
+            fallback.settled = { [weak self] in self?.shell.loading = nil }
+            fallback.refused = { [weak self] server in self?.signIn(server) }
             webView.navigationDelegate = fallback
             self.fallback = fallback
         }
+        shell.asksSignIn = { [weak self] server in self?.signIn(server) }
         // What the audio playing here does, told to the page (plugins/core/player/native.ts), whichever page it is now.
         Audio.shared.tell = { [weak self] state in
             guard let data = try? JSONSerialization.data(withJSONObject: state), let json = String(data: data, encoding: .utf8) else { return }
@@ -88,6 +89,32 @@ class AppViewController: CAPBridgeViewController {
         }
     }
 
+    private func firstScreen(_ query: [URLQueryItem]) {
+        guard let local = bridge?.config.localURL else { return }
+        var to = URLComponents(url: local.appendingPathComponent("phone.html"), resolvingAgainstBaseURL: false)
+        to?.queryItems = query
+        if let url = to?.url { _ = webView?.load(URLRequest(url: url)) }
+    }
+
+    /// A server's sign-in proxy asks for a sign-in (SignIn.swift): in its sheet, then the server's app, or back to the
+    /// first screen.
+    private func signIn(_ server: String) {
+        guard presentedViewController == nil, let url = URL(string: server) else { return }
+        let sheet = SignInSheet(server: url) { [weak self] done in
+            guard let self else { return }
+            switch done {
+            case .signedIn:
+                Servers.keepCookies()
+                _ = self.webView?.load(URLRequest(url: url))
+            case .cancelled: self.firstScreen([URLQueryItem(name: "pick", value: nil)])
+            case .stopped(let why): self.firstScreen([URLQueryItem(name: "failed", value: server), URLQueryItem(name: "why", value: why)])
+            }
+        }
+        let bar = UINavigationController(rootViewController: sheet)
+        bar.isModalInPresentation = true
+        present(bar, animated: true)
+    }
+
     private func record() {
         if presentedViewController is UIHostingController<VoiceNoteView> { return }
         presentedViewController?.dismiss(animated: false)
@@ -119,7 +146,32 @@ final class LoadFallback: NSObject, WKNavigationDelegate {
         inner?.responds(to: aSelector) == true ? inner : super.forwardingTarget(for: aSelector)
     }
 
+    /// The page's load is in, or gone (ShellPlugin's `loading`).
+    var settled: (() -> Void)?
+    /// A server refused the page over https (401, 403): its sign-in proxy's own page, shown in the sign-in's sheet.
+    var refused: ((String) -> Void)?
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        settled?()
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        inner?.webView?(webView, didFinish: navigation)
+        if let url = webView.url, Servers.knows(url) { Servers.keepCookies() }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame, let http = navigationResponse.response as? HTTPURLResponse, http.statusCode == 401 || http.statusCode == 403,
+           let url = http.url, url.scheme == "https", let server = Servers.of(url) {
+            decisionHandler(.cancel)
+            refused?(server.url)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        settled?()
         inner?.webView?(webView, didFailProvisionalNavigation: navigation, withError: error)
         let e = error as NSError
         // (-999: another load took over; WebKit's 102: a download or a link handed to another app)

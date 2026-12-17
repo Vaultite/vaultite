@@ -1,7 +1,7 @@
 import crypto from "node:crypto"
 import { z } from "zod"
 import os from "node:os"
-import { API_VERSION, APP_VERSION, bullets, HTTPError, inDesktop, LOADED, localDate, logger, noDesktop, MACHINE_CLIENT, peerToken, Plugin, replyWithin, reply, running, section, Text, trustedPeer } from "../../../core/plugins.ts"
+import { API_VERSION, APP_VERSION, bullets, HTTPError, inDesktop, LOADED, localDate, logger, noDesktop, MACHINE_CLIENT, peerCall, Plugin, replyWithin, reply, running, section, Text, trustedPeer } from "../../../core/plugins.ts"
 import { dialIn, type DialEntry, Entries } from "./dial.ts"
 import { shareKept } from "./kept.ts"
 import { alerts, duration, EVERY, KEEP_DAYS, machineNow, type Now, report, reportText, sample, SampleRow, watch, type Report, type Sample } from "./health.ts"
@@ -91,7 +91,8 @@ async function probeDirect(m: DialEntry, own: string): Promise<Probed> {
       vault: s.vault || undefined, desktop: s.desktop, standalone: s.standalone, cores: s.cores, load: s.load, memory: s.memory, display: s.display } }
   }
   try {
-    const r = await fetch(`${m.url}/api/machines/self`, { headers: { ...MACHINE_CLIENT, ...peerToken(m.url) }, signal: AbortSignal.timeout(3000) })
+    const ask = peerCall(m.url, "machines/self")
+    const r = await fetch(ask.at, { headers: { ...MACHINE_CLIENT, ...ask.headers }, signal: AbortSignal.timeout(3000) })
     if (!r.ok) return { machine: { ...m, online: false, self: false, error: `answered ${r.status}` } }
     const { instance, dialed, ...s } = SELF.parse(await r.json())
     if (instance === INSTANCE) knownOwn.add(m.url)
@@ -172,6 +173,10 @@ plugin.provide("machines:writer", async () => {
 
 plugin.route("GET", "machines", () => machines())
 plugin.route("GET", "machines/self", () => self())
+plugin.route("GET", "peer/machines/self", async (req) => {
+  await plugin.ownerOnly(req, "This machine's description", { peers: true })
+  return self()
+})
 plugin.route("GET", "machines/health", async (req) => {
   await plugin.ownerOnly(req, "This machine's processes")
   return health(req.query.since || "24h")

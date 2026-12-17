@@ -48,6 +48,7 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A1B2C3D40000000000000002 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000001 /* AppViewController.swift */; };
 		A1B2C3D40000000000000004 /* ShellPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000003 /* ShellPlugin.swift */; };
+		A1B2C3D400000000000000C7 /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000C6 /* SignIn.swift */; };
 		A1B2C3D40000000000000006 /* Servers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000005 /* Servers.swift */; };
 		A1B2C3D40000000000000007 /* Servers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000005 /* Servers.swift */; };
 		A1B2C3D4000000000000000D /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000C /* ShareViewController.swift */; };
@@ -169,6 +170,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1B2C3D40000000000000001 /* AppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000003 /* ShellPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D400000000000000C6 /* SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignIn.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A1B2C3D40000000000000009 /* Vaultite.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Vaultite.xcconfig; sourceTree = "<group>"; };
 		A1B2C3D40000000000000005 /* Servers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Servers.swift; sourceTree = "<group>"; };
@@ -289,6 +291,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A1B2C3D40000000000000001 /* AppViewController.swift */,
 				A1B2C3D40000000000000003 /* ShellPlugin.swift */,
+				A1B2C3D400000000000000C6 /* SignIn.swift */,
 				A1B2C3D40000000000000030 /* Push.swift */,
 				A1B2C3D40000000000000090 /* Health.swift */,
 				A1B2C3D40000000000000032 /* WatchLink.swift */,
@@ -557,6 +560,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A1B2C3D40000000000000002 /* AppViewController.swift in Sources */,
 				A1B2C3D40000000000000004 /* ShellPlugin.swift in Sources */,
+				A1B2C3D400000000000000C7 /* SignIn.swift in Sources */,
 				A1B2C3D40000000000000006 /* Servers.swift in Sources */,
 				A1B2C3D40000000000000031 /* Push.swift in Sources */,
 				A1B2C3D40000000000000091 /* Health.swift in Sources */,

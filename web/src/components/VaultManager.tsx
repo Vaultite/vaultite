@@ -99,7 +99,7 @@ export function VaultManager({ backend, wide }: { backend: VaultBackend
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (address.trim() && !busy) void run(async () => { await connect(address.trim()); setStep("home"); setAddress("") }) }}>
         <BackButton onClick={() => setStep("home")} />
         <h2 className="text-[17px] font-semibold">Connect to a server</h2>
-        <p className="text-[13px] text-muted-foreground">One that runs Vaultite and is always on, like a Mac at home or a Linux server. It opens in a window here, as on your iPhone.</p>
+        <p className="text-[13px] text-muted-foreground">One that runs Vaultite and is always on, like a Mac at home or a Linux server, on your tailnet or behind a sign-in proxy of your own. It opens in a window here, as on your iPhone, and asks you to sign in there if its proxy does.</p>
         <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="studio.tailnet.ts.net:8447" aria-label="Server address" autoFocus
           spellCheck={false} autoCapitalize="none" data-server
           className={FIELD} />

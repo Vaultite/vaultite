@@ -17,6 +17,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -39,6 +41,16 @@ public class MainActivity extends BridgeActivity {
     /** A page shown in place of another (show), whose history starts once it's in. */
     private String fresh;
     private boolean keyboard;
+    /** A server's sign-in proxy (SignInActivity): then its app, or back to the first screen. */
+    private final ActivityResultLauncher<Intent> signIn = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (r) -> {
+        Intent data = r.getData();
+        String server = data == null ? null : data.getStringExtra(SignInActivity.SERVER);
+        if (server == null) return;
+        if (r.getResultCode() == RESULT_OK) show(server);
+        else if (r.getResultCode() == SignInActivity.STOPPED) firstScreen("failed", server, "why", data.getStringExtra(SignInActivity.WHY));
+        else show(bridge.getLocalUrl() + "/phone.html?pick");
+    });
+    private boolean signingIn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -108,6 +120,26 @@ public class MainActivity extends BridgeActivity {
         bridge.getWebView().loadUrl(url);
     }
 
+    /** The sign-in a server's proxy asks for, unless one is showing. */
+    void signIn(String server) {
+        if (signingIn) return;
+        signingIn = true;
+        signIn.launch(new Intent(this, SignInActivity.class).putExtra(SignInActivity.SERVER, server));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        signingIn = false;
+        tell("vaultite:back");
+    }
+
+    private void firstScreen(String... query) {
+        Uri.Builder to = Uri.parse(bridge.getLocalUrl() + "/phone.html").buildUpon();
+        for (int i = 0; i + 1 < query.length; i += 2) to.appendQueryParameter(query[i], query[i + 1]);
+        show(to.build().toString());
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -134,11 +166,6 @@ public class MainActivity extends BridgeActivity {
         tell("vaultite:away");
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        tell("vaultite:back");
-    }
 
     // Capacitor's SystemBars keeps the bars' style as it resolved it at start, so turning dark mode on or off while the
     // app is open would leave the bars' icons in the old theme's color (on the new theme's bars, unreadable).
@@ -192,6 +219,21 @@ public class MainActivity extends BridgeActivity {
             view.clearHistory();
         }
 
+        // A server's page answered by sending the app to another site: its sign-in proxy, never in this web view, which
+        // gives a server's pages the bridge. (The first screen and the servers' pages are all this view loads, so a
+        // redirect elsewhere is a server's.)
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (request.isForMainFrame() && request.isRedirect() && Servers.origin(request.getUrl()) != null && !new Servers(MainActivity.this).knows(request.getUrl())) {
+                String server = new Servers(MainActivity.this).last();
+                if (server != null) {
+                    signIn(server);
+                    return true;
+                }
+            }
+            return super.shouldOverrideUrlLoading(view, request);
+        }
+
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             super.onReceivedError(view, request, error);
@@ -203,7 +245,13 @@ public class MainActivity extends BridgeActivity {
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
             super.onReceivedHttpError(view, request, response);
-            if (response.getStatusCode() >= 500) fail(request, "it answered " + response.getStatusCode());
+            int status = response.getStatusCode();
+            Uri url = request.getUrl();
+            // (a proxy's own sign-in page, on the server's address)
+            if ((status == 401 || status == 403) && request.isForMainFrame() && "https".equals(url.getScheme()) && new Servers(MainActivity.this).knows(url)) {
+                signIn(Servers.origin(url));
+            }
+            if (status >= 500) fail(request, "it answered " + status);
         }
 
         private void fail(WebResourceRequest request, String why) {

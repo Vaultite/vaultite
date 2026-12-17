@@ -56,7 +56,7 @@ export default async ($: VaultTest) => {
 }
 
 async function fromConfig({ app, check }: VaultTest) {
-  const { peerToken, signinPeer } = await import("../../../core/signinproxy.ts")
+  const { peerCall, signinPeer } = await import("../../../core/signinproxy.ts")
   const { ownerRefusal, trustedPeer } = await import("../../../core/owner.ts")
   const { PublicMcp } = await import("../../../plugins/core/mcp/public.ts")
   const sync = app.plugins.find((p) => p.id === "sync")!
@@ -65,10 +65,11 @@ async function fromConfig({ app, check }: VaultTest) {
     await ownerRefusal(req({ "remote-email": "eve@example.com" }), {}) !== ""]))
   check("signin proxy: sync takes a machine's token, the terminal never does", all([
     await sync.refusal(req({ "x-vaultite-token": TOKEN }), "Device sync", { peers: true }) === "", await sync.refusal(req({ "x-vaultite-token": TOKEN }), "the terminal") !== ""]))
-  check("signin proxy: Machines and sync reach an https peer this machine's config names (sending its token there only), not another off the tailnet", all([
+  check("signin proxy: Machines and sync reach an https peer this machine's config names (at its token's door, sending its token there only), not another off the tailnet", all([
     trustedPeer("https://studio.example.com/"), signinPeer("https://studio.example.com"), !trustedPeer("https://evil.example.com"), !trustedPeer("http://studio.example.com"),
-    peerToken("https://studio.example.com")["x-vaultite-token"] === PEER, Object.keys(peerToken("https://evil.example.com")).length === 0,
-    Object.keys(peerToken("https://studio.tail1234.ts.net")).length === 0, trustedPeer("https://studio.tail1234.ts.net")]))
+    peerCall("https://studio.example.com/", "sync/exchange").at === "https://studio.example.com/api/peer/sync/exchange",
+    peerCall("https://studio.example.com", "sync/exchange").headers["x-vaultite-token"] === PEER, Object.keys(peerCall("https://evil.example.com", "sync/exchange").headers).length === 0,
+    peerCall("https://studio.tail1234.ts.net", "sync/exchange").at === "https://studio.tail1234.ts.net/api/sync/exchange", trustedPeer("https://studio.tail1234.ts.net")]))
   const pub = new PublicMcp(app.plugins.find((p) => p.id === "mcp")!, { url: "https://own.example", port: 0, redirectHosts: [], tools: null, withhold: [], approvalWait: 1 })
   const guest = req({ ...owner, "x-vaultite-token": TOKEN })
   pub.untrusted(guest)

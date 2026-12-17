@@ -49,6 +49,11 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// What a widget or a shortcut asked for (AppViewController): `command` or `open`, until the page takes it.
     var waiting: [String: String]?
+    /// The server whose page the web view is loading, until it's in (AppViewController's `settled`): one that answers
+    /// by sending the app to another site is asking for a sign-in.
+    var loading: String?
+    /// Show a server's sign-in (AppViewController).
+    var asksSignIn: ((String) -> Void)?
 
     @objc func servers(_ call: CAPPluginCall) {
         var answer: [String: Any] = ["servers": Servers.list.map { ["url": $0.url, "name": $0.name] }]
@@ -65,20 +70,26 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
-    /// Whether a Vaultite server answers at `url`: its web app's manifest names it.
+    /// Whether a Vaultite server answers at `url`: its web app's manifest names it; or `signin`, a sign-in proxy in front
+    /// of it (it sends the request on to sign in, or refuses it, over https), which SignInSheet shows when it's opened.
     @objc func probe(_ call: CAPPluginCall) {
         guard let base = call.getString("url"), let url = URL(string: base + "/manifest.webmanifest") else {
             return call.reject("not a web address")
         }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
-        URLSession.shared.dataTask(with: request) { data, response, error in
+        Self.probing.dataTask(with: request) { data, response, error in
             if let error { return call.resolve(["ok": false, "error": Servers.say(error)]) }
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let http = response as? HTTPURLResponse, status = http?.statusCode ?? 0
             let named = data.map { String(decoding: $0, as: UTF8.self).contains("Vaultite") } ?? false
             if status == 200 && named { return call.resolve(["ok": true]) }
+            let sent = (300..<400).contains(status) && http?.value(forHTTPHeaderField: "Location") != nil
+            if url.scheme == "https" && (sent || status == 401 || status == 403) { return call.resolve(["ok": true, "signin": true]) }
             call.resolve(["ok": false, "error": status == 200 ? "That isn't a Vaultite server" : "It answered \(status)"])
         }.resume()
     }
+
+    /// The probe's session: it looks at a redirect rather than following it.
+    private static let probing = URLSession(configuration: .default, delegate: NoRedirects(), delegateQueue: nil)
 
     /// Load a server's app in place of the page asking (one of the list's), remembered as the last one.
     @objc func open(_ call: CAPPluginCall) {
@@ -380,7 +391,29 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     override public func shouldOverrideLoad(_ navigationAction: WKNavigationAction) -> NSNumber? {
-        guard let url = navigationAction.request.url, Servers.knows(url) || url.scheme == LocalScheme.scheme else { return nil }
+        guard let url = navigationAction.request.url else { return nil }
+        let main = navigationAction.targetFrame?.isMainFrame == true
+        // (WebKit asks again for a redirect, as `other`, before the load it redirects is in)
+        if main, let server = loading, navigationAction.navigationType == .other, !Servers.knows(url), url.scheme != LocalScheme.scheme {
+            loading = nil
+            DispatchQueue.main.async { self.asksSignIn?(server) }
+            return true
+        }
+        guard Servers.knows(url) || url.scheme == LocalScheme.scheme else { return nil }
+        if main && !sameDocument(url) { loading = Servers.of(url)?.url }
         return false // allowed, in the app
+    }
+
+    private func sameDocument(_ url: URL) -> Bool {
+        guard url.fragment != nil, let now = webView?.url else { return false }
+        let bare = { (u: URL) -> String in u.absoluteString.components(separatedBy: "#")[0] }
+        return bare(now) == bare(url)
+    }
+}
+
+/// Leaves a redirect unfollowed: its answer is the 3xx itself.
+final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }

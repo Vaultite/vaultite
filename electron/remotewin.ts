@@ -6,6 +6,8 @@ import { crashedFor, hangs } from "./errors.ts"
 import { guard } from "./guard.ts"
 import { quitting } from "./vaultwindow.ts"
 import { UNREACHED } from "./callwire.ts"
+import { followSignin, probe as reach } from "./remotesignin.ts"
+import { dialog } from "electron"
 
 export const remoteWins = new Map<string, AppWindow>()
 const hostName = (url: string) => new URL(url).hostname.split(".")[0]
@@ -42,16 +44,19 @@ export function openRemote(url: string) {
   win.on("closed", () => { remoteWins.delete(url); if (retry) clearTimeout(retry); buildMenu() })
   revive(win.webContents, undefined, crashedFor(win, () => it.name))
   hangs(win, () => it.name)
-  guard(win, url)
+  const follows = followSignin(win.webContents, url, {
+    shown: (host) => { if (!win.isDestroyed()) win.setTitle(host ? `${host} · Sign in to ${it.name}` : it.name) },
+    stopped: (why) => {
+      if (win.isDestroyed()) return
+      win.setTitle(it.name)
+      void dialog.showMessageBox(win, { type: "warning", message: "Vaultite stopped this sign-in", detail: `${why}. Check the sign-in proxy in front of ${new URL(url).host}.` })
+    },
+  })
+  guard(win, url, follows)
   load()
   buildMenu()
 }
 
-export async function probe(url: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const r = await fetch(`${url}/manifest.webmanifest`, { signal: AbortSignal.timeout(8000), cache: "no-store" })
-    const text = r.ok ? await r.text() : ""
-    if (r.ok && text.includes("Vaultite")) return { ok: true }
-    return { ok: false, error: r.ok ? "That isn't a Vaultite server" : `It answered ${r.status}` }
-  } catch (e) { return { ok: false, error: UNREACHED.parse(e) } }
+export async function probe(url: string): Promise<{ ok: boolean; signin?: boolean; error?: string }> {
+  try { return await reach(url) } catch (e) { return { ok: false, error: UNREACHED.parse(e) } }
 }

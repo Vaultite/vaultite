@@ -1072,7 +1072,7 @@ Every name a plugin imports, with its parameters and what it is (tools/plugin_ap
 - `parseSearch(q, opts?)`: A query as a tree (throws SearchError).
 - `parseTarget(to)`
 - `pathAsSaid(tree, raw, at?)`: A path as the user says it ("Today", "notes/idea") made a vault path: exact, with .md, any case, a file's name, or (not `exact`, a write's) one from before a folder moved; a web address is its web…
-- `peerToken(url, s?)`
+- `peerCall(url, route, s?)`
 - `pinFile(entry)`: The file an entry is in (null: a search or a view).
 - `pinKind(entry)`: What an entry is: a path (`file`: a file or a folder), a heading (or block) in a note, a search, or a view (its tab's target: a web page, Inbox, a coding agent's conversation).
 - `pinProblem(vault, entry)`: Why `entry` can't be pinned (a file or folder that isn't in the vault, an empty search), or null.

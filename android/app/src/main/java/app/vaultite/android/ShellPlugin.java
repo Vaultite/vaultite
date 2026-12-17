@@ -84,7 +84,10 @@ public class ShellPlugin extends Plugin {
         call.resolve();
     }
 
-    /** Whether a Vaultite server answers at `url`: its web app's manifest names it. */
+    /**
+     * Whether a Vaultite server answers at `url`: its web app's manifest names it; or `signin`, a sign-in proxy in front of
+     * it (it sends the request on to sign in, or refuses it, over https), which SignInActivity shows when it's opened.
+     */
     @PluginMethod
     public void probe(PluginCall call) {
         String base = call.getString("url");
@@ -100,10 +103,14 @@ public class ShellPlugin extends Plugin {
                 c.setConnectTimeout(8000);
                 c.setReadTimeout(8000);
                 c.setUseCaches(false);
+                c.setInstanceFollowRedirects(false);
                 int status = c.getResponseCode();
                 boolean named = status == 200 && read(c.getInputStream()).contains("Vaultite");
-                answer.put("ok", named);
-                if (!named) answer.put("error", status == 200 ? "That isn't a Vaultite server" : "It answered " + status);
+                boolean sent = status >= 300 && status < 400 && c.getHeaderField("Location") != null;
+                boolean signin = !named && base.startsWith("https:") && (sent || status == 401 || status == 403);
+                answer.put("ok", named || signin);
+                if (signin) answer.put("signin", true);
+                else if (!named) answer.put("error", status == 200 ? "That isn't a Vaultite server" : "It answered " + status);
             } catch (IOException e) {
                 answer.put("ok", false);
                 answer.put("error", say(e));

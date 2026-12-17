@@ -15,6 +15,7 @@ import { popouts, type Win, wins } from "./servers.ts"
 import { crashedFor, hangs } from "./errors.ts"
 import { logger } from "../core/log.ts"
 import { openedPage } from "./opened.ts"
+import type { Follow } from "./remotesignin.ts"
 
 const log = logger("links")
 
@@ -39,7 +40,7 @@ async function openLink(url: string) {
   shell.openExternal(url).catch((e) => log.error(`couldn't open ${url.split(":")[0]}: link`, e))
 }
 
-export function guard(win: AppWindow, origin: string) {
+export function guard(win: AppWindow, origin: string, follows?: (url: string) => Follow) {
   // Full screen hides the traffic lights.
   const lights = () => { if (!win.isDestroyed()) win.webContents.send("vaultite:fullscreen", win.isFullScreen()) }
   win.on("enter-full-screen", lights)
@@ -72,9 +73,10 @@ export function guard(win: AppWindow, origin: string) {
   }
   win.webContents.on("context-menu", (_e, p) => win.webContents.send("vaultite", { type: "spelling", word: p.misspelledWord, suggestions: p.dictionarySuggestions }))
   win.webContents.on("will-navigate", (e, url) => {
-    if (appPage(url, origin)) return
+    const asked = follows?.(url) ?? "outside"
+    if (asked === "follow" || (asked === "outside" && appPage(url, origin))) return
     e.preventDefault()
-    void openLink(url)
+    if (asked === "outside") void openLink(url)
   })
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if ((url === "about:blank" || url === "") && frameName === "vaultite-presenter") {

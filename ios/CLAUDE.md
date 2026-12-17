@@ -13,3 +13,5 @@
 - HealthKit (`App/Health.swift`) reads for a plugin's route, anchors kept per server. Its entitlements need Xcode signed in
   (Settings, Accounts) once, so the team's profile gets HealthKit; observer queries start at launch, as a background
   delivery launches the app.
+- Capacitor's bridge answers every page in its web view (no origin check; it grants the camera and microphone too):
+  a page that isn't a server's, as a sign-in proxy's, opens in SignIn.swift's sheet, never there.

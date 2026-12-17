@@ -17,8 +17,21 @@ Vaultite has **no accounts and no login**: whoever can reach the server can read
   owner. A machine reachable only through such a proxy is listed in Machines and synced with by its https address once
   this machine's `signin.peers` names it (`{"https://studio.example.com": "<token>"}`); the token, at least 32
   characters (`openssl rand -hex 32`), is one of `signin.tokens` on that machine, and is good there for sync only,
-  never a shell. Let `/api/machines/self` and `/api/sync/` through the proxy without a sign-in (Pangolin: a rule for
-  those paths): Vaultite checks the token itself.
+  never a shell, and only at the machines' own door, `/api/peer/`: let that path through the proxy without a sign-in
+  (Pangolin: a rule allowing it), and nothing else, as Vaultite checks the token there itself. The app's own paths,
+  the phone's sync among them, keep the proxy's sign-in, which a proxy skips (and sets no identity) where it lets a
+  path through.
+- The phone and desktop apps sign in through such a proxy themselves, adding no credential of Vaultite's: the proxy's
+  session cookie is the app's, so the proxy stays the one gate, and the offline copy's sync rides on it too. A sign-in
+  starts only where the server the user added sends the app on (a redirect away from its address, or the proxy's own
+  401 or 403 page there), follows only https sites, at most 4 of them, and ends once the server's app answers; the
+  window then follows nothing but the server again, and an http hop, an address with a login in it, or more sites stop
+  it with a message. Its pages never get the app's privileges: the phone shows them in a sheet of their own, a web
+  view without the app's bridge (on iOS that bridge answers any page in the app's own web view), and the desktop app
+  in the server's window, which has none; the bar names the site you type into, and the page can't change it. Passkeys
+  don't work in an app's web view for a site of your own (iOS allows them only for the app's associated domains), nor
+  does Google's sign-in: give the apps another way in at the identity provider (a password and code, an emailed
+  login code).
 - The MCP server (`POST /api/mcp`) reads and writes the whole vault, so it answers like the terminal: this machine,
   or the owner's tailnet login through Tailscale Serve (and its `allowUsers`), never
   another site's page. `vau mcp` reaches the server like any `vau` command. The Inbox's events (which become toasts

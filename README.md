@@ -112,7 +112,8 @@ which can ask Tailscale who you are. Do not expose port 8793 directly to the int
 ## Run it on a server without Docker
 
 On a box at home or a VPS (Linux, a Mac or Windows), next to your agents. Open it from the desktop app (Connect to a server) or
-a browser on your tailnet.
+a browser on your tailnet. Behind a sign-in proxy of your own, the phone and desktop apps take its https address and
+sign in through it ([SECURITY.md](SECURITY.md)).
 
 ```sh
 git clone https://github.com/Vaultite/vaultite && cd vaultite

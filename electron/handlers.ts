@@ -65,7 +65,7 @@ serve(VAULTS, {
     const url = serverUrl(typed)
     if (!url) throw new Error("That isn't a web address")
     const r = await probe(url)
-    if (!r.ok) throw new Error(`${r.error}. Is it on, and is Tailscale on here?`)
+    if (!r.ok) throw new Error(`${r.error}. Is it on, and reachable from here (Tailscale on, for a tailnet address)?`)
     openRemote(url)
   },
   "vaults:remove": (_, p) => {

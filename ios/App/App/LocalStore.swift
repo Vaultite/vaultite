@@ -18,6 +18,7 @@ final class LocalStore: @unchecked Sendable {
         c.timeoutIntervalForResource = 24 * 3600
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.urlCache = nil
+        c.httpCookieStorage = Servers.cookies
         return URLSession(configuration: c)
     }()
 

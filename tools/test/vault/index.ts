@@ -50,6 +50,7 @@ export const AREAS: { name: string; deps: string[] }[] = [
   { name: "terminal-agents", deps: ["pages","cli"] },
   { name: "machines", deps: ["pages"] },
   { name: "signin-proxy", deps: [] },
+  { name: "signin-apps", deps: [] },
   { name: "codex", deps: ["pages"] },
   { name: "backlinks", deps: ["pages"] },
   { name: "history", deps: ["pages"] },

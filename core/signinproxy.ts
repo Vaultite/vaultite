@@ -61,7 +61,7 @@ export function hasToken(given: string | string[] | undefined, tokens: string[])
 
 export const signinPeer = (url: string, s = signin()) => s.peers.has(httpsOrigin(url))
 
-export function peerToken(url: string, s = signin()): Record<string, string> {
-  const t = s.peers.get(httpsOrigin(url))
-  return t ? { [TOKEN_HEADER]: t } : {}
+export function peerCall(url: string, route: string, s = signin()): { at: string; headers: Record<string, string> } {
+  const t = s.peers.get(httpsOrigin(url)), base = url.replace(/\/+$/, "")
+  return t ? { at: `${base}/api/peer/${route}`, headers: { [TOKEN_HEADER]: t } } : { at: `${base}/api/${route}`, headers: {} }
 }

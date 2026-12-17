@@ -56,7 +56,10 @@ final class Downloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable
         if let old = items[path], old.done, let f = old.file, FileManager.default.fileExists(atPath: f) { return }
         items[path] = Item(path: path, title: title, server: server, url: url.absoluteString)
         save()
-        let task = session.downloadTask(with: url)
+        var request = URLRequest(url: url)
+        // (a background session takes no cookie store of the app's: a sign-in proxy's session goes as a header)
+        for (k, v) in HTTPCookie.requestHeaderFields(with: Servers.cookies.cookies(for: url) ?? []) { request.setValue(v, forHTTPHeaderField: k) }
+        let task = session.downloadTask(with: request)
         task.taskDescription = path
         task.resume()
     }
