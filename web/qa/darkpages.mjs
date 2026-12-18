@@ -1,10 +1,10 @@
 // Dark pages in the desktop app's Browser: light sites darkened across loads and processes, dark and styled ones left be.
-// electron/browser/darkmode.ts, electron/browser/darkcolors.ts, electron/browser/darkmode-preload.cjs
+// electron/browser/darkmode.ts, electron/browser/darkcolors.ts, electron/browser/darkmode-preload.cjs, web/qa/lib/darksites.mjs
 // Needs the desktop app; serves made-up sites locally, shots to web/qa/shots/darkpages-*.png. WRITES only the throwaway vault.
 //   node web/qa/darkpages.mjs <vault copy>
 import { _electron } from "playwright-core"
 import fs from "node:fs"
-import http from "node:http"
+import { darkSites } from "./lib/darksites.mjs"
 import os from "node:os"
 import path from "node:path"
 import { ROOT, SHOTS, qa, until, wait, keepAwake, uiAt } from "./lib/qa.mjs"
@@ -13,44 +13,8 @@ const { args: [VAULT], check, errs, watch, done } = await qa(import.meta.url, { 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "vau-darkpages-"))
 keepAwake(600)
 
-const PICTURE = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="60" height="60" fill="#ff0000"/><rect x="60" width="60" height="60" fill="#ffffff"/></svg>`)
 let chart
-const LIGHT = `<!doctype html><title>Light</title>
-<style>body { margin: 0; font: 16px sans-serif; color: #222; background: #fff } header { position: fixed; top: 0; left: 0; right: 0; height: 40px; background: #f6f8fa }
-main { padding: 60px 20px; height: 2000px } a { color: #0969da } #pic, #cv, #vid { display: block; margin: 10px 0 }</style>
-<header>Header</header><main id="reading"><h1 id="title">A light page</h1><p>Text with <a href="#">a link</a>.</p>
-<img id="pic" width="120" height="60" src="data:image/svg+xml,${PICTURE}"><canvas id="cv" width="120" height="60"></canvas><video id="vid" width="120" height="60" muted></video>
-<div id="ink" style="font: 40px/1 sans-serif">
-<span style="color: transparent">█</span> <span>█</span> <small style="color: #828282">█</small>
-<a href="#" style="color: #2a7ae2">█</a> <b style="color: #b22">█</b> <span style="-webkit-text-fill-color: transparent">█</span>
-<h2 style="display:inline; font: inherit">█</h2>
-</div>
-<svg id="diagram" width="160" height="60"><path d="M5 10 H150" style="stroke:black;stroke-width:6;fill:none"/><text x="10" y="44" fill="rgb(0,0,0)">Label</text></svg>
-<svg id="icon" width="24" height="24"><path d="M0 0 L24 24" stroke="black" fill="none"/></svg>
-<img src="/chart.png" id="chart" width="100" height="50">
-</main>
-<script>const c = document.getElementById("cv").getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, 120, 60); c.fillStyle = "#000"; c.fillRect(0, 0, 60, 60)</script>`
-const NATIVE = `<!doctype html><title>Dark itself</title><meta name="color-scheme" content="light dark">
-<style>body { margin: 0; font: 16px sans-serif; background: #fff; color: #222 } @media (prefers-color-scheme: dark) { body { background: #0d1117; color: #e6edf3 } }</style>
-<main style="padding: 60px 20px"><h1>Dark of itself</h1><img id="pic" width="120" height="60" src="data:image/svg+xml,${PICTURE}"></main>`
-const SLOW_HEAD = `<!doctype html><title>Slow</title><style>body { margin: 0; background: #fff; color: #222; font: 16px sans-serif }</style>`
-const server = http.createServer((req, res) => {
-  if (req.url === "/chart.png") { res.writeHead(200, { "Content-Type": "image/png" }); return res.end(chart) }
-  if (req.url.startsWith("/late")) return void setTimeout(() => { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }); res.end(LIGHT) }, 600)
-  if (req.url.startsWith("/isolated")) return void (res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
-    "Cross-Origin-Opener-Policy": "same-origin" }), res.end(LIGHT))
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" })
-  if (req.url === "/reading") return res.end(LIGHT.replace("background: #fff", "background: #fdfdfd").replace("main {", "main { background: #f6f6ef;"))
-  if (req.url.startsWith("/native")) return res.end(NATIVE)
-  if (req.url.startsWith("/editor")) return res.end(`<!doctype html><title>Editor</title><body class="editor" style="margin: 0"><main style="padding: 60px 20px; height: 2000px"><h1>Editor</h1></main>`)
-  if (req.url.startsWith("/framed")) return res.end(`<!doctype html><style>body { margin: 0; background: #fff }</style><iframe id="fr" src="http://[::1]:${PORT}/inner" style="border: 0; width: 600px; height: 300px; margin: 60px 20px"></iframe>`)
-  if (req.url.startsWith("/inner")) return res.end(`<!doctype html><style>body { margin: 0; background: #fff; color: #222 }</style><p>Another site's frame</p>`)
-  if (req.url.startsWith("/slow")) { res.write(SLOW_HEAD); setTimeout(() => res.end(`<main style="padding: 60px 20px; height: 2000px"><h1>Slow</h1><p>Words.</p></main>`), 900); return }
-  res.end(LIGHT)
-})
-// (on every address: [::1] is another site to 127.0.0.1, so its frame is a process of its own)
-await new Promise((ok, fail) => { server.once("error", fail); server.listen(0, ok) })
-const PORT = server.address().port
+const { server, PORT } = await darkSites(() => chart)
 const SITE = `http://127.0.0.1:${PORT}/`, STYLED = `http://localhost:${PORT}/`
 
 const pluginsFile = path.join(VAULT, ".vaultite/plugins.json")
@@ -250,6 +214,27 @@ const bright = frames.filter((f) => f.some((p) => p[0] + p[1] + p[2] > 600))
 check("a slow site never shows a white frame while it loads", frames.length > 3 && !bright.length, { frames: frames.length, bright: bright.slice(0, 3) })
 check("… and loaded, it's dark", near((await pixels([[600, 300]]))?.[0], GRUVBOX), await pixels([[600, 300]]))
 
+const barColor = () => win.locator("[data-web-page]:visible").getAttribute("data-web-color")
+async function loadingScreen(url) {
+  await onView((v, url) => {
+    const wc = v.webContents
+    v.frames = []
+    wc.beginFrameSubscription((image) => {
+      const { width, height } = image.getSize()
+      const sample = image.crop({ x: Math.floor(width / 2), y: Math.floor(height / 2), width: 1, height: 1 })
+      v.frames.push([...sample.toBitmap().subarray(0, 3)].reverse())
+    })
+    void wc.loadURL(url).catch(() => {})
+  }, url)
+  const loaded = await until(async () => await inPage("location.href").catch(() => "") === url
+    && await inPage("document.readyState").catch(() => "") === "complete" && near(await nativeBg(), hex("#0d1117"), 4), 10000)
+  const paints = await onView((v) => { v.webContents.endFrameSubscription(); return v.frames })
+  check("a white splash over a native dark page stays dark through the load", loaded && paints.length > 0
+    && paints.every((p) => luminance(p) < 0.2), paints.slice(0, 10))
+  check("a white header and theme colour leave the toolbar dark", await until(async () => await barColor() === "#0d1117", 3000), await barColor())
+}
+await loadingScreen(`${SITE}splash`)
+
 check("the light site again", await open(SITE))
 await until(async () => near((await light())?.bg, GRUVBOX), 10000)
 const button = win.locator("[data-web-shields]")
@@ -261,7 +246,6 @@ check("the Shields menu has Dark pages for the site, on", await until(() => item
 await inPage("window.__kept = 1")
 await item.click()
 // The renderer removes its filter, Chromium paints and the server saves the switch independently.
-const barColor = () => win.locator("[data-web-page]:visible").getAttribute("data-web-color")
 check("turned off: the site as it makes itself, at once, kept in darkPagesOff", await until(async () => near((await light())?.bg, [255, 255, 255], 4)
   && !(await themed()) && (settings().darkPagesOff ?? []).includes("127.0.0.1"), 10000), [await light(), await themed(), settings().darkPagesOff])
 check("the site switch restores the original chart", await inPage("getComputedStyle(document.querySelector('#chart')).filter === 'none'"))
@@ -290,6 +274,8 @@ fs.writeFileSync(SETTINGS, JSON.stringify({ ...settings(), darkPagesLook: "dark"
 check("plain dark: Chromium's dark, no tint", await until(async () => !(await themed()) && near((await light())?.bg, [18, 18, 18], 10), 10000), [await themed(), await light()])
 await light("dark")
 check("plain dark leaves text to Chromium", await inPage(`getComputedStyle(document.querySelector("#ink small")).webkitTextFillColor === "rgb(130, 130, 130)"`))
+await loadingScreen(`${SITE}splash?plain`)
+await open(SITE)
 fs.writeFileSync(SETTINGS, JSON.stringify({ ...settings(), darkPagesLook: null, darkPages: false }, null, 2) + "\n")
 check("Dark pages off: pages as their sites make them", await until(async () => near((await light())?.bg, [255, 255, 255], 4), 10000), await light())
 

@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- With Dark pages on, the browser keeps the toolbar dark and covers white loading backgrounds, even on sites with their own dark theme.
+
 - Agents can open a page beside their own terminal or chat, wherever you are, without moving your tab or focus: `vau open <page> --in self --split right --background`. `vau open` now says which pane it opened by.
 
 - New vaults start with comfortable spacing and file icons. Vaults you already have keep their look.
