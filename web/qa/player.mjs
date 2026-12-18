@@ -11,11 +11,11 @@ const enc = encodeURIComponent
 const put = (path, text) => fetch(`${B}api/file`, { method: "PUT", headers: { "Content-Type": "application/json", "X-Vaultite-Client": "app/qa" }, body: JSON.stringify({ path, text }) })
 const TALK = "Qa player/Talk.md", EP = "Qa player/Episode.md", OTHER = "Qa player/Other.md"
 
-// Media made here: a 2.5 minute video with captions and a picture, a 3 minute episode.
 const dir = `${VAULT}/Qa player`
 fs.mkdirSync(dir, { recursive: true })
 const ff = (...a) => execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...a])
 ff("-f", "lavfi", "-i", "testsrc=d=150:s=320x180:r=15", "-f", "lavfi", "-i", "sine=f=440:d=150", "-c:v", "libvpx-vp9", "-b:v", "100k", "-c:a", "libopus", "-shortest", `${dir}/Qa talk.webm`)
+ff("-f", "lavfi", "-i", "testsrc=d=2:s=180x320:r=10", "-c:v", "libvpx-vp9", `${dir}/Portrait.webm`)
 ff("-f", "lavfi", "-i", "sine=f=330:d=180", "-c:a", "libopus", `${dir}/Qa episode.opus`)
 ff("-f", "lavfi", "-i", "testsrc=s=160x160", "-frames:v", "1", `${dir}/Qa episode.jpg`)
 fs.writeFileSync(`${dir}/Qa talk.vtt`, "WEBVTT\n\n00:00:01.000 --> 00:00:09.000\nHello from the captions\n")
@@ -98,6 +98,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.reload(); await page.waitForSelector("[data-mini-player], [data-queue-row]", { timeout: 15000 }).catch(() => {}); await ui.idle()
   check(`${label}: paused, a reload leaves it be`, !(await el())?.t || (await el()).paused, await el())
   await page.getByRole("button", { name: "Stop" }).click({ timeout: 2000 }).catch(() => {}); await ui.idle()
+  if (label === "phone") {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto(`${B}#file/${enc("Qa player/Portrait.webm")}`)
+    const video = page.locator("video[data-player-for='Qa player/Portrait.webm']")
+    await video.waitFor()
+    await until(() => video.evaluate((v) => v.videoHeight > v.videoWidth))
+    await ui.idle()
+    const full = await page.getByRole("button", { name: "Full screen", exact: true }).boundingBox()
+    const bar = await page.locator("[data-phone-bar]").boundingBox()
+    check("320px: a tall video's fullscreen button clears the bottom bar without scrolling", full && bar && full.y + full.height <= bar.y && await page.evaluate(() => scrollY === 0), { full, bar })
+  }
   await page.close()
 }
 await done()

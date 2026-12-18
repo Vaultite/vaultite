@@ -61,7 +61,7 @@ export function Player({ path, video, place, height, v, onDuration, onFail }: Pl
       <Stage zooms={video} hidden={full} el={el} place={place}>
       <div data-player-slot hidden={full}
         className={cn("w-full [&>audio]:w-full [&>video]:block [&>video]:w-full [&>video]:bg-black/90", place === "fill" ? "[&>video]:size-full [&>video]:object-contain" : video && !sound && "[&>video]:max-h-[75vh]", box,
-          !sound && place === "page" && "[&>video]:rounded-[10px]", sound && "px-3")}
+          !sound && place === "page" && "[&>video]:rounded-[10px] max-md:[&>video]:max-h-[clamp(10rem,100dvh-var(--page-foot)-env(safe-area-inset-top)-12rem,75vh)]", sound && "px-3")}
         style={height && video && !sound ? { height } : undefined} />
       </Stage>
       {!full && place !== "fill" && el && <Controls el={el} path={path} video={video && !sound} mark={place === "page"} />}
