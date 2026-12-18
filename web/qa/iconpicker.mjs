@@ -1,4 +1,4 @@
-// The icon picker (components/IconPicker.tsx, GlyphGrid.tsx, core/glyphs.ts, glyphgrid.ts): node web/qa/iconpicker.mjs <base url> <vault path>
+// The icon picker (components/IconPicker.tsx, GlyphGrid.tsx, core/glyphs.ts, core/imageicon.tsx, glyphgrid.ts): node web/qa/iconpicker.mjs <base url> <vault path>
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs"
 import path from "node:path"
 import { apiAt, qa, until } from "./lib/qa.mjs"
@@ -165,6 +165,33 @@ try {
   check("icon: repaired in place", await visible(dark))
   await page.emulateMedia({ colorScheme: "light" })
   check("icon: system theme change", await visible(light))
+
+  const slow = "Qa delayed.svg"
+  const writeSlow = (body) => writeFileSync(path.join(VAULT, slow), body)
+  writeSlow(circle("blue"))
+  await api("PUT", "workspaces/2", { name: "Training", icon: "image:" + slow })
+  const release = Promise.withResolvers()
+  await page.route("**/api/raw/*delayed.svg*", async (route) => { await release.promise; await route.continue() })
+  const list = page.locator("[data-workspace-list]")
+  const row = list.locator('[data-workspace="2"] [data-workspace-icon]')
+  const both = () => until(async () => await list.locator("image[visibility=visible]").count() === 2)
+  try {
+    await page.click(SWITCHER)
+    await row.locator("image").waitFor({ state: "attached", timeout: 8000 })
+    check("switcher: the current picture is ready on first open", await until(() => list.locator('[aria-pressed=true] image[visibility=visible]').isVisible()))
+    check("switcher: a slow picture shimmers without flashing its number", await row.locator(".skeleton").isVisible() && !await row.locator("text").count())
+  } finally { release.resolve() }
+  await page.unrouteAll({ behavior: "wait" })
+  check("switcher: both icons appear without reopening", await both())
+  await page.keyboard.press("Escape")
+  await page.click(SWITCHER)
+  check("switcher: cached pictures reappear", await both())
+  writeSlow("broken")
+  check("switcher: a broken picture settles on its number", await until(async () => await row.locator("text").textContent({ timeout: 500 }) === "2"))
+  writeSlow(circle("red"))
+  check("switcher: repairing the picture replaces its number", await both())
+  await page.keyboard.press("Escape")
+
   await open()
   await library("Images").click()
   check("icon: both variants open for editing", await page.getByLabel("Light and dark images").isChecked())
