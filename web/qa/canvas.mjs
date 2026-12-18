@@ -6,7 +6,7 @@ import { app } from "./lib/app.mjs"
 import { setAsideWorkspaces } from "./lib/wsfiles.mjs"
 const { args: [B, VAULT, OUT = SHOTS], browser, check, watch, noErrors, done } = await qa(import.meta.url)
 const req = (method, path, body) => fetch(`${B}api/${path}`, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) })
-const BOARD = "Qa canvas/Board.canvas", NOTE = "Qa canvas/With a board.md", TARGET = "Qa canvas/Target note.md", BIG = "Qa canvas/Big.canvas"
+const BOARD = "Qa canvas/Board.canvas", NOTE = "Qa canvas/With a board.md", TARGET = "Qa canvas/Target note.md", BIG = "Qa canvas/Big.canvas", FILES = "Qa canvas/Files.canvas", PICTURE = "Qa canvas/Dot.png"
 const read = () => JSON.parse(readFileSync(`${VAULT}/${BOARD}`, "utf8"))
 const written = async (test, file = BOARD) => { await ui.saved(); return test(file === BOARD ? read() : readFileSync(`${VAULT}/${file}`, "utf8")) }
 const putBackWs = setAsideWorkspaces(B)
@@ -30,6 +30,10 @@ const big = { nodes: [], edges: [] }
 for (let i = 0; i < 1600; i++) big.nodes.push({ id: `n${i}`, type: "text", text: `Card ${i}`, x: (i % 40) * 300, y: Math.floor(i / 40) * 160, width: 250, height: 100 })
 for (let i = 1; i < 1600; i++) if (i % 40) big.edges.push({ id: `e${i}`, fromNode: `n${i - 1}`, toNode: `n${i}` })
 await req("POST", "file", { path: BIG, text: JSON.stringify(big) })
+
+writeFileSync(`${VAULT}/${PICTURE}`, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"))
+const fileCard = (id, file, x, more) => ({ id, type: "file", file, x, y: 0, width: 200, height: 160, ...more })
+await req("POST", "file", { path: FILES, text: JSON.stringify({ nodes: [fileCard("note", TARGET, 0), fileCard("pic", PICTURE, 300), fileCard("red", TARGET, 600, { color: "1" }), fileCard("dash", TARGET, 900, { styleAttributes: { border: "dashed" } }), fileCard("gone", "Qa canvas/Gone.md", 1200)], edges: [] }) })
 
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 })
 const page = watch(await ctx.newPage()), ui = app(page)
@@ -368,6 +372,37 @@ await page.waitForFunction(() => { const all = [...document.querySelectorAll("[d
   .then(() => check("zoomed far out, every card still shows its content", true), () => check("zoomed far out, every card still shows its content", false))
 await page.screenshot({ path: `${OUT}canvas-big.png` })
 
+await page.goto(`${B}#file/${encodeURIComponent(FILES)}`)
+await node("note").waitFor({ timeout: 15000 })
+await ui.idle()
+const look = (id) => node(id).evaluate((el) => {
+  const name = getComputedStyle(el.querySelector("[data-canvas-open]")), card = getComputedStyle(el.querySelector(":scope > div")), clear = "rgba(0, 0, 0, 0)"
+  return { name: name.opacity === "1", border: card.borderTopColor !== clear, back: card.backgroundColor !== clear, at: JSON.stringify(el.querySelector(":scope > div > *").getBoundingClientRect()) }
+})
+const isLook = async (id, want) => { const l = await look(id); return Object.entries(want).every(([k, v]) => l[k] === v) }
+await page.mouse.move(bb.x + 20, bb.y + 20)
+const resting = await look("note")
+check("a note's card has no name and no frame, only its background", await isLook("note", { name: false, border: false, back: true }))
+check("a picture's card is just the picture", await isLook("pic", { name: false, border: false, back: false }))
+check("a coloured card and one with a border style keep their borders", await isLook("red", { border: true }) && await isLook("dash", { border: true }))
+check("a missing file still says its name", (await node("gone").textContent()).includes("No file Gone.md"))
+await node("note").hover()
+check("hovering shows the name, nothing moves", await isLook("note", { name: true, at: resting.at }))
+await node("pic").click()
+await page.mouse.move(bb.x + 20, bb.y + 20)
+check("a selected card shows its name", await isLook("pic", { name: true }) && await isLook("note", { name: false }))
+const bars = [await page.locator("[data-canvas-toolbar=selection]").boundingBox(), await node("pic").locator("[data-canvas-open]").boundingBox()]
+check("...clear of the bar above it", bars[0].y + bars[0].height <= bars[1].y + 1)
+await ui.menu.open(page.locator("[data-canvas-tool='Canvas options']"))
+await page.getByText("File names and frames", { exact: true }).click(); await ui.saved()
+check("File names and frames brings both back on every card", await isLook("note", { name: true, border: true, at: resting.at }) && await isLook("pic", { border: true, back: true }))
+await page.screenshot({ path: `${OUT}canvas-files.png` })
+await req("PATCH", "config/plugin/canvas", { fileFrames: false })
+await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-canvas-node=note] [data-canvas-open]")).opacity === "0", null, { timeout: 5000 }).catch(() => {})
+await node("note").hover()
+await node("note").locator("[data-canvas-open]").click()
+await page.waitForFunction((f) => decodeURIComponent(location.hash).includes(f), TARGET, { timeout: 5000 }).then(() => check("the name opens the file", true), () => check("the name opens the file", false))
+
 await page.goto(`${B}#file/${encodeURIComponent(NOTE)}`)
 await page.waitForSelector("[data-format-embed] [data-canvas-board=embed]", { timeout: 10000 }).then(() => check("![[Board.canvas]] shows the board in a note", true), () => check("![[Board.canvas]] shows the board in a note", false))
 await ui.idle()
@@ -411,6 +446,15 @@ if (pa) {
   check(`on a phone it fills the screen edge to edge (${fill})`, fill[0] === 0 && fill[1] === 390)
 }
 await pp.screenshot({ path: `${OUT}canvas-phone.png` })
+await pp.goto("about:blank")
+await pp.goto(`${B}#file/${encodeURIComponent(FILES)}`)
+const tapped = pp.locator("[data-canvas-node=dash]"), tappedName = () => tapped.locator("[data-canvas-open]").evaluate((el) => getComputedStyle(el).opacity === "1")
+await tapped.waitFor({ timeout: 15000 })
+await pui.idle()
+const unnamed = !await tappedName(), dashAt = await center(tapped)
+await pp.touchscreen.tap(dashAt.x, dashAt.y)
+await pp.waitForSelector("[data-canvas-toolbar=selection]", { timeout: 3000 }).catch(() => {})
+check("on a phone a file's name shows once it's tapped", unnamed && await tappedName())
 
 await browser.close()
 putBackWs()

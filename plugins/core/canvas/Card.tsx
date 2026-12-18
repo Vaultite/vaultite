@@ -5,6 +5,8 @@ import { colorOf, COLLAPSED_H, styleOf, type CanvasNode } from "./codec"
 import { SIDES, DIRS, anchor, type Dir } from "./geometry"
 import { fileName, isDrawing, isImage, isNotePath, px, tint } from "./look"
 import { LinkCard, LivePage } from "./LinkCard"
+import { FileName } from "./FileName"
+import { frameOf } from "./frame"
 
 function NotePreview({ store, path, subpath }: { store?: Store; path: string; subpath?: string }) {
   const [n, setN] = useState(0)
@@ -41,6 +43,8 @@ export type CardEvents = {
   open: (n: CanvasNode, newTab: boolean) => void
 }
 
+const fileKnown = (n: CanvasNode, store?: Store) => n.type !== "file" || !store || [store.files.files, store.files.others].some((fs) => fs.some((f) => f.path === n.file))
+
 const SHAPED = "grid place-items-center text-center [&>*]:!h-auto [&>*]:max-h-full canvas-shaped"
 const POLYGONS: Record<string, string> = { diamond: "50% 0%, 100% 50%, 50% 100%, 0% 50%", parallelogram: "14% 0%, 100% 0%, 86% 100%, 0% 100%" }
 
@@ -49,12 +53,12 @@ type ContentProps = {
   selected: boolean; editing: boolean; lite: boolean; editable: boolean
   on: { current: CardEvents }
 }
-type CardProps = ContentProps & { ready: boolean; moving?: boolean; dim: boolean; target: boolean; handles: boolean; resizable: boolean }
+type CardProps = ContentProps & { framed: boolean; ready: boolean; moving?: boolean; dim: boolean; target: boolean; handles: boolean; resizable: boolean }
 
 const Content = memo(function Content({ node: n, store, canvas, browsing, selected, editing, lite, editable, on }: ContentProps) {
   const file = String(n.file ?? "")
   const md = n.type === "file" && isNotePath(file)
-  const known = n.type !== "file" || !store || store.files.files.some((f) => f.path === file) || store.files.others.some((f) => f.path === file)
+  const known = fileKnown(n, store)
   const finish = () => on.current.done(n.id)
 
   let inner
@@ -85,31 +89,22 @@ const Content = memo(function Content({ node: n, store, canvas, browsing, select
 })
 
 export const Card = memo(function Card(props: CardProps) {
-  const { node: n, store, canvas, browsing, ready, moving, dim, selected, editing, lite, editable, target, handles, resizable, on } = props
-  const c = colorOf(n.color)
+  const { node: n, store, canvas, browsing, framed, ready, moving, dim, selected, editing, lite, editable, target, handles, resizable, on } = props
   const [hover, setHover] = useState(false)
   const style: CSSProperties = { left: n.x, top: n.y, width: n.width, height: n.height }
-  const file = String(n.file ?? "")
   const inner = ready ? <Content {...{ node: n, store, canvas, browsing, selected, editing, lite, editable, on }} /> : null
   return (
     <div onPointerEnter={e => { if (e.pointerType === "mouse" && !e.buttons && handles) setHover(true) }}
       onPointerLeave={() => setHover(false)} data-browsing={browsing || undefined} data-dim={dim ? "" : undefined} data-canvas-node={n.id} data-type={n.type} data-editing={editing ? "" : undefined}
       className={cn("canvas-node absolute", editable && !lite && !editing && "cursor-grab", browsing && "z-[1]", moving && "z-[2] cursor-grabbing")} style={style}>
-      {n.type === "file" && (
-        <button type="button" data-no-drag className="absolute bottom-full left-0 mb-1 max-w-full cursor-pointer truncate text-left font-medium text-muted-foreground hover:text-foreground hover:underline"
-          style={{ fontSize: `clamp(13px, ${px(13)}, 24px)` }}
-          onClick={(e) => { e.stopPropagation(); on.current.open(n, e.metaKey || e.ctrlKey) }} data-opens data-canvas-open={file}>
-          {fileName(file).replace(/\.md$/i, "")}{typeof n.subpath === "string" ? n.subpath : ""}
-        </button>
-      )}
+      {n.type === "file" && <FileName node={n} always={framed} selected={selected} open={(newTab) => on.current.open(n, newTab)} />}
       {(() => {
-        const shape = styleOf(n, "shape"), border = styleOf(n, "border"), poly = POLYGONS[shape]
-        const ink = target ? "var(--primary)" : border === "invisible" ? "transparent" : c ?? "var(--border)"
-        const dash = border === "dashed" ? "6 4" : border === "dotted" ? "0 5" : undefined
+        const shape = styleOf(n, "shape"), poly = POLYGONS[shape]
+        const { ink, background, shadow, borderStyle, dash } = frameOf(n, { framed, known: fileKnown(n, store), target, moving: !!moving })
         return (
-          <div className={cn("relative size-full overflow-hidden bg-card", !poly && "border-2", moving ? "shadow-xl" : !poly && border !== "invisible" && "shadow-[0_1px_3px_rgb(0_0_0/0.08)]",
+          <div className={cn("relative size-full overflow-hidden", !poly && "border-2", (!poly || moving) && shadow,
             shape === "pill" ? "rounded-full" : shape === "circle" ? "rounded-[50%]" : !poly && "rounded-[10px]")} data-shape={shape || undefined}
-            style={{ borderColor: ink, borderStyle: border === "dashed" || border === "dotted" ? border : undefined, background: tint(c, 10),
+            style={{ borderColor: ink, borderStyle, background,
               clipPath: poly ? `polygon(${poly})` : undefined, outline: selected && !poly ? `${px(2)} solid var(--primary)` : undefined, outlineOffset: px(2) }}>
             {poly ? <>
               <div className={cn("size-full", SHAPED)} style={{ padding: shape === "diamond" ? "16% 18%" : "0 12%" }}>{inner}</div>

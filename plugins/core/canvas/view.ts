@@ -41,12 +41,12 @@ export function useView() {
     setWin(next)
   }
   const bar = useRef<HTMLDivElement>(null)
-  const barAt = useRef<{ x: number; top: number; bottom: number } | null>(null)
+  const barAt = useRef<{ x: number; top: number; bottom: number; above?: number } | null>(null)
   const placeBar = () => {
     const el = bar.current, at = barAt.current, root = box.current
     if (!el || !at || !root) return
     const v = viewRef.current, w = el.offsetWidth, h = el.offsetHeight, gap = 10
-    let y = at.top * v.k + v.y - h - gap
+    let y = at.top * v.k + v.y - h - gap - (at.above ?? 0)
     if (y < gap) y = at.bottom * v.k + v.y + gap
     if (y + h > root.clientHeight - gap) y = gap
     const x = Math.max(gap, Math.min(root.clientWidth - w - gap, at.x * v.k + v.x - w / 2))

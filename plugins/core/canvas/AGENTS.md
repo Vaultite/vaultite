@@ -27,6 +27,8 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
   `toEnd` (`none` or `arrow`; default: an arrow where it ends only) and `label`.
 - `color` on a node or an edge: `"1"` red, `"2"` orange, `"3"` yellow, `"4"` green, `"5"` cyan, `"6"` purple, or a hex
   colour like `"#4a90d9"`. Leave it out for none.
+- A file's card shows its name only while hovered or selected, and no border unless it has a `color` or a `border`
+  style; the setting `fileFrames` (File names and frames) shows both on every one.
 - `styleAttributes` (other canvas apps' keys): a card's `shape` (`pill`, `circle`, `diamond`, `parallelogram`) and
   `border` (`dashed`, `dotted`, `invisible`); an edge's `path` (`long-dashed`, `short-dashed`, `dotted`). Others are kept.
 - A group with `collapsed: true` is folded: the app draws it as its bar and hides the cards inside it (and their arrows)

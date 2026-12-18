@@ -27,7 +27,7 @@ import { useView, useWheel } from "./view"
 
 const SNAP_PX = 6, K_ONE: CSSProperties & Record<"--k", number> = { "--k": 1 }
 
-type Settings = { snapToGrid?: boolean; snapToObjects?: boolean }
+type Settings = { snapToGrid?: boolean; snapToObjects?: boolean; fileFrames?: boolean }
 const canvasSettings = pluginSettings<Settings>("canvas")
 
 type Drag =
@@ -65,7 +65,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const lastPointer = useRef<Pt | null>(null)
 
   const settings = canvasSettings.use()
-  const snapToGrid = settings.snapToGrid !== false, snapToObjects = settings.snapToObjects !== false
+  const snapToGrid = settings.snapToGrid !== false, snapToObjects = settings.snapToObjects !== false, framed = settings.fileFrames === true
   const setSetting = (patch: Settings) => void canvasSettings.set(patch).catch(() => {})
 
   const step = (back: boolean) => {
@@ -783,6 +783,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     ...(editable ? [
       { label: "Snap to grid", sep: true, checked: snapToGrid, run: () => setSetting({ snapToGrid: !snapToGrid }) },
       { label: "Snap to cards", checked: snapToObjects, run: () => setSetting({ snapToObjects: !snapToObjects }) },
+      { label: "File names and frames", checked: framed, run: () => setSetting({ fileFrames: !framed }) },
     ] : []),
   ]
   const edgeOf = (id: string | null) => {
@@ -791,13 +792,14 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     return e && a && b ? { e, ...edgePath(e, a, b) } : null
   }
   function positionSelection() {
-    let at: { x: number; top: number; bottom: number } | null = null
+    let at: Parameters<typeof positionBar>[0] = null
     if (toolbarOn && selEdge) {
       const p = edgeOf(selEdge)
       if (p) at = { x: p.mid.x, top: p.mid.y - 12, bottom: p.mid.y + 12 }
     } else if (toolbarOn) {
       const b = bounds(doc.nodes.filter((n) => sel.has(n.id)))
-      if (b) at = { x: (b.x0 + b.x1) / 2, top: b.y0 - (one?.type === "file" || one?.type === "group" ? 26 : 0), bottom: b.y1 }
+      const named = !framed && doc.nodes.some((n) => n.type === "file" && n.y === b?.y0 && sel.has(n.id))
+      if (b) at = { x: (b.x0 + b.x1) / 2, top: b.y0 - (one?.type === "group" || (framed && one?.type === "file") ? 26 : 0), bottom: b.y1, above: named ? 20 : 0 }
     }
     positionBar(at)
   }
@@ -860,7 +862,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
           </div>
         })()}
         {cards.map((n) => (
-          <Card key={n.id} node={!editable && pages.isLive(n) ? usable(n) : n} browsing={pages.isLive(n)} ready={ready.has(n.id) || sel.has(n.id)}
+          <Card key={n.id} node={!editable && pages.isLive(n) ? usable(n) : n} browsing={pages.isLive(n)} framed={framed} ready={ready.has(n.id) || sel.has(n.id)}
             moving={movingCard(drag, n.id)} store={store} canvas={path} selected={sel.has(n.id)} editing={(editing?.kind === "text" || editing?.kind === "file") && editing.id === n.id}
             dim={dim(n)} lite={embed} editable={editable} target={(drag?.kind === "connect" || drag?.kind === "end") && drag.over === n.id}
             handles={handles && !movingCard(drag, n.id)} resizable={handles && one?.id === n.id && editing?.id !== n.id} on={events} />
