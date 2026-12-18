@@ -29,7 +29,7 @@ import { forgetUnheard, hasKeyboard, openedFromApp, passkeyAsks, setFocusedPage,
 import { FindBar, findOpen, setFindOpen, type Found } from "./FindBar"
 import { siteIcon } from "./icons"
 import { barItems } from "./pagebar"
-import { usePageBar } from "./usebar"
+import { barColors, usePageBar } from "./usebar"
 import { BookmarksBar } from "./BookmarksBar"
 import { agentPages, cantAsk, doneAsk, pauseAgents, takeOver, toBackground, working, WORKING_MS } from "./agentpages"
 import { AgentWatch } from "./AgentWatch"
@@ -55,20 +55,6 @@ function Elsewhere({ url }: { url: string }) {
       <a href={url} target="_blank" rel="noreferrer" className="mt-3 max-w-full truncate text-[15px] text-primary hover:underline">Open {hostOf(url)}</a>
     </div>
   )
-}
-
-function barColors(hex?: string): (React.CSSProperties & Record<`--${string}`, string>) | undefined {
-  if (!hex) return
-  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  const [r, g, b] = channels.map(linear)
-  const ratio = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
-  const ink = ratio >= 4.5 ? "white" : "black"
-  return {
-    "--page-bar": hex,
-    "--page-ink": ink,
-    "--page-muted": ratio > 7 || ratio < 3 ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
-  }
 }
 
 function pageArea(r: DOMRect) {

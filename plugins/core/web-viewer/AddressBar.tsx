@@ -29,6 +29,12 @@ async function openTabs(): Promise<OpenTab[]> {
   })
 }
 
+function rowPreview(rows: Row[], at: number, moved: boolean) {
+  const row = rows[at]
+  const filled = moved && at > 0 ? (row.kind === "search" ? row.words : row.url) : null
+  return { filled, target: row?.url ?? null }
+}
+
 export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
   url: string
   more?: () => MenuItem[]
@@ -110,10 +116,8 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   useLayoutEffect(() => {
     if (list) document.getElementById(`${listId}-${at}`)?.scrollIntoView({ block: "nearest" })
   }, [at, list, listId])
-  const row = rows[at]
-  const filled = list && moved && at > 0 ? (row.kind === "search" ? row.words : row.url) : null
+  const { filled, target } = rowPreview(rows, list ? at : 0, moved)
   const shown = filled ?? (typed !== null ? typed + suffix : focused ? url : locationLabel(url))
-  const target = typed === null ? null : (list ? rows[at] : rows[0])?.url ?? null
   useEffect(() => onTarget(target), [target, onTarget])
   useLayoutEffect(() => {
     const el = inputRef.current
@@ -144,7 +148,6 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") e.stopPropagation()
     if (composing || e.nativeEvent.isComposing) return
     if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault()
@@ -161,6 +164,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
       if (typed === null) { if (url) go(url, "typed", placeOf(e)) }
       else if (rows.length) pick(list ? rows[at] : rows[0], placeOf(e))
     } else if (e.key === "Escape") {
+      e.stopPropagation()
       e.preventDefault()
       if (list || suffix) { closeList(); setAuto(false); return }
       if (draft) { setDraft(null); setAuto(true); reselect.current = true; return }

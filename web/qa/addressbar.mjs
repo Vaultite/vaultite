@@ -155,6 +155,7 @@ check("a name with a port is an address (http), not a search", await until(async
   await win.locator("[data-suggestion]").evaluateAll((l) => l.map((e) => e.dataset.url)))
 await win.keyboard.press("Escape")
 await win.keyboard.press("Escape")
+await win.keyboard.press("Escape")
 
 const before = await tabs()
 await open("view:web/")

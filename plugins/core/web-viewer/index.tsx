@@ -16,7 +16,7 @@ import { copyCode, copyPassword, copyText, EDIT_DETAIL, ENTRY_DETAIL, entryTitle
 import { askImport, browsersHere, findBrowsers } from "./importer"
 import "./types"
 import { openBookmark, starOf } from "./Star"
-import { focusedPage, focusedPageId, keptTitles, linksInViewer, loadingIn, onScreen, opensFromApp, pageOfTab, pageTookKeyboard, passkeyAsks, setPageFlags, stateCame, setPlayer, setSounds, settings, settingsRead, shown, soundOf, titleOf, typedIn } from "./state"
+import { editAddress, focusedPage, focusedPageId, startAddress, keptTitles, linksInViewer, loadingIn, onScreen, opensFromApp, pageOfTab, pageTookKeyboard, passkeyAsks, setPageFlags, stateCame, setPlayer, setSounds, settings, settingsRead, shown, soundOf, titleOf, typedIn } from "./state"
 import { agentPage, agentPageOfTab, agentPages, openAsTab, pauseAgents, setAgentPages, working, type AgentPage } from "./agentpages"
 import { AgentsCard, agentsCardShown, showAgentsCard } from "./AgentsCard"
 import { pickElement, useHiddenParts, watchShields } from "./shields"
@@ -93,15 +93,6 @@ function bookmarkPage() {
   const url = focusedPage()?.url()
   const r = starOf(focusedPageId())?.getBoundingClientRect()
   if (url) openBookmark(url, titleOf(url) ?? "", r?.width ? r : new DOMRect(innerWidth - 24, 48, 0, 0))
-}
-
-const startAddress = () => document.querySelector<HTMLInputElement>("#main-scroll [data-web-start] [data-web-address]")
-
-function editAddress() {
-  const field = startAddress()
-  if (!field) return focusedPage()?.focusAddress()
-  field.focus()
-  field.select()
 }
 
 function onWebTab() {

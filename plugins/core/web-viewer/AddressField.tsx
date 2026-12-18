@@ -42,6 +42,7 @@ export function AddressField({ active, inline, input, label, insecure, container
       </div>
       {active && createPortal(
         <PaletteFrame label="Address" onClose={() => input.current?.blur()}
+          onKeyDown={(e) => { if (e.key === "Tab") { e.preventDefault(); input.current?.focus() } }}
           hints={[["ArrowUp ArrowDown", t("to navigate")], ["Enter", t("to open")], ["Escape", t("to dismiss")]]}>
           {entry}
           {suggestions}
