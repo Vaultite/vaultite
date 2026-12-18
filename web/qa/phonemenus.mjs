@@ -1,5 +1,5 @@
-// Phones: a held tab card's More ▸ opens in place, the sheet's Done asks over an unsaved form; desktop's still flies
-// out. Chrome's touch emulation, not an iPhone. Read-only.
+// Paths: components/PhoneBar.tsx, components/PhoneDrawer.tsx, components/FileActions.ts, components/Tabs.tsx
+// Phone menus and the sidebar in Chrome touch emulation, plus desktop flyouts. Read-only.
 //   node web/qa/phonemenus.mjs <base url> [out dir]
 import { mkdirSync } from "node:fs"
 import path from "node:path"
@@ -60,6 +60,21 @@ await page.goto(`${B}#get/bundle-import`)
 await page.waitForSelector("dialog[open] [data-bundle-import-text]")
 await page.locator("dialog[open] [data-sheet-done]").click()
 check("Done with nothing typed: closes at once", !!await until(async () => !(await page.locator("dialog[open] [data-bundle-import-text]").count()), 2000) && !(await page.locator("dialog[data-confirm][open]").count()))
+await page.setViewportSize({ width: 320, height: 568 })
+await page.goto(`${B}#file/${encodeURIComponent("Notes/Lisbon trip.md")}`)
+await page.locator(".file-view .cm-content").first().waitFor()
+await page.locator("[data-phone-header] [aria-label=More]").tap()
+const main = await rows()
+check("320px: the note menu is short with Find and Copy path, Close tab last", main.length <= 8 && main.includes("Find in note") && main.includes("Copy path") && main.at(-1) === "Close tab", main)
+await page.getByRole("menuitem", { name: "More", exact: true }).tap()
+const actions = await rows()
+check("More keeps file actions together", ["Change icon", "Move file to…", "Duplicate", "Delete"].every((label) => actions.includes(label)), actions)
+await page.locator("[data-menu-list] button").first().tap()
+await page.keyboard.press("Escape")
+await page.locator("[data-phone-header] [aria-label='Open sidebar']").tap()
+const drawer = page.locator("[data-phone-drawer=left]")
+await drawer.getByRole("button", { name: "Search", exact: true }).tap()
+check("Search opens the quick switcher and dismisses the sidebar", !!await until(async () => !(await drawer.count()) && await page.locator("[role=dialog] input:visible").count() > 0))
 await page.close()
 
 // Desktop keeps its flyouts: More file actions ▸ opens beside the menu on hover.

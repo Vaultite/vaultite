@@ -266,7 +266,7 @@ function placeItems(p: Pane, phone = false): MenuItem[] {
   if (v?.on && v.def.tabMenu) out.push(...after(v.def.tabMenu(v.arg, p.id)))
   if (v?.on) out.push(...after(viewMenuItems(p.to)))
   if (abs !== null) out.push({ ...copyToVaultItem(abs, () => selectPane(p.id)), sep: true }, ...revealItem(abs))
-  if (file) out.push(...after(fileMenu(file, { phone, short: !phone, rename: () => { selectPane(p.id); askRename(file) } })))
+  if (file) out.push(...after(fileMenu(file, { phone, short: true, rename: () => { selectPane(p.id); askRename(file) } })))
   return out
 }
 
@@ -293,8 +293,10 @@ export function tabCardMenu(tab: Tab, count: number, groups: MenuItem[] = [], pa
   const n = panesOf(tab).length, shown = here().active
   return [
     { label: t("Close tab"), icon: X, run: () => closeTab(tab.id) },
-    { label: t("Close other tabs"), run: () => closeTabs("others", tab.id), disabled: count < 2 },
-    { label: t("Close all tabs"), danger: true, run: () => closeTabs("all", tab.id) },
+    ...(count > 1 ? [
+      { label: t("Close other tabs"), run: () => closeTabs("others", tab.id) },
+      { label: t("Close all tabs"), danger: true, run: () => closeTabs("all", tab.id) },
+    ] : []),
     ...groups,
     ...(n > 1 ? [
       ...(panes ? [{ label: t("Show panes"), icon: Columns2, sep: true, run: panes }] : []),
@@ -403,8 +405,8 @@ export function DragGhost({ info }: { info: (t: Tab | Pane) => TabInfo }) {
       const d = getDrag()
       if (!d) return
       const o = sheet?.getBoundingClientRect() ?? { left: 0, top: 0 }
-      let x = look.kind !== "pill" ? d.x - look.grab.x : d.finger ? Math.max(8, Math.min(d.x - 32, innerWidth - 268)) : d.x > innerWidth - 280 ? d.x - 10 - g.offsetWidth : d.x + 10
-      let y = look.kind !== "pill" ? d.y - look.grab.y : d.finger ? d.y - 64 : d.y + 10
+      let x = look.kind !== "pill" ? d.x - look.grab.x : d.finger ? clamp(d.x - 32, 8, innerWidth - g.offsetWidth - 8) : d.x > innerWidth - 280 ? d.x - 10 - g.offsetWidth : d.x + 10
+      let y = look.kind !== "pill" ? d.y - look.grab.y : d.finger ? Math.max(8, d.y - 64) : d.y + 10
       held.current = { x: d.x - x, y: d.y - y }
       if (look.kind !== "pill" || size) {
         x = clamp(x, 4, innerWidth - (size ?? look).w - 4)

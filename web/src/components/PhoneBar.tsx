@@ -17,7 +17,7 @@ export const NAV_BUTTON = "grid size-11 shrink-0 cursor-pointer place-items-cent
 export const BOTTOM_BAR = "fixed inset-x-3 bottom-(--phone-bar-gap) mx-auto max-w-md rounded-full p-0.5"
 const fadeAwayOnUnmount = (el: HTMLElement | null) => () => fadeAway([el])
 export const BAR_SLOT = "flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-full text-primary transition-colors active:bg-foreground/[0.08] active:duration-0"
-export const BAR_PLUS = <Plus className="size-[26px]" strokeWidth={1.6} />
+export const BAR_PLUS = <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="size-6" strokeWidth={2} /></span>
 
 type Item = "back" | "forward" | "new" | "tabs" | "menu"
 const BAR: Item[] = ["back", "forward", "new", "tabs", "menu"]
@@ -42,8 +42,10 @@ const tabsMenu = (n: number, button: Element | null) => {
     { label: t("New tab"), icon: Plus, run: () => { void newPhoneTab(button) } },
     ...(tab ? [
       { label: t("Close tab"), icon: X, sep: true, run: () => closeTab(tab.id) },
-      { label: t("Close other tabs"), run: () => closeTabs("others", tab.id), disabled: n < 2 },
-      { label: t("Close all tabs"), danger: true, run: () => closeTabs("all", tab.id) },
+      ...(n > 1 ? [
+        { label: t("Close other tabs"), run: () => closeTabs("others", tab.id) },
+        { label: t("Close all tabs"), danger: true, run: () => closeTabs("all", tab.id) },
+      ] : []),
     ] : []),
   ]
 }
@@ -61,10 +63,13 @@ function TabsButton({ listOpen }: { listOpen: boolean }) {
   )
 }
 
-export function PhoneBar({ system, active, listOpen, onSearch, onCommands, onNewNote }: {
+type BarProps = {
   system: AppPage[]; active: AppPage | null; listOpen: boolean
   onSearch: () => void; onCommands: () => void; onNewNote: () => void
-}) {
+}
+
+export function PhoneBar(props: BarProps) {
+  const { system, active, listOpen } = props
   const back = useCanGoBack(), forward = useCanGoForward()
   const here = `${active?.id}|${listOpen}|${location.hash}`
   const [menuAt, setMenuAt] = useState<string | null>(null)
@@ -81,7 +86,6 @@ export function PhoneBar({ system, active, listOpen, onSearch, onCommands, onNew
   const still = useRef(false)
   still.current = listOpen || menu
   useEffect(() => (nav.current ? liftFrom(nav.current, () => still.current) : undefined), [])
-  const item = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 text-left text-[17px] active:bg-foreground/[0.07]"
   const button = (it: Item) => {
     switch (it) {
       case "back": return (
@@ -113,36 +117,49 @@ export function PhoneBar({ system, active, listOpen, onSearch, onCommands, onNew
   return (
     <>
       {menu && (
-        <>
-          <button type="button" aria-label={t("Close menu")} tabIndex={-1} className="fixed inset-0 z-[60] cursor-default md:hidden" onClick={() => setMenuAt(null)} />
-          <div className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--phone-bar)+0.5rem)] z-[61] mx-auto flex max-w-md justify-end md:hidden">
-            <div id="bar-menu" role="menu" ref={fadeAwayOnUnmount} className="glass-strong pointer-events-auto w-56 rounded-[12px] p-1 animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-(--motion-fast)">
-              <div>
-                <button type="button" role="menuitem" onClick={() => { setMenuAt(null); onNewNote() }} className={item}>
-                  <FilePlus className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">{t("New note")}</span>
-                </button>
-                <button type="button" role="menuitem" data-bar-menu="search" onClick={() => { setMenuAt(null); onSearch() }} className={item}>
-                  <Search className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">{t("Search")}</span>
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setMenuAt(null); onCommands() }} className={item}>
-                  <Command className="size-[20px] text-primary" strokeWidth={2} /><span className="flex-1">{t("Commands")}</span>
-                </button>
-                {system.map((p) => (
-                  <a key={p.id} href={hrefOf(p)} role="menuitem" data-bar-menu={p.id} onClick={(e) => { e.preventDefault(); setMenuAt(null); openAppPage(p) }} className={item}>
-                    <p.icon className="size-[20px] text-primary" strokeWidth={2} />
-                    <span className="flex-1">{p.label}</span>
-                    {p.id === active?.id && <Check className="size-[18px] text-primary" strokeWidth={2.5} />}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </>
+        <BarMenu {...props} close={() => setMenuAt(null)} />
       )}
       <nav ref={nav} data-phone-bar aria-label={t("Navigation")} style={{ viewTransitionName: listOpen ? undefined : "phone-bar", touchAction: "none" }}
         className={cn("sight-foot glass-strong z-30 md:hidden", BOTTOM_BAR)}>
         <div className="grid grid-cols-5 gap-0.5">{BAR.map(button)}</div>
       </nav>
+    </>
+  )
+}
+
+function BarMenu({ system, active, onNewNote, onSearch, onCommands, close }: BarProps & { close: () => void }) {
+  const item = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left text-[17px] active:bg-foreground/[0.07]"
+  const shortcuts = [
+    { id: "note", Icon: FilePlus, label: t("New note"), run: onNewNote },
+    { id: "search", Icon: Search, label: t("Search"), run: onSearch },
+    { id: "commands", Icon: Command, label: t("Commands"), run: onCommands },
+  ]
+  return (
+    <>
+      <button type="button" aria-label={t("Close menu")} tabIndex={-1} className="fixed inset-0 z-[60] cursor-default md:hidden" onClick={close} />
+      <div className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--phone-bar)+0.5rem)] z-[61] mx-auto flex max-w-md justify-end md:hidden">
+        <div id="bar-menu" role="menu" ref={fadeAwayOnUnmount}
+          style={{ maxHeight: "calc(100dvh - var(--phone-bar) - env(safe-area-inset-top) - 1rem)", transformOrigin: "bottom right" }}
+          className="glass-strong pointer-events-auto w-80 max-w-full overflow-y-auto overscroll-contain rounded-card p-2 shadow-xl animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-(--motion-fast)">
+          <div className="grid grid-cols-3 gap-1.5">
+            {shortcuts.map(({ id, Icon, label, run }) => (
+              <button key={id} type="button" role="menuitem" data-bar-menu={id} onClick={() => { close(); run() }}
+                className="flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control bg-foreground/[0.06] px-1 py-2 text-[13px] leading-tight font-medium [overflow-wrap:anywhere] active:bg-foreground/[0.1]">
+                <Icon className="size-[22px] text-primary" /><span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-1.5 empty:hidden">
+            {system.map((p) => (
+              <a key={p.id} href={hrefOf(p)} role="menuitem" aria-current={p.id === active?.id ? "page" : undefined} data-bar-menu={p.id} onClick={(e) => { e.preventDefault(); close(); openAppPage(p) }} className={item}>
+                <p.icon className="size-[20px] text-primary" strokeWidth={2} />
+                <span className="flex-1">{p.label}</span>
+                {p.id === active?.id && <Check className="size-[18px] text-primary" strokeWidth={2.5} />}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
     </>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { Captions, FileText, PictureInPicture2 } from "lucide-react"
-import { cn, openFile, phoneFiles, ZoomInPlace, type PlayerProps } from "@vaultite"
+import { Captions, FileText, Maximize, PictureInPicture2 } from "lucide-react"
+import { cn, notifyError, openFile, phoneFiles, ZoomInPlace, type PlayerProps } from "@vaultite"
 import { btn, icon, Keep, MarkButton, Skip, SpeedButton } from "./Buttons"
 import { Book, Full } from "./Full"
 import { artOf, BACK, captionsOf, FORWARD, getNow, homeOf, presenting, release, setSlot, take, useMeta, useTick, type MediaEl } from "./now"
@@ -61,7 +61,7 @@ export function Player({ path, video, place, height, v, onDuration, onFail }: Pl
       <Stage zooms={video} hidden={full} el={el} place={place}>
       <div data-player-slot hidden={full}
         className={cn("w-full [&>audio]:w-full [&>video]:block [&>video]:w-full [&>video]:bg-black/90", place === "fill" ? "[&>video]:size-full [&>video]:object-contain" : video && !sound && "[&>video]:max-h-[75vh]", box,
-          !sound && place === "page" && "[&>video]:rounded-[10px]", sound && "px-3")}
+          !sound && place === "page" && "[&>video]:rounded-[10px] max-md:[&>video]:max-h-[clamp(10rem,100dvh-var(--page-foot)-env(safe-area-inset-top)-12rem,75vh)]", sound && "px-3")}
         style={height && video && !sound ? { height } : undefined} />
       </Stage>
       {!full && place !== "fill" && el && <Controls el={el} path={path} video={video && !sound} mark={place === "page"} />}
@@ -78,7 +78,7 @@ function Stage({ zooms, hidden, el, place, children }: { zooms: boolean; hidden:
   const play = () => { if (!zoomed || !el) return; if (el.paused) void el.play().catch(() => {}); else el.pause() }
   const size = place === "fill" ? "size-full" : "w-full"
   return (
-    <div ref={box} hidden={hidden} onClick={play} className={size} data-player-zoom={zoomed ? "in" : "fit"}>
+    <div ref={box} data-keeps-touch hidden={hidden} onClick={play} className={size} data-player-zoom={zoomed ? "in" : "fit"}>
       <ZoomInPlace onZoomed={setZoomed} keys={place === "page"} className={cn(size, place === "page" && "rounded-[10px]")}>{children}</ZoomInPlace>
     </div>
   )
@@ -87,6 +87,17 @@ function Stage({ zooms, hidden, el, place, children }: { zooms: boolean; hidden:
 function VideoBook({ el, path }: { el: MediaEl; path: string }) {
   const cs = useMeta(path)?.chapters ?? []
   return <Book el={el} path={path} cs={cs} className="mt-4 px-1.5" />
+}
+
+function Fullscreen({ el, video }: { el: MediaEl; video: boolean }) {
+  if (!video || (!el.webkitEnterFullscreen && !document.fullscreenEnabled)) return null
+  const enter = async () => {
+    try {
+      if (el.webkitEnterFullscreen) el.webkitEnterFullscreen()
+      else await el.requestFullscreen()
+    } catch (e) { notifyError(e, "Couldn't open the video in full screen") }
+  }
+  return <button type="button" aria-label="Full screen" className={cn(btn, "ml-auto md:hidden")} onClick={enter}><Maximize className={icon} /></button>
 }
 
 function Controls({ el, path, video, mark }: { el: MediaEl; path: string; video: boolean; mark?: boolean }) {
@@ -108,11 +119,12 @@ function Controls({ el, path, video, mark }: { el: MediaEl; path: string; video:
     <button key="back" type="button" className={btn} onClick={() => skip(-BACK)} data-tip={`Back ${BACK} seconds`} aria-label={`Back ${BACK} seconds`}><Skip back /></button>,
     <button key="fwd" type="button" className={btn} onClick={() => skip(FORWARD)} data-tip={`Forward ${FORWARD} seconds`} aria-label={`Forward ${FORWARD} seconds`}><Skip /></button>,
     <SpeedButton key="speed" el={el} />,
+    <Fullscreen key="full" el={el} video={video} />,
     tracks && <button key="cc" type="button" className={btn} aria-pressed={cc} onClick={() => { captionsOn.set(!cc); setCc(!cc) }} data-tip="Captions" aria-label="Captions"><Captions className={icon} strokeWidth={2} /></button>,
     mark && el.duration >= 60 && <MarkButton key="mark" el={el} path={path} cs={cs} />,
     mark && from && <button key="note" type="button" data-opens className={btn} onClick={() => openFile(from)} aria-label="Open note" data-tip="Open note"><FileText className={icon} strokeWidth={2} /></button>,
     phoneFiles && <Keep key="keep" path={path} />,
     pip && <button key="pip" type="button" className={btn} onClick={togglePip} data-tip="Picture in picture" aria-label="Picture in picture"><PictureInPicture2 className={icon} strokeWidth={2} /></button>,
   ]
-  return <div className="flex items-center gap-0.5 px-1.5 py-1" data-player-controls>{items}</div>
+  return <div className="flex flex-wrap items-center gap-0.5 px-1.5 py-1" data-player-controls data-keeps-touch>{items}</div>
 }

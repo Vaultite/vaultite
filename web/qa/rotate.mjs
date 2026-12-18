@@ -93,7 +93,14 @@ for (const [w, h] of [[390, 844], [430, 932]]) {
   const before = await videoIntoAtTop(page)
   const asked = await page.evaluate(() => document.querySelector("[data-player-for]").requestFullscreen().then(() => "", (e) => String(e)))
   check(`${label}: the video goes full screen`, !asked && await until(async () => (await state(page)).full, 3000), asked)
-  await page.setViewportSize({ width: h, height: w }); await ui.idle()
+  // Playwright's setViewportSize also resizes the host window, which Chromium rejects in fullscreen.
+  const turn = async (width, height) => {
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, screenWidth: width, screenHeight: height, mobile: true, deviceScaleFactor: 3,
+      screenOrientation: width > height ? { type: "landscapePrimary", angle: 90 } : { type: "portraitPrimary", angle: 0 } })
+    await ui.idle()
+    check(`${label}: viewport turns to ${width}x${height}`, await page.evaluate(([w, h]) => innerWidth === w && innerHeight === h, [width, height]))
+  }
+  await turn(h, w)
   const full = await state(page)
   check(`${label}: full screen stays full screen as it turns, playing`, full.full && full.playing && full.video === "video", full)
   await page.evaluate(() => document.exitFullscreen()); await until(async () => !(await state(page)).full, 3000); await ui.idle()
@@ -103,7 +110,7 @@ for (const [w, h] of [[390, 844], [430, 932]]) {
   check(`${label}: and the page where it was`, before > 0.3 && Math.abs(after - before) < 0.1, { before, after })
 
   await page.evaluate(() => document.querySelector("[data-player-for]").pause())
-  await page.setViewportSize({ width: w, height: h }); await ui.idle()
+  await turn(w, h)
   await page.evaluate(() => window.scrollTo(0, 2600)); await ui.idle()
   await page.evaluate(() => {
     const y = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 1

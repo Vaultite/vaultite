@@ -7,7 +7,7 @@ export function androidKeyboard(up: boolean) {
 }
 
 /** The on-screen keyboard is up: the visible part of the page is well short of the window. */
-export const keyboardUp = () => androidAppSaysKeyboardUp ?? (!!visualViewport && innerHeight - visualViewport.height > 80)
+export const keyboardUp = () => androidAppSaysKeyboardUp ?? (!!visualViewport && innerHeight - visualViewport.height * visualViewport.scale > 80)
 
 const TYPING = "textarea,[contenteditable=true],input:is(:not([type]),[type=text],[type=search],[type=url],[type=email],[type=tel],[type=password],[type=number])"
 
@@ -37,10 +37,12 @@ export function useVisibleArea(on: boolean) {
   useLayoutEffect(() => {
     const vv = visualViewport
     if (!on || !vv) return
-    let still = 0, later: number[] = [], seen = { top: Number.NaN, height: Number.NaN }
+    let frame = 0, still = 0, later: number[] = [], seen = { top: Number.NaN, height: Number.NaN }
+    let seenKeyboard = keyboardUp()
     const at = (moving: boolean) => {
       seen = { top: vv.offsetTop, height: vv.height }
-      const n = { ...seen, keyboard: keyboardUp(), moving }
+      seenKeyboard = keyboardUp()
+      const n = { ...seen, keyboard: seenKeyboard, moving }
       setArea((a) => (same(a, n) ? a : n))
     }
     const read = () => { at(true); clearTimeout(still); still = window.setTimeout(() => at(false), SETTLE_MS) }
@@ -48,7 +50,13 @@ export function useVisibleArea(on: boolean) {
       for (const t of later) clearTimeout(t)
       later = [400, 1000].map((ms) => window.setTimeout(() => { if (vv.offsetTop !== seen.top || vv.height !== seen.height) read() }, ms))
     }
-    const moved = () => { read(); lookAgainAsIosMayEndItsSlideUntold() }
+    const moved = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        if (vv.offsetTop !== seen.top || vv.height !== seen.height || seenKeyboard !== keyboardUp()) read()
+        lookAgainAsIosMayEndItsSlideUntold()
+      })
+    }
     at(false)
     lookAgainAsIosMayEndItsSlideUntold()
     vv.addEventListener("resize", moved)
@@ -56,7 +64,7 @@ export function useVisibleArea(on: boolean) {
     document.addEventListener("focusin", lookAgainAsIosMayEndItsSlideUntold)
     document.addEventListener("focusout", lookAgainAsIosMayEndItsSlideUntold)
     return () => {
-      clearTimeout(still); for (const t of later) clearTimeout(t)
+      cancelAnimationFrame(frame); clearTimeout(still); for (const t of later) clearTimeout(t)
       vv.removeEventListener("resize", moved); vv.removeEventListener("scroll", moved)
       document.removeEventListener("focusin", lookAgainAsIosMayEndItsSlideUntold); document.removeEventListener("focusout", lookAgainAsIosMayEndItsSlideUntold)
     }

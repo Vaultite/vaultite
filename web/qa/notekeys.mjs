@@ -13,7 +13,7 @@ const page = watch(await browser.newPage({ viewport: { width: 390, height: 844 }
 // The keyboard: while `__kb`, the visual viewport is KB short of the window.
 await page.addInitScript((kb) => {
   const vv = window.visualViewport, h = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height").get
-  Object.defineProperty(vv, "height", { get: () => h.call(vv) - (window.__kb ? kb : 0) })
+  Object.defineProperty(vv, "height", { configurable: true, get: () => h.call(vv) - (window.__kb ? kb : 0) })
   window.__keyboard = (on) => { window.__kb = on; vv.dispatchEvent(new Event("resize")) }
 }, KB)
 const { touch } = await fingers(page)
@@ -46,6 +46,22 @@ await page.evaluate(() => window.__keyboard(true)); await wait(300)
 check("the keys come up with the keyboard", await bar.count() === 1)
 const box = await bar.boundingBox()
 check("over the keyboard, at the visible part's foot", !!box && Math.abs(box.y + box.height - (844 - KB)) <= 2, box)
+const positions = await page.evaluate(async () => {
+  const vv = visualViewport, keys = document.querySelector("[data-keyboard-keys]")
+  const saved = Object.getOwnPropertyDescriptor(vv, "height"), frames = []
+  for (const [height, top] of [[500, 16], [460, 32], [460, 49], [520, 12]]) {
+    Object.defineProperties(vv, { height: { configurable: true, value: height }, offsetTop: { configurable: true, value: top } })
+    vv.dispatchEvent(new Event("resize"))
+    vv.dispatchEvent(new Event("scroll"))
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    frames.push({ gap: keys.getBoundingClientRect().bottom - (top + height), visible: keys.checkVisibility({ opacityProperty: true }) })
+  }
+  delete vv.offsetTop
+  Object.defineProperty(vv, "height", saved)
+  window.__keyboard(true)
+  return frames
+})
+check("the row stays visible and follows height and scroll changes together", positions.every((p) => p.visible && Math.abs(p.gap) <= 1), positions)
 const names = await bar.locator("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))
 check("the default keys, then Hide keyboard", names.join() === "Undo,Redo,Link,Task,Unindent,Indent,Bold,Italic,Highlight,Bullet list,Photo or video,Hide keyboard", names)
 const barHidden = () => page.evaluate(() => getComputedStyle(document.querySelector("[data-phone-bar]")).visibility === "hidden")

@@ -25,7 +25,7 @@ export function Full({ el, path }: { el: MediaEl; path: string }) {
       <Scrubber el={el} cs={cs} className="mt-4" />
       {cs[i] && <p className="-mt-0.5 truncate text-center text-[13px] text-muted-foreground">{cs[i].title}</p>}
       <Transport el={el} cs={cs} className="mt-3" />
-      <div className="mt-4 flex items-center justify-center gap-1">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
         <SpeedButton el={el} />
         <SleepButton el={el} cs={cs} />
         <MarkButton el={el} path={path} cs={cs} />
@@ -61,12 +61,12 @@ function Scrubber({ el, cs, className }: { el: MediaEl; cs: Chapter[]; className
   const pct = d ? `${(t / d) * 100}%` : "0%"
   return (
     <div className={className}>
-      <div ref={bar} role="slider" tabIndex={0} aria-label="Position" aria-valuemin={0} aria-valuemax={Math.round(d)} aria-valuenow={Math.round(t)} aria-valuetext={clock(t)}
-        className="group relative h-8 cursor-pointer touch-none select-none outline-none" data-dragging={drag !== null ? "" : undefined}
-        onPointerDown={(e) => { if (!d) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag(at(e)) }}
-        onPointerMove={(e) => { if (drag !== null) setDrag(at(e)) }}
-        onPointerUp={(e) => { if (drag === null) return; el.currentTime = at(e); setDrag(null) }}
-        onPointerCancel={() => setDrag(null)} onKeyDown={keys}>
+      <div ref={bar} data-keeps-touch role="slider" tabIndex={0} aria-label="Position" aria-valuemin={0} aria-valuemax={Math.round(d)} aria-valuenow={Math.round(t)} aria-valuetext={clock(t)}
+        className="group relative h-11 cursor-pointer touch-none md:h-8 select-none outline-none" data-dragging={drag !== null ? "" : undefined}
+        onPointerDown={(e) => { if (!d || !e.isPrimary || e.button) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag(at(e)) }}
+        onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setDrag(at(e)) }}
+        onPointerUp={(e) => { if (!e.currentTarget.hasPointerCapture(e.pointerId)) return; el.currentTime = at(e); setDrag(null) }}
+        onLostPointerCapture={() => setDrag(null)} onKeyDown={keys}>
         <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-foreground/[0.12] transition-[height] group-data-dragging:h-2">
           <div className="h-full bg-foreground/60" style={{ width: pct }} />
           {d > 0 && cs.slice(1).map((c) => <span key={c.t} className="absolute inset-y-0 w-[2px] bg-background" style={{ left: `${(c.t / d) * 100}%` }} />)}
@@ -85,11 +85,11 @@ function Transport({ el, cs, className }: { el: MediaEl; cs: Chapter[]; classNam
   const b = "grid size-12 shrink-0 cursor-pointer place-items-center rounded-full text-foreground hover:bg-foreground/[0.06] disabled:cursor-default disabled:opacity-30"
   const i = chapterAt(cs, el.currentTime)
   return (
-    <div className={cn("flex items-center justify-center gap-2", className)}>
+    <div className={cn("flex items-center justify-center gap-1 min-[360px]:gap-2", className)}>
       {cs.length > 1 && <button type="button" className={b} onClick={() => stepChapter(el, cs, -1)} aria-label="Previous chapter" data-tip="Previous chapter"><SkipBack className="size-6 fill-current" strokeWidth={1.5} /></button>}
       <button type="button" className={b} onClick={() => skip(-BACK)} aria-label={`Back ${BACK} seconds`} data-tip={`Back ${BACK} seconds`}><Skip back big /></button>
       <button type="button" onClick={() => (el.paused ? void el.play().catch(() => {}) : el.pause())} aria-label={el.paused ? "Play" : "Pause"}
-        className="mx-2 grid size-16 shrink-0 cursor-pointer place-items-center rounded-full bg-foreground text-background active:scale-95">
+        className="grid size-16 shrink-0 min-[360px]:mx-2 cursor-pointer place-items-center rounded-full bg-foreground text-background active:scale-95">
         {el.paused ? <Play className="ml-1 size-7 fill-current" strokeWidth={0} /> : <Pause className="size-7 fill-current" strokeWidth={0} />}
       </button>
       <button type="button" className={b} onClick={() => skip(FORWARD)} aria-label={`Forward ${FORWARD} seconds`} data-tip={`Forward ${FORWARD} seconds`}><Skip big /></button>

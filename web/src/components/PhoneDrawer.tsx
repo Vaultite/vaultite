@@ -1,7 +1,8 @@
 import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ChevronsUpDown } from "lucide-react"
+import { ChevronsUpDown, Search, SquarePen } from "lucide-react"
 import { APP_PAGES, appPageOf, hrefOf, openAppPage } from "@/core/apppages"
 import type { Store } from "@/core/data"
+import { runCommandById } from "@/core/commands"
 import { route } from "@/core/nav"
 import { usePageLock } from "@/core/pagelock"
 import { useDesktop } from "@/core/platform"
@@ -61,7 +62,7 @@ export function PhoneDrawers({ vaultMenu, ...props }: BodyProps) {
             if (e.defaultPrevented || selecting()) return
             if (closestOf(e.target, "[data-tree-path]:not([data-tree-folder]), a[href^='#']") && !closestOf(e.target, "[aria-haspopup], [data-no-drag]")) setTimeout(() => openDrawer(null))
           }}
-          className={cn("fixed inset-y-0 z-40 flex flex-col bg-sidebar shadow-xl md:hidden", s === "right" ? "right-0 pr-[env(safe-area-inset-right)]" : "left-0 pl-[env(safe-area-inset-left)]")}
+          className={cn("fixed inset-y-0 z-40 flex flex-col bg-sidebar shadow-xl md:hidden", s === "right" ? "right-0 rounded-l-card pr-[env(safe-area-inset-right)]" : "left-0 rounded-r-card pl-[env(safe-area-inset-left)]")}
           style={{ width: "min(86vw, 360px)", transform: shift(s, 0), touchAction: "pan-y" }}>
           {(ahead || drawn === s) && <DrawerBody side={s} vaultMenu={stableMenu} {...props} />}
         </div>
@@ -85,11 +86,28 @@ function closesOnLeaving() {
   return () => quit.abort()
 }
 
+function DrawerActions() {
+  const run = (id: string) => { openDrawer(null); runCommandById(id) }
+  return (
+    <div className="flex shrink-0 items-center gap-2 px-1 pt-1 pb-2">
+      <button type="button" onClick={() => run("switcher:open")}
+        className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-foreground/[0.06] px-4 text-[16px] text-muted-foreground active:bg-foreground/[0.1]">
+        <Search className="size-5 shrink-0" /><span className="truncate">{t("Search")}</span>
+      </button>
+      {!share && <button type="button" aria-label={t("New note")} onClick={() => run("file:new")}
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:opacity-50">
+        <SquarePen className="size-5" />
+      </button>}
+    </div>
+  )
+}
+
 const DrawerBody = memo(function DrawerBody({ side, store, file, tab, vaultName, vaultMenu }: BodyProps & { side: Side }) {
   const { tab: on } = route()
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col px-2 pt-[max(env(safe-area-inset-top),0.5rem)]">
+        {side === "left" && <DrawerActions />}
         <div data-size-up className="flex min-h-0 flex-1 flex-col">
           <SidebarPanels side={side} store={store} open phone file={file} tab={tab} />
         </div>

@@ -278,7 +278,7 @@ export const pastEdge = (x: number, y: number, finger = false) => !finger && (x 
 export function startDrag(e: React.PointerEvent<HTMLElement> | PointerEvent, item: DragItem, { touch = false }: { touch?: boolean } = {}) {
   // A Mac's Control-click is a right-click.
   if (e.button !== 0 || (isMac && e.ctrlKey) || elementOf(e.target)?.closest("[data-no-drag]")) return
-  if (e.pointerType === "touch") { if (touch) pickUp(e, item); return }
+  if (e.pointerType === "touch") { if (touch && e.isPrimary) pickUp(e, item); return }
   const el = htmlOf(e.currentTarget), x0 = e.clientX, y0 = e.clientY, id = e.pointerId
   if (!el) return
   let end: ReturnType<typeof lift> | null = null, last: PointerEvent | null = null, origin: Origin | undefined
@@ -326,11 +326,30 @@ export function startDrag(e: React.PointerEvent<HTMLElement> | PointerEvent, ite
   const quit = onAway(() => stop(false))
 }
 
+function followFinger(item: DragItem) {
+  let frame = 0, x = 0, y = 0
+  const follow = () => {
+    frame = 0
+    setDrag({ item, x, y, hit: hitAt(item, x, y), finger: true })
+  }
+  return {
+    move(t: Touch) {
+      x = t.clientX; y = t.clientY
+      frame ||= requestAnimationFrame(follow)
+    },
+    stop(drop: boolean) {
+      cancelAnimationFrame(frame)
+      if (drop && frame) follow()
+    },
+  }
+}
+
 // Touch events, since they go on while the page is held still.
 function pickUp(e: React.PointerEvent<HTMLElement> | PointerEvent, item: DragItem) {
   const el = htmlOf(e.currentTarget)
   if (!el) return
   let from = { x: e.clientX, y: e.clientY }, picked = false
+  const finger = followFinger(item)
   let end: ReturnType<typeof lift> | null = null
   const held = (ev: MouseEvent) => {
     if (picked || !(ev.target instanceof Node) || !el.contains(ev.target)) return
@@ -349,20 +368,26 @@ function pickUp(e: React.PointerEvent<HTMLElement> | PointerEvent, item: DragIte
       if (sidewaysOffSwipeRow) { stop(false); return }
       end = lift(item, true)
     }
-    setDrag({ item, x: t.clientX, y: t.clientY, hit: hitAt(item, t.clientX, t.clientY), finger: true })
+    finger.move(t)
   }
   const stop = (drop: boolean) => {
+    finger.stop(drop)
+    removeEventListener("touchstart", another, true)
     removeEventListener("contextmenu", held, true); removeEventListener("touchmove", move, true)
     removeEventListener("touchend", up, true); removeEventListener("touchcancel", cancel, true)
     quit()
+    if (!picked) return
     fingerHolds = false
+    if (!end) return
     const hit = drag?.hit?.stay ? null : drag?.hit
     if (drag) setDrag(null)
     for (const t of targets.values()) t.end?.()
-    end?.(drop ? hit : null)
+    end(drop ? hit : null)
   }
   const up = (ev: TouchEvent) => { if (!ev.touches.length) stop(true) }
   const cancel = () => stop(false)
+  const another = (ev: TouchEvent) => { if (ev.touches.length > 1) cancel() }
+  addEventListener("touchstart", another, true)
   addEventListener("contextmenu", held, true); addEventListener("touchmove", move, true)
   addEventListener("touchend", up, true); addEventListener("touchcancel", cancel, true)
   const quit = onAway(cancel)
