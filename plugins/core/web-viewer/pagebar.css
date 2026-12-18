@@ -1,3 +1,6 @@
+html [data-pane-frame]:has([data-pane] [data-web-color] > [data-web-bar-hidden]) > [data-pane-bar][data-bare] {
+  background-color: var(--web-strip);
+}
 [data-web-color] > :is([data-web-bar], [data-web-marks]) {
   background-color: var(--page-bar);
   border-bottom-width: 0;

@@ -1,5 +1,5 @@
 // Panes as cards in the desktop app (Electron), against a made-up page this script serves on 127.0.0.1: a web page's
-// bottom corners follow its card even under a bar (its own, a split's tab bars), square in flat
+// corners meet a bar squarely (its own, a split's tab bars), square in flat
 // panes and full screen; with its bar hidden, the gap above its card brings the bar as the page's top does
 // (resting, not a quick pass; its pane's only, per pane in a split; not the tab bar), and right-clicked there has the
 // bar's switch.
@@ -61,14 +61,14 @@ const near = (a, b) => Math.abs(a - b) <= 1
 const rounded = (l, on) => l.views.length === l.cards.length && l.views.length > 0 && l.views.every((v, i) => (on ? near(v.radius, l.cards[i].radius) && v.radius > 0 : v.radius === 0))
 const barOf = async (i = 0) => (await look()).cards[i]?.bar
 
-// ---------- cards, the bar shown: rounded at the foot of the card ----------
+// ---------- cards, the bar shown: square below the bar ----------
 await appearance({ paneCards: true, tabBar: true, paneTabBars: true })
 await ui({ action: "open", path: `view:web/${SITE}/one`, newTab: true })
-check("cards, bar shown: the page rounded at the foot of the card", await until(async () => { const l = await look(); return rounded(l, true) && near(l.views[0].bottom, l.cards[0].bottom) }, 15000), await look())
+check("cards, bar shown: a square seam below the bar", await until(async () => { const l = await look(); return rounded(l, false) && near(l.views[0].bottom, l.cards[0].bottom) }, 15000), await look())
 
-check("the top cutouts carry the bar colour", await until(() => win.evaluate(() => {
+check("the overlay leaves both top corners clear", await until(() => win.evaluate(() => {
   const el = document.querySelector("[data-web-box][data-web-hole]")
-  return el?.style.getPropertyValue("--web-hole-image").includes("var(--page-bar")
+  return el && !el.style.getPropertyValue("--web-hole-image").includes("radial-gradient")
 })))
 check("the single card has no hairline around it", await win.evaluate(() => {
   const shadow = getComputedStyle(document.querySelector("[data-web-page]").closest("[data-pane-frame]")).boxShadow
@@ -90,14 +90,14 @@ for (const z of [1.1, 0.9, 1]) {
   await zoom(z)
   check(`at ${z}× all three outside edges snap to the card`, await until(async () => {
     const l = await look(), v = l.views[0], c = l.cards[0]
-    return rounded(l, true) && ["left", "right", "bottom"].every((k) => Math.abs(v[k] * z - Math.round(c[k] * z)) < 0.01)
+    return rounded(l, false) && ["left", "right", "bottom"].every((k) => Math.abs(v[k] * z - Math.round(c[k] * z)) < 0.01)
   }), await look())
 }
 
 await appearance({ paneCards: false })
 check("flat panes: the page square, at once", await until(async () => rounded(await look(), false), 4000), await look())
 await appearance({ paneCards: true })
-check("… cards again: rounded below its bar again", await until(async () => { const l = await look(); return rounded(l, true) && near(l.views[0].bottom, l.cards[0].bottom) }, 4000), await look())
+check("… cards again: square below its bar", await until(async () => { const l = await look(); return rounded(l, false) && near(l.views[0].bottom, l.cards[0].bottom) }, 4000), await look())
 
 // ---------- the bar hidden: the page fills its card, rounded ----------
 await setting({ pageBar: "hidden" })
@@ -173,7 +173,7 @@ await away()
 
 // ---------- a split: each page rounded below its tab bar, each gap its own pane's ----------
 await ui({ action: "open", path: `view:web/${SITE}/two`, split: "right" })
-check("split: both pages rounded below their tab bars", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, true) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 15000), await look())
+check("split: both pages square below their tab bars", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, false) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 15000), await look())
 const gaps = win.locator("[data-pane-gap]:visible")
 check("… a gap above each", await until(async () => (await gaps.count()) === 2, 3000), await gaps.count())
 const right = await gaps.nth(1).boundingBox()
@@ -201,7 +201,7 @@ await app.evaluate(({ BaseWindow }) => {
   const w = BaseWindow.getAllWindows()[0]
   for (const c of w.contentView.children) if (c.webContents && c.webContents !== w.webContents) void c.webContents.executeJavaScript("document.fullscreenElement && document.exitFullscreen()", true).catch(() => {})
 })
-check("… back in its card: rounded below its tab bar again", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, true) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 8000), await look())
+check("… back in its card: square below its tab bar again", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, false) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 8000), await look())
 
 await setting({ pageBar: null })
 await app.close()

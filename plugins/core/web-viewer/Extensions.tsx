@@ -35,7 +35,7 @@ export function useExtensionBar(pageId: number, url: string) {
     const r = el.getBoundingClientRect()
     void engine("ext:click", pageId, b.id, { x: r.left, y: r.top, width: r.width, height: r.height }).catch((e) => notifyError(e, `Couldn't open ${b.name}`))
   }
-  return { buttons, click, url }
+  return { buttons: pageId ? buttons : [], click, url }
 }
 export type ExtensionBar = ReturnType<typeof useExtensionBar>
 

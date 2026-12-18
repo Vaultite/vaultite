@@ -57,6 +57,6 @@
   it's out. The window never hears the pointer over a page: electron/webpage.ts tells when it's at the page's top (`top`).
   The pane's top (Tabs.tsx's `data-pane-bar`, Workspace.tsx's `data-pane-gap`) brings it too, and every menu that has
   the bar's switch puts it last.
-- A page reaching its card's bottom edge takes the card's radius (`setBorderRadius`). Electron rounds all four alike
-  and a Mac's parent View clips no page, so layers.ts fills the top cutouts with the bar colour. The opening stays
+- Only a page filling its card takes the card's radius (`setBorderRadius`). Electron rounds all four alike
+  and a Mac's parent View clips no page, so a page under a bar stays square to meet it. The opening stays
   inside the native bounds returned by web:place, which can differ from the CSS box at fractional zoom.

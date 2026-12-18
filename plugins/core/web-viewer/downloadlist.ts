@@ -58,31 +58,26 @@ function rowOf(d: WebDownload): MenuItem {
   return { ...base, icon: d.state === "cancelled" ? Ban : d.gone ? Trash2 : AlertCircle, split: true, run: r.run, items: [r, copyLink(d), forget(d)] }
 }
 
-function rows(): MenuItem[] {
-  const l = list.get()
+export function downloadRows(l: WebDownload[], limit?: number): MenuItem[] {
   const active = l.filter(going)
   return [
     { caption: true, label: active.length ? `Downloads · ${active.length} active` : l.length ? "Recent downloads" : "No downloads yet", run: () => {} },
     ...active.map(rowOf),
-    ...l.filter((d) => !going(d)).slice(0, 10).map(rowOf),
+    ...l.filter((d) => !going(d)).slice(0, limit).map(rowOf),
     { label: "Open Downloads folder", icon: FolderOpen, sep: true, run: () => act(null, "folder", "Couldn't open the Downloads folder") },
     ...(l.some((d) => !going(d)) ? [{ label: "Clear list", icon: Eraser, run: () => act(null, "clear", "Couldn't clear the list") }] : []),
   ]
 }
 
-const visible = (el: HTMLElement | null) => !!el && el.getClientRects().length > 0
-
-export function showDownloads(from?: HTMLElement) {
-  let items = rows()
+export function showDownloads(from: HTMLElement) {
+  if (!from.getClientRects().length) return
+  let items = downloadRows(list.get(), 10)
   const stop = list.subscribe(() => {
-    const next = rows()
+    const next = downloadRows(list.get(), 10)
     replaceMenu(items, next)
     items = next
   })
-  const bar = from ?? [...document.querySelectorAll<HTMLElement>("[data-pane-focused] [data-web-downloads], [data-web-downloads]")].find(visible)
-  const status = from ? null : document.querySelector<HTMLElement>("[data-ambient-downloads] button")
-  if (bar && visible(bar)) { const r = bar.getBoundingClientRect(); openMenu({ x: r.right, end: true, y: r.bottom + 4, flip: r.top - 4 }, items, false, undefined, stop) }
-  else if (status && visible(status)) { const r = status.getBoundingClientRect(); openMenu({ x: r.left, y: r.top - 4, flip: r.bottom + 4 }, items, true, undefined, stop) }
-  else openMenu({ x: innerWidth - 320, y: innerHeight - 72 }, items, true, undefined, stop)
+  const r = from.getBoundingClientRect()
+  if (from.closest("[data-ambient-downloads]")) openMenu({ x: r.left, y: r.top - 4, flip: r.bottom + 4 }, items, true, undefined, stop)
+  else openMenu({ x: r.right, end: true, y: r.bottom + 4, flip: r.top - 4 }, items, false, undefined, stop)
 }
-

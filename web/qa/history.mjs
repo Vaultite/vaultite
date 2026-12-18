@@ -86,6 +86,14 @@ check("Open web page: a new tab, its address ready to type", await until(async (
 check("… with the sites visited most under it", await until(async () => (await win.locator("[data-web-start] [data-web-top]").count()) === 2, 10000),
   await win.locator("[data-web-start]").innerText().catch(() => ""))
 
+const start = win.locator("#main-scroll [data-web-start]")
+const picker = (name) => win.getByRole("dialog", { name, exact: true })
+await start.getByRole("button", { name: "History" }).click()
+await picker("History").getByRole("combobox").fill("getting")
+check("the History shortcut searches visits without leaving the new tab", await until(async () =>
+  await start.isVisible() && (await picker("History").getByRole("option").allInnerTexts()).join("").includes("Getting started"), 5000))
+await win.keyboard.press("Escape")
+await start.locator("[data-web-address]").focus()
 await win.keyboard.type("light")
 check("typing completes inline to the site, the rest selected", await until(async () => { const f = await field(); return f.value === `lighthouse.test:${PORT}` && f.sel === `house.test:${PORT}` }, 5000), await field())
 check("the toolbar mirrors the inline completion without a second list", (await toolbar().inputValue()) === `lighthouse.test:${PORT}` && await toolbar().getAttribute("aria-expanded") === "false")
@@ -169,6 +177,15 @@ await command("web:open")
 await until(async () => (await field()).focused, 5000)
 await win.keyboard.type("tide")
 check("bookmarks are suggested", await until(async () => (await rows()).includes("bookmark https://tides.example.com/today"), 5000), await rows())
+
+await win.keyboard.press("Escape")
+await start.getByRole("button", { name: "Bookmarks" }).click()
+await picker("Bookmarks").getByRole("combobox").fill("lighthouse.test")
+check("the Bookmarks shortcut searches by address", await until(async () =>
+  (await picker("Bookmarks").getByRole("option").allInnerTexts()).join("").includes("Lighthouse"), 5000))
+await win.keyboard.press("Enter")
+check("Enter opens the bookmark here and records a bookmark visit", await until(async () =>
+  !await start.count() && await visible() === at("lighthouse.test") && (await visits())[0]?.how === "bookmark", 10000), (await visits())[0])
 
 console.log(errs.length ? `page errors:\n${errs.slice(0, 5).join("\n")}` : "no page errors")
 await app.close()

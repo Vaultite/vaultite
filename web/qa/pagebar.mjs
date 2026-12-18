@@ -2,7 +2,7 @@
 // serves on 127.0.0.1: the page fills its tab; the bar slides over it once the pointer rests at the page's top, and
 // goes once the pointer has left it; a quick move up and a click at the top bring it; with the tab bar off, the strip
 // above the pane brings it (resting, clicked) and its right-click has the bar's switch; the address focused
-// keeps it out; a new tab has it out; the bar's right-click shows it again.
+// keeps it out; a new tab keeps it hidden; the bar's right-click shows it again.
 // WRITES: the throwaway vault only.
 //   node web/qa/pagebar.mjs <vault copy>
 import { _electron } from "playwright-core"
@@ -134,6 +134,8 @@ check("… and it goes again", await away(), await look())
 await appearance({ tabBar: false, paneTabBars: false })
 const strip = win.locator("[data-pane-bar][data-bare]:visible").first()
 check("the tab bar off: a strip above the pane", await until(() => strip.isVisible(), 5000))
+check("the strip continues the page bar colour", await until(async () =>
+  await strip.evaluate((el) => getComputedStyle(el).backgroundColor) === await color(), 3000), await color())
 let sb = await strip.boundingBox()
 await win.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2)
 check("the pointer resting on the strip brings the bar", await until(async () => (await look()).bar === "out", 2000), await look())
@@ -162,7 +164,13 @@ check("… and goes when the keyboard leaves it", await until(async () => (await
 // ---------- a new tab: its address to type ----------
 await open("view:web")
 check("a new tab has no site colour", await win.locator("[data-web-page][data-web-color]:visible").count() === 0)
-check("a new tab has the bar out", await until(async () => (await look()).bar === "out", 5000), await look())
+const center = win.locator("#main-scroll [data-web-start] [data-web-address]")
+check("a new tab keeps the bar hidden and focuses the center", await until(async () =>
+  !await bar.count() && await center.evaluate((e) => e === document.activeElement), 5000), await look())
+await center.fill("a draft")
+await win.keyboard.press("ControlOrMeta+l")
+check("the address shortcut selects the center draft with no toolbar", await until(async () => !await bar.count()
+  && await center.evaluate((e) => document.activeElement === e && e.selectionStart === 0 && e.selectionEnd === 7), 3000))
 await win.keyboard.press(process.platform === "darwin" ? "Meta+W" : "Control+W")
 await wait(500)
 
