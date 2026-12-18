@@ -1389,16 +1389,15 @@ section[data-pane-frame] { --pane-fade: 0; }
 @property --pane-gap { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root[data-pane-cards] {
   --pane-gap: calc(var(--spacing) * 1.5);
-  --card-edge: 0 0 0 0.5px var(--border);
   --card-lift: 0 1px 3px -1px rgb(0 0 0 / 0.08);
 }
-:root.dark[data-pane-cards] { --card-edge: 0 0 0 0.5px color-mix(in srgb, var(--foreground) 12%, transparent); --card-lift: 0 1px 3px -1px rgb(0 0 0 / 0.4); }
+:root.dark[data-pane-cards] { --card-lift: 0 1px 3px -1px rgb(0 0 0 / 0.4); }
 :root[data-pane-cards] [data-pane-area] { background: var(--color-sidebar); }
 /* The tab bar is chrome too, one surface with the gaps and the sidebar (its workspace tint too): the cards are the only
    page-coloured surfaces. */
 :root[data-pane-cards] [data-tab-bar] { background: var(--color-sidebar); border-bottom-color: transparent; }
 :root[data-pane-cards] [data-pane-area] > :is(section[data-pane-frame]:not([data-floating]), [data-pane-gone]) {
-  border-width: 0; border-radius: var(--radius-card); overflow: hidden; background: var(--background); box-shadow: var(--card-edge), var(--card-lift);
+  border-width: 0; border-radius: var(--radius-card); overflow: hidden; background: var(--background); box-shadow: var(--card-lift);
   transition: box-shadow var(--motion-fast) var(--ease-out);
 }
 :root[data-pane-cards] [data-pane-area][data-split] > section[data-pane-frame][data-focused]:not([data-floating]) {

@@ -33,7 +33,10 @@ function hotkey() {
 }
 function changed() {
   hotkey()
-  for (const w of AppWindow.getAllWindows()) if (hosts.has(w)) coverTranslucent(w, [...shown.values()].some((s) => s.win === w && !!s.rect))
+  for (const w of AppWindow.getAllWindows()) if (hosts.has(w)) syncBacking(w)
+}
+function syncBacking(win: AppWindow) {
+  coverTranslucent(win, [...shown.values()].some((s) => s.win === win && s.behind && s.rect && s.at))
 }
 // A page hears the pointer leave a hole only while it's forwarded, which an inactive app doesn't always get.
 const through = new Map<AppWindow, boolean>()
@@ -76,7 +79,11 @@ function heard(m: z.infer<typeof EVENT>) {
   if (m.event === "gone") return gone(wid)
   const s = shown.get(wid)
   if (m.event === "title" && s && !s.win.isDestroyed()) s.win.webContents.send("vaultite:apps", { type: "title", wid, title: String(m.title ?? "") })
-  if (m.event === "here" && s && !s.win.isDestroyed()) s.win.webContents.send("vaultite:apps", { type: "here", wid, here: m.here === true })
+  if (m.event === "here" && s && !s.win.isDestroyed()) {
+    if (m.here && s.rect) void put(wid, s.win, s.rect)
+    else { s.at = null; syncBacking(s.win) }
+    s.win.webContents.send("vaultite:apps", { type: "here", wid, here: m.here === true })
+  }
   if (m.event === "front" && s && !s.rect && !s.win.isDestroyed() && !s.win.isMinimized()) s.win.webContents.send("vaultite:apps", { type: "front", wid })
   if (m.event === "front" && !s) for (const w of AppWindow.getAllWindows()) if (hosts.has(w) && !w.isMinimized()) w.webContents.send("vaultite:apps", { type: "front", wid })
   if (m.event === "window" && !shown.has(wid)) {
@@ -108,7 +115,11 @@ function clear(wid: number, to: Rect) {
   return Promise.all(out)
 }
 
-async function put(wid: number, win: AppWindow, r: Rect | null) {
+function put(wid: number, win: AppWindow, r: Rect | null) {
+  return position(wid, win, r).finally(() => syncBacking(win))
+}
+
+async function position(wid: number, win: AppWindow, r: Rect | null) {
   const s = shown.get(wid)
   if (!s || win.isMinimized() || !win.isVisible() || !s.behind) { if (s) s.at = null; return ask({ op: "park", wid }) }
   const to = r ?? (hiddenFits(wid, s) ? s.at!.rect : null)
@@ -117,7 +128,7 @@ async function put(wid: number, win: AppWindow, r: Rect | null) {
   if (r) await clear(wid, at.rect)
   const res = await ask({ op: "place", wid, rect: at.rect, bound: { ...at.bound } })
   const f = APP_RECT.safeParse(res.frame).data
-  if (res.ok && f && shown.get(wid) === s) s.at = { rect: to, frame: { ...f, x: f.x - at.bound.x, y: f.y - at.bound.y } }
+  if (shown.get(wid) === s) s.at = res.ok && f ? { rect: to, frame: { ...f, x: f.x - at.bound.x, y: f.y - at.bound.y } } : null
   return res
 }
 

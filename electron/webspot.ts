@@ -32,8 +32,11 @@ const SPOT_DOES: Record<SpotEffect, (p: Page) => void> = {
     if (keyboardFrom.get(p.win) === p.id) keyboardFrom.delete(p.win)
     // (the window's page may be zoomed, ⌘+: its CSS pixels are that many of the window's)
     const z = p.win.webContents.getZoomFactor(), rect = p.want
+    // Snap shared edges once. Rounding the size separately can leave the far edge a whole point short.
+    const x = Math.round(rect.x * z), y = Math.round(rect.y * z)
+    const width = Math.round((rect.x + rect.width) * z) - x, height = Math.round((rect.y + rect.height) * z) - y
     round(p, Math.round((rect.radius ?? 0) * z))
-    p.view.setBounds({ x: Math.round(rect.x * z), y: Math.round(rect.y * z), width: Math.round(rect.width * z), height: Math.round(rect.height * z) })
+    p.view.setBounds({ x, y, width, height })
   },
   "raise": (p) => addPage(p.win, p.view),
   "unfocus": (p) => { if (p.view.webContents.isFocused() && !p.win.isDestroyed()) p.win.webContents.focus() },

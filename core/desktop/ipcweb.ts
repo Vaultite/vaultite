@@ -69,7 +69,7 @@ export const WEB = {
   "web:open": { args: z.tuple([checkedByHandler<string>(), checkedByHandler<WebRect | null>(), checkedByHandler<string>().optional(), checkedByHandler<string>().optional()]), result: z.custom<{ id: number; state: WebPageState; focused?: boolean }>() },
   /** Move it over `rect`, or hide it (null). Shown again: `focused` when it had the keyboard as it was hidden (builds
    *  from before answer nothing). */
-  "web:place": { args: z.tuple([checkedByHandler<number>(), checkedByHandler<WebRect | null>()]), result: z.custom<{ focused?: boolean; shown?: boolean } | undefined>() },
+  "web:place": { args: z.tuple([checkedByHandler<number>(), checkedByHandler<WebRect | null>()]), result: z.custom<{ focused?: boolean; shown?: boolean; bounds?: WebRect } | undefined>() },
   /** Its tab went to the background (a tab or workspace switch): hidden, kept for the tab's next `open`. */
   "web:release": { args: z.tuple([checkedByHandler<number>()]), result: z.unknown() },
   /** Tab `tab` closed, left this window or stopped showing a web page: its page ends. `moved`: it went on in another of

@@ -9,7 +9,7 @@ import { siteName } from "./sitestyles"
 import { hostOf } from "./address"
 import { floatCover, hitCover, matters, moved, painted, passPointer, popupOpen, setCover, setHole, SLIDES } from "./layers"
 import { placementStart, placeStep, type Look, type PlaceEffect, type PlaceEvent, type Seen, worthTracing } from "./placement"
-import type { Box, Change } from "./box"
+import { boxAt, type Box, type Change } from "./box"
 import { ExtensionButtons, extensionItems, useExtensionBar } from "./Extensions"
 import { AddressBar, type Go } from "./AddressBar"
 import { ContainerButton } from "./ContainerButton"
@@ -78,13 +78,13 @@ function pageArea(r: DOMRect) {
   return new DOMRect(r.left, r.top, r.width, Math.max(0, Math.min(...over.map((bar) => bar.top)) - r.top))
 }
 
-/** Electron rounds all four corners alike. */
+/** The page owns the bottom corners even under a toolbar. Its top cutouts pick up the bar colour in layers.ts. */
 function corners(box: HTMLElement, r: DOMRect) {
   const card = box.closest<HTMLElement>("[data-pane-frame]")
   if (!card || card.hasAttribute("data-floating")) return 0
   const radius = parseFloat(getComputedStyle(card).borderBottomLeftRadius) || 0
   const c = card.getBoundingClientRect(), at = (a: number, b: number) => Math.abs(a - b) < 1
-  return radius && at(r.left, c.left) && at(r.right, c.right) && at(r.top, c.top) && at(r.bottom, c.bottom) ? radius : 0
+  return radius && at(r.left, c.left) && at(r.right, c.right) && at(r.bottom, c.bottom) ? radius : 0
 }
 const spot = (r: Box, radius: number) => ({ x: r.left, y: r.top, width: r.width, height: r.height, radius })
 
@@ -282,8 +282,11 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
         case "cover": return setCover(id, fx.cover)
         case "hole": return setHole(id, el, fx.at, fx.radius)
         case "paint": return void painted().then(() => send({ type: "painted", n: fx.n }))
-        case "place": return void web.place(id, fx.to && spot(fx.to, fx.radius)).catch(() => undefined)
-          .then((p) => send({ type: "placed", n: fx.n, to: fx.to, radius: fx.radius, shown: p?.shown !== false, focused: !!p?.focused }))
+        case "place": return void web.place(id, fx.to && spot(fx.to, fx.radius)).then((p) => {
+          const b = p?.bounds
+          send({ type: "placed", n: fx.n, to: fx.to, radius: fx.radius, shown: p?.shown !== false,
+            focused: !!p?.focused, bounds: b && boxAt(b.x, b.y, b.width, b.height) })
+        }, () => send({ type: "placed", n: fx.n, to: fx.to, radius: fx.radius, shown: false, focused: false }))
         case "focus": return void web.go(id, "focus")
         case "on-screen": return setOnScreen(id, fx.on)
         case "spent": shownFocused.current = false; return

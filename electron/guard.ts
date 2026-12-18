@@ -53,7 +53,7 @@ export function guard(win: AppWindow, origin: string, follows?: (url: string) =>
   const key = () => { if (!win.isDestroyed()) win.webContents.send("vaultite:key", win.isFocused()) }
   if (MAC) { win.on("focus", key); win.on("blur", key); win.webContents.on("dom-ready", key) }
   const popOut = (w: Win, page: WebContents, webPreferences?: WebPreferences, at?: { x?: number; y?: number }) => {
-    const glass = translucentAt(w.vault.path), clear = MAC && glass
+    const apps = appsOn(w.vault.path), glass = translucentAt(w.vault.path), clear = apps || (MAC && glass)
     const place = at?.x !== undefined && at.y !== undefined ? { x: at.x, y: at.y } : {}
     const child = new AppWindow({ width: 960, height: 760, ...place, minWidth: 480, minHeight: 360, title: win.getTitle(), ...chrome(),
       acceptFirstMouse: true, webPreferences,
@@ -68,7 +68,7 @@ export function guard(win: AppWindow, origin: string, follows?: (url: string) =>
     guard(child, origin)
     webWindow(child)
     translucentWindow(child, clear, glass)
-    if (appsOn(w.vault.path)) appsWindow(child)
+    if (apps) appsWindow(child)
     return page
   }
   win.webContents.on("context-menu", (_e, p) => win.webContents.send("vaultite", { type: "spelling", word: p.misspelledWord, suggestions: p.dictionarySuggestions }))

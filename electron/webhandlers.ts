@@ -1,4 +1,5 @@
 import { app, shell } from "electron"
+import { backWindow } from "./translucency.ts"
 import { AppWindow } from "./appwindow.ts"
 import { allPages, engineCall, engineLoaded, handle, mayOpen, pageKept, setOpener } from "./browser/engine.ts"
 import { openElsewhere } from "./browser/default.ts"
@@ -10,7 +11,6 @@ import path from "node:path"
 import { FIND, hostOfUrl, PAGE_HTML, RECT, siteOf, SITES } from "./webwire.ts"
 import { loadDownloads, mine, pages, pagesChanged, profileOf, shows, stateOf, str, tabOf, tell, web } from "./webbase.ts"
 import { keysOf } from "./webkeys.ts"
-import { looks } from "./webpaint.ts"
 import { readySession, readyView, usedProfile, webSession } from "./websession.ts"
 import { hostIcon, loadIcons, staleIcons } from "./webicons.ts"
 import { forgetSite, sitesOf, whoIn } from "./webaccounts.ts"
@@ -88,8 +88,11 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
   "web:place": (win, id, rect) => {
     const p = mine(win, id), r = mayOpen(p.profile) ? RECT.safeParse(rect).data ?? null : null, wasHidden = !shown(p.spot)
     place(p, r)
-    if (r && wasHidden && shown(p.spot)) { const had = !!p.hadFocus; p.hadFocus = false; return { focused: had, shown: true } }
-    return { focused: false, shown: shown(p.spot) }
+    if (!r || !shown(p.spot)) return { focused: false, shown: shown(p.spot) }
+    const focused = wasHidden && !!p.hadFocus
+    if (wasHidden) p.hadFocus = false
+    const b = p.view.getBounds(), z = win.webContents.getZoomFactor()
+    return { focused, shown: true, bounds: { x: b.x / z, y: b.y / z, width: b.width / z, height: b.height / z } }
   },
   "web:take": (win) => {
     const p = [...pages.values()].find((x) => x.win === win && x.view.webContents.isFocused())
@@ -101,7 +104,7 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
   "web:look": (win, color) => {
     const c = str(color)
     if (!/^#[0-9a-f]{6}$/i.test(c)) return
-    looks.set(win, c)
+    backWindow(win, c)
     for (const p of pages.values()) if (p.win === win && p.fresh) p.view.setBackgroundColor(c)
   },
   "web:raise": (win, how) => raise(win, RAISE.parse(how)),

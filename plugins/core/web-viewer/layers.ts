@@ -175,33 +175,40 @@ function apply() {
   for (const { box, r, radius } of holes.values()) {
     for (let el: HTMLElement | null = box; el; el = el.parentElement) under.set(el, [...(under.get(el) ?? []), { r, radius }])
   }
+  for (const el of cut.keys()) el.removeAttribute("data-web-hole")
   for (const [el, rs] of under) {
-    // Read with the cut off: a restyle within a task never paints.
-    const was = el.hasAttribute("data-web-hole")
-    if (was) el.removeAttribute("data-web-hole")
     const st = getComputedStyle(el), color = st.backgroundColor
     const paints = st.backgroundImage === "none" && !/^(transparent|rgba\(.*,\s*0\))$/.test(color)
     if (!paints) continue
     const b = el.getBoundingClientRect()
     const strips = rs.reduce((left, { r: h }) => left.flatMap((x) => minus(x, h)), [new DOMRect(b.left, b.top, b.width, b.height)])
-    const parts = [...strips.map((s) => ({ image: `linear-gradient(${color}, ${color})`, s })), ...rs.flatMap((h) => corners(h.r, h.radius, color))]
+    const parts = [...strips.map((s) => ({ image: `linear-gradient(${color}, ${color})`, s })), ...rs.flatMap((h) => corners(h.r, h.radius, color, el.hasAttribute("data-web-box")))]
     const css = parts.length
       ? `--web-hole-image: ${parts.map((p) => p.image).join(", ")}; --web-hole-size: ${parts.map(({ s }) => `${s.width}px ${s.height}px`).join(", ")}; --web-hole-position: ${parts.map(({ s }) => `${s.left - b.left}px ${s.top - b.top}px`).join(", ")}`
       : "--web-hole-image: none; --web-hole-size: auto; --web-hole-position: 0 0"
     next.set(el, css)
+  }
+  applyCuts(next)
+}
+
+function applyCuts(next: Map<HTMLElement, string>) {
+  for (const [el, css] of next) {
     if (cut.get(el) !== css) { for (const d of css.split("; ")) { const [k, v] = d.split(": "); el.style.setProperty(k, v) } }
     el.setAttribute("data-web-hole", "")
   }
-  for (const el of cut.keys()) if (!next.has(el)) { el.removeAttribute("data-web-hole"); for (const k of ["--web-hole-image", "--web-hole-size", "--web-hole-position"]) el.style.removeProperty(k) }
+  for (const el of cut.keys()) if (!next.has(el)) for (const k of ["--web-hole-image", "--web-hole-size", "--web-hole-position"]) el.style.removeProperty(k)
   cut = next
 }
 
-function corners(h: Box, radius: number, color: string) {
+function corners(h: Box, radius: number, color: string, page: boolean) {
   if (radius <= 0) return []
-  const at = (x: number, y: number, centre: string) => ({ image: `radial-gradient(circle at ${centre}, transparent ${radius - 0.5}px, ${color} ${radius + 0.5}px)`,
+  // Electron clips all four corners. Continue the toolbar behind the page's top two, inside the card's own clip.
+  const top = page ? `var(--page-bar, ${color})` : color
+  const at = (x: number, y: number, centre: string, fill = color, r = radius) => ({ image: `radial-gradient(circle at ${centre}, transparent ${r - 0.5}px, ${fill} ${r + 0.5}px)`,
     s: new DOMRect(x, y, radius, radius) })
   const R = h.right - radius, B = h.bottom - radius
-  return [at(h.left, h.top, "100% 100%"), at(R, h.top, "0 100%"), at(h.left, B, "100% 0"), at(R, B, "0 0")]
+  const inner = page ? radius - 1 : radius
+  return [at(h.left, h.top, "100% 100%", top, inner), at(R, h.top, "0 100%", top, inner), at(h.left, B, "100% 0"), at(R, B, "0 0")]
 }
 
 function minus(a: DOMRect, h: Box): DOMRect[] {
