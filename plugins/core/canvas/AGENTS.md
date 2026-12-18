@@ -31,12 +31,14 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
   `border` (`dashed`, `dotted`, `invisible`); an edge's `path` (`long-dashed`, `short-dashed`, `dotted`). Others are kept.
 - A group with `collapsed: true` is folded: the app draws it as its bar and hides the cards inside it (and their arrows)
   until it's unfolded; the cards stay in the file as they are.
-- Presenting (the board's Present button) shows each group as a slide: in the order arrows between groups give, the
+- Presenting (Present in the board's zoom bar) goes from group to group on the board itself, dimming the rest: in the order arrows between groups give, the
   rest in reading order. To make a deck, put each slide's cards in a group and join the groups with arrows.
 - Keep the JSON valid: a canvas that doesn't parse isn't drawn. Sentence case on cards, no emojis.
 - The board's settings (below) are also `GET`/`PUT /api/canvas/settings`.
-- After you reorder or skip groups in Present groups,
+- After you reorder or skip groups in Presentation order (the zoom bar's options),
   `vaultitePresentation` on the document holds `order` (group ids) and `hidden` (group ids skipped during playback).
   New groups follow the ordered ones. Missing ids are ignored. The order of `nodes` still controls stacking.
-- Web cards start as previews. Browse here loads one sandboxed HTTP(S) page until dismissed. A site may disallow
-  embedding. Browsing, zooming and playing a presentation never change the canvas.
+- Web cards start as previews. Browse here loads the page in the card, sandboxed, until it goes back to its preview;
+  which cards show one isn't in the file. A card under 480x360 grows to fit a page (an edit, undone like one). A site
+  that refuses to be embedded (`framed: false` in its preview) keeps its preview and opens in the browser instead.
+  Zooming and presenting never change the canvas.

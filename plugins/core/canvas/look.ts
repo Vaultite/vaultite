@@ -7,6 +7,7 @@ export const isNote = (n: CanvasNode | undefined) => n?.type === "file" && isNot
 export const fileSize = (p: string) => (isImage(p) ? { width: 400, height: 300 } : /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(p) ? { width: 400, height: 120 } : { width: 400, height: 400 })
 export const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1)
 export const tint = (c: string | null, pct: number, base = "var(--card)") => (c ? `color-mix(in srgb, ${c} ${pct}%, ${base})` : base)
+export const hostOf = (url: string) => { try { return new URL(url).host.replace(/^www\./, "") } catch { return url } }
 export const px = (n: number) => `calc(${n}px / var(--k, 1))`
 
 export function edgePath(e: CanvasEdge, a: CanvasNode, b: CanvasNode) {

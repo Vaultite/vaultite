@@ -27,7 +27,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - See workspace looks with `vau workspace` and change a name, icon, tint or Browser container with `vau workspace look` or MCP without overwriting other settings.
 - `vau docs` shares command help once and accepts an operation id such as `workspace.look` for a shorter answer.
 - New canvas, with no note open, makes the file in the vault's root instead of a `Canvases` folder.
-- Canvas has a clear background, drag previews, colour swatches, easier connections, search, optional live web pages and a presentation list to reorder or skip groups.
+- Canvas has a clear background, drag previews, colour swatches, easier connections and search. Cards show their content at every zoom, and a custom colour shows as you pick it.
+- Present a canvas from its zoom bar: the view travels from group to group on the board. Drag groups in Presentation order to rearrange or skip them.
+- A web card's Browse here opens the site in the card itself, with the rest of the canvas still usable.
 
 - Choose a workspace or file icon from grouped icons, emoji and vault images. Crop or zoom a picture without changing the original.
 - Choose separate icons for light and dark backgrounds. Icons update live and keep the previous mark until the new image loads. The workspace switcher shows a shimmer as pictures load and no longer gets stuck on numbers.

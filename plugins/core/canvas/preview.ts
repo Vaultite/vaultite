@@ -1,5 +1,5 @@
 
-export type LinkPreview = { url: string; title?: string; site?: string; description?: string; image?: string; icon?: string }
+export type LinkPreview = { url: string; title?: string; site?: string; description?: string; image?: string; icon?: string; framed?: false }
 
 const NAMED: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", ndash: "–", mdash: "—", hellip: "…", lsquo: "‘",
@@ -84,4 +84,11 @@ export function parsePreview(html: string, pageUrl: string): Omit<LinkPreview, "
   }
   for (const k of ["title", "site", "description", "image", "icon"] as const) if (out[k] === undefined) delete out[k]
   return out
+}
+
+export function refusesFrames(headers: Record<string, string | string[] | undefined>): boolean {
+  const said = (name: string) => [headers[name] ?? []].flat().join(",").toLowerCase()
+  const ancestors = said("content-security-policy").split(/[;,]/).map((d) => d.trim().split(/\s+/)).filter(([name]) => name === "frame-ancestors")
+  if (ancestors.length) return ancestors.some(([, ...from]) => !from.some((s) => s === "*" || s === "https:" || s === "http:"))
+  return /\b(deny|sameorigin)\b/.test(said("x-frame-options"))
 }

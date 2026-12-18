@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { onPinch } from "@vaultite"
-import { zoomAbout, type View } from "./geometry"
+import { smoothFlight, zoomAbout, type View } from "./geometry"
 
-const FAR_K = 0.3
-type Rect = { x0: number; y0: number; x1: number; y1: number }
+const TINY_K = 0.3, MANY = 100
+export type Rect = { x0: number; y0: number; x1: number; y1: number }
+
+function glide(from: View, to: View, w: number, h: number) {
+  const c0 = { x: (w - from.x) / from.k, y: (h - from.y) / from.k }, c1 = { x: (w - to.x) / to.k, y: (h - to.y) / to.k }
+  return { ms: 240, at: (p: number): View => {
+    const e = 1 - Math.pow(1 - p, 3), k = from.k * Math.pow(to.k / from.k, e)
+    return { k, x: w - (c0.x + (c1.x - c0.x) * e) * k, y: h - (c0.y + (c1.y - c0.y) * e) * k }
+  } }
+}
+
+function journey(from: View, to: View, w: number, h: number) {
+  const way = smoothFlight(from, to, w, h)
+  return { ms: Math.max(450, Math.min(1100, 400 + 260 * way.length)), at: (p: number) => way.at(p < 0.5 ? 4 * p ** 3 : 1 - Math.pow(2 - 2 * p, 3) / 2) }
+}
 
 export function useView() {
   const box = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const zoomLabel = useRef<HTMLSpanElement>(null)
   const viewRef = useRef<View>({ x: 0, y: 0, k: 1 })
-  const [win, setWin] = useState<(Rect & { far: boolean }) | null>(null)
+  const [win, setWin] = useState<Rect | null>(null)
   const winRef = useRef(win)
   // oxlint-disable-next-line react/refs -- cull runs between renders and reads the window it just set
   winRef.current = win
@@ -21,10 +34,9 @@ export function useView() {
     if (!el) return
     const v = viewRef.current, w = el.clientWidth / v.k, h = el.clientHeight / v.k
     const seen = { x0: -v.x / v.k, y0: -v.y / v.k, x1: -v.x / v.k + w, y1: -v.y / v.k + h }
-    const far = v.k < FAR_K
     const cur = winRef.current
-    if (cur && cur.far === far && seen.x0 >= cur.x0 && seen.y0 >= cur.y0 && seen.x1 <= cur.x1 && seen.y1 <= cur.y1 && cur.x1 - cur.x0 < 4 * w) return
-    const next = { x0: seen.x0 - w, y0: seen.y0 - h, x1: seen.x1 + w, y1: seen.y1 + h, far }
+    if (cur && seen.x0 >= cur.x0 && seen.y0 >= cur.y0 && seen.x1 <= cur.x1 && seen.y1 <= cur.y1 && cur.x1 - cur.x0 < 4 * w) return
+    const next = { x0: seen.x0 - w, y0: seen.y0 - h, x1: seen.x1 + w, y1: seen.y1 + h }
     winRef.current = next
     setWin(next)
   }
@@ -40,14 +52,27 @@ export function useView() {
     const x = Math.max(gap, Math.min(root.clientWidth - w - gap, at.x * v.k + v.x - w / 2))
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
+  // Setting --k restyles every element on the board, and moving it repaints them: with many cards, once it pauses.
+  const restTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rest = () => {
+    restTimer.current = null
+    const el = box.current, k = viewRef.current.k
+    stage.current?.style.removeProperty("will-change")
+    if (!el || el.style.getPropertyValue("--k") === String(k)) return
+    el.style.setProperty("--k", String(k))
+    el.toggleAttribute("data-canvas-tiny", k < TINY_K)
+  }
   const paint = () => {
     const v = viewRef.current, el = box.current, st = stage.current
     if (!el || !st) return
     st.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`
-    // Setting --k, or the label's text even unchanged, makes the browser restyle the whole page.
-    if (el.style.getPropertyValue("--k") !== String(v.k)) {
-      el.style.setProperty("--k", String(v.k))
-      if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(v.k * 100)}%`
+    const label = `${Math.round(v.k * 100)}%`
+    if (zoomLabel.current && zoomLabel.current.textContent !== label) zoomLabel.current.textContent = label
+    if (restTimer.current) clearTimeout(restTimer.current)
+    if (st.childElementCount < MANY) rest()
+    else {
+      st.style.willChange = "transform"
+      restTimer.current = setTimeout(rest, 120)
     }
     placeBar()
     if (!cullFrame.current) cullFrame.current = requestAnimationFrame(cull)
@@ -61,25 +86,22 @@ export function useView() {
     const label = zoomLabel.current, value = `${Math.round(viewRef.current.k * 100)}%`
     if (label && label.textContent !== value) label.textContent = value
   }
-  const animateTo = (to: View) => {
+  const animateTo = (to: View, travel = false) => {
     const el = box.current
     if (!el) return
     if (anim.current) cancelAnimationFrame(anim.current)
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setView(to)
-    const from = viewRef.current, w = el.clientWidth / 2, h = el.clientHeight / 2
-    const c0 = { x: (w - from.x) / from.k, y: (h - from.y) / from.k }, c1 = { x: (w - to.x) / to.k, y: (h - to.y) / to.k }
+    const move = travel ? journey(viewRef.current, to, el.clientWidth, el.clientHeight) : glide(viewRef.current, to, el.clientWidth / 2, el.clientHeight / 2)
     const t0 = performance.now()
     const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / 240), e = 1 - Math.pow(1 - p, 3)
-      const k = from.k * Math.pow(to.k / from.k, e)
-      const cx = c0.x + (c1.x - c0.x) * e, cy = c0.y + (c1.y - c0.y) * e
-      viewRef.current = p >= 1 ? to : { k, x: w - cx * k, y: h - cy * k }
+      const p = Math.max(0, Math.min(1, (t - t0) / move.ms))
+      viewRef.current = p >= 1 ? to : move.at(p)
       paint()
       anim.current = p < 1 ? requestAnimationFrame(tick) : 0
     }
     anim.current = requestAnimationFrame(tick)
   }
-  useEffect(() => () => { cancelAnimationFrame(anim.current); cancelAnimationFrame(cullFrame.current) }, [])
+  useEffect(() => () => { cancelAnimationFrame(anim.current); cancelAnimationFrame(cullFrame.current); if (restTimer.current) clearTimeout(restTimer.current) }, [])
   return { box, stage, zoomLabel, viewRef, win, winRef, cull, bar, positionBar, paint, stopAnimation, setView, animateTo }
 }
 

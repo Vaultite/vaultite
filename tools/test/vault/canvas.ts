@@ -51,7 +51,7 @@ export default async ($: VaultTest) => {
   check("canvas: a .canvas is a JSON text file", cmade < 300 && cread.kind === null && cread.text.includes('"nodes"'), cread)
 
   // Link cards' previews (plugins/core/canvas/preview.ts): what a page's HTML says, and the addresses never fetched.
-  const { parsePreview, decodeEntities } = await import("../../../plugins/core/canvas/preview.ts")
+  const { parsePreview, decodeEntities, refusesFrames } = await import("../../../plugins/core/canvas/preview.ts")
   const { blockedHost, blockedAddress, publicUrl: previewable } = await import("../../../core/web.ts")
   const pageHtml = `<!doctype html><html><head><meta charset="utf-8">
 <title>Lighthouse &amp; friends</title>
@@ -74,6 +74,9 @@ export default async ($: VaultTest) => {
   check("link preview: <title> when no og:title; <base href>; twitter:image; /favicon.ico when no icon", bare.title === "Just a title" && bare.image === "https://cdn.example.org/x/pic.jpg" && bare.icon === "http://plain.example.org/favicon.ico" && !bare.site && !bare.description, bare)
   check("link preview: a page that says nothing has only its favicon", JSON.stringify(parsePreview("not html at all", "https://example.org/")) === '{"icon":"https://example.org/favicon.ico"}')
   check("link preview: images that aren't http(s) are left out", !parsePreview(`<meta property="og:image" content="javascript:alert(1)">`, "https://example.org/").image)
+  const unframed = [{ "x-frame-options": "DENY" }, { "x-frame-options": "SAMEORIGIN" }, { "content-security-policy": "default-src *; frame-ancestors 'none'" }, { "content-security-policy": "frame-ancestors 'self' https://a.example" }]
+  const framed = [{}, { "content-security-policy": "default-src 'self'" }, { "content-security-policy": "frame-ancestors *", "x-frame-options": "DENY" }, { "content-security-policy": "frame-ancestors https:" }]
+  check("link preview: pages whose headers refuse frames are known", unframed.every((h) => refusesFrames(h)) && !framed.some((h) => refusesFrames(h)))
   const ents = decodeEntities("a &amp; b &lt;c&gt; &#39;d&#x27; &nbsp;&bogus; &#0;")
   check("link preview: entities", ents === "a & b <c> 'd'  &bogus; &#0;", ents)
   const localHosts = ["localhost", "app.localhost", "printer.local", "box.tail1234.ts.net", "nas", "router.lan", "127.0.0.1", "10.1.2.3",
@@ -107,7 +110,9 @@ export default async ($: VaultTest) => {
       edges: [{ id: "e1", fromNode: "a", toNode: "b", label: "x" }, { id: "e2", fromNode: "b", toNode: "c" }],
       extra: true,
     }
-    const { deckOf, setSlides } = await import("../../../plugins/core/canvas/present.ts")
+    const grown = ed.enlarge(base, "b", { width: 640, height: 480 }), box = (id: string) => { const n = grown.nodes.find((n) => n.id === id)!; return [n.x, n.y, n.width, n.height].join() }
+    check("canvas: a card enlarged takes its group with it, nothing else", box("b") === "200,100,640,480" && box("g") === "0,0,860,600" && box("a") === "20,20,100,60" && box("c") === "600,0,100,60")
+    const { deckOf, opened, setSlides } = await import("../../../plugins/core/canvas/present.ts")
     const another = { ...base.nodes[0], id: "other", y: -500 }
     const two = { ...base, nodes: [...base.nodes, another], vaultitePresentation: { extra: 1 } }
     const slides = deckOf(two)
@@ -115,6 +120,12 @@ export default async ($: VaultTest) => {
     const backSlides = deckOf(parseCanvas(writeCanvas(custom)))
     check("canvas: presentation follows reading order until customized, without reordering the board", slides[0].node.id === "other" &&
       backSlides[0].node.id === "g" && backSlides[1].hidden && custom.nodes === two.nodes && JSON.parse(writeCanvas(custom)).vaultitePresentation.extra === 1)
+    const folded = parseCanvas(JSON.stringify({ ...two, nodes: two.nodes.map((n) => (n.id === "g" ? { ...n, collapsed: true } : n)) })), g = folded.nodes.find((n) => n.id === "g")!
+    check("canvas: a folded group is open while it's presented, the document unchanged", opened(folded, g).nodes.find((n) => n.id === "g")?.collapsed === false && g.collapsed === true && opened(two, two.nodes[0]) === two)
+    const { smoothFlight } = await import("../../../plugins/core/canvas/geometry.ts")
+    const from = { x: 100, y: 50, k: 1 }, to = { x: -4000, y: 300, k: 0.4 }, near = (a: typeof from, b: typeof from) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.k - b.k) < 1e-3
+    const way = smoothFlight(from, to, 1000, 800), still = smoothFlight(from, { x: -400, y: -350, k: 2 }, 1000, 800)
+    check("canvas: the camera's way starts and ends at its views, zooming out between far ones", near(way.at(0), from) && near(way.at(1), to) && way.at(0.5).k < 0.4 + 0.6 && way.length > 0 && near(still.at(0), from) && near(still.at(1), { x: -400, y: -350, k: 2 }))
     check("canvas: removed groups fall out of the presentation, new ones join at the end",
       deckOf({ ...custom, nodes: [another, { ...another, id: "new", y: -600 }] }).map(s => s.node.id).join() === "other,new")
     const target = { id: "target", type: "text", x: 100, y: 100, width: 400, height: 100 }

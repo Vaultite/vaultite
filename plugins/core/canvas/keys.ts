@@ -19,4 +19,4 @@ export function focusedBoard(): BoardKeys | null {
   return null
 }
 export const panStep = (b: BoardKeys) => Math.max(60, Math.round((b.box?.clientHeight ?? 400) / 5))
-export const typing = (t: EventTarget | null) => t instanceof Element && !!t.closest("textarea, input, [contenteditable=''], [contenteditable='true'], .cm-editor")
+export const typing = (t: EventTarget | null) => t instanceof Element && !!t.closest("textarea, input:not([type=color]), [contenteditable=''], [contenteditable='true'], .cm-editor")

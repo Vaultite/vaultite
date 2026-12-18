@@ -114,3 +114,15 @@ export function arrange(doc: CanvasDoc, ids: Set<string>, layout: "row" | "colum
   }))
   return { ...doc, nodes: doc.nodes.map(n => moved.get(n.id) ?? n) }
 }
+
+const PAD = 20
+export function enlarge(doc: CanvasDoc, id: string, size: { width: number; height: number }): CanvasDoc {
+  const card = doc.nodes.find((n) => n.id === id)
+  if (!card) return doc
+  const big = { ...card, ...size }, x = big.x + big.width + PAD, y = big.y + big.height + PAD
+  return { ...doc, nodes: doc.nodes.map((n) => {
+    if (n.id === id) return big
+    if (n.type !== "group" || !inside(card, n)) return n
+    return inside(big, n) ? n : { ...n, width: Math.max(n.width, x - n.x), height: Math.max(n.height, y - n.y) }
+  }) }
+}

@@ -165,3 +165,22 @@ export function connectionTarget<T extends Box & { id: string; type: string }>(n
   }
   return best
 }
+
+export function smoothFlight(from: View, to: View, w: number, h: number) {
+  const seen = (v: View) => ({ x: (w / 2 - v.x) / v.k, y: (h / 2 - v.y) / v.k, span: w / v.k })
+  const a = seen(from), b = seen(to), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), rho = Math.SQRT2
+  const view = (x: number, y: number, span: number): View => { const k = w / span; return { k, x: w / 2 - x * k, y: h / 2 - y * k } }
+  if (d < a.span / 1000) {
+    const length = Math.log(b.span / a.span) / rho
+    return { length: Math.abs(length), at: (t: number) => view(a.x + dx * t, a.y + dy * t, a.span * Math.exp(rho * t * length)) }
+  }
+  const bend = (span: number, sign: number) => {
+    const q = (b.span ** 2 - a.span ** 2 + sign * 4 * d ** 2) / (4 * span * d)
+    return -Math.asinh(q)
+  }
+  const r0 = bend(a.span, 1), length = (bend(b.span, -1) - r0) / rho
+  return { length, at: (t: number) => {
+    const r = rho * t * length + r0, u = a.span / (2 * d) * (Math.cosh(r0) * Math.tanh(r) - Math.sinh(r0))
+    return view(a.x + u * dx, a.y + u * dy, a.span * Math.cosh(r0) / Math.cosh(r))
+  } }
+}

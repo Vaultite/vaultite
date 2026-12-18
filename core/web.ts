@@ -134,9 +134,9 @@ export type FetchOptions = {
 }
 /** What fetchPublic got: the address it ended at, its status and type, and the body (empty when it wasn't 2xx or its
  *  type didn't match). `cut`: the body was longer than `max`. */
-export type Fetched = { url: string; status: number; type: string; body: Buffer; cut: boolean; size: number }
+export type Fetched = { url: string; status: number; headers: http.IncomingHttpHeaders; type: string; body: Buffer; cut: boolean; size: number }
 
-type Once = { status: number; location?: string; type: string; body: Buffer; cut: boolean; size: number }
+type Once = { status: number; location?: string; headers: http.IncomingHttpHeaders; type: string; body: Buffer; cut: boolean; size: number }
 type OnceOptions = Required<Omit<FetchOptions, "timeout" | "redirects" | "to">> & { to?: string; heard: () => void }
 
 function getOnce(u: URL, o: OnceOptions, signal: AbortSignal): Promise<Once> {
@@ -149,7 +149,7 @@ function getOnce(u: URL, o: OnceOptions, signal: AbortSignal): Promise<Once> {
       const type = String(res.headers["content-type"] ?? "").toLowerCase()
       if (status < 200 || status >= 300 || !o.types.test(type)) {
         res.resume()
-        return resolve({ status, location: res.headers.location, type, body: Buffer.alloc(0), cut: false, size: 0 })
+        return resolve({ status, location: res.headers.location, headers: res.headers, type, body: Buffer.alloc(0), cut: false, size: 0 })
       }
       const enc = String(res.headers["content-encoding"] ?? "").toLowerCase()
       const stream = enc === "gzip" || enc === "x-gzip" ? res.pipe(zlib.createGunzip())
@@ -163,7 +163,7 @@ function getOnce(u: URL, o: OnceOptions, signal: AbortSignal): Promise<Once> {
         if (done) return
         done = true
         res.destroy()
-        const out = { status, type, body: file ? Buffer.alloc(0) : Buffer.concat(chunks).subarray(0, o.max), cut, size: Math.min(size, o.max) }
+        const out = { status, headers: res.headers, type, body: file ? Buffer.alloc(0) : Buffer.concat(chunks).subarray(0, o.max), cut, size: Math.min(size, o.max) }
         if (file) file.end(() => resolve(out))
         else resolve(out)
       }
@@ -202,7 +202,7 @@ async function follow(raw: string | URL, o: OnceOptions, signal: AbortSignal, re
       u = next
       continue
     }
-    return { url: u.href, status: r.status, type: r.type, body: r.body, cut: r.cut, size: r.size }
+    return { url: u.href, status: r.status, headers: r.headers, type: r.type, body: r.body, cut: r.cut, size: r.size }
   }
   throw new Error(`${raw}: too many redirects`)
 }

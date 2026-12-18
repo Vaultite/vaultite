@@ -10,15 +10,15 @@ const DASHES: Record<string, string | undefined> = { "long-dashed": "14 8", "sho
 type Props = {
   edge: CanvasEdge; from: CanvasNode; to: CanvasNode
   selected: boolean; editingLabel: boolean; interactive: boolean
-  moving: boolean
+  moving: boolean; dim: boolean
 }
 
-export const Edge = memo(function Edge({ edge: e, from, to, selected, editingLabel, interactive, moving }: Props) {
+export const Edge = memo(function Edge({ edge: e, from, to, selected, editingLabel, interactive, moving, dim }: Props) {
   const { d, mid, c1, c2, pa, pb } = edgePath(e, from, to)
   const c = colorOf(e.color) ?? "color-mix(in srgb, var(--muted-foreground) 68%, transparent)"
   const ink = selected ? "var(--primary)" : c
   return (
-    <g data-edge={e.id} className="canvas-edge" opacity={moving ? 0.3 : 1}>
+    <g data-edge={e.id} className="canvas-edge" data-dim={dim ? "" : undefined} opacity={moving ? 0.3 : 1}>
       <path d={d} fill="none" stroke="transparent" className={cn(interactive && "cursor-pointer")}
         style={{ pointerEvents: interactive ? "stroke" : "none", strokeWidth: `max(16px, ${px(18)})` }} data-canvas-edge={e.id} />
       <path d={d} fill="none" stroke={ink} strokeWidth={selected ? 3 : 2} strokeLinecap="round" strokeDasharray={DASHES[styleOf(e, "path")]}

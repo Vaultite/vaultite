@@ -1,6 +1,6 @@
 import { fetchPublic, HTTPError, pageText, Plugin, publicUrl } from "../../../core/plugins.ts"
 import { canvasLinks, canvasMarkdown } from "./codec.ts"
-import { type LinkPreview, parsePreview } from "./preview.ts"
+import { type LinkPreview, parsePreview, refusesFrames } from "./preview.ts"
 
 export const plugin = new Plugin(import.meta.url)
 
@@ -13,7 +13,10 @@ const MAX_HTML = 1024 * 1024 // YouTube's og: tags come after 700 KB of scripts
 async function preview(u: URL): Promise<LinkPreview> {
   try {
     const page = await fetchPublic(u, { max: MAX_HTML, timeout: TIMEOUT })
-    return page.status >= 200 && page.status < 300 && page.body.length ? { url: u.href, ...parsePreview(pageText(page.type, page.body), page.url) } : { url: u.href }
+    const read = page.status >= 200 && page.status < 300 && page.body.length
+    const found: LinkPreview = read ? { url: u.href, ...parsePreview(pageText(page.type, page.body), page.url) } : { url: u.href }
+    if (refusesFrames(page.headers)) found.framed = false
+    return found
   } catch {
     return { url: u.href }
   }

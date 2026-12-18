@@ -37,7 +37,15 @@ export function useBoardDoc(text: string, editable: boolean, onChange: FormatCtx
     remember(before)
     live(unfoldOnDrop(before, next))
   }
-  return { doc, setDoc, error, docRef, undo, redo, setHistory, remember, live, commit }
+  const run = useRef<CanvasDoc | null>(null)
+  const follow = (next: CanvasDoc) => {
+    if (!editable) return
+    if (run.current !== docRef.current) remember(docRef.current)
+    run.current = next
+    live(next)
+  }
+  const settle = useCallback(() => { run.current = null }, [])
+  return { doc, setDoc, error, docRef, undo, redo, setHistory, remember, live, commit, follow, settle }
 }
 
 function useSyncedDoc(text: string, setSel: Dispatch<SetStateAction<Set<string>>>) {

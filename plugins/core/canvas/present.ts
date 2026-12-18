@@ -1,4 +1,4 @@
-import { isObj, type CanvasDoc, type CanvasNode } from "./codec.ts"
+import { inside, isObj, type CanvasDoc, type CanvasNode } from "./codec.ts"
 
 const reading = (a: CanvasNode, b: CanvasNode) => (Math.abs(a.y - b.y) < Math.min(a.height, b.height) / 2 ? a.x - b.x : a.y - b.y)
 
@@ -44,4 +44,10 @@ export function setSlides(doc: CanvasDoc, slides: Slide[]): CanvasDoc {
     ...old,
     order: slides.map(s => s.node.id), hidden: slides.flatMap(s => s.hidden ? [s.node.id] : []),
   } }
+}
+
+export function opened(doc: CanvasDoc, g: CanvasNode): CanvasDoc {
+  const shut = (n: CanvasNode) => n.type === "group" && n.collapsed === true && (n.id === g.id || inside(n, g) || inside(g, n))
+  if (!doc.nodes.some(shut)) return doc
+  return { ...doc, nodes: doc.nodes.map((n) => (shut(n) ? { ...n, collapsed: false } : n)) }
 }

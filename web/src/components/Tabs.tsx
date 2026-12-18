@@ -377,7 +377,7 @@ const Sketch = () => (
   <div className="space-y-1.5 p-2"><div className="h-1.5 w-3/4 rounded-full bg-foreground/[0.08]" /><div className="h-1.5 w-11/12 rounded-full bg-foreground/[0.08]" /><div className="h-1.5 w-1/2 rounded-full bg-foreground/[0.08]" /></div>
 )
 
-const rowInfo = (item: DragItem): TabInfo => ({ label: item.label ?? item.path?.split("/").pop()?.replace(/\.md$/i, "") ?? "", icon: item.passwords ? KeyRound : FileText })
+const rowInfo = (item: DragItem): TabInfo => ({ label: item.label ?? item.path?.split("/").pop()?.replace(/\.md$/i, "") ?? "", icon: item.passwords ? KeyRound : item.path ? FileText : GripVertical })
 export function DragGhost({ info }: { info: (t: Tab | Pane) => TabInfo }) {
   const live = useDragItem()
   const [back, setBack] = useState<{ item: DragItem } | null>(null)

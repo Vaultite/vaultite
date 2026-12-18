@@ -1,11 +1,9 @@
 import { useState } from "react"
-import { Globe, RotateCw } from "lucide-react"
+import { ArrowUpRight, Globe, RotateCw, X } from "lucide-react"
 import { cn, useLive } from "@vaultite"
+import { hostOf } from "./look"
 import { isWeb } from "./placement"
 import type { LinkPreview } from "./preview"
-
-const hostOf = (url: string) => { try { return new URL(url).host.replace(/^www\./, "") } catch { return url } }
-
 
 function Remote({ src, className, onFail }: { src: string; className: string; onFail?: () => void }) {
   const [failed, setFailed] = useState<string | null>(null)
@@ -70,20 +68,20 @@ export function LinkCard({ url, width, height }: { url: string; width: number; h
   )
 }
 
-export function LivePage({ url, close }: { url: string; close: () => void }) {
+const tool = "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground canvas-hover hover:text-foreground"
+
+export function LivePage({ url, active, close }: { url: string; active: boolean; close: () => void }) {
   const [version, reload] = useState(0)
-  return <div className="flex size-full flex-col bg-card text-[13px]" data-no-drag>
-    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-      <Globe size={15} />
-      <span className="min-w-0 flex-1 truncate font-medium">{hostOf(url)}</span>
-      <button onClick={() => reload(v => v + 1)} className="cursor-pointer p-1" aria-label="Reload original page" data-tip="Reload original page"><RotateCw size={15} /></button>
-      <button onClick={close} className="cursor-pointer rounded-md bg-muted px-2 py-1 font-medium">Back to preview</button>
+  const host = hostOf(url)
+  return <div className="flex size-full flex-col bg-card text-[13px]">
+    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border pr-1.5 pl-3">
+      <Globe size={15} className="shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 truncate pl-1 font-medium">{host}</span>
+      <button type="button" data-no-drag onClick={() => reload((v) => v + 1)} className={tool} aria-label="Reload" data-tip="Reload"><RotateCw size={14} /></button>
+      <a data-no-drag href={url} target="_blank" rel="noopener noreferrer" className={tool} aria-label="Open in browser" data-tip="Open in browser"><ArrowUpRight size={16} /></a>
+      <button type="button" data-no-drag onClick={close} className={tool} aria-label="Back to preview" data-tip="Back to preview"><X size={16} /></button>
     </div>
-    <iframe key={version} src={url} aria-label={hostOf(url)} sandbox="allow-scripts" referrerPolicy="no-referrer"
-      allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-write 'none'" className="min-h-0 w-full flex-1 border-0 bg-white" />
-    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 text-[12px] text-muted-foreground">
-      <span>Some sites block embedded pages.</span>
-      <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-primary hover:underline">Open in browser ↗</a>
-    </div>
+    <iframe key={version} src={url} aria-label={host} sandbox="allow-scripts" referrerPolicy="no-referrer"
+      allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-write 'none'" className={cn("min-h-0 w-full flex-1 border-0 bg-white", !active && "pointer-events-none")} />
   </div>
 }

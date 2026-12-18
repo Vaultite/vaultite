@@ -8,7 +8,6 @@
 .canvas-back { inset-block: 4px; rotate: -12deg }
 .canvas-front { rotate: 12deg }
 .canvas-hint { max-width: 18rem }
-.canvas-browsing > :not([data-browsing]) { pointer-events: none; opacity: 0.4 }
 .canvas-insert:active { background: color-mix(in srgb, var(--primary) 10%, transparent) }
 
 @media (hover: hover) {
@@ -20,20 +19,22 @@
   .canvas-port:hover .canvas-port-dot { scale: 1.5 }
 }
 
-.canvas-playlist { z-index: 4; width: 324px; max-width: calc(100% - 24px); max-height: calc(100% - 24px) }
-.canvas-player { z-index: 5 }
-.canvas-slide-controls { max-width: 95% }
-.canvas-slide-title { top: 20px }
-@media (prefers-reduced-motion: no-preference) {
-  .canvas-slide { animation: canvas-appear 200ms ease-out }
-  .canvas-progress { transition: width 150ms }
-}
-@keyframes canvas-appear { from { opacity: 0 } }
+.canvas-group-label { --big: clamp(1, calc(0.7 / var(--k, 1)), 5); max-width: calc(100% / var(--big)); scale: var(--big); z-index: 1 }
+[data-canvas-tiny] :is(.canvas-port, .canvas-fold, [data-handle^="resize-"]) { display: none }
+[data-canvas-dragging] iframe { pointer-events: none }
 
-@container (width < 750px) {
-  [data-canvas-toolbar="show"] { left: 12px; right: auto }
-  [data-canvas-toolbar="view"] { top: 12px; bottom: auto }
+/* Clear of the status bar, which lies over a pane's bottom corner. */
+@media (min-width: 768px) { .canvas-foot { bottom: 36px } }
+.canvas-zoom { max-height: calc(100% - 24px); scrollbar-width: none }
+.canvas-zoom:not(:last-child) { max-height: calc(100% - 108px) }
+.canvas-playlist { right: 64px; z-index: 4; width: 300px; max-width: calc(100% - 76px); max-height: calc(100% - 24px) }
+@media (hover: hover) {
+  .canvas-quiet { opacity: 0 }
+  :is(:hover, :focus-within) > .canvas-quiet { opacity: 1 }
+  :is(:hover, :focus-within) > .canvas-quiet:disabled { opacity: 0.4 }
 }
-@container (width < 450px) {
-  .canvas-show-label { display: none }
+
+[data-dim] { opacity: 0.14 }
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-node, .canvas-edge { transition: opacity 450ms ease-in-out }
 }
