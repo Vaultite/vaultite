@@ -495,7 +495,7 @@ export default async ($: VaultTest) => {
     fs.writeFileSync(dead, "process.exit(1)\n")
     const late = termdBackend(`test-slow-${process.pid}`, { daemon: slow }), gone = termdBackend(`test-dead-${process.pid}`, { daemon: dead })
     const up = await late.ready()
-    if (up) process.kill(Number(fs.readFileSync(`${late.files}.pid`, "utf8")), "SIGTERM")
+    if (up) process.kill((await late.ask("hello", {})).pid, "SIGTERM")
     const t0 = Date.now(), why = await gone.kill("x").then(() => "", (e: Error) => e.message), ms = Date.now() - t0
     check("terminal: a terminal server slow to start is waited for; one that ends as it starts fails at once, saying where its log is",
       up && /didn't start \(see .*test-dead-.*\.log\)/.test(why) && ms < 2500, [up, why, ms])
