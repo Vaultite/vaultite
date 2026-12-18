@@ -46,10 +46,10 @@ let asking: Asking | null = null
 const subs = signal()
 let shown = 0
 const show = (c: Asking | null) => { asking = c; shown++; subs.notify() }
-/** Ask the user to pick one of `items`. */
-export function choose<C extends Choice>(c: Choose<C> | null) {
+/** Ask the user to pick one of `items`, or draw a Palette with live results. */
+export function choose<C extends Choice>(c: Choose<C> | Pick<Asking, "draw" | "onDismiss"> | null) {
   const was = asking
-  show(c && { of: c, onDismiss: c.onDismiss, draw: (key, onClose) => <Picker key={key} c={c} onClose={onClose} /> })
+  show(c && { of: c, onDismiss: c.onDismiss, draw: "draw" in c ? c.draw : (key, onClose) => <Picker key={key} c={c} onClose={onClose} /> })
   if (was && was.of !== c) was.onDismiss?.()
 }
 

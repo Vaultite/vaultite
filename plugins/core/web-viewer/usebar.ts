@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useState, type RefObject } from "react"
 import { trace, useBarsHidden, type WebPages } from "@vaultite"
 import { barStart, barStep, type BarEvent, type Pressed } from "./barout"
 import { settings } from "./state"
@@ -17,20 +17,29 @@ export function barColors(hex?: string): (React.CSSProperties & Record<`--${stri
   }
 }
 
+export function useStripColor(bar: RefObject<HTMLElement | null>, color?: string) {
+  useLayoutEffect(() => {
+    const frame = bar.current?.closest<HTMLElement>("[data-pane-frame]")
+    if (!frame || !color) return
+    frame.style.setProperty("--web-strip", color)
+    return () => { frame.style.removeProperty("--web-strip") }
+  }, [bar, color])
+}
+
 const paneTopOf = (el: Element | null) => {
   const top = el?.closest<HTMLElement>("[data-pane-bar], [data-pane-gap]")
   return top ? top.dataset.paneBar ?? top.dataset.paneGap : undefined
 }
 const elOf = (e: Event) => (e.target instanceof Element ? e.target : null)
 
-export function usePageBar(web: WebPages, id: number, group: string | undefined, bar: RefObject<HTMLElement | null>, keep: boolean) {
+export function usePageBar(web: WebPages, id: number, group: string | undefined, bar: RefObject<HTMLElement | null>, blank: boolean) {
   const bare = useBarsHidden()
   const hidden = settings.use().pageBar === "hidden" || bare
   const [pointer, setPointer] = useState(false)
   const [typing, setTyping] = useState(false)
 
   useEffect(() => {
-    if (!hidden || bare) return
+    if (!hidden || bare || blank) return
     let s = barStart, timer = 0
     const send = (e: BarEvent) => {
       const was = s, step = barStep(s, e)
@@ -67,8 +76,8 @@ export function usePageBar(web: WebPages, id: number, group: string | undefined,
       removeEventListener("pointermove", move)
       removeEventListener("pointerdown", down, true)
     }
-  }, [hidden, bare, id, group, web, bar])
+  }, [hidden, bare, blank, id, group, web, bar])
 
   const barFocus = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) }
-  return { hidden, out: !hidden || keep || pointer || typing, barFocus }
+  return { hidden, out: !hidden || pointer || typing, barFocus }
 }

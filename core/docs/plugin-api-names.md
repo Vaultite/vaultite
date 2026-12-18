@@ -133,7 +133,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `chipValues(raw)`: A settings value as a list of ChipValues: words (`[draft, done]`) or records, the ones with no value left out.
 - `ChipValuesEditor({ values, onChange, label })`: A chip's values as rows to reorder, remove and unfold (colour, icon, line); `onChange` gets the whole list.
 - `Choice`
-- `choose(c)`: Ask the user to pick one of `items`.
+- `choose(c)`: Ask the user to pick one of `items`, or draw a Palette with live results.
 - `chooseBlock(store, pick)`: Pick a block to add (the slash menu's: those of the plugins on), given as its fence with its required options.
 - `chooseDefaultPlace()`: Choose where new terminals and agents open in the current workspace: a machine, and the agent's account there.
 - `chooseFolder(label, onPick)`: A folder for a setting: one of the vault's (not hidden or archive ones), or one typed, made first.
@@ -524,6 +524,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `PageHeader({ title, subtitle, section, tabs, children, className })`: A page's large title, on desktop right under its tab's bar (ViewBar), like a file's.
 - `pageOf(store, plugin, name)`: A page a plugin brought, by its file name ("Activity"), wherever the user keeps it, or undefined.
 - `PageView`: A Markdown file drawn as a page while read (Dashboards); editing it edits its text in live preview, laid out as read with `editGrid`.
+- `Palette({ label, placeholder, query, setQuery, select, items, row, action, onPick, onClose, hints, heading, section, empty, tail, start, onEnd, onSelect, preview, look, complete, onKey, onMiddle })`
 - `PaletteFrame({ width, label, onClose, onKeyDown, aside, children, hints })`: The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside closes it, the keyboard goes back.
 - `Pane`: One view with its own history: what a tab shows, or one part of a split tab.
 - `paneById(id)`

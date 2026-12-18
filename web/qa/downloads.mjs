@@ -161,6 +161,19 @@ if (SHOTS) {
 }
 await closeList()
 
+await ui({ action: "open", path: "view:web", newTab: true })
+await win.locator("#main-scroll [data-web-start]").getByRole("button", { name: "Downloads" }).click()
+const picker = win.getByRole("dialog", { name: "Downloads", exact: true })
+await picker.getByRole("combobox").fill("notes")
+check("the new tab searches downloads in the palette", await until(async () => {
+  const matches = await picker.getByRole("option").allInnerTexts()
+  return matches.length === 1 && matches[0].includes("notes.txt")
+}, 3000))
+await picker.locator("[data-row-action]").click()
+check("download actions are available in place", await until(async () =>
+  await win.getByRole("option", { name: "Copy download link" }).isVisible(), 3000))
+await win.keyboard.press("Escape")
+
 const kept = JSON.parse(fs.readFileSync(path.join(USER, "web-downloads.json"), "utf8"))
 check("the finished ones are kept on this Mac", ["Lighthouse.dmg", "notes.txt", "slow.zip", "broken.zip"].every((n) => kept.some((d) => d.name === n)), kept.map((d) => `${d.name} ${d.state}`))
 

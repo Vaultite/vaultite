@@ -29,7 +29,7 @@ import { forgetUnheard, hasKeyboard, openedFromApp, passkeyAsks, setFocusedPage,
 import { FindBar, findOpen, setFindOpen, type Found } from "./FindBar"
 import { siteIcon } from "./icons"
 import { barItems } from "./pagebar"
-import { barColors, usePageBar } from "./usebar"
+import { barColors, usePageBar, useStripColor } from "./usebar"
 import { BookmarksBar } from "./BookmarksBar"
 import { agentPages, cantAsk, doneAsk, pauseAgents, takeOver, toBackground, working, WORKING_MS } from "./agentpages"
 import { AgentWatch } from "./AgentWatch"
@@ -64,13 +64,13 @@ function pageArea(r: DOMRect) {
   return new DOMRect(r.left, r.top, r.width, Math.max(0, Math.min(...over.map((bar) => bar.top)) - r.top))
 }
 
-/** The page owns the bottom corners even under a toolbar. Its top cutouts pick up the bar colour in layers.ts. */
+/** Electron applies one radius to all four corners, including the seam below any toolbar. */
 function corners(box: HTMLElement, r: DOMRect) {
   const card = box.closest<HTMLElement>("[data-pane-frame]")
   if (!card || card.hasAttribute("data-floating")) return 0
   const radius = parseFloat(getComputedStyle(card).borderBottomLeftRadius) || 0
   const c = card.getBoundingClientRect(), at = (a: number, b: number) => Math.abs(a - b) < 1
-  return radius && at(r.left, c.left) && at(r.right, c.right) && at(r.bottom, c.bottom) ? radius : 0
+  return radius && at(r.top, c.top) && at(r.left, c.left) && at(r.right, c.right) && at(r.bottom, c.bottom) ? radius : 0
 }
 const spot = (r: Box, radius: number) => ({ x: r.left, y: r.top, width: r.width, height: r.height, radius })
 
@@ -376,7 +376,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   }
 
   const inside = containerById(container)
-  const ext = useExtensionBar(id, state.url)
+  const ext = useExtensionBar(blank ? 0 : id, state.url)
 
   const go: Go = (to, how, place, guessed) => {
     markTyped(to, how)
@@ -393,7 +393,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
 
   const inNewTab = (to: unknown) => { if (typeof to === "string" && to) openBehind(to, destination(to, { from: container, fresh: false, opened: true }).container, tab || undefined) }
 
-  const onWeb = http(state.url)
+  const onWeb = !blank && http(state.url)
   useZoomTarget(box, id > 0 && onWeb ? async (step) => {
     const z = await web.go(id, step > 0 ? "zoom-in" : step < 0 ? "zoom-out" : "zoom-reset")
     if (!z || typeof z !== "object" || !("zoom" in z) || typeof z.zoom !== "number" || !("host" in z) || typeof z.host !== "string") return null
@@ -416,7 +416,8 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
       { label: "Show full history", icon: History, sep: list.length > 0, run: () => openView("web-history", { newTab: true }) },
     ])
   }
-  const barColor = id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined
+  const barColor = id && onWeb && !away && !state.error && !state.crashed ? state.barColor : undefined
+  useStripColor(bar, barHid && !tabHidden ? barColor : undefined)
   const navigation = <>
     <BarButton icon={ArrowLeft} label="Back" disabled={!back} onClick={() => walk(-1)} onNewTab={(front) => (state.back ? void web.go(id, "back-address").then(inNewTab) : navigateInNewTab(-1, { pane: tab, front }))}
       onMenu={id && state.back ? (el) => void places(el, -1) : undefined} />
@@ -434,7 +435,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   return (
     <div className={cn("@container/site relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
       data-web-color={barColor} style={barColors(barColor)}>
-      <div ref={bar} {...barFocus} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
+      {!(blank && barHid) && <div ref={bar} {...barFocus} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border bg-background px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
           barHid && !barOut && "-translate-y-full")}>
@@ -457,7 +458,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
           <DownloadsButton />
           <ExtensionButtons bar={ext} className="@max-md/bar:hidden" />
           <SaveButton disabled={!id || !onWeb} saving={saving} onSave={() => void clip()} actions={actions.filter((a) => a.kind === "save")} />
-          <MoreButton disabled={!onWeb} items={(at) => [
+          <MoreButton items={(at) => !onWeb ? [...extensionItems(ext, at), ...barItems(true)] : [
             ...(id && web.find ? [{ label: "Find in page…", icon: Search, hint: commandKeys("web:find") || undefined, run: () => askFind("open") }] : []),
             ...(id ? [{ label: "Print…", icon: Printer, run: () => web.go(id, "print") }] : []),
             ...(web.player && id ? [away
@@ -471,7 +472,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
           <PaneControls />
         </div>
         <Progress loading={id > 0 && state.loading && !state.error} />
-      </div>
+      </div>}
       {marks && <BookmarksBar page={{ url: state.url, title: state.title }} open={(to, place) => go(to, "bookmark", place)} />}
       {ask && id > 0 && <FindBar web={web} id={id} tab={tab} ask={ask} found={found} className={barHid ? "top-2" : marks ? "top-20" : "top-12"}
         close={() => { setFindOpen(tab, false); setAsk(null); setFound(null); void web.go(id, "focus") }} />}
@@ -480,7 +481,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
           <div aria-hidden data-web-cut className="pointer-events-none absolute inset-0 [-webkit-app-region:no-drag]" />
           {framed && <img src={frame.src} alt="" data-web-frame draggable={false} className="pointer-events-none absolute top-0 left-0 max-w-none select-none"
             style={{ width: frame.width, height: frame.height }} />}
-          {blank && <Start onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")}>{field}</Start>}
+          {blank && <Start onOpen={go}>{field}</Start>}
           {away && <Away onShow={() => setPlayer(id, true)} onBack={() => setPlayer(id, false)} />}
           {passkey && <Passkey ask={passkey} />}
           {held && agent && <AgentWatch page={agent} shown={!tabHidden} />}
@@ -758,9 +759,9 @@ function SaveButton({ disabled, saving, onSave, actions }: { disabled: boolean; 
   )
 }
 
-function MoreButton({ disabled, items }: { disabled: boolean; items: (at: HTMLElement) => MenuItem[] }) {
+function MoreButton({ items }: { items: (at: HTMLElement) => MenuItem[] }) {
   return (
-    <button type="button" disabled={disabled} aria-label="More for this page" aria-haspopup="menu" data-tip="More" data-web-more className={BAR_ICON}
+    <button type="button" aria-label="More for this page" aria-haspopup="menu" data-tip="More" data-web-more className={BAR_ICON}
       onClick={(e) => menuBelow(e, items(e.currentTarget), { end: true })}>
       <Ellipsis className="size-4" strokeWidth={2} />
     </button>

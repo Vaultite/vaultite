@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { Check } from "lucide-react"
-import { AmbientButton, cell, cn, notify, notifyError, showLabel, webPages, type WebDownload, type WebEvent } from "@vaultite"
+import { AmbientButton, cell, choose, cn, notify, notifyError, showLabel, webPages, type WebDownload, type WebEvent } from "@vaultite"
 
 export const list = cell<WebDownload[]>([])
 export const cancelledHere = new Set<number>()
@@ -53,7 +53,10 @@ export function downloadCame(m: Extract<WebEvent, { type: "download" }>) {
   }
 }
 
-export const showDownloads = (from?: HTMLElement) => { void import("./downloadlist").then((m) => m.showDownloads(from)) }
+export const showDownloads = (from?: HTMLElement) => {
+  if (from) void import("./downloadlist").then((m) => m.showDownloads(from))
+  else void import("./QuickList").then(({ QuickList }) => choose({ draw: (key, close) => <QuickList key={key} which="Downloads" close={close} /> }))
+}
 
 export function readDownloads() {
   void Promise.resolve(webPages?.downloads?.()).then((l) => { if (Array.isArray(l)) list.set(l) }, () => {})
@@ -116,7 +119,7 @@ export function DownloadsChip() {
   const tip = on.length ? `Downloading ${name}` : `Downloaded ${name}`
   return (
     <span data-ambient-downloads={on.length ? "going" : "done"} className="contents">
-      <AmbientButton icon={on.length ? Ring : Check} tint={on.length ? undefined : "var(--primary)"} text={text} tip={tip} onClick={() => showDownloads()} />
+      <AmbientButton icon={on.length ? Ring : Check} tint={on.length ? undefined : "var(--primary)"} text={text} tip={tip} onClick={(e) => showDownloads(e.currentTarget)} />
     </span>
   )
 }

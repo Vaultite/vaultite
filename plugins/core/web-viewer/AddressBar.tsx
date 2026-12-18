@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { createPortal } from "react-dom"
 import { Search } from "lucide-react"
 import { AddressField } from "./AddressField"
-import { commandKeys, closePane, getTabLayout, isMac, openMenu, allPanes, selectPane, usePane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
+import { RowKeys, closePane, getTabLayout, isMac, openMenu, allPanes, selectPane, usePane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
 import { addressOf, guessedHttps, hostOf, searchUrl } from "./address"
 import { matchBookmarks, type Bookmark } from "./bookmarks"
 import { argOf, containerOfProfile, profileIn } from "./containers"
@@ -276,7 +276,7 @@ export function AddressBar({ url, tab, blank, toolbar, draft, setDraft, lead, co
         }} className="flex h-full items-center gap-2 rounded-control border-[0.5px] border-border bg-foreground/[0.04] px-2.5 text-muted-foreground focus-within:border-primary/60">
           <Search aria-hidden className="pointer-events-none size-3.5 shrink-0" />
           {entry("toolbar")}
-          <kbd className="font-keys pointer-events-none shrink-0 text-[11px] @max-xl/bar:hidden">{commandKeys("web:address")}</kbd>
+          <RowKeys id="web:address" className="cursor-pointer opacity-100 @max-xl/bar:hidden" />
         </div>
         {focus === "toolbar" && suggestions}
       </>, toolbar)}
