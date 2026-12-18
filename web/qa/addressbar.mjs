@@ -47,7 +47,7 @@ const visible = () => app.evaluate(({ BaseWindow, session }) => {
   const h = v.webContents.navigationHistory
   return { url: v.webContents.getURL(), title: v.webContents.getTitle(), partition, back: h.canGoBack(), past: h.getAllEntries().map((e) => e.url) }
 })
-const field = () => win.locator("[data-web-page] [data-web-address]:visible")
+const field = () => win.locator(":is([data-web-page], [role=dialog]) [data-web-address]:visible")
 const value = () => field().inputValue()
 const addressLook = () => field().evaluate((el) => {
   const field = el.closest("[data-web-field]"), box = getComputedStyle(field), rect = field.getBoundingClientRect()
@@ -56,15 +56,25 @@ const addressLook = () => field().evaluate((el) => {
   return { fill: box.backgroundColor, radius: parseFloat(box.borderRadius), text: getComputedStyle(el).color, centered }
 })
 const popup = () => field().evaluate((el) => {
-  const panel = el.closest("[data-web-field]:popover-open")
-  if (!panel || document.activeElement !== el) return false
+  const panel = el.closest("[data-palette] [role=dialog]")
+  if (!panel || document.activeElement !== el || panel.getAnimations().some((a) => a.playState === "running")) return false
   const r = panel.getBoundingClientRect()
-  return Math.abs(r.left + r.right - innerWidth) <= 2 && Math.abs(r.top + r.bottom - innerHeight) <= 2 &&
-    r.left > 0 && r.top > 0 && panel.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))
+  return Math.abs(r.left + r.right - innerWidth) <= 2 && r.top > 0 && r.bottom < innerHeight
 })
+const startField = () => win.locator("#main-scroll [data-web-start] [data-web-address]:focus")
+const inPane = () => startField().evaluate((el) => {
+  const page = el.closest("[data-web-start]"), box = page.getBoundingClientRect()
+  const r = el.closest("[data-web-search]").getBoundingClientRect()
+  return Math.abs(r.left + r.right - box.left - box.right) <= 2 && r.left > box.left && r.right < box.right &&
+    !page.querySelector("time") && !el.closest("[role=dialog]") && !el.closest("[data-web-page]").querySelector("[data-web-bar] [data-web-address]")
+})
+const staysPut = async (input, before) => input.evaluate((el, box) => {
+  const r = el.getBoundingClientRect()
+  return Math.abs(r.top - box.y) <= 1 && Math.abs(r.left - box.x) <= 1
+}, before)
 // (Playwright's click reaches only the field's DOM, leaving the keyboard in a web page that had it: xvfb)
 const clickField = async () => { await field().click(); await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0].webContents.focus()) }
-const chip = () => win.locator("[data-web-page] [data-web-container]:visible")
+const chip = () => win.locator(":is([data-web-page], [role=dialog]) [data-web-container]:visible")
 const chipIs = async () => ({ id: await chip().getAttribute("data-web-container"), why: await chip().getAttribute("data-web-container-why") })
 const typing = () => win.evaluate(() => !!document.activeElement?.matches("[data-web-address]"))
 const tabs = () => win.locator("[role=tablist] [role=tab]").count()
@@ -85,17 +95,19 @@ check("a rounded highlight appears on hover without moving the address", await u
 }, 3000), await addressLook())
 await clickField()
 check("a click selects the full URL", (await value()) === `${SITE}/one` && await field().evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length), await value())
-check("a click lifts the field into the center of the window", await until(popup, 3000))
+check("a click opens the shared palette, centered in the window", await until(popup, 3000))
 await win.keyboard.press("Escape")
-check("Escape dismisses an unedited address", await until(async () => !await typing() && !await win.locator("[data-web-field]:popover-open").count(), 3000))
+check("Escape dismisses an unedited address", await until(async () => !await typing() && !await win.locator("[role=dialog] [data-web-address]").count(), 3000))
 await clickField()
+await until(popup, 3000)
+const anchor = await field().boundingBox()
 await win.keyboard.type("hello draft")
 check("typing lists suggestions", await until(() => win.locator("[data-web-suggestions]").count().then((n) => n === 1), 3000), null)
-check("suggestions stay inside the centered field", await popup() && await win.locator("[data-web-suggestions]").evaluate((list) => {
-  const input = list.closest(":popover-open")?.querySelector("input")
+check("suggestions grow down without moving the address", await popup() && await staysPut(field(), anchor) && await win.locator("[role=dialog] [data-web-suggestions]").evaluate((list) => {
+  const input = list.closest("[role=dialog]")?.querySelector("input")
   return input && list.getBoundingClientRect().top >= input.getBoundingClientRect().bottom
 }))
-await win.locator('[data-web-field] button[aria-label="Close"]').click()
+await win.mouse.click(20, 20)
 check("closing returns the address to its site colours", await until(async () => {
   const f = await addressLook()
   return !await popup() && f.fill === idle.fill && f.text === idle.text && f.centered
@@ -147,12 +159,26 @@ await win.keyboard.press("Escape")
 const before = await tabs()
 await open("view:web/")
 await until(async () => (await tabs()) === before + 1, 5000)
-await until(typing, 5000)
+await startField().waitFor()
+check("Open web page centers one inline address in its pane", await inPane())
+const startAnchor = await startField().boundingBox()
 await win.keyboard.type("two")
 const row = win.locator("[data-suggestion=tab]", { hasText: "Two" })
 check("a new tab offers the open one", await until(() => row.count().then((n) => n > 0), 5000), await win.locator("[data-suggestion]").allInnerTexts())
+check("inline results leave the search field in place", await staysPut(startField(), startAnchor) && await inPane())
 await row.first().click()
 check("… Switch to tab: there, and the new tab is gone", await until(async () => (await tabs()) === before && (await visible())?.url === `${SITE}/two`, 5000), { tabs: await tabs(), v: await visible() })
+
+await post("ui", { action: "open", path: "view:web/", split: "right" })
+await startField().waitFor()
+check("in a split the field centers in its own pane", await inPane() && await startField().evaluate((el) =>
+  el.closest("[data-web-start]").getBoundingClientRect().width < innerWidth * 0.6))
+await win.keyboard.type("split query")
+await win.keyboard.press("ControlOrMeta+l")
+check("the address shortcut selects the inline query without a popup", await until(async () =>
+  await startField().count() === 1 && await startField().evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length), 3000))
+await win.keyboard.press("ControlOrMeta+w")
+await until(async () => !await win.locator("[data-web-start]:visible").count(), 5000)
 
 const SEARCH = '[role="dialog"][aria-label="Search"]'
 const options = () => win.$$eval("#palette-results [role=option]", (els) => els.map((e) => e.textContent.trim()))

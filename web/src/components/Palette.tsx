@@ -196,7 +196,7 @@ export function Palette<T extends { id: string }>({ label, placeholder, query, s
   })
 
   return (
-    <PaletteFrame label={label} onClose={onClose} onKeyDown={onDialogKey} aside={aside}>
+    <PaletteFrame label={label} onClose={onClose} onKeyDown={onDialogKey} aside={aside} hints={hints}>
       <div className="flex items-center gap-2 border-b-[0.5px] border-border pr-3 pl-5">
         <input ref={input} value={query + suffix} onKeyDown={onKey} placeholder={placeholder}
           onChange={(e) => setQuery(e.target.value, { deleting: e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete") })}
@@ -230,7 +230,6 @@ export function Palette<T extends { id: string }>({ label, placeholder, query, s
         )}
         {drawn < items.length ? <div ref={more} aria-hidden className="h-px" /> : onEnd && <div ref={end} aria-hidden className="h-px" />}
       </div>
-      <Hints hints={hints} />
     </PaletteFrame>
   )
 }
@@ -241,7 +240,7 @@ export const closePalette = () => current?.close()
 
 /** The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside
  *  closes it, the keyboard goes back. Its children focus their field; `aside` is drawn beside it, going with it. */
-export function PaletteFrame({ width = "max-w-[680px]", label, onClose, onKeyDown, aside, children }: { width?: string; label: string; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void; aside?: ReactNode; children: ReactNode }) {
+export function PaletteFrame({ width = "max-w-[680px]", label, onClose, onKeyDown, aside, children, hints }: { hints?: [string, string][]; width?: string; label: string; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void; aside?: ReactNode; children: ReactNode }) {
   useHeldFocus()
   const [swapped] = useState(() => !!current || performance.now() - frameClosed < 50)
   const closes = useRef(onClose)
@@ -276,6 +275,7 @@ export function PaletteFrame({ width = "max-w-[680px]", label, onClose, onKeyDow
           style={{ maxHeight: "min(70dvh, 600px, calc(var(--vvh, 100dvh) - var(--key-bar) - 1.5rem - env(safe-area-inset-top)))" }}
           className={cn("relative flex w-full flex-col overflow-hidden rounded-[14px] border-[0.5px] border-border bg-card shadow-2xl", !swapped && "animate-in fade-in zoom-in-95 duration-(--motion-fast)")}>
           {children}
+          {hints && <Hints hints={hints} />}
         </div>
         {aside}
       </div>

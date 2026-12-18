@@ -55,16 +55,6 @@ export function usePageBar(web: WebPages, id: number, group: string | undefined,
     }
   }, [hidden, bare, id, group, web, bar])
 
-  useEffect(() => {
-    const el = bar.current
-    if (!hidden || !el) return
-    const come = () => setTyping(true)
-    const go = (e: FocusEvent) => { if (!(e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) setTyping(false) }
-    el.addEventListener("focusin", come)
-    el.addEventListener("focusout", go)
-    setTyping(el.contains(document.activeElement))
-    return () => { el.removeEventListener("focusin", come); el.removeEventListener("focusout", go) }
-  }, [hidden, bar])
-
-  return { hidden, out: !hidden || keep || pointer || typing }
+  const barFocus = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) }
+  return { hidden, out: !hidden || keep || pointer || typing, barFocus }
 }
