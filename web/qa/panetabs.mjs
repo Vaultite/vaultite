@@ -99,7 +99,7 @@ try {
 
   // A list tab dragged onto a pane's list joins it.
   const re = await page.locator(`[data-tabs-panel] [data-open-tab="${tE}"]`).boundingBox(), lb = await rowBox(ids[1][0])
-  await drag(mid(re), { x: lb.x + lb.width / 2, y: lb.y + lb.height - 3 })
+  await drag(mid(re), { x: lb.x + lb.width / 2, y: lb.y + lb.height * 0.7 })
   check("a list tab dragged onto a pane's list joins it, shown", await until(async () => same((await shown())?.panes, [`${A} ^${D}`, `${Bn} ^${E}`]) && (await state()).tabs.length === 1, 3000), await state())
 
   // The place a pane shows dragged from its list onto its own pane's edge: it splits off there, the pane showing its next.

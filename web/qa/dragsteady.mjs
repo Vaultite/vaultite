@@ -66,6 +66,8 @@ const letGo = async () => { await page.keyboard.press("Escape"); await page.mous
 const PINS = ["Start here.md", "Notes/How this vault works.md", "Notes/Lisbon trip.md", "Projects/Lighthouse.md", "Dashboards/People.md", "Dashboards/Design.md", "Dashboards/Queue.md", "ME.md"]
 const pinnedBefore = (await api("GET", "config/pages")).pinned
 const showBefore = (await api("GET", "config/plugin/pages")).show ?? null
+const densityBefore = (await api("GET", "config/appearance")).density ?? null
+await api("PATCH", "config/appearance", { density: "compact" })
 await api("PATCH", "config/pages", { pinned: PINS })
 await api("PATCH", "config/plugin/pages", { show: "tiles" })
 
@@ -138,5 +140,6 @@ try {
 } finally {
   await api("PATCH", "config/pages", { pinned: pinnedBefore })
   await api("PATCH", "config/plugin/pages", { show: showBefore })
+  await api("PATCH", "config/appearance", { density: densityBefore })
 }
 await done()
