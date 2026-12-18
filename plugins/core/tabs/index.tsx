@@ -56,7 +56,7 @@ function SplitMap({ tab, active, info, listed }: { tab: Tab; active: boolean; in
       {sign}</span>
     return (
       <span key={p.id} data-pane-half={p.id} data-ui={`pane:${p.id}`} onContextMenu={menu(p)} style={{ flex: `${size} 1 0` }} className={cn("group/cell @container relative flex h-5.5 min-w-0 transition-colors", lit)}>
-        <span className="flex w-full min-w-0 items-center gap-2 px-1 @max-[52px]:justify-center @max-[52px]:gap-1">
+        <span className="flex w-full min-w-0 items-center gap-2 px-1 @max-[90px]:gap-1 @max-[52px]:justify-center">
           {mark}
           {sign}
           <span className={cn("min-w-0 flex-1 overflow-hidden fade-end @max-[52px]:hidden", active && !on && "font-normal text-muted-foreground")}>{pi.label}</span>

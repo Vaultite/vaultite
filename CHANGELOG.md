@@ -31,6 +31,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Present a canvas from its zoom bar: the view travels from group to group on the board. Drag groups in Presentation order to rearrange or skip them.
 - A web card's Browse here opens the site in the card itself, with the rest of the canvas still usable.
 - Phone: the tab list, opened right as the app starts, no longer closes by itself.
+- A split tab's “+1” in the sidebar no longer sits under its close button.
 
 - Choose a workspace or file icon from grouped icons, emoji and vault images. Crop or zoom a picture without changing the original.
 - Choose separate icons for light and dark backgrounds. Icons update live and keep the previous mark until the new image loads. The workspace switcher shows a shimmer as pictures load and no longer gets stuck on numbers.
