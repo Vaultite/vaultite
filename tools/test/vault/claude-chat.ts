@@ -589,11 +589,17 @@ export default async ($: VaultTest) => {
     {
       const [, w] = await api("POST", "ops/claude-code.chat-start", { cwd: VAULT, mode: "default" })
       const png = { data: PNG.toString("base64"), type: "image/png" }
+      const padded = (bytes: number) => Buffer.concat([PNG], bytes).toString("base64")
       const refusals: [Any, RegExp, string][] = [
         [Array.from({ length: 11 }, () => png), /at most 10/, "eleven"],
         [[{ data: JPEG.toString("base64"), type: "image/png" }], /image\/jpeg, not image\/png/, "a JPEG called a PNG"],
         [[{ data: Buffer.from("hello there").toString("base64"), type: "image/png" }], /isn't a PNG, JPEG, GIF or WebP/, "not a picture"],
         [[{ data: `data:image/png;base64,${png.data}`, type: "image/png" }], /data: prefix/, "a data: URL"],
+        [[{ ...png, data: png.data + "=" }], /isn't base64/, "extra padding"],
+        [[{ ...png, data: "==" }], /isn't base64/, "only padding"],
+        [[{ ...png, data: "A=AA" }], /isn't base64/, "embedded padding"],
+        [[{ data: padded(5 << 20), type: "image/jpeg" }], /image\/png, not image\/jpeg/, "at 5 MB"],
+        [[{ ...png, data: padded((5 << 20) + 1) }], /over 5 MB/, "one byte over 5 MB"],
         [[{ data: Buffer.concat([PNG, Buffer.alloc(5 << 20)]).toString("base64"), type: "image/png" }], /over 5 MB/, "over 5 MB"],
         [[{ data: png.data, type: "image/tiff" }], /type/, "a type it doesn't take"]]
       const bad: Any[] = []
