@@ -22,14 +22,13 @@ export function Suggestion({ id, row: r, selected, words, onHover, onPick, onFor
   return (
     <div id={id} role="option" aria-selected={selected} data-suggestion={r.kind} data-url={r.url} data-container={r.kind === "tab" ? r.container ?? "" : undefined}
       onMouseMove={onHover} onClick={onPick}
-      className={cn("group flex h-10 cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-[13px]", selected && "bg-primary/10")}>
+      className={cn("group flex w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 py-2 text-[13px] leading-[21px]", selected && "bg-foreground/[0.07]")}>
       {r.kind === "search"
         ? <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />
         : <SiteIcon url={r.url} className="size-4 shrink-0 text-muted-foreground" />}
-      <span className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden whitespace-nowrap">
-        {title && <span className="min-w-0 shrink truncate text-foreground/90"><Marked text={title} words={words} /></span>}
-        {title && r.kind !== "search" && <span className="shrink-0 text-tertiary">–</span>}
-        <span className={cn("min-w-0 truncate", title ? "shrink-[2] text-muted-foreground" : "text-foreground/90")}>
+      <span className="flex min-w-0 flex-1 items-baseline gap-2.5 overflow-hidden whitespace-nowrap">
+        {title && <span className="min-w-0 shrink truncate text-[15px] text-foreground/90"><Marked text={title} words={words} /></span>}
+        <span className={cn("min-w-0 truncate", title ? "shrink-[2] text-muted-foreground" : "text-[15px] text-foreground/90")}>
           {r.kind === "search" ? where : <Marked text={where} words={words} />}
         </span>
       </span>
@@ -56,5 +55,5 @@ function Marked({ text, words }: { text: string; words: string }): ReactNode {
   const ws = words.trim().toLowerCase().split(/\s+/).filter(Boolean)
   if (!ws.length) return text
   const parts = text.split(new RegExp(`(${ws.map(escapeRe).join("|")})`, "ig"))
-  return parts.map((p, i) => (i % 2 ? <b key={i} className="font-semibold text-foreground">{p}</b> : <Fragment key={i}>{p}</Fragment>))
+  return parts.map((p, i) => (i % 2 ? <b key={i} className="font-semibold text-primary">{p}</b> : <Fragment key={i}>{p}</Fragment>))
 }

@@ -524,7 +524,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `PageHeader({ title, subtitle, section, tabs, children, className })`: A page's large title, on desktop right under its tab's bar (ViewBar), like a file's.
 - `pageOf(store, plugin, name)`: A page a plugin brought, by its file name ("Activity"), wherever the user keeps it, or undefined.
 - `PageView`: A Markdown file drawn as a page while read (Dashboards); editing it edits its text in live preview, laid out as read with `editGrid`.
-- `PaletteFrame({ width, label, onClose, onKeyDown, aside, children })`: The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside closes it, the keyboard goes back.
+- `PaletteFrame({ width, label, onClose, onKeyDown, aside, children, hints })`: The palette's overlay without its list (the Ask box's), the page held still under it: Escape or a click outside closes it, the keyboard goes back.
 - `Pane`: One view with its own history: what a tab shows, or one part of a split tab.
 - `paneById(id)`
 - `PaneCard({ shown, chip, pane, info })`

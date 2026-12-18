@@ -79,8 +79,8 @@ function Address({ url, onGo }: { url: string; onGo: (url: string) => void }) {
   return (
     <AddressField active={draft !== null} label={shown} input={input} insecure={url.startsWith("http:") && (draft === null || draft === url)}>
       <input ref={input} value={draft ?? shown} spellCheck={false} autoComplete="off" aria-label="Address"
-        className="text-[13px] max-md:text-[17px]"
-        onFocus={(e) => { setDraft(url); requestAnimationFrame(() => e.target.select()) }}
+        className="min-w-0 max-w-full bg-transparent text-[13px] text-foreground caret-primary outline-none max-md:text-[17px]"
+        onFocus={(e) => { setDraft(url); e.currentTarget.select() }}
         onBlur={() => setDraft(null)}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {

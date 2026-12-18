@@ -60,7 +60,7 @@ const inPage = (code) => app.evaluate(({ BaseWindow }, code) => {
   const v = w.contentView.children.find((x) => x.webContents && x.webContents !== w.webContents && x.getVisible())
   return v ? v.webContents.executeJavaScript(code) : null
 }, code)
-const address = () => win.locator("[data-web-page]:visible [data-web-address]")
+const address = () => win.locator(":is([data-web-page]:visible, [role=dialog]) [data-web-address]")
 const field = () => address().evaluate((el) => ({ value: el.value, sel: el.value.slice(el.selectionStart, el.selectionEnd), focused: document.activeElement === el }))
 const rows = () => win.locator("[data-web-suggestions] [data-suggestion]").evaluateAll((l) => l.map((e) => `${e.dataset.suggestion} ${e.dataset.url}`))
 

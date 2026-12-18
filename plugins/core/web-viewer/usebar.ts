@@ -3,6 +3,20 @@ import { trace, useBarsHidden, type WebPages } from "@vaultite"
 import { barStart, barStep, type BarEvent, type Pressed } from "./barout"
 import { settings } from "./state"
 
+export function barColors(hex?: string): (React.CSSProperties & Record<`--${string}`, string>) | undefined {
+  if (!hex) return
+  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const [r, g, b] = channels.map(linear)
+  const ratio = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+  const ink = ratio >= 4.5 ? "white" : "black"
+  return {
+    "--page-bar": hex,
+    "--page-ink": ink,
+    "--page-muted": ratio > 7 || ratio < 3 ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
+  }
+}
+
 const paneTopOf = (el: Element | null) => {
   const top = el?.closest<HTMLElement>("[data-pane-bar], [data-pane-gap]")
   return top ? top.dataset.paneBar ?? top.dataset.paneGap : undefined
@@ -55,16 +69,6 @@ export function usePageBar(web: WebPages, id: number, group: string | undefined,
     }
   }, [hidden, bare, id, group, web, bar])
 
-  useEffect(() => {
-    const el = bar.current
-    if (!hidden || !el) return
-    const come = () => setTyping(true)
-    const go = (e: FocusEvent) => { if (!(e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) setTyping(false) }
-    el.addEventListener("focusin", come)
-    el.addEventListener("focusout", go)
-    setTyping(el.contains(document.activeElement))
-    return () => { el.removeEventListener("focusin", come); el.removeEventListener("focusout", go) }
-  }, [hidden, bar])
-
-  return { hidden, out: !hidden || keep || pointer || typing }
+  const barFocus = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) }
+  return { hidden, out: !hidden || keep || pointer || typing, barFocus }
 }

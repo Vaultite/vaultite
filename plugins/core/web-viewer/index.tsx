@@ -16,7 +16,7 @@ import { copyCode, copyPassword, copyText, EDIT_DETAIL, ENTRY_DETAIL, entryTitle
 import { askImport, browsersHere, findBrowsers } from "./importer"
 import "./types"
 import { openBookmark, starOf } from "./Star"
-import { focusedPage, focusedPageId, keptTitles, linksInViewer, loadingIn, onScreen, opensFromApp, pageOfTab, pageTookKeyboard, passkeyAsks, setPageFlags, stateCame, setPlayer, setSounds, settings, settingsRead, shown, soundOf, titleOf, typedIn } from "./state"
+import { editAddress, focusedPage, focusedPageId, startAddress, keptTitles, linksInViewer, loadingIn, onScreen, opensFromApp, pageOfTab, pageTookKeyboard, passkeyAsks, setPageFlags, stateCame, setPlayer, setSounds, settings, settingsRead, shown, soundOf, titleOf, typedIn } from "./state"
 import { agentPage, agentPageOfTab, agentPages, openAsTab, pauseAgents, setAgentPages, working, type AgentPage } from "./agentpages"
 import { AgentsCard, agentsCardShown, showAgentsCard } from "./AgentsCard"
 import { pickElement, useHiddenParts, watchShields } from "./shields"
@@ -347,8 +347,8 @@ export default definePlugin({
     { id: "web:fill-login", name: "Fill login", desktop: true, when: () => !!webPages?.engine && hasLoginForm(focusedPageId()), run: () => fillLoginIn(focusedPageId()), icon: KeyRound },
     { id: "web:clip", name: "Clip current web page", when: () => !!focusedPage(), run: () => focusedPage()?.clip(), icon: Scissors },
     { id: "web:browser", name: "Open current web page in another browser", when: () => !!focusedPage(), run: () => { const p = focusedPage(); if (p) void webPages?.external(p.url()) }, icon: ExternalLink },
-    { id: "web:address", name: "Edit current web page's address", keys: ["Mod+L"], when: () => !!focusedPage(),
-      keysWhen: () => !typingIn(document.activeElement) || !!document.activeElement?.closest("[data-web-bar]"), run: () => focusedPage()?.focusAddress(), icon: PencilLine },
+    { id: "web:address", name: "Edit current web page's address", keys: ["Mod+L"], when: () => !!focusedPage() || !!startAddress(),
+      keysWhen: () => !typingIn(document.activeElement) || !!document.activeElement?.closest("[data-web-bar], [data-web-address]"), run: editAddress, icon: PencilLine },
     { id: "web:search-selection", name: "Search the web for selected text", desktop: true, when: () => !!webPages && !!selectedText().trim(), run: () => openWebLink(searchUrl(selectedText().replace(/\s+/g, " "), settings.get().search)), icon: Search },
     { id: "web:extensions", name: "Extensions", desktop: true, when: hasExtensions, run: openExtensions, icon: Puzzle },
     { id: "web:sites-tab", name: "Show sites and logins", desktop: true, when: () => !!webPages?.sites, icon: Globe, run: manageContainers },

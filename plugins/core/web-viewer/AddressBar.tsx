@@ -29,14 +29,21 @@ async function openTabs(): Promise<OpenTab[]> {
   })
 }
 
-export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
+function rowPreview(rows: Row[], at: number, moved: boolean) {
+  const row = rows[at]
+  const filled = moved && at > 0 ? (row.kind === "search" ? row.words : row.url) : null
+  return { filled, target: row?.url ?? null }
+}
+
+export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
   url: string
   more?: () => MenuItem[]
   tab: string
   blank: boolean
   draft: Draft | null
   setDraft: (d: Draft | null) => void
-  lead?: ReactNode
+  lead: ReactNode
+  container: ReactNode
   inputRef: RefObject<HTMLInputElement | null>
   onGo: Go
   onTurn: (by: 1 | -1) => void
@@ -109,10 +116,8 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
   useLayoutEffect(() => {
     if (list) document.getElementById(`${listId}-${at}`)?.scrollIntoView({ block: "nearest" })
   }, [at, list, listId])
-  const row = rows[at]
-  const filled = list && moved && at > 0 ? (row.kind === "search" ? row.words : row.url) : null
+  const { filled, target } = rowPreview(rows, list ? at : 0, moved)
   const shown = filled ?? (typed !== null ? typed + suffix : focused ? url : locationLabel(url))
-  const target = typed === null ? null : (list ? rows[at] : rows[0])?.url ?? null
   useEffect(() => onTarget(target), [target, onTarget])
   useLayoutEffect(() => {
     const el = inputRef.current
@@ -159,6 +164,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
       if (typed === null) { if (url) go(url, "typed", placeOf(e)) }
       else if (rows.length) pick(list ? rows[at] : rows[0], placeOf(e))
     } else if (e.key === "Escape") {
+      e.stopPropagation()
       e.preventDefault()
       if (list || suffix) { closeList(); setAuto(false); return }
       if (draft) { setDraft(null); setAuto(true); reselect.current = true; return }
@@ -193,21 +199,22 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
   }
 
   const insecure = typed === null && /^http:\/\//i.test(url)
+  const chip = (
+    <div className="shrink-0" onMouseDown={(e) => {
+      const el = inputRef.current
+      if (el && document.activeElement === el) {
+        e.preventDefault()
+        back.current = [el.selectionStart ?? 0, el.selectionEnd ?? 0]
+      }
+    }}>{container}</div>
+  )
   return (
     <>
-      <div className="flex min-w-max flex-1 items-center gap-0.5" onMouseDown={(e) => {
-        const el = inputRef.current
-        if (el && document.activeElement === el && e.target instanceof Element && e.target.closest("[data-web-container]")) {
-          e.preventDefault()
-          back.current = [el.selectionStart ?? 0, el.selectionEnd ?? 0]
-        }
-      }}>
-        {lead}
-      </div>
-      <AddressField active={focused} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu}
+      {!blank && <div className="flex min-w-max flex-1 items-center gap-0.5">{lead}{!focused && chip}</div>}
+      <AddressField active={focused} inline={blank} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu} container={chip}
         suggestions={list && (
           <div id={listId} role="listbox" aria-label="Suggestions" data-web-suggestions onMouseDown={(e) => e.preventDefault()}
-            className="min-h-0 max-h-[55dvh] overflow-y-auto overscroll-contain border-t border-foreground/10 p-1.5">
+            className="min-h-0 overflow-y-auto overscroll-contain border-t-[0.5px] border-border p-1.5">
             {rows.map((r, i) => (
               <Suggestion id={`${listId}-${i}`} key={r.kind === "tab" ? `tab ${r.arg}` : `${r.kind} ${r.url}`} row={r} selected={i === at} words={text} onHover={() => setSel(i)}
                 onPick={(e) => pick(r, placeOf(e))} onForget={() => void forget(r)} />
@@ -228,6 +235,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
           onFocus={(e) => {
+            if (focused && !back.current) return
             setFocused(true)
             setAuto(true)
             void openTabs().then(setTabs)
@@ -237,7 +245,8 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
             if (typed !== null) setOpen(true)
             reselect.current = true
           }}
-          onBlur={() => {
+          onBlur={(e) => {
+            if (e.relatedTarget instanceof Element && e.relatedTarget.closest("[role=menu]")) return
             setFocused(false)
             setComposing(false)
             closeList()
@@ -245,7 +254,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
           }}
           onKeyDown={onKeyDown}
           aria-description={insecure ? "Not secure" : undefined}
-          className="text-[13px]" />
+          className="min-w-0 max-w-full bg-transparent text-[13px] text-foreground caret-primary outline-none placeholder:text-muted-foreground" />
       </AddressField>
     </>
   )

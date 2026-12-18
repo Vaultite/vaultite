@@ -29,7 +29,7 @@ import { forgetUnheard, hasKeyboard, openedFromApp, passkeyAsks, setFocusedPage,
 import { FindBar, findOpen, setFindOpen, type Found } from "./FindBar"
 import { siteIcon } from "./icons"
 import { barItems } from "./pagebar"
-import { usePageBar } from "./usebar"
+import { barColors, usePageBar } from "./usebar"
 import { BookmarksBar } from "./BookmarksBar"
 import { agentPages, cantAsk, doneAsk, pauseAgents, takeOver, toBackground, working, WORKING_MS } from "./agentpages"
 import { AgentWatch } from "./AgentWatch"
@@ -55,20 +55,6 @@ function Elsewhere({ url }: { url: string }) {
       <a href={url} target="_blank" rel="noreferrer" className="mt-3 max-w-full truncate text-[15px] text-primary hover:underline">Open {hostOf(url)}</a>
     </div>
   )
-}
-
-function barColors(hex?: string): (React.CSSProperties & Record<`--${string}`, string>) | undefined {
-  if (!hex) return
-  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  const [r, g, b] = channels.map(linear)
-  const ratio = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
-  const ink = ratio >= 4.5 ? "white" : "black"
-  return {
-    "--page-bar": hex,
-    "--page-ink": ink,
-    "--page-muted": ratio > 7 || ratio < 3 ? `color-mix(in srgb, ${ink} 84%, ${hex})` : ink,
-  }
 }
 
 function pageArea(r: DOMRect) {
@@ -136,7 +122,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   }, [container, web])
 
   const blank = !ownPage(arg)
-  const { hidden: barHid, out: barOut } = usePageBar(web, id, tabHidden ? undefined : group, bar, blank)
+  const { hidden: barHid, out: barOut, barFocus } = usePageBar(web, id, tabHidden ? undefined : group, bar, blank)
   usePaneTopBar(bar, !barHid)
   const taken = useRef("")
   const shownFocused = useRef(false)
@@ -427,25 +413,28 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     ])
   }
   const barColor = id && onWeb && !blank && !away && !state.error && !state.crashed ? state.barColor : undefined
+  const navigation = <>
+    <BarButton icon={ArrowLeft} label="Back" disabled={!back} onClick={() => walk(-1)} onNewTab={(front) => (state.back ? void web.go(id, "back-address").then(inNewTab) : navigateInNewTab(-1, { pane: tab, front }))}
+      onMenu={id && state.back ? (el) => void places(el, -1) : undefined} />
+    <BarButton icon={ArrowRight} label="Forward" disabled={!forward} onClick={() => walk(1)} onNewTab={(front) => (state.forward ? void web.go(id, "forward-address").then(inNewTab) : navigateInNewTab(1, { pane: tab, front }))}
+      onMenu={id && state.forward ? (el) => void places(el, 1) : undefined} className="@max-xs/bar:hidden" />
+    <BarButton icon={state.loading ? X : RotateCw} label={state.loading ? "Stop" : "Reload"} disabled={!id} onClick={() => void web.go(id, state.loading ? "stop" : "reload")}
+      onNewTab={state.loading ? undefined : () => inNewTab(state.url)} />
+  </>
+  const field = (
+    <AddressBar url={blank ? "" : state.url} tab={tab} more={() => barItems()} blank={blank} draft={draft} setDraft={setDraft} inputRef={address}
+      onGo={go} onTurn={turn} onTarget={setTarget} onLeave={() => { if (id) void web.go(id, "focus") }} lead={navigation}
+      container={<ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />} />
+  )
   const barMenu = (e: React.MouseEvent) => { if (!(e.target instanceof Element && e.target.closest("button, input, [role=listbox]"))) menuFor(() => barItems())(e) }
   return (
     <div className={cn("@container/site relative flex h-full min-h-0 flex-col", barHid && "overflow-hidden")} data-web-page={id || ""}
       data-web-color={barColor} style={barColors(barColor)}>
-      <div ref={bar} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
+      <div ref={bar} {...barFocus} onContextMenu={barMenu} data-web-bar data-web-bar-hidden={barHid ? (barOut ? "out" : "in") : undefined}
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border bg-background px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
           barHid && !barOut && "-translate-y-full")}>
-        <AddressBar url={state.url} tab={tab} more={() => barItems()} blank={blank} draft={draft} setDraft={setDraft} inputRef={address} onGo={go} onTurn={turn} onTarget={setTarget}
-          onLeave={() => { if (id) void web.go(id, "focus") }}
-          lead={<>
-            <BarButton icon={ArrowLeft} label="Back" disabled={!back} onClick={() => walk(-1)} onNewTab={(front) => (state.back ? void web.go(id, "back-address").then(inNewTab) : navigateInNewTab(-1, { pane: tab, front }))}
-              onMenu={id && state.back ? (el) => void places(el, -1) : undefined} />
-            <BarButton icon={ArrowRight} label="Forward" disabled={!forward} onClick={() => walk(1)} onNewTab={(front) => (state.forward ? void web.go(id, "forward-address").then(inNewTab) : navigateInNewTab(1, { pane: tab, front }))}
-              onMenu={id && state.forward ? (el) => void places(el, 1) : undefined} className="@max-xs/bar:hidden" />
-            <BarButton icon={state.loading ? X : RotateCw} label={state.loading ? "Stop" : "Reload"} disabled={!id} onClick={() => void web.go(id, state.loading ? "stop" : "reload")}
-              onNewTab={state.loading ? undefined : () => inNewTab(state.url)} />
-            <ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />
-          </>} />
+        {blank ? <div className="flex min-w-max flex-1 items-center gap-0.5">{navigation}</div> : field}
         <div className="flex min-w-max flex-1 items-center justify-end gap-0.5">
           {id > 0 && onWeb && <>
             {state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}
@@ -484,7 +473,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
           <div aria-hidden data-web-cut className="pointer-events-none absolute inset-0 [-webkit-app-region:no-drag]" />
           {framed && <img src={frame.src} alt="" data-web-frame draggable={false} className="pointer-events-none absolute top-0 left-0 max-w-none select-none"
             style={{ width: frame.width, height: frame.height }} />}
-          {blank && <Start onSearch={() => address.current?.focus()} onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")} />}
+          {blank && <Start onOpen={(to, newTab) => go(to, "typed", newTab ? "back" : "here")}>{field}</Start>}
           {away && <Away onShow={() => setPlayer(id, true)} onBack={() => setPlayer(id, false)} />}
           {passkey && <Passkey ask={passkey} />}
           {held && agent && <AgentWatch page={agent} shown={!tabHidden} />}

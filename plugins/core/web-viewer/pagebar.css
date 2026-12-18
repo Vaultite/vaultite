@@ -1,91 +1,38 @@
-/* Keep the site's ink in the toolbar. The lifted field uses the app's own scheme. */
 [data-web-color] > :is([data-web-bar], [data-web-marks]) {
   background-color: var(--page-bar);
   border-bottom-width: 0;
 }
-[data-web-color] > [data-web-marks],
-[data-web-color] > [data-web-bar] > :not([data-web-address-bar]),
-[data-web-color] [data-web-address-bar] > :is(span, [data-web-field]:not([popover])) {
+[data-web-color] > :is([data-web-marks], [data-web-bar]) {
   --foreground: var(--page-ink);
   --muted-foreground: var(--page-muted);
   --tertiary: var(--page-muted);
   --primary: var(--foreground);
   color: var(--foreground);
 }
-
-[data-web-field] {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  max-width: 100%;
-  height: 100%;
-  border-radius: var(--radius-control);
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-[data-web-field]:not([popover]):hover {
-  background: color-mix(in srgb, var(--foreground) 10%, transparent);
-}
-[data-web-entry] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0 calc(var(--spacing) * 3);
-  cursor: pointer;
-}
-[data-web-entry] input {
-  min-width: 0;
-  max-width: 100%;
-  height: 100%;
-  padding-inline: calc(var(--spacing) * 1.5);
-  color: var(--foreground);
-  caret-color: var(--primary);
-  outline: none;
-  background: transparent;
+[data-web-field] input {
   field-sizing: content;
+  cursor: pointer;
   text-align: center;
   text-overflow: ellipsis;
   font-weight: 500;
-  cursor: inherit;
+  padding-inline: calc(var(--spacing) * 1.5);
+  height: 100%;
 }
-[data-web-entry] input::placeholder { color: var(--muted-foreground); }
-
-[data-web-field]:popover-open {
-  position: fixed;
-  inset: 50% 0 auto;
-  translate: 0 -50%;
-  margin: 0 auto;
-  width: min(38rem, calc(100vw - 2rem));
-  height: fit-content;
-  max-height: calc(100dvh - 2rem);
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-card);
-  color: var(--foreground);
-  background: var(--card);
-  box-shadow: 0 0 0 1px var(--input), 0 4px 12px rgb(0 0 0 / 0.08), 0 20px 60px rgb(0 0 0 / 0.22);
-  animation: web-address-in var(--motion-fast) var(--ease-out);
-}
-[data-web-field]::backdrop {
-  pointer-events: none;
-  background: rgb(0 0 0 / 0.20);
-}
-[data-web-field]:popover-open [data-web-entry] {
-  flex: none;
+[data-web-entry] input {
   height: calc(var(--spacing) * 14);
-  padding-inline: calc(var(--spacing) * 4);
-  gap: calc(var(--spacing) * 2.5);
-  cursor: text;
-}
-[data-web-field]:popover-open input {
+  min-width: 0;
   flex: 1;
-  field-sizing: fixed;
-  text-align: left;
   font-size: 17px;
-  font-weight: 400;
-  padding: 0;
 }
-@keyframes web-address-in {
-  from { opacity: 0.4; scale: 0.975; }
+[data-web-start] {
+  container-type: size;
+}
+[data-web-start] > div {
+  margin-top: max(1rem, 50cqh - 4.5rem);
+}
+[data-web-start] [data-web-suggestions] {
+  max-height: max(6rem, 50cqh - 1rem);
+}
+[data-web-start]:has([data-web-suggestions]) [data-web-shortcuts] {
+  display: none;
 }
