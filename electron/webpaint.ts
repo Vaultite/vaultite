@@ -1,5 +1,4 @@
 import { ipcMain, type WebContents } from "electron"
-import { AppWindow } from "./appwindow.ts"
 import { canvasOf, setCanvasHandler } from "./browser/engine.ts"
 import { type Page, pageOf, pages, sendState, shows } from "./webbase.ts"
 
@@ -12,8 +11,6 @@ export async function emptyError(p: Page, status: number) {
   sendState(p)
 }
 
-export const looks = new WeakMap<AppWindow, string>()
-export const lookOf = (win: AppWindow) => looks.get(win) ?? win.getBackgroundColor()
 export function painted(p: Page) {
   const wc: WebContents | undefined = p.view.webContents
   if (!p.fresh || !wc || wc.isDestroyed()) return

@@ -4,21 +4,26 @@ import { nativeTheme } from "electron"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { background } from "./titlebar.ts"
 import type { AppWindow } from "./appwindow.ts"
 
-/** Whether a window is translucent now, and why not when it's asked for but solid (web/src/core/desktop.ts). */
 export type Translucency = { on: boolean; why?: "system" | "reduced" | "apps" | "reopen" }
 
 const MAC = process.platform === "darwin", WIN = process.platform === "win32"
 // (Mica is Windows 11 22H2's and later, build 22621; Linux has no material Electron can ask for)
 const SUPPORTED = MAC || (WIN && Number(os.release().split(".")[2]) >= 22621)
-/** The windows whose page asked for it, those showing another app's window in a tab (its hole would be blurred over),
- *  and what each was told last. */
 const wanted = new WeakSet<AppWindow>(), covered = new WeakSet<AppWindow>()
 /** A Mac's windows made transparent: an opaque one draws its page over its own colour, never over the blur. */
 const clear = new WeakSet<AppWindow>()
 const told = new WeakMap<AppWindow, boolean>(), solid = new WeakMap<AppWindow, string>()
 const asking = new Set<AppWindow>()
+
+export const paperOf = (win: AppWindow) => solid.get(win) ?? background()
+
+export function backWindow(win: AppWindow, color?: string) {
+  if (color) solid.set(win, color)
+  win.contentView.setBackgroundColor(told.get(win) || covered.has(win) ? "#00000000" : paperOf(win))
+}
 
 function stateOf(win: AppWindow): Translucency {
   if (!wanted.has(win)) return { on: false }
@@ -31,9 +36,8 @@ function stateOf(win: AppWindow): Translucency {
 function material(win: AppWindow, on: boolean) {
   if (win.isDestroyed() || !SUPPORTED) return
   if (MAC) return win.setVibrancy(on ? "sidebar" : null)
-  if (on && !solid.has(win)) solid.set(win, win.getBackgroundColor())
   win.setBackgroundMaterial(on ? "mica" : "none")
-  win.setBackgroundColor(on ? "#00000000" : solid.get(win) ?? "#ffffff")
+  win.setBackgroundColor(on ? "#00000000" : paperOf(win))
 }
 
 /** Puts the window's material in step and tells its page: on, the blur first; off, the page first (solid a moment
@@ -46,11 +50,11 @@ function update(win: AppWindow, tell = true) {
     if (s.on) material(win, true)
     else setTimeout(() => { if (!win.isDestroyed() && told.get(win) === false) material(win, false) }, 120)
   }
+  backWindow(win)
   if (tell) win.webContents.send("vaultite:translucent", s)
   return s
 }
 
-/** A window's page asking for it (`window:translucent`) or not: its state now. */
 export function setTranslucent(win: AppWindow, on: boolean) {
   if (!asking.has(win)) { asking.add(win); win.once("closed", () => asking.delete(win)) }
   if (on) wanted.add(win)
@@ -63,7 +67,7 @@ export function coverTranslucent(win: AppWindow, on: boolean) {
   if (covered.has(win) === on) return
   if (on) covered.add(win)
   else covered.delete(win)
-  if (wanted.has(win)) update(win)
+  update(win, wanted.has(win))
 }
 
 /** Whether a vault's windows open translucent (its appearance.json): a Mac's are then made transparent. */
@@ -73,10 +77,10 @@ export function translucentAt(vault: string) {
   } catch { return false } // (none, or not JSON: the page asks)
 }
 
-/** A new window, made `transparent` or not: translucent from the start when `on`, before its page has loaded. */
 export function translucentWindow(win: AppWindow, transparent: boolean, on: boolean) {
   if (transparent) clear.add(win)
   if (on) setTranslucent(win, true)
+  else backWindow(win)
 }
 
 // Reduce transparency turned on or off in the system's settings.

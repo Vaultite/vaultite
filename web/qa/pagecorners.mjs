@@ -1,5 +1,5 @@
 // Panes as cards in the desktop app (Electron), against a made-up page this script serves on 127.0.0.1: a web page's
-// corners follow its card's curve only where it fills the card, square under a bar (its own, a split's tab bars), in flat
+// bottom corners follow its card even under a bar (its own, a split's tab bars), square in flat
 // panes and full screen; with its bar hidden, the gap above its card brings the bar as the page's top does
 // (resting, not a quick pass; its pane's only, per pane in a split; not the tab bar), and right-clicked there has the
 // bar's switch.
@@ -51,7 +51,7 @@ const look = async () => {
   })
   const cards = await win.evaluate(() => [...document.querySelectorAll("[data-web-page]")].filter((e) => e.getBoundingClientRect().width > 0).map((page) => {
     const c = page.closest("[data-pane-frame]").getBoundingClientRect(), bar = page.querySelector("[data-web-bar]")
-    return { left: c.left, top: c.top, bottom: c.bottom, radius: parseFloat(getComputedStyle(page.closest("[data-pane-frame]")).borderBottomLeftRadius) || 0,
+    return { left: c.left, right: c.right, top: c.top, bottom: c.bottom, radius: parseFloat(getComputedStyle(page.closest("[data-pane-frame]")).borderBottomLeftRadius) || 0,
       bar: bar?.getAttribute("data-web-bar-hidden") ?? "shown" }
   }).sort((a, b) => a.left - b.left))
   return { views, cards }
@@ -61,16 +61,43 @@ const near = (a, b) => Math.abs(a - b) <= 1
 const rounded = (l, on) => l.views.length === l.cards.length && l.views.length > 0 && l.views.every((v, i) => (on ? near(v.radius, l.cards[i].radius) && v.radius > 0 : v.radius === 0))
 const barOf = async (i = 0) => (await look()).cards[i]?.bar
 
-// ---------- cards, the bar shown: square under it, its foot at the card's ----------
+// ---------- cards, the bar shown: rounded at the foot of the card ----------
 await appearance({ paneCards: true, tabBar: true, paneTabBars: true })
 await ui({ action: "open", path: `view:web/${SITE}/one`, newTab: true })
-check("cards, bar shown: the page square under it, its foot at the card's", await until(async () => { const l = await look(); return rounded(l, false) && near(l.views[0].bottom, l.cards[0].bottom) }, 15000), await look())
+check("cards, bar shown: the page rounded at the foot of the card", await until(async () => { const l = await look(); return rounded(l, true) && near(l.views[0].bottom, l.cards[0].bottom) }, 15000), await look())
 
-// ---------- flat: square ----------
+check("the top cutouts carry the bar colour", await until(() => win.evaluate(() => {
+  const el = document.querySelector("[data-web-box][data-web-hole]")
+  return el?.style.getPropertyValue("--web-hole-image").includes("var(--page-bar")
+})))
+check("the single card has no hairline around it", await win.evaluate(() => {
+  const shadow = getComputedStyle(document.querySelector("[data-web-page]").closest("[data-pane-frame]")).boxShadow
+  return !shadow.includes("0.5px")
+}))
+const backing = await app.evaluate(async ({ BaseWindow }) => {
+  const w = BaseWindow.getAllWindows()[0], root = w.contentView, set = root.setBackgroundColor
+  const colors = []
+  root.setBackgroundColor = function (c) { colors.push(c); return set.call(this, c) }
+  try {
+    await w.webContents.executeJavaScript("window.vaultite.web.look('#183850')")
+    await w.webContents.executeJavaScript("window.vaultite.web.look('#ffffff')")
+  } finally { root.setBackgroundColor = set }
+  return colors
+})
+check("a theme change repaints the backing behind both views", backing.includes("#183850") && backing.includes("#ffffff"), backing)
+const zoom = (z) => app.evaluate(({ BaseWindow }, z) => BaseWindow.getAllWindows()[0].webContents.setZoomFactor(z), z)
+for (const z of [1.1, 0.9, 1]) {
+  await zoom(z)
+  check(`at ${z}× all three outside edges snap to the card`, await until(async () => {
+    const l = await look(), v = l.views[0], c = l.cards[0]
+    return rounded(l, true) && ["left", "right", "bottom"].every((k) => Math.abs(v[k] * z - Math.round(c[k] * z)) < 0.01)
+  }), await look())
+}
+
 await appearance({ paneCards: false })
 check("flat panes: the page square, at once", await until(async () => rounded(await look(), false), 4000), await look())
 await appearance({ paneCards: true })
-check("… cards again: square under its bar still", await until(async () => { const l = await look(); return rounded(l, false) && near(l.views[0].bottom, l.cards[0].bottom) }, 4000), await look())
+check("… cards again: rounded below its bar again", await until(async () => { const l = await look(); return rounded(l, true) && near(l.views[0].bottom, l.cards[0].bottom) }, 4000), await look())
 
 // ---------- the bar hidden: the page fills its card, rounded ----------
 await setting({ pageBar: "hidden" })
@@ -144,9 +171,9 @@ check("the gap's right-click: the pane's top's menu, Always show page bar last",
 await win.keyboard.press("Escape")
 await away()
 
-// ---------- a split: each page square under its tab bar, each gap its own pane's ----------
+// ---------- a split: each page rounded below its tab bar, each gap its own pane's ----------
 await ui({ action: "open", path: `view:web/${SITE}/two`, split: "right" })
-check("split: both pages square under their tab bars", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, false) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 15000), await look())
+check("split: both pages rounded below their tab bars", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, true) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 15000), await look())
 const gaps = win.locator("[data-pane-gap]:visible")
 check("… a gap above each", await until(async () => (await gaps.count()) === 2, 3000), await gaps.count())
 const right = await gaps.nth(1).boundingBox()
@@ -159,7 +186,6 @@ check("the gaps keep clear of the divider", !!divider && (await gaps.nth(0).boun
 await away()
 await until(async () => (await barOf(1)) === "in", 4000)
 
-// ---------- the page full screen: square ----------
 await app.evaluate(({ BaseWindow }) => {
   const w = BaseWindow.getAllWindows()[0]
   const v = w.contentView.children.find((c) => c.webContents && c.webContents !== w.webContents && c.getVisible())
@@ -175,7 +201,7 @@ await app.evaluate(({ BaseWindow }) => {
   const w = BaseWindow.getAllWindows()[0]
   for (const c of w.contentView.children) if (c.webContents && c.webContents !== w.webContents) void c.webContents.executeJavaScript("document.fullscreenElement && document.exitFullscreen()", true).catch(() => {})
 })
-check("… back in its card: square under its tab bar again", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, false) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 8000), await look())
+check("… back in its card: rounded below its tab bar again", await until(async () => { const l = await look(); return l.views.length === 2 && rounded(l, true) && l.views.every((v, i) => v.top > l.cards[i].top + 1) }, 8000), await look())
 
 await setting({ pageBar: null })
 await app.close()

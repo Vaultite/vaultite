@@ -19,7 +19,7 @@ import { same } from "./lib.ts"
   }
   const seen = (area = A, o: Partial<{ error: boolean; passkey: boolean; held: boolean; keysFree: boolean; paneFocused: boolean; radius: number }> = {}) =>
     ({ type: "frame" as const, seen: { area, radius: 0, error: false, passkey: false, held: false, keysFree: true, paneFocused: true, ...o } })
-  const placed = (n: number, to: typeof A | null, o: Partial<{ shown: boolean; focused: boolean; radius: number }> = {}) =>
+  const placed = (n: number, to: typeof A | null, o: Partial<{ shown: boolean; focused: boolean; radius: number; bounds: typeof A }> = {}) =>
     ({ type: "placed" as const, n, to, radius: 0, shown: true, focused: false, ...o })
   const tick = { type: "tick" as const }, changed = (change: "hits" | "floats" | null) => ({ type: "changed" as const, change })
   const over = (at = A) => drive([tick, seen(at), placed(1, at)]).s
@@ -45,6 +45,18 @@ import { same } from "./lib.ts"
     const h = drive([changed("hits"), changed("floats"), seen()], over(), { hits: "app" })
     check("page placement: what may change the hit tests runs them, a floats change after it doesn't undo that", same(h.did, ["ask", "", "cover app"]) && h.hit === 1, h)
     check("page placement: a change that changes nothing asks for nothing", same(drive([changed(null)], over()).did, [""]))
+  }
+  {
+    const bounds = pl.boxAt(0.25, 39.75, 799.25, 600.75)
+    const r = drive([tick, seen(), placed(1, A, { bounds }), tick, seen()])
+    const hole = r.s.where.kind === "over" && r.s.where.hole
+    check("page placement: clip the opening to the native page without requesting another move for fractional edges",
+      !!hole && pl.sameBox(hole, pl.boxAt(0.25, 40, 799.25, 600)) && r.did[4] === "", r)
+    const shrink = drive([tick, seen(B)], r.s)
+    check("page placement: a move cannot reopen the strip outside the old native page",
+      shrink.did[1] === `cover -, hole ${JSON.stringify(pl.boxAt(240, 40, 559.5, 600))}, paint 2`, shrink)
+    const failed = drive([tick, seen(), placed(1, A, { shown: false })])
+    check("page placement: leave the background in place when the native view didn't show", failed.did[2] === "on-screen false, hole -", failed)
   }
   {
     const r = drive([tick, seen(B), { type: "painted", n: 2 }, placed(2, B)], over())

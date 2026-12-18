@@ -8,7 +8,8 @@ import crypto from "node:crypto"
 import { hostOfUrl, siteOf } from "./webwire.ts"
 import { blankWindow, canBack, MAC, nextId, type Page, pages, pagesChanged, sendState, shows, tabOf, tell, toVault, web } from "./webbase.ts"
 import { BROWSER_KEYS, keysOf, OWN_KEYS, PAGE_KEYS, stepOf } from "./webkeys.ts"
-import { emptyError, lookOf, painted } from "./webpaint.ts"
+import { paperOf } from "./translucency.ts"
+import { emptyError, painted } from "./webpaint.ts"
 import { otherApp } from "./webpermissions.ts"
 import { makeSpare, newView, prefsOf, takeSpare } from "./websession.ts"
 import { iconFrom } from "./webicons.ts"
@@ -68,7 +69,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
   const kept = tab && !adopt ? restoreMod?.pastOf(tab, profile, url) ?? null : null
   const taken = adopt || kept ? null : ready ?? takeSpare(profile), view = taken ?? newView(profile, adopt)
   makeSpare(profile, view.webContents)
-  view.setBackgroundColor(kept && !kept.load && restoreMod?.frameFor(tab, url, profile) ? "#00000000" : lookOf(win))
+  view.setBackgroundColor(kept && !kept.load && restoreMod?.frameFor(tab, url, profile) ? "#00000000" : paperOf(win))
   view.setVisible(false)
   view.setBounds({ x: 0, y: 0, ...firstSize(win, size) })
   addPage(win, view)

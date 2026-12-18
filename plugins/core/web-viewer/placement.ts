@@ -1,7 +1,7 @@
 
 import { overlap, sameBox, type Box, type Change, type Cover } from "./box.ts"
 
-export type Where = { kind: "opened-by-web-open" } | { kind: "off" } | { kind: "over"; at: Box; radius: number }
+export type Where = { kind: "opened-by-web-open" } | { kind: "off" } | { kind: "over"; at: Box; hole: Box | null; radius: number }
 
 type KeysAfter = { ifPageHasThem: boolean; take: boolean }
 export type Phase =
@@ -21,7 +21,7 @@ export type Look = { hits: (area: Box) => Cover; floats: (area: Box) => Cover }
 
 export type PlaceEvent =
   | { type: "changed"; change: Change } | { type: "tick" } | { type: "frame"; seen: Seen } | { type: "painted"; n: number }
-  | { type: "placed"; n: number; to: Box | null; radius: number; shown: boolean; focused: boolean }
+  | { type: "placed"; n: number; to: Box | null; radius: number; shown: boolean; focused: boolean; bounds?: Box }
   | { type: "motion"; motion: number } | { type: "shot"; motion: number; ok: boolean } | { type: "drawn"; motion: number }
   | { type: "stopped"; motion: number; seen: Seen }
 type EventOf<T extends PlaceEvent["type"]> = Extract<PlaceEvent, { type: T }>
@@ -40,9 +40,9 @@ const resume = (s: Placement) => (s.phase.kind === "idle" ? go({ ...s, phase: { 
   : s.phase.kind === "moving" ? go({ ...s, phase: { ...s.phase, lookAgain: true } }) : go(s))
 
 function moveShrinkingHoleFirst(s: Placement, to: Box | null, radius: number, keys: KeysAfter, fx: PlaceEffect[]): PlaceStep {
-  const at = overOf(s), both = at && to ? overlap(at.at, to) : null, n = s.lastMove + 1
+  const at = overOf(s), both = at?.hole && to ? overlap(at.hole, to) : null, n = s.lastMove + 1
   const moving = (holeShrunk: boolean): Placement => ({ ...s, lastMove: n, phase: { kind: "moving", n, to, radius, holeShrunk, keys, lookAgain: false } })
-  if (at && !sameBox(both, at.at)) return go(moving(false), ...fx, { do: "hole", at: both, radius: at.radius }, { do: "paint", n })
+  if (at && !sameBox(both, at.hole)) return go(moving(false), ...fx, { do: "hole", at: both, radius: at.radius }, { do: "paint", n })
   return go(moving(true), ...fx, { do: "place", n, to, radius })
 }
 
@@ -63,17 +63,22 @@ function frame(s: Placement, seen: Seen, look: Look): PlaceStep {
   return moveShrinkingHoleFirst(next, area, radius, { ifPageHasThem, take: ifPageHasThem && (s.hadKeysWhenHidden || seen.paneFocused) }, fx)
 }
 
+function placedAt({ shown, to, radius, bounds }: EventOf<"placed">): Where {
+  if (!shown || !to) return { kind: "off" }
+  return { kind: "over", at: to, hole: bounds ? overlap(to, bounds) : to, radius }
+}
+
 function placed(s: Placement, e: EventOf<"placed">): PlaceStep {
   if (e.n !== s.lastMove) return go(s)
-  const where: Where = e.shown && e.to ? { kind: "over", at: e.to, radius: e.radius } : { kind: "off" }, p = s.phase
-  const fx: PlaceEffect[] = [{ do: "on-screen", on: where.kind === "over" }, { do: "hole", at: where.kind === "over" ? e.to : null, radius: e.radius }]
+  const where = placedAt(e), p = s.phase, on = where.kind === "over"
+  const fx: PlaceEffect[] = [{ do: "on-screen", on }, { do: "hole", at: on ? where.hole : null, radius: e.radius }]
   const next = { ...s, where }
   if (p.kind === "thawing") return go({ ...next, phase: { ...p, holePainting: true } }, ...fx, { do: "paint", n: e.n })
   if (p.kind !== "moving" || p.n !== e.n) return go(next, ...fx)
-  const focus = p.keys.take || (p.keys.ifPageHasThem && e.focused)
+  const focus = on && (p.keys.take || (p.keys.ifPageHasThem && e.focused))
   const phase: Phase = p.lookAgain ? { kind: "due" } : { kind: "idle" }
-  return go({ ...next, hadKeysWhenHidden: e.to ? false : s.hadKeysWhenHidden, phase },
-    ...fx, focus && { do: "focus" }, !!e.to && s.hadKeysWhenHidden && { do: "spent" }, p.lookAgain && { do: "ask" })
+  return go({ ...next, hadKeysWhenHidden: on ? false : s.hadKeysWhenHidden, phase },
+    ...fx, focus && { do: "focus" }, on && s.hadKeysWhenHidden && { do: "spent" }, p.lookAgain && { do: "ask" })
 }
 
 function painted(s: Placement, e: EventOf<"painted">): PlaceStep {
