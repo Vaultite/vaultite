@@ -85,7 +85,7 @@ export type AppEvent = { type: "gone"; wid: number } | { type: "title"; wid: num
 
 export const desktop: DesktopApi | null = window.vaultite ?? null
 /** The desktop app's web pages, or null (a browser, an app build from before the Browser). */
-export const webPages: WebPages | null = desktop?.web ?? null
+export const webPages: WebPages | null = desktop?.web ?? (window as Window & { testWebPages?: WebPages }).testWebPages ?? null
 /** The desktop app's other apps' windows, or null (a browser, an app build from before App windows). */
 export const appWindows: AppWindows | null = desktop?.apps ?? null
 

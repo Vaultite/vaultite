@@ -118,6 +118,65 @@ const owned = tmp ? startOwnVault() : null
 owned?.catch(() => {})
 try {
   await visit(base)
+
+  {
+    const ctx=await browser.newContext({viewport:{width:1280,height:800}})
+    const page=await ctx.newPage()
+    page.on('pageerror',e=>console.log("Address error",e.message.slice(0,200)))
+    page.setDefaultTimeout(10000)
+    try{
+      await page.addInitScript(()=>{
+        const noop=async()=>{}
+        window.testWebPages={keys:noop,on:()=>()=>{},list:async()=>[],go:noop,place:async()=>({shown:true}),release:noop,close:noop,raise:noop,
+          open:async url=>({id:1,state:{url,title:"Example",back:false,forward:false,loading:false}})}
+      })
+      await page.goto(base+'#view/web/')
+      const input=page.locator('[data-web-start] [data-web-address]:visible')
+      const measure=async (el,inline)=>el.evaluate((e,inline)=>{
+        const frame=e.closest(inline?'[data-web-search]':'[role=dialog]').getBoundingClientRect()
+        const pane=inline?e.closest('[data-web-start]').getBoundingClientRect():{left:0,width:innerWidth}
+        const {x,y,width,height}=e.getBoundingClientRect()
+        return {x,y,width,height,frameX:frame.x,frameY:frame.y,frameW:frame.width,paneW:pane.width,off:Math.abs(frame.x+frame.width/2-pane.left-pane.width/2),focused:document.activeElement===e}
+      },inline)
+      const probe=async (el,inline,query)=>{
+        await el.waitFor()
+        await page.waitForTimeout(400)
+        const a=await measure(el,inline)
+        await page.keyboard.type(query)
+        await page.locator('[data-web-suggestions]:visible').first().waitFor()
+        await page.waitForTimeout(300)
+        const b=await measure(el,inline)
+        console.log('Address measurement',JSON.stringify({a,b}))
+        check('stable and centered '+query,a.focused&&b.focused&&a.off<=1&&b.off<=1&&Math.abs(a.y-b.y)<=1&&Math.abs(a.x-b.x)<=1)
+      }
+      await probe(input,true,"inline")
+      await page.keyboard.press('Control+l')
+      console.log("Address selection",await input.evaluate(e=>[e.selectionStart,e.selectionEnd]))
+      await input.fill("http://example.test/")
+      await page.keyboard.press('Enter')
+      const idle=page.locator('[data-web-bar] [data-web-address]:visible')
+      await idle.waitFor()
+      await page.waitForTimeout(400)
+      await idle.click()
+      const dialog=page.locator('[role=dialog] [data-web-address]')
+      await probe(dialog,false,'hello')
+      await page.locator('[role=dialog] [data-web-container]').click()
+      await page.waitForTimeout(300)
+      console.log('Address menu',await page.locator('[role=menu]').count(),await dialog.count())
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(250)
+      console.log('Address focus after menu',await page.evaluate(()=>document.activeElement.matches('[data-web-address]')))
+      await page.mouse.click(20,20)
+      await idle.waitFor()
+      console.log('Address after close',await idle.inputValue())
+      await page.request.post(base+'api/ui',{data:{action:'open',path:'view:web/',split:'right'}})
+      await probe(input,true,'split')
+    }catch(e){
+      console.error('Address test failed',e.message.slice(0,350),page.url(),(await page.locator('body').innerText()).slice(0,330))
+      check('address probe completed',false)
+    }finally{await ctx.close()}
+  }
+
   doing = "the error screen"
 
   const broken = async (label, how, expect) => {
