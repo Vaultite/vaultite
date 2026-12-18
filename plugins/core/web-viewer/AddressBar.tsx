@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
-import { LockKeyholeOpen, Search } from "lucide-react"
-import { closePane, cn, getTabLayout, isMac, openMenu, allPanes, selectPane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
+import { AddressField } from "./AddressField"
+import { closePane, getTabLayout, isMac, openMenu, allPanes, selectPane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
 import { addressOf, guessedHttps, hostOf, searchUrl } from "./address"
 import { matchBookmarks, type Bookmark } from "./bookmarks"
 import { argOf, containerOfProfile, profileIn } from "./containers"
@@ -132,6 +132,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
     if (r.kind !== "tab") return go(r.url, r.kind === "bookmark" ? "bookmark" : "typed", place, r.kind === "url" && r.guessed)
     setDraft(null)
     closeList()
+    inputRef.current?.blur()
     selectPane(r.tab)
     if (blank) closePane(tab)
   }
@@ -191,7 +192,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
     })
   }
 
-  const insecure = !focused && typed === null && /^http:\/\//i.test(url)
+  const insecure = typed === null && /^http:\/\//i.test(url)
   return (
     <>
       <div className="flex min-w-max flex-1 items-center gap-0.5" onMouseDown={(e) => {
@@ -203,58 +204,49 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, inputRef, o
       }}>
         {lead}
       </div>
-      <div data-web-address-bar className="mx-1 min-w-0 basis-[46%]">
-        <div className="flex h-7 min-w-0 cursor-text items-center justify-center" onContextMenu={menu}
-          onMouseDown={(e) => {
-            if (e.target !== inputRef.current && e.button === 0) { e.preventDefault(); inputRef.current?.focus() }
-          }}>
-          {insecure && <LockKeyholeOpen aria-label="Not secure" data-tip="Not secure · HTTP" className="size-3.5 shrink-0 text-muted-foreground" />}
-          {!shown && <Search aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
-          <input ref={inputRef} aria-label="Address" spellCheck={false} autoComplete="off" data-web-address placeholder="Search or type an address"
-            role="combobox" aria-expanded={list} aria-controls={list ? listId : undefined} aria-activedescendant={list ? `${listId}-${at}` : undefined} aria-autocomplete="both"
-            value={shown}
-            onChange={(e) => {
-              const deleting = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete")
-              edit(e.target.value)
-              setAuto(!deleting)
-              setOpen(true)
-              setSel(0)
-              setMoved(false)
-            }}
-            onCompositionStart={() => setComposing(true)}
-            onCompositionEnd={() => setComposing(false)}
-            onFocus={(e) => {
-              setFocused(true)
-              setAuto(true)
-              void openTabs().then(setTabs)
-              const was = back.current
-              back.current = null
-              if (was) { const el = e.currentTarget; requestAnimationFrame(() => el.setSelectionRange(was[0], was[1])); return }
-              if (typed !== null) setOpen(true)
-              reselect.current = true
-            }}
-            onBlur={() => {
-              setFocused(false)
-              setComposing(false)
-              closeList()
-              if (draft && typed === null && url && !back.current) setDraft(null)
-            }}
-            onKeyDown={onKeyDown}
-            aria-description={insecure ? "Not secure" : undefined}
-            className={cn("h-full min-w-0 max-w-full bg-transparent px-1.5 text-center text-[13px] text-foreground caret-primary outline-none placeholder:text-muted-foreground",
-              !shown || (!focused && typed === null) ? "[field-sizing:content] truncate font-medium" : "w-full")} />
-          {(insecure || !shown) && <span aria-hidden className="size-3.5 shrink-0" />}
-        </div>
-        {list && (
+      <AddressField active={focused} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu}
+        suggestions={list && (
           <div id={listId} role="listbox" aria-label="Suggestions" data-web-suggestions onMouseDown={(e) => e.preventDefault()}
-            className="glass-strong absolute top-full left-1/2 z-50 max-h-[min(24rem,55vh)] w-[min(80cqw,34rem)] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-xl p-1.5 shadow-xl">
+            className="min-h-0 max-h-[55dvh] overflow-y-auto overscroll-contain border-t border-foreground/10 p-1.5">
             {rows.map((r, i) => (
               <Suggestion id={`${listId}-${i}`} key={r.kind === "tab" ? `tab ${r.arg}` : `${r.kind} ${r.url}`} row={r} selected={i === at} words={text} onHover={() => setSel(i)}
                 onPick={(e) => pick(r, placeOf(e))} onForget={() => void forget(r)} />
             ))}
           </div>
-        )}
-      </div>
+        )}>
+        <input ref={inputRef} aria-label="Address" spellCheck={false} autoComplete="off" data-web-address placeholder="Search or type an address"
+          role="combobox" aria-expanded={list} aria-controls={list ? listId : undefined} aria-activedescendant={list ? `${listId}-${at}` : undefined} aria-autocomplete="both"
+          value={shown}
+          onChange={(e) => {
+            const deleting = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete")
+            edit(e.target.value)
+            setAuto(!deleting)
+            setOpen(true)
+            setSel(0)
+            setMoved(false)
+          }}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
+          onFocus={(e) => {
+            setFocused(true)
+            setAuto(true)
+            void openTabs().then(setTabs)
+            const was = back.current
+            back.current = null
+            if (was) { const el = e.currentTarget; requestAnimationFrame(() => el.setSelectionRange(was[0], was[1])); return }
+            if (typed !== null) setOpen(true)
+            reselect.current = true
+          }}
+          onBlur={() => {
+            setFocused(false)
+            setComposing(false)
+            closeList()
+            if (draft && typed === null && url && !back.current) setDraft(null)
+          }}
+          onKeyDown={onKeyDown}
+          aria-description={insecure ? "Not secure" : undefined}
+          className="text-[13px]" />
+      </AddressField>
     </>
   )
 }

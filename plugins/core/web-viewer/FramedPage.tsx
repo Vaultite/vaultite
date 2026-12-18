@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
-import { ArrowLeft, ArrowRight, ArrowUpRight, Globe, LockKeyholeOpen, RotateCw, type LucideIcon } from "lucide-react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, Globe, RotateCw, type LucideIcon } from "lucide-react"
 import { allPanes, canNavigate, cn, getTabLayout, navClicks, onLook, PaneControls, usePane } from "@vaultite"
 import { addressOf, hostOf } from "./address"
+import { AddressField } from "./AddressField"
 import { framedSite } from "./framed"
 import { argOf, splitArg } from "./containers"
 
@@ -76,12 +77,9 @@ function Address({ url, onGo }: { url: string; onGo: (url: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   const shown = hostOf(url)
   return (
-    <div className="relative mx-1 flex h-7 min-w-0 basis-[46%] items-center justify-center px-2.5 max-md:h-9"
-      data-web-address-bar onClick={() => input.current?.focus()}>
-      {draft === null && url.startsWith("http:") && <LockKeyholeOpen aria-label="Not secure" className="size-3.5 shrink-0 text-muted-foreground" />}
+    <AddressField active={draft !== null} label={shown} input={input} insecure={url.startsWith("http:") && (draft === null || draft === url)}>
       <input ref={input} value={draft ?? shown} spellCheck={false} autoComplete="off" aria-label="Address"
-        className={cn("h-full min-w-0 max-w-full bg-transparent px-1.5 text-center text-[13px] caret-primary outline-none max-md:text-[17px]",
-          draft === null ? "[field-sizing:content] truncate font-medium" : "w-full")}
+        className="text-[13px] max-md:text-[17px]"
         onFocus={(e) => { setDraft(url); requestAnimationFrame(() => e.target.select()) }}
         onBlur={() => setDraft(null)}
         onChange={(e) => setDraft(e.target.value)}
@@ -92,8 +90,7 @@ function Address({ url, onGo }: { url: string; onGo: (url: string) => void }) {
           input.current?.blur()
           if (to && to !== url) onGo(to)
         }} />
-      {draft === null && url.startsWith("http:") && <span aria-hidden className="size-3.5 shrink-0" />}
-    </div>
+    </AddressField>
   )
 }
 

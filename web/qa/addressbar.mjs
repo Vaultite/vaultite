@@ -50,17 +50,18 @@ const visible = () => app.evaluate(({ BaseWindow, session }) => {
 const field = () => win.locator("[data-web-page] [data-web-address]:visible")
 const value = () => field().inputValue()
 const addressLook = () => field().evaluate((el) => {
-  const box = getComputedStyle(el.parentElement)
+  const field = el.closest("[data-web-field]"), box = getComputedStyle(field), rect = field.getBoundingClientRect()
   const bar = el.closest("[data-web-bar]").getBoundingClientRect()
-  const rect = el.getBoundingClientRect(), style = getComputedStyle(el)
-  const offset = (rect.left + rect.right - bar.left - bar.right) / 2
-  return { fill: box.backgroundColor, text: style.color, plain: box.boxShadow === "none" && style.boxShadow === "none",
-    offset, centered: Math.abs(offset) <= 1 && style.textAlign === "center" }
+  const centered = Math.abs(rect.left + rect.right - bar.left - bar.right) <= 2
+  return { fill: box.backgroundColor, radius: parseFloat(box.borderRadius), text: getComputedStyle(el).color, centered }
 })
-const keepsColors = async (before) => {
-  const now = await addressLook()
-  return now.fill === before.fill && now.text === before.text && now.plain && now.centered
-}
+const popup = () => field().evaluate((el) => {
+  const panel = el.closest("[data-web-field]:popover-open")
+  if (!panel || document.activeElement !== el) return false
+  const r = panel.getBoundingClientRect()
+  return Math.abs(r.left + r.right - innerWidth) <= 2 && Math.abs(r.top + r.bottom - innerHeight) <= 2 &&
+    r.left > 0 && r.top > 0 && panel.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))
+})
 // (Playwright's click reaches only the field's DOM, leaving the keyboard in a web page that had it: xvfb)
 const clickField = async () => { await field().click(); await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0].webContents.focus()) }
 const chip = () => win.locator("[data-web-page] [data-web-container]:visible")
@@ -72,20 +73,33 @@ await open(`view:web/${SITE}/one`)
 check("a page in no container", await until(async () => (await visible())?.url === `${SITE}/one`, 15000), await visible())
 check("HTTP shows the host with a security warning", await until(async () => (await value()) === new URL(SITE).host && await win.locator('[data-web-address-bar] [aria-label="Not secure"]:visible').count() === 1, 5000), await value())
 check("the site colours the bar", await until(async () => await win.locator("[data-web-page]:visible").getAttribute("data-web-color") === "#1e2933", 5000))
+await win.mouse.move(1, 1)
+const clear = "rgba(0, 0, 0, 0)"
+await until(async () => (await addressLook()).fill === clear, 3000)
 const idle = await addressLook()
-check("centered resting address without a box", idle.fill === "rgba(0, 0, 0, 0)" && idle.plain && idle.centered, idle)
+check("centered resting address without a box", idle.fill === clear && idle.centered, idle)
+await field().hover()
+check("a rounded highlight appears on hover without moving the address", await until(async () => {
+  const f = await addressLook()
+  return f.fill !== clear && f.centered && f.radius > 0 && f.text === idle.text
+}, 3000), await addressLook())
 await clickField()
 check("a click selects the full URL", (await value()) === `${SITE}/one` && await field().evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length), await value())
-check("a click keeps the centered address and site colours without an underline", await keepsColors(idle), await addressLook())
+check("a click lifts the field into the center of the window", await until(popup, 3000))
+await win.keyboard.press("Escape")
+check("Escape dismisses an unedited address", await until(async () => !await typing() && !await win.locator("[data-web-field]:popover-open").count(), 3000))
+await clickField()
 await win.keyboard.type("hello draft")
 check("typing lists suggestions", await until(() => win.locator("[data-web-suggestions]").count().then((n) => n === 1), 3000), null)
-check("suggestions are centered under the address", await win.locator("[data-web-suggestions]").evaluate((list) => {
-  const bar = list.closest("[data-web-bar]").getBoundingClientRect(), rect = list.getBoundingClientRect()
-  return Math.abs(rect.left + rect.right - bar.left - bar.right) <= 2
+check("suggestions stay inside the centered field", await popup() && await win.locator("[data-web-suggestions]").evaluate((list) => {
+  const input = list.closest(":popover-open")?.querySelector("input")
+  return input && list.getBoundingClientRect().top >= input.getBoundingClientRect().bottom
 }))
-check("typing with suggestions open keeps the site's colours", await keepsColors(idle), await addressLook())
-await field().evaluate((el) => el.blur())
-check("blur keeps the site's colours", await keepsColors(idle), await addressLook())
+await win.locator('[data-web-field] button[aria-label="Close"]').click()
+check("closing returns the address to its site colours", await until(async () => {
+  const f = await addressLook()
+  return !await popup() && f.fill === idle.fill && f.text === idle.text && f.centered
+}, 3000), await addressLook())
 check("leaving the field keeps what's typed, the list closed", (await value()) === "hello draft" && (await win.locator("[data-web-suggestions]").count()) === 0, await value())
 await open(`view:web/${SITE}/two`)
 await until(async () => (await visible())?.url === `${SITE}/two`, 15000)
@@ -122,7 +136,7 @@ check("… the address shows it, trimmed while not edited", await until(async ()
 await win.locator("[role=tab][aria-selected=true]").click()
 await win.keyboard.press(process.platform === "darwin" ? "Meta+L" : "Control+L")
 check("⌘L with the keyboard in the app: the address", await until(typing, 3000), null)
-check("⌘L keeps the site colours without an underline", await until(() => keepsColors(idle), 3000), await addressLook())
+check("⌘L opens the same centered field", await until(popup, 3000))
 if (!(await typing())) await clickField()
 await win.keyboard.type("nas:5000")
 check("a name with a port is an address (http), not a search", await until(async () => (await win.locator("[data-suggestion]").first().getAttribute("data-url").catch(() => "")) === "http://nas:5000/", 3000),
