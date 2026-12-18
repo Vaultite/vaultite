@@ -96,6 +96,7 @@ try {
   await shot("1-start")
 
   // ---------- the drawer: the left edge swiped, then its button ----------
+  await until(() => page.evaluate(() => !("arriving" in document.body.dataset)), 3000)
   await swipe(4, 420, 300, 425)
   check("the left edge swiped: the drawer opens", await drawerOpen(), await drawer())
   await swipe(320, 420, 20, 420)
