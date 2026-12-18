@@ -61,6 +61,7 @@ const inPage = (code) => app.evaluate(({ BaseWindow }, code) => {
   return v ? v.webContents.executeJavaScript(code) : null
 }, code)
 const address = () => win.locator(":is([data-web-page]:visible, [role=dialog]) [data-web-address]")
+const toolbar = () => win.locator("[data-web-page]:visible [data-web-location] input")
 const field = () => address().evaluate((el) => ({ value: el.value, sel: el.value.slice(el.selectionStart, el.selectionEnd), focused: document.activeElement === el }))
 const rows = () => win.locator("[data-web-suggestions] [data-suggestion]").evaluateAll((l) => l.map((e) => `${e.dataset.suggestion} ${e.dataset.url}`))
 
@@ -87,11 +88,13 @@ check("… with the sites visited most under it", await until(async () => (await
 
 await win.keyboard.type("light")
 check("typing completes inline to the site, the rest selected", await until(async () => { const f = await field(); return f.value === `lighthouse.test:${PORT}` && f.sel === `house.test:${PORT}` }, 5000), await field())
+check("the toolbar mirrors the inline completion without a second list", (await toolbar().inputValue()) === `lighthouse.test:${PORT}` && await toolbar().getAttribute("aria-expanded") === "false")
 check("… and the list: the site first, the search, then the history", await until(async () => { const r = await rows(); return r[0] === `url ${at("lighthouse.test")}` && r[1]?.startsWith("search ") && r.some((x) => x === `history ${at("lighthouse.test", "/docs/start")}`) }, 5000), await rows())
 await win.keyboard.type("h")
 check("… typing on keeps it", await until(async () => (await field()).value === `lighthouse.test:${PORT}` && (await field()).sel === `ouse.test:${PORT}`, 5000), await field())
 await win.keyboard.press("Backspace")
 check("… deleting drops the completion", await until(async () => (await field()).value === "lighth", 5000), await field())
+check("deleting the completion updates the toolbar too", (await toolbar().inputValue()) === "lighth")
 await win.keyboard.press("Escape")
 check("Esc: the list closes first", await until(async () => (await win.locator("[data-web-suggestions]").count()) === 0 && (await field()).focused, 5000), await field())
 await win.keyboard.type("ouse")
@@ -99,9 +102,12 @@ await until(async () => (await field()).sel === `.test:${PORT}`, 5000)
 await win.keyboard.press("Enter")
 check("Enter: the completed site opens in the tab", await until(async () => (await visible()) === at("lighthouse.test"), 15000), await visible())
 check("… a typed visit", await until(async () => (await visits())[0]?.how === "typed" && (await visits())[0]?.url === at("lighthouse.test"), 5000), (await visits())[0])
+check("a loaded page keeps only its centered address", !await toolbar().count() && await address().count() === 1)
 const marks = () => { try { return fs.readFileSync(path.join(VAULT, "Bookmarks.md"), "utf8") } catch { return "" } }
 await win.keyboard.press("ControlOrMeta+d")
 check("⌘D: the page bookmarked in Bookmarks.md", await until(() => marks().includes(`- [Lighthouse](${at("lighthouse.test")})`), 5000), marks())
+await win.keyboard.press("Escape")
+await win.locator("[role=menu]:visible").waitFor({ state: "hidden" })
 
 await command("web:address")
 await win.keyboard.type("harbor")
