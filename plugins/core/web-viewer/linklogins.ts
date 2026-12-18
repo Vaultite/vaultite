@@ -1,8 +1,8 @@
 import { useEffect } from "react"
 import { Box } from "lucide-react"
-import { choose, dotIcon, notify, webPages } from "@vaultite"
+import { choose, notify, webPages } from "@vaultite"
 import { siteOf } from "./address"
-import { colorOf, containerById, containers, keepOutside, profileIn, setSiteRule } from "./containers"
+import { containerById, containers, keepOutside, markOf, profileIn, setSiteRule } from "./containers"
 import { byLogins, linkRuleIn, ruleSiteOf } from "./where.ts"
 import { useLoginForm } from "./loginforms"
 import { signInOf } from "../../../core/signin.ts"
@@ -23,7 +23,7 @@ function pick(among: Signed[], site: string, ruleSite: string, current: string |
     title: "Open in", heading: ruleSite === site ? `Which ${site} account?` : `Which ${site} account for ${ruleSite}?`, placeholder: "Open in…",
     items: among.map((s) => {
       const c = containerById(s.id)
-      return { id: s.id ?? "", label: `${c?.name ?? "No container"} · ${s.account}`, icon: c ? dotIcon(colorOf(c)) : Box }
+      return { id: s.id ?? "", label: `${c?.name ?? "No container"} · ${s.account}`, icon: c ? markOf(c) : Box }
     }),
     current: current === undefined ? undefined : current ?? "",
     modHint: `to always open ${ruleSite} there`,

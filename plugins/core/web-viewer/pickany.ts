@@ -1,6 +1,6 @@
 import { Box } from "lucide-react"
-import { choose, dotIcon, notify } from "@vaultite"
-import { colorOf, containerById, containers, setSiteRule } from "./containers"
+import { choose, notify } from "@vaultite"
+import { containerById, containers, markOf, setSiteRule } from "./containers"
 import { ruleSiteOf } from "./where.ts"
 import { hintsFor } from "./whose"
 
@@ -9,7 +9,7 @@ export async function pickAny(site: string, url: string, current: string | null 
   const hints = await hintsFor(url, ids)
   const items = ids.map((id) => {
     const c = containerById(id), user = hints.get(id)
-    return { id: id ?? "", label: c?.name ?? "No container", detail: user ? `Your login: ${user}` : undefined, icon: c ? dotIcon(colorOf(c)) : Box, hinted: !!user }
+    return { id: id ?? "", label: c?.name ?? "No container", detail: user ? `Your login: ${user}` : undefined, icon: c ? markOf(c) : Box, hinted: !!user }
   }).sort((a, b) => Number(b.hinted) - Number(a.hinted))
   const ruleSite = ruleSiteOf(url)
   choose({

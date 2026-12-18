@@ -499,7 +499,7 @@ export function containerItems(n: number): { items: MenuItem[]; name?: string } 
   if (!boxes.length) return { items: [] }
   return { name: boxes.find((b) => b.id === container)?.name, items: [
     { label: "No container", icon: Box, checked: !boxes.some((b) => b.id === container), run: () => { patch(n, { container: null }) } },
-    ...boxes.map((b) => ({ label: b.name, icon: dotIcon(colorVar(b.color)), checked: b.id === container, run: () => { patch(n, { container: b.id }) } })),
+    ...boxes.map((b) => ({ label: b.name, icon: dotIcon(colorVar(b.color), b.icon), checked: b.id === container, run: () => { patch(n, { container: b.id }) } })),
   ] }
 }
 function lookItems(n: number): MenuItem[] {

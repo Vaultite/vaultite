@@ -20,6 +20,7 @@ import { useRecentFiles } from "@/core/scope"
 import { usePrefs } from "@/core/prefs"
 import { useStateFor } from "@/core/statefor"
 import { marked, NoMatches, Palette, useFinderQuery, type Pick } from "@/components/Palette"
+import { ColorMark } from "@/components/ColorMark"
 import { Loading } from "@/components/kit"
 import { FilePreview } from "@/components/FilePreview"
 import { excerpt, explain, highlighter, isPlain, marksOf, parse, type Node } from "../../../core/searchquery.ts"
@@ -191,7 +192,7 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
         </span>
         {h.tag && (
           <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted-foreground" data-tag={h.tag.label}>
-            <span className="size-2 rounded-full" style={{ background: h.tag.color }} />{h.tag.label}
+            <ColorMark color={h.tag.color} icon={h.tag.icon} />{h.tag.label}
           </span>
         )}
       </>)} />

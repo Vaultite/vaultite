@@ -1,6 +1,6 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react"
 import { ArrowRight, Search, Star, X } from "lucide-react"
-import { cn } from "@vaultite"
+import { cn, ColorMark } from "@vaultite"
 import { colorOf, containerById } from "./containers"
 import { SiteIcon } from "./icons"
 
@@ -34,7 +34,7 @@ export function Suggestion({ id, row: r, selected, words, onHover, onPick, onFor
       </span>
       {r.kind === "tab" && (
         <span className="flex max-w-[48%] shrink-0 items-center gap-1.5 truncate text-[12px] text-muted-foreground">
-          {box && <span className="size-2 rounded-full" style={{ background: colorOf(box) }} />}
+          {box && <ColorMark color={colorOf(box)} icon={box.icon} />}
           {box && <span className="truncate">{box.name}</span>}{box && <span className="text-tertiary">·</span>}Switch to tab<ArrowRight className="size-3.5" strokeWidth={2} />
         </span>
       )}

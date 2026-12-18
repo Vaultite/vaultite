@@ -122,6 +122,17 @@ await win.mouse.up()
 const saved = () => JSON.parse(fs.readFileSync(path.join(VAULT, ".vaultite/plugins/web-viewer/data.json"), "utf8")).containers.map((c) => c.id)
 check("… dropped above Personal: Work comes first, kept in the vault's settings", await until(async () => JSON.stringify(await order()) === '["work","personal"]' && saved()[0] === "work", 5000), [await order(), saved()])
 
+const workIcon = () => JSON.parse(fs.readFileSync(path.join(VAULT, ".vaultite/plugins/web-viewer/data.json"), "utf8")).containers.find((c) => c.id === "work")?.icon
+const drawn = (at) => win.locator(`${at} [data-color-mark=briefcase]:visible svg`).count()
+const pickIcon = async (glyph) => {
+  await head.hover()
+  await head.locator("button").click()
+  await win.locator("[role^=menuitem]", { hasText: /^Change icon/ }).click()
+  await win.locator(`[role=dialog] ${glyph}`).first().click()
+}
+await pickIcon("[data-glyph=briefcase]")
+check("Change icon: the container keeps it, drawn where its dot was", await until(async () => workIcon() === "briefcase" && (await drawn("[data-web-logins-section=work]")) === 1, 5000), workIcon())
+
 // The container menu, on a page of github.com in Work: who's signed in there in each container.
 await ui({ action: "open", path: "view:web/@work/https://github.com/", newTab: true })
 const chip = win.locator("[data-web-page] [data-web-container='work']:visible")
@@ -135,6 +146,7 @@ check("the container menu names each container's account for the site", await un
   return it.some((t) => t.startsWith("Personal") && t.includes("alicepark")) && it.some((t) => t.startsWith("Work") && t.includes("alice-lighthouse"))
 }, 5000), await items())
 check("… in the order they were dragged to", (await items()).findIndex((t) => t.startsWith("Work")) < (await items()).findIndex((t) => t.startsWith("Personal")), await items())
+check("… Work's icon in the address bar and the menu, the others' dots", (await drawn("[data-web-page] [data-web-container=work]")) === 1 && (await drawn("[role=menu]")) === 1 && (await win.locator("[role=menu] [data-color-mark='']").count()) >= 1)
 await win.keyboard.press("Escape")
 
 // Typing gmail.com, the chip clicked at once while the listing is slow: Google's login names it (gmail.com is only
@@ -156,6 +168,8 @@ await win.locator("[data-web-page] [data-web-container]:visible").hover()
 await wait(500)
 await ui({ action: "command", id: "web:sites-tab" })
 check("… listed again, Work's Google login gone", await until(async () => (await work.isVisible()) && !(await work.locator("[data-web-site='google.com']").count()), 5000), await work.innerText().catch(() => null))
+await pickIcon("[data-glyph-none]")
+check("its colour picked instead of an icon: the dot is back", await until(async () => workIcon() === undefined && (await drawn("[data-web-logins-section=work]")) === 0, 5000), workIcon())
 
 const data = () => JSON.parse(fs.readFileSync(path.join(VAULT, ".vaultite/plugins/web-viewer/data.json"), "utf8"))
 const moves = () => app.evaluate(() => globalThis.moves.map((m) => m.join(" ")))

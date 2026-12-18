@@ -154,6 +154,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `COLOR_NAMES`
 - `colorHighlight(color)`: Colour the highlight each selection is in (null: the default, no emoji); elsewhere, highlight the selection (or the word at the cursor) in it.
 - `colorItems(current, pick)`: The palette as menu rows, `current` checked.
+- `ColorMark({ color, icon, dot, glyph })`
 - `COLORS`
 - `colorVar(c)`: The CSS colour of one (an unknown one is gray).
 - `commandItems(...ids)`: Commands as menu rows (by id), those offered now, named and keyed as in the palette: a setting with its check ("Line numbers"), one that switches something else by what it does now ("Hide left…
@@ -206,7 +207,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `DoIt({ task, done, className })`
 - `Dot`: A status dot's kind.
 - `DoTask`: A task for Do it: a line of a note (`path`, its 1-based `line`) or, with no path, only its words.
-- `dotIcon(color)`: A colour's dot (a CSS colour), as a menu row's icon.
+- `dotIcon(color, icon?)`: A colour's dot (a CSS colour), or `icon` in that colour, as a menu row's icon.
 - `dow(s)`
 - `DragItem`
 - `dragTab(e, tab, opts?)`: Press on a tab: it drags (all its panes), or (one of several selected) they all do.

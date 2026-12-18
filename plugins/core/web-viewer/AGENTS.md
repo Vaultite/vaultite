@@ -8,8 +8,9 @@ the vault. On the web and phones a web tab links out instead.
 - New web tabs show frequent sites and shortcuts. Set `newTabUrl` to a site or HTTP(S) address to open it instead.
   Set `newtab.json`’s `opens` to `view:web` for the + button and ⌘T to open a web tab.
 - Containers: logins of their own, in the plugin's `containers` setting:
-  `[{ "id": "work", "name": "Work", "color": "orange", "sites": ["linear.app"], "lock": true, "agents": "read" }]`.
-  Colours: blue, orange, green, red, purple, pink, yellow, teal, indigo, gray. `sites`: a page of one opened in no
+  `[{ "id": "work", "name": "Work", "color": "orange", "icon": "briefcase", "sites": ["linear.app"], "lock": true, "agents": "read" }]`.
+  Colours: blue, orange, green, red, purple, pink, yellow, teal, indigo, gray. `icon`: as a workspace's (a Lucide name, an emoji or
+  `image:<path>`), drawn in its colour; unset, a dot. `sites`: a page of one opened in no
   container opens there. `lock`: its pages need Touch ID, locking again when the Mac locks, sleeps or idles 15 minutes.
   `agents`: `read` or `act`; unset, agents can't use its pages (nor tabs in no container). A link opens in: a note's
   `container:` property (an id, or a name in any case) for every link followed from it, else its site's rule, else the

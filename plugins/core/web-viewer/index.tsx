@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useEffect } from "react"
 import { Bookmark, Bot, Box, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Code, Copy, CopyPlus, Download, Eraser, FileCode2, ExternalLink, Globe, Hand, History, KeyRound, Lock, MonitorPlay, MousePointer2, MousePointerSquareDashed, Paintbrush, PanelTopClose, PencilLine, Play, Printer, Puzzle, RectangleEllipsis, RotateCw, Scissors, Search, Timer, User, Volume2, VolumeX } from "lucide-react"
-import { Arriving, choose, closePane, closeView, definePlugin, detailPath, setFocusedPane, getStore, getTabLayout, isMac, isViewOpen, isWindows, modifiedSteps, newTabId, notify, notifyError, openDetail, openInSplit, openTab, openView, openWebLink, allPanes, focusedPane, shownTab, post, runCommandById, runShortcut, typingIn, saveAttachments, selectPane, systemNotify, selectedText, trace, useCommandList, useEnabled, webPageActions, webPages, type Choice, type WebEvent, viewTarget, isViewOf, fileTarget } from "@vaultite"
+import { Arriving, choose, closePane, closeView, ColorMark, definePlugin, detailPath, setFocusedPane, getStore, getTabLayout, isMac, isViewOpen, isWindows, modifiedSteps, namedIcon, newTabId, notify, notifyError, openDetail, openInSplit, openTab, openView, openWebLink, allPanes, focusedPane, shownTab, post, runCommandById, runShortcut, typingIn, saveAttachments, selectPane, systemNotify, selectedText, trace, useCommandList, useEnabled, webPageActions, webPages, type Choice, type WebEvent, viewTarget, isViewOf, fileTarget } from "@vaultite"
 import { hostOf, searchUrl, siteName, startUrl } from "./address"
 import { addContainer, argOf, chosenFor, colorOf, destination, keepOutside, openBehind, useContainers, containerById, containerOfProfile, containers, profileIn, sitesColor, sitesTitle, splitArg, viewSource } from "./containers"
 import { iconCame, siteIcon, spinnerIcon } from "./icons"
@@ -105,7 +105,7 @@ const pageInFront = () => !!focusedPage() && !document.querySelector("dialog[ope
 function askContainer() {
   choose({
     title: "New tab in container", placeholder: "Container", heading: "Open a new tab in",
-    items: containers().map((c): Choice => ({ id: c.id, label: c.name, icon: <span className="size-2.5 rounded-full" style={{ background: colorOf(c) }} /> })),
+    items: containers().map((c): Choice => ({ id: c.id, label: c.name, icon: <ColorMark color={colorOf(c)} icon={c.icon} dot="size-2.5" glyph="size-4" /> })),
     other: (typed): Choice | null => (typed.trim() ? { id: `\0${typed.trim()}`, label: `New container “${typed.trim()}”` } : null),
     onPick: (it) => askAddress(it.id.startsWith("\0") ? addContainer(it.id.slice(1)).id : it.id),
   })
@@ -234,7 +234,7 @@ function Background() {
 
 
 export default definePlugin({
-  containers: () => containers().map(({ id, name, color }) => ({ id, name, color })),
+  containers: () => containers().map(({ id, name, color, icon }) => ({ id, name, color, icon })),
   views: {
     web: {
       icon: Globe,
@@ -291,7 +291,7 @@ export default definePlugin({
     "web-live": { icon: MonitorPlay, title: (arg) => (arg ? liveTitle(arg) || "Browser tab" : "Browser tabs"), argState: true, full: true,
       onScreen: (arg) => { const p = agentPage(Number(arg.split("@")[0])); return !!p && onScreen.get().has(p.id) },
       render: ({ arg, setArg }) => <Suspense fallback={<Arriving />}><LiveView arg={arg} setArg={setArg} /></Suspense> },
-    sites: { icon: Globe, title: sitesTitle, iconTint: sitesColor, tabColor: sitesColor, argState: true, render: ({ arg, setArg }) => <LazySitesView openPage={openPage} focus={arg} setFocus={setArg} /> },
+    sites: { icon: Globe, iconFor: (arg) => namedIcon(containerById(arg)?.icon) ?? Globe, title: sitesTitle, iconTint: sitesColor, tabColor: sitesColor, argState: true, render: ({ arg, setArg }) => <LazySitesView openPage={openPage} focus={arg} setFocus={setArg} /> },
     "web-extensions": { icon: Puzzle, title: () => "Extensions", render: () => <Suspense fallback={<Arriving />}><ExtensionsView openPage={openPage} /></Suspense> },
     "web-history": { icon: History, title: () => "History", render: () => <Suspense fallback={<Arriving />}><HistoryView openPage={(url) => openPage(url)} onImport={() => void askImport()} /></Suspense> },
   },

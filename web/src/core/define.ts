@@ -244,7 +244,7 @@ export type SearchDoc = {
   /** Ranking boost (pages 12, people 10, notes 8, books 4, logs 0). */
   weight?: number
   /** Where it goes, at the row's end (the container a web page opens in): `label` after a dot of `color`. */
-  tag?: { label: string; color: string }
+  tag?: { label: string; color: string; icon?: string }
   /** Archived (the core sets it from its `file`): ranked after everything else. */
   archived?: boolean
   /** In the excluded files (the core sets it from its `file`): ranked after the rest, never suggested. */
@@ -563,7 +563,7 @@ export type WorkspaceInfo = { n: number; label: string; places: string[]
    *  open in (one of `containers`), when it has one. */
   icon?: string; tint?: Color; container?: string }
 /** Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's. */
-export type WebContainer = { id: string; name: string; color: Color }
+export type WebContainer = { id: string; name: string; color: Color; icon?: string }
 /** A plugin that keeps workspaces. The rest of the app reads them through web/src/core/scope.ts, never from the plugin;
  *  call `workspaceChanged()` when any answer changes. */
 export type WorkspaceHost = {

@@ -1,14 +1,14 @@
 import { forwardRef, useEffect, useId, useRef, useState } from "react"
 import { ArrowRightLeft, Bot, ChevronDown, ChevronRight, ChevronsUpDown, Copy, Ellipsis, EyeOff, Fingerprint, Globe, LogOut, Pin, Plus, Settings2 } from "lucide-react"
 import {
-  edgeScroller, Button, confirmDialog, dotIcon, FilterField, fmtAgo, Group, HeadingButton, Loading, LoadingSidebarRows, menuBelow, menuFor, PageHeader, plural, rehit, reorder, Section,
+  edgeScroller, Button, ColorMark, confirmDialog, dotIcon, FilterField, fmtAgo, Group, HeadingButton, Loading, LoadingSidebarRows, menuBelow, menuFor, PageHeader, plural, rehit, reorder, Section,
   SettingRow, SidebarHeading, SidebarRow, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useKeptCount, useScopedState, useSlide, webPages,
   type MenuItem, type SidebarCtx, type WebSite,
 } from "@vaultite"
 import type { LucideIcon, LucideProps } from "lucide-react"
 import { askSites, elsewhere, keep, listed, type MachineSets } from "./accounts"
 import { SiteIcon, siteIcon } from "./icons"
-import { colorOf, moveContainer, profileIn, setSiteRule, sitesTitle, useContainers, type Container } from "./containers"
+import { markOf, moveContainer, profileIn, setSiteRule, sitesTitle, useContainers, type Container } from "./containers"
 import { agentsSay, containerItems, newContainer, useCanLock } from "./ContainerButton"
 import { allLogins, allLoginsOn, andList, isIn, loginsOf, loginsOn, moveLogin, nameOf, NEUTRAL, ownLogins, refreshElsewhere, setOrder, signingOut, sitesIn, sitesOf, type Logins } from "./loginsets"
 import { settings } from "./state"
@@ -67,7 +67,6 @@ async function clearTrackers(l: Logins, others: WebSite[], done: () => void) {
   if (ok) forget(l, names, "Couldn't clear them", done)
 }
 
-const Dot = ({ color }: { color: string }) => <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />
 
 const trackersTip = (others: WebSite[]) => `Cookies from sites you didn't open, left by other sites' pages: ${others.map((s) => s.site).join(", ")}`
 
@@ -83,7 +82,7 @@ function SiteList({ logins: l, look, openPage }: { logins: Logins; look: "sideba
     const row = "flex min-h-10 items-center gap-2.5 py-1 pl-4.5 text-[14px]"
     return (
       <>
-        <SettingRow label={<span className="flex items-center gap-2"><Dot color={l.color} />{l.name}</span>} onClick={() => unfold(!unfolded)} chevron={Chevron}
+        <SettingRow label={<span className="flex items-center gap-2"><ColorMark color={l.color} icon={l.icon} />{l.name}</span>} onClick={() => unfold(!unfolded)} chevron={Chevron}
           aria-expanded={unfolded} data-web-logins-group={l.container ?? l.prof} onContextMenu={c ? menuFor(() => containerItems(c, can)) : undefined}
           value={sites === null ? "" : [sites.length ? plural(sites.length, "site") : "No sites", others.length ? plural(others.length, "tracker") : ""].filter(Boolean).join(", ")} />
         {unfolded && (
@@ -147,7 +146,7 @@ function SiteRows({ logins: l, data, openPage, filter = "" }: { logins: Logins; 
   useSlide(box, useSiteOrder(box, l.prof, q || there ? [] : top.map((s) => s.site)), "y")
   const lifted = useDrag((d) => (d?.item.site?.logins === l.prof ? d.item.site.site : null))
   const machines = elsewhere.use()
-  const to = (o: Logins, copy: boolean) => (s: WebSite): MenuItem => ({ label: o.name, icon: dotIcon(o.color), run: () => moveLogin(l, o, s, copy) })
+  const to = (o: Logins, copy: boolean) => (s: WebSite): MenuItem => ({ label: o.name, icon: dotIcon(o.color, o.icon), run: () => moveLogin(l, o, s, copy) })
   const targets = (copy: boolean) => (s: WebSite): MenuItem[] => [
     ...allLogins().filter((o) => o.prof !== l.prof).map((o) => to(o, copy)(s)),
     ...(copy && webPages?.seal ? (machines ?? []).flatMap((m) => [
@@ -271,7 +270,7 @@ export function SitesPanel({ open, openPage, newTab }: Pick<SidebarCtx, "open"> 
   const menu = (e: React.MouseEvent) => menuBelow(e, [
     { label: "Sites in", caption: true, run: () => {} },
     { label: own.name, icon: dotIcon(NEUTRAL), checked: !inside, run: () => pick(undefined) },
-    ...containers.map((c) => ({ label: c.name, icon: dotIcon(colorOf(c)), checked: c.id === inside?.id, run: () => pick(c.id) })),
+    ...containers.map((c) => ({ label: c.name, icon: markOf(c), checked: c.id === inside?.id, run: () => pick(c.id) })),
     { label: "New container…", icon: Plus, sep: true, run: add },
     { label: "Manage containers…", icon: Settings2, run: manageContainers },
   ])
@@ -280,7 +279,7 @@ export function SitesPanel({ open, openPage, newTab }: Pick<SidebarCtx, "open"> 
     <button type="button" onClick={menu} onContextMenu={inside ? menuFor(() => containerItems(inside, can)) : undefined}
       aria-label={`Sites in ${logins.name}`} data-tip="Whose logins" data-web-logins={logins.container ?? ""}
       className="flex h-5 max-w-[60%] min-w-0 cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 text-[11px] font-medium text-tertiary hover:bg-foreground/[0.08] hover:text-muted-foreground">
-      <Dot color={logins.color} />
+      <ColorMark color={logins.color} icon={logins.icon} />
       <span className="truncate">{logins.name}</span>
       <ChevronsUpDown aria-hidden className="-mx-0.5 size-3 shrink-0" strokeWidth={2.25} />
     </button>
@@ -306,7 +305,7 @@ function LoginsHeading({ l, c, count }: { l: Logins; c?: Container; count: strin
     <div onContextMenu={own ? menuFor(items) : undefined} data-web-logins-heading={l.container ?? l.prof}
       onPointerDown={own ? (e) => startDrag(e, { from: "container", container: own.id, label: own.name }) : undefined}
       className={`group/head mb-1 flex h-8 items-center gap-2 pr-0.5 pl-1.5 select-none ${own ? "cursor-grab" : ""}`}>
-      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: l.color }} />
+      <ColorMark color={l.color} icon={l.icon} dot="size-2.5" glyph="size-4" />
       <span className="min-w-0 truncate text-[14px] font-semibold" data-web-logins-name="">{l.name}</span>
       {c?.lock && <Fingerprint aria-label="Locked with Touch ID" data-tip="Locked with Touch ID" className="size-3.5 shrink-0 text-tertiary" strokeWidth={2} />}
       {agents && <Bot aria-label={agents} data-tip={agents} className="size-3.5 shrink-0 text-tertiary" strokeWidth={2} />}

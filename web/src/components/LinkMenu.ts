@@ -79,7 +79,7 @@ function inContainer(s: Store, url: string, from?: string): MenuItem[] {
       { action: { label: t("Undo"), run: () => setProperty(path, "container", note).catch((e) => notifyError(e, t("Couldn't undo it"))) } }),
     (e) => notifyError(e, t("Couldn't change the note")))
   }
-  const dot = (c: WebContainer) => dotIcon(colorVar(c.color))
+  const dot = (c: WebContainer) => dotIcon(colorVar(c.color), c.icon)
   return [{ label: t("Open link in container"), icon: Box, run: () => {}, items: [
     { label: t("No container"), icon: Box, checked: now === null, run: () => open(null) },
     ...list.map((c) => ({ label: c.name, icon: dot(c), checked: now === c.id, run: () => open(c.id) })),

@@ -1,10 +1,11 @@
 import { defaults, validBox } from "./boxes.ts"
-import { COLORS, colorVar, currentWorkspace, isColor, openTab, webPages, type Color, viewTarget } from "@vaultite"
+import { COLORS, colorVar, currentWorkspace, dotIcon, isColor, openTab, webPages, type Color, viewTarget } from "@vaultite"
+import { isText } from "../../../core/values.ts"
 import { settings, settingsRead, type Settings } from "./state.ts"
 import { linkChoice, ruleIn, whereIn, type Where } from "./where.ts"
 export type { Where } from "./where.ts"
 
-export type Container = { id: string; name: string; color: Color
+export type Container = { id: string; name: string; color: Color; icon?: string
   /** Sites it opens ("youtube.com"): a page of one opened in no container opens in this one. */
   sites?: string[]
   /** Its pages need Touch ID to open (electron/browser/lock.ts). */
@@ -12,10 +13,11 @@ export type Container = { id: string; name: string; color: Color
   /** What agents may do in its pages (electron/browser/agent.ts): read them, or act in them too; unset, nothing. */
   agents?: "read" | "act" }
 export const colorOf = (c: Pick<Container, "color">) => colorVar(c.color)
+export const markOf = (c: Pick<Container, "color" | "icon">) => dotIcon(colorOf(c), c.icon)
 
 const clean = (list: unknown): Container[] | null => Array.isArray(list)
   ? list.flatMap((c): Container[] => c && typeof c === "object" && typeof c.name === "string" && validBox(c)
-    ? [{ id: c.id, name: c.name.trim().slice(0, 40), color: isColor(c.color) ? c.color : "gray",
+    ? [{ id: c.id, name: c.name.trim().slice(0, 40), color: isColor(c.color) ? c.color : "gray", icon: isText(c.icon) ? c.icon.trim() : undefined,
         ...(Array.isArray(c.sites) && c.sites.length ? { sites: c.sites.filter((s: unknown): s is string => typeof s === "string" && !!s) } : {}),
         ...(c.lock === true ? { lock: true } : {}), ...(c.agents === "read" || c.agents === "act" ? { agents: c.agents } : {}) }]
     : [])

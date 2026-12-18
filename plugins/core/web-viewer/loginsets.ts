@@ -3,12 +3,12 @@ import { askElsewhere, askSites, elsewhere, listed } from "./accounts"
 import { colorOf, containerById, containers, profileIn, setSiteRule, type Container } from "./containers"
 import { settings } from "./state"
 
-export type Logins = { prof: string; name: string; color: string; container: string | null; machine?: { id: string; label: string } }
+export type Logins = { prof: string; name: string; color: string; icon?: string; container: string | null; machine?: { id: string; label: string } }
 
 export const NEUTRAL = "color-mix(in srgb, var(--muted-foreground) 55%, transparent)"
 
 export const ownLogins = (): Logins => ({ prof: profileIn(null), name: "Default", color: NEUTRAL, container: null })
-export const loginsOf = (c: Container): Logins => ({ prof: profileIn(c.id), name: c.name, color: colorOf(c), container: c.id })
+export const loginsOf = (c: Container): Logins => ({ prof: profileIn(c.id), name: c.name, color: colorOf(c), icon: c.icon, container: c.id })
 
 export const allLogins = (): Logins[] => [ownLogins(), ...containers().map(loginsOf)]
 

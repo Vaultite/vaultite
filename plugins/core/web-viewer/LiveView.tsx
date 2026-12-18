@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bot, ChevronLeft, ClipboardPaste, Copy, Globe, Keyboard, MousePointer2, Pause, Play } from "lucide-react"
-import { Button, closePane, cn, copyText, errorText, get, haptic, keysText, LoadingSidebarRows, notify, notifyError, onMachine, openInSplit, PaneControls, post, selectPane, SidebarHeading, SidebarRow, splitMachine, useChosen, useKeptCount, usePane, usePaneTopBar, useGiveKeys, useScopedState, webPages, wheelScale, coarse, type BarKey, type FieldKeys, openSocket, type Socket, viewTarget } from "@vaultite"
+import { Button, closePane, cn, ColorMark, copyText, errorText, get, haptic, keysText, LoadingSidebarRows, notify, notifyError, onMachine, openInSplit, PaneControls, post, selectPane, SidebarHeading, SidebarRow, splitMachine, useChosen, useKeptCount, usePane, usePaneTopBar, useGiveKeys, useScopedState, webPages, wheelScale, coarse, type BarKey, type FieldKeys, openSocket, type Socket, viewTarget } from "@vaultite"
 import { hostOf } from "./address"
 import { argOf, colorOf, containerById } from "./containers"
 import type { LiveStep, LiveTab, LiveTabs } from "./livetabs"
@@ -60,7 +60,7 @@ function Container({ id }: { id: string | null }) {
   if (!c) return null
   return (
     <span className="flex shrink-0 items-center gap-1 text-[12px] text-muted-foreground">
-      <span className="size-2 rounded-full" style={{ background: colorOf(c) }} />{c.name}
+      <ColorMark color={colorOf(c)} icon={c.icon} />{c.name}
     </span>
   )
 }

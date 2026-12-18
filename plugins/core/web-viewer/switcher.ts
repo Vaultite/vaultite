@@ -76,7 +76,7 @@ export function switcherSearch(openPage: (url: string, container?: string | null
         const first = destination(to ?? words, { from: null, fresh: true }).container
         const chosen = turn ? ids[(((ids.indexOf(first) + turn) % ids.length) + ids.length) % ids.length] : undefined
         const at = (url: string) => destination(url, { from: null, fresh: true, chosen })
-        const tag = (w: Where) => { if (!webPages) return undefined; const c = containerById(w.container); return c ? { label: c.name, color: colorOf(c) } : turn ? { label: "No container", color: "var(--tertiary)" } : undefined }
+        const tag = (w: Where) => { if (!webPages) return undefined; const c = containerById(w.container); return c ? { label: c.name, color: colorOf(c), icon: c.icon } : turn ? { label: "No container", color: "var(--tertiary)" } : undefined }
         const opening = to ? at(to) : null, searching = at(words)
         const guessed = !!to && !done && guessedHttps(t)
         return [
