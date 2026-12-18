@@ -46,6 +46,34 @@ export default async ($: VaultTest) => {
     check("canvas present: arrows between groups give the order, the rest follow in reading order", ids([{ fromNode: "c", toNode: "a" }, { fromNode: "a", toNode: "b" }]) === "cabd" &&
       ids([{ fromNode: "a", toNode: "c" }, { fromNode: "c", toNode: "a" }]) === "acbd", ids([{ fromNode: "c", toNode: "a" }, { fromNode: "a", toNode: "b" }]))
   }
+  {
+    const ink = await import("../../../plugins/core/canvas/ink.ts"), { inkPath } = await import("../../../plugins/core/canvas/inkpath.ts")
+    const { copyText, duplicate, pastedCanvas, withContents } = await import("../../../plugins/core/canvas/edit.ts")
+    const drawn = { nodes: [{ id: "g", type: "group", label: "Plan", x: 0, y: 0, width: 400, height: 300 }, { id: "c", type: "text", text: "Card", x: 500, y: 0, width: 100, height: 60 }], edges: [], mine: 1,
+      vaultiteDrawing: [{ id: "s", x: 20, y: 40, size: 4, color: "1", points: "2,2 40.5,18 90,2", own: "kept" }, { id: "far", x: 600, y: 600, size: 20, tool: "highlighter", points: "10,10 90,10", pressure: "nope" }, { odd: true }] }
+    const text = JSON.stringify(drawn, null, "\t"), d = parseCanvas(text), s = d.nodes.find((n) => n.id === "s")!
+    check("canvas ink: strokes join the cards with a box round their ink", d.nodes.length === 4 && ink.isInk(s) && [s.x, s.y, s.width, s.height].join() === "20,40,92,20", s)
+    const saved = JSON.parse(writeCanvas(d, text))
+    check("canvas ink: in the file they're a key of their own, never nodes, with what isn't understood kept", saved.nodes.length === 2 && saved.mine === 1 && saved.vaultiteDrawing.length === 3 &&
+      JSON.stringify(saved.vaultiteDrawing.find((x: { id?: string }) => x.id === "s")) === JSON.stringify(drawn.vaultiteDrawing[0]) && saved.vaultiteDrawing.some((x: { odd?: boolean }) => x.odd), saved.vaultiteDrawing)
+    const whole = JSON.stringify({ ...drawn, vaultiteDrawing: drawn.vaultiteDrawing.slice(0, 2) }, null, "\t")
+    check("canvas ink: written back unchanged when nothing changed", writeCanvas(parseCanvas(whole), whole) === whole)
+    check("canvas ink: the text counts strokes by group, without their points", canvasMarkdown(text).includes("### Plan\n\n- Drawing: 1 stroke") && canvasMarkdown(text).includes("- Drawing: 1 stroke (1 highlighter)") && !canvasMarkdown(text).includes("40.5"), canvasMarkdown(text))
+    check("canvas ink: the last stroke gone, so is the key", !("vaultiteDrawing" in JSON.parse(writeCanvas({ ...d, nodes: d.nodes.filter((n) => !ink.isInk(n)), vaultiteDrawing: [] }))))
+    const copied = pastedCanvas(copyText({ nodes: [s], edges: [] }))!, both = duplicate(d, new Set(["g"]))
+    check("canvas ink: copied and pasted, and it goes with its group", !("type" in JSON.parse(copyText({ nodes: [s], edges: [] })).vaultiteDrawing[0]) && copied.nodes.length === 1 && ink.isInk(copied.nodes[0]) &&
+      [...withContents(d, new Set(["g"]))].join() === "g,s" && both.doc.nodes.filter(ink.isInk).length === 3)
+    const far = ink.inkThrough("a", [{ x: -10.04, y: 5 }, { x: 30.26, y: 5.5 }], { size: 4 }), again = parseCanvas(writeCanvas({ nodes: [far], edges: [] })).nodes[0]
+    check("canvas ink: a stroke reads back where it was drawn", far.x === -12 && [again.x, again.y, again.width, again.height, again.points].join() === [far.x, far.y, far.width, far.height, far.points].join(), [far, again])
+    const firm = ink.inkThrough("p", [{ x: 0, y: 0, p: 0.2 }, { x: 50, y: 0, p: 0.8 }], { size: 4 })
+    check("canvas ink: pressure is kept and makes an outline; without it the stroke is one line", firm.pressure === "20 80" && inkPath(ink.pointsOf(firm), 4).filled && !inkPath(ink.pointsOf(far), 4).filled && inkPath([{ x: 1, y: 1 }], 4).d.startsWith("M1 1"))
+    const wave = Array.from({ length: 200 }, (_, i) => ({ x: i, y: Math.sin(i / 20) * 30 })), few = ink.simplify(wave, 0.5)
+    const off = Math.max(...wave.map((q) => { const i = Math.max(1, few.findIndex((f) => f.x >= q.x)), a = few[i - 1], b = few[i]; return Math.abs(a.y + (b.y - a.y) * (q.x - a.x) / (b.x - a.x) - q.y) }))
+    check(`canvas ink: simplified to few points that stay on the line (${few.length} of 200, ${off.toFixed(2)} off)`, few.length < 40 && off < 1 && few[0] === wave[0] && few.at(-1) === wave.at(-1))
+    check("canvas ink: a press between two points is kept", ink.simplify([{ x: 0, y: 0, p: 0.1 }, { x: 5, y: 0, p: 0.9 }, { x: 10, y: 0, p: 0.1 }], 0.5, 8).length === 3)
+    check("canvas ink: near its line, not just in its box", ink.isInk(s) && ink.inkNear(s, { x: 60, y: 58 }, { x: 60, y: 58 }, 3) && !ink.inkNear(s, { x: 60, y: 43 }, { x: 60, y: 43 }, 3) && ink.inkNear(s, { x: 60, y: 0 }, { x: 60, y: 200 }, 0))
+    check("canvas ink: a box picks a stroke it crosses, not one whose corner it's in", ink.isInk(s) && ink.inkIn(s, { x0: 40, y0: 0, x1: 45, y1: 200 }) && !ink.inkIn(s, { x0: 50, y0: 41, x1: 70, y1: 45 }))
+  }
   const [cmade] = await api("POST", "file", { path: "Canvases/New.canvas", text: '{\n\t"nodes": [],\n\t"edges": []\n}\n' })
   const [, cread] = await api("GET", "file?path=Canvases/New.canvas")
   check("canvas: a .canvas is a JSON text file", cmade < 300 && cread.kind === null && cread.text.includes('"nodes"'), cread)

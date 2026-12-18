@@ -1,3 +1,5 @@
+import type { DrawTool } from "./drawing"
+
 export type BoardKeys = {
   box: HTMLElement | null
   pan: (dx: number, dy: number) => void
@@ -6,6 +8,7 @@ export type BoardKeys = {
   fitSelection: () => void
   zoom100: () => void
   selected: () => boolean
+  draw?: (tool: DrawTool | null) => void
 }
 const boards = new Set<() => BoardKeys>()
 export function registerBoard(get: () => BoardKeys) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react"
-import { Ban, Check, Ellipsis, Hand, Maximize, Minus, Plus, Presentation, Redo2, Undo2, type LucideIcon } from "lucide-react"
+import { Ban, Check, Ellipsis, Hand, Maximize, Minus, PenLine, Plus, Presentation, Redo2, Undo2, type LucideIcon } from "lucide-react"
 import { cn, menuBelow, startDrag, useCommandKeys, useDropHit, type DragItem, type MenuItem } from "@vaultite"
 import { colorOf, PRESET_NAMES } from "./codec"
 import { fileName, px } from "./look"
@@ -40,8 +40,8 @@ export function Tool({ icon: Icon, label, onClick, disabled, swatch, active, key
   </button>
 }
 
-export function Colours({ value, choose, follow, settle }: {
-  value?: string; choose: (c: string | null) => void; follow: (c: string) => void; settle: () => void
+export function Colours({ value, none = "clear", choose, follow, settle }: {
+  value?: string; none?: "clear" | "ink" | null; choose: (c: string | null) => void; follow: (c: string) => void; settle: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const own = value && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined
@@ -54,7 +54,10 @@ export function Colours({ value, choose, follow, settle }: {
   useEffect(() => { if (own && input.current!.value !== own.toLowerCase()) input.current!.value = own }, [own])
   const cls = "grid size-8 shrink-0 cursor-pointer place-items-center rounded-full canvas-hover max-md:size-10"
   return <>
-    <button type="button" className={cls} aria-label="No colour" data-tip="No colour" onClick={() => choose(null)}><Ban size={18} /></button>
+    {none === "clear" && <button type="button" className={cls} aria-label="No colour" data-tip="No colour" onClick={() => choose(null)}><Ban size={18} /></button>}
+    {none === "ink" && <button type="button" className={cls} aria-label="Text colour" aria-pressed={!value} data-tip="Text colour" onClick={() => choose(null)}>
+      <span className="grid size-[22px] place-items-center rounded-full bg-foreground">{!value && <Check size={14} strokeWidth={3} className="text-card" />}</span>
+    </button>}
     {Object.entries(PRESET_NAMES).map(([id, name]) =>
       <button type="button" key={id} className={cls} onClick={() => choose(id)} aria-label={name} aria-pressed={id === value} data-tip={name}>
         <span className="grid size-[22px] place-items-center rounded-full transition-transform hover:scale-110" style={{ background: colorOf(id)! }}>
@@ -88,15 +91,17 @@ export function ZoomBar({ zoomBy, zoomTo100, fitAll, zoomLabel, present, options
   </div>
 }
 
-export function EditBar({ hand, setHand, quiet, add, step, canUndo, canRedo }: {
-  hand: boolean; setHand: (on: boolean) => void; quiet: () => void; add: Record<Kind, () => void>
+export function EditBar({ hand, setHand, draw, quiet, add, step, canUndo, canRedo }: {
+  draw: () => void; hand: boolean; setHand: (on: boolean) => void; quiet: () => void; add: Record<Kind, () => void>
   step: (back: boolean) => void; canUndo: boolean; canRedo: boolean
 }) {
-  return <div className="glass absolute bottom-3 left-1/2 border border-border canvas-foot flex canvas-actions -translate-x-1/2 items-center gap-0.5 overflow-x-auto canvas-rounded p-1" data-canvas-toolbar="add" onClick={() => { setHand(false); quiet() }}>
+  const penKeys = useCommandKeys("canvas:pen", true)
+  return <div className="glass absolute bottom-3 left-1/2 border border-border canvas-foot canvas-tools flex canvas-actions -translate-x-1/2 items-center gap-0.5 overflow-x-auto max-md:gap-0 canvas-rounded p-1" data-canvas-toolbar="add" onClick={() => { setHand(false); quiet() }}>
     <Tool icon={Hand} label="Pan" active={hand} onClick={(e) => { e.stopPropagation(); setHand(!hand) }} />
-    <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+    <span className="mx-1 h-5 w-px shrink-0 bg-border max-md:hidden" />
     <InsertTools add={add} />
-    <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+    <button type="button" aria-label="Draw" data-tip={"Draw" + penKeys} data-canvas-tool="Draw" onClick={draw} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[10px] canvas-hover max-md:size-11"><PenLine size={20} /></button>
+    <span className="mx-1 h-5 w-px shrink-0 bg-border max-md:hidden" />
     <Tool icon={Undo2} label="Undo" onClick={() => step(true)} disabled={!canUndo} />
     <Tool icon={Redo2} label="Redo" onClick={() => step(false)} disabled={!canRedo} />
   </div>

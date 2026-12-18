@@ -1,5 +1,7 @@
 // JSON Canvas 1.0 (Obsidian's .canvas): keys it doesn't know are written back as they were.
 
+import { inkApart, inkSummary, isInk, withInk } from "./ink.ts"
+
 export type Side = "top" | "right" | "bottom" | "left"
 export type End = "none" | "arrow"
 export type CanvasNode = {
@@ -36,7 +38,7 @@ export function parseCanvas(text: string): CanvasDoc {
       x: num(n.x), y: num(n.y), width: num(n.width, 250), height: num(n.height, 60) }))
   const edges = (Array.isArray(doc.edges) ? doc.edges : []).filter(isObj)
     .map((e, i): CanvasEdge => ({ ...e, id: typeof e.id === "string" && e.id ? e.id : `edge-${i}`, fromNode: String(e.fromNode ?? ""), toNode: String(e.toNode ?? "") }))
-  return { ...doc, nodes, edges }
+  return withInk({ ...doc, nodes, edges })
 }
 
 // Obsidian indents with tabs.
@@ -48,7 +50,8 @@ function indentOf(text: string) {
 // Obsidian writes numbers as integers.
 export function writeCanvas(doc: CanvasDoc, like = "") {
   const round = (n: CanvasNode) => ({ ...n, x: Math.round(n.x), y: Math.round(n.y), width: Math.round(n.width), height: Math.round(n.height) })
-  const text = JSON.stringify({ ...doc, nodes: doc.nodes.map(round), edges: doc.edges }, null, indentOf(like))
+  const plain = inkApart(doc)
+  const text = JSON.stringify({ ...plain, nodes: plain.nodes.map(round), edges: doc.edges }, null, indentOf(like))
   return like.endsWith("\n") ? text + "\n" : text
 }
 
@@ -120,6 +123,12 @@ const quote = (text: string) => {
   return `"${t.length > 60 ? `${t.slice(0, 59)}…` : t}"`
 }
 
+function listed(nodes: CanvasNode[], card: (n: CanvasNode) => string) {
+  const ink = nodes.filter(isInk), lines = nodes.flatMap((n) => (isInk(n) ? [] : card(n)))
+  if (ink.length) lines.push(inkSummary(ink))
+  return lines.join("\n")
+}
+
 export function canvasMarkdown(text: string): string {
   let doc: CanvasDoc
   try { doc = parseCanvas(text) } catch (e) { return `_(This canvas isn't valid JSON: ${e instanceof Error ? e.message : String(e)})_` }
@@ -153,10 +162,10 @@ export function canvasMarkdown(text: string): string {
   }
   const parts: string[] = []
   const loose = doc.nodes.filter((n) => n.type !== "group" && !inGroup.has(n.id)).sort(order)
-  if (loose.length) parts.push(loose.map(card).join("\n"))
+  if (loose.length) parts.push(listed(loose, card))
   for (const g of groups) {
     const cards = doc.nodes.filter((n) => inGroup.get(n.id) === g).sort(order)
-    parts.push(`### ${g.label ? String(g.label) : "Group"}${colour(g)}${g.collapsed === true ? " (collapsed)" : ""}\n\n${cards.length ? cards.map(card).join("\n") : "_(empty)_"}`)
+    parts.push(`### ${g.label ? String(g.label) : "Group"}${colour(g)}${g.collapsed === true ? " (collapsed)" : ""}\n\n${cards.length ? listed(cards, card) : "_(empty)_"}`)
   }
   const lines = doc.edges.flatMap((e) => {
     const a = byId.get(e.fromNode), b = byId.get(e.toNode)

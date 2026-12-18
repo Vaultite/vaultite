@@ -32,6 +32,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - New canvas, with no note open, makes the file in the vault's root instead of a `Canvases` folder.
 - Canvas has a clear background, drag previews, colour swatches, easier connections and search. Cards show their content at every zoom, and a custom colour shows as you pick it.
 - Files on a canvas show without a frame, and their name only when you hover or select them. File names and frames in the canvas's options brings both back.
+- Draw on a canvas with a pen, a highlighter and an eraser (P, H and E): select, move and recolour what you draw like cards. With an Apple Pencil, pressure sets the width and fingers pan and zoom.
 - Present a canvas from its zoom bar: the view travels from group to group on the board. Drag groups in Presentation order to rearrange or skip them.
 - A web card's Browse here opens the site in the card itself, with the rest of the canvas still usable.
 - Phone: the tab list, opened right as the app starts, no longer closes by itself.

@@ -1,4 +1,4 @@
-// Copies are JSON Canvas text, so Obsidian pastes them too.
+import { inkApart } from "./ink.ts"
 import { inside, newId, parseCanvas, type CanvasDoc, type CanvasEdge } from "./codec.ts"
 
 const taken = (doc: CanvasDoc) => new Set([...doc.nodes.map((n) => n.id), ...doc.edges.map((e) => e.id)])
@@ -14,7 +14,7 @@ export function slice(doc: CanvasDoc, ids: Set<string>): CanvasDoc {
   return { nodes: doc.nodes.filter((n) => ids.has(n.id)), edges: doc.edges.filter((e) => ids.has(e.fromNode) && ids.has(e.toNode)) }
 }
 
-export const copyText = (part: CanvasDoc) => JSON.stringify({ nodes: part.nodes, edges: part.edges }, null, "\t")
+export const copyText = (part: CanvasDoc) => JSON.stringify(inkApart({ nodes: part.nodes, edges: part.edges }), null, "\t")
 
 export function pastedCanvas(text: string): CanvasDoc | null {
   const t = text.trim()

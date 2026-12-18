@@ -40,6 +40,15 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
 - After you reorder or skip groups in Presentation order (the zoom bar's options),
   `vaultitePresentation` on the document holds `order` (group ids) and `hidden` (group ids skipped during playback).
   New groups follow the ordered ones. Missing ids are ignored. The order of `nodes` still controls stacking.
+- `vaultiteDrawing` on the document holds what's drawn with the pen, drawn over the cards: one object a stroke, its
+  `points` as "x,y x,y …" from the stroke's own `x`, `y`, which is its box's top left (a curve goes through them).
+  `size` is its width in pixels, `color` as a card's (none: the text's colour), `tool: "highlighter"` a wide see-through
+  one, `pressure` a number from 0 to 100 for each point where the pen gave it. It's a key of its own because Obsidian
+  deletes nodes whose `type` it doesn't know and keeps keys it doesn't. A stroke inside a group's box belongs to it.
+  As text a canvas says only how many strokes it has, by group:
+
+      "vaultiteDrawing": [{"id": "s1", "x": 20, "y": 40, "size": 4, "color": "1", "points": "2,2 40.5,18 90,2"}]
+
 - Web cards start as previews. Browse here loads the page in the card, sandboxed, until it goes back to its preview;
   which cards show one isn't in the file. A card under 480x360 grows to fit a page (an edit, undone like one). A site
   that refuses to be embedded (`framed: false` in its preview) keeps its preview and opens in the browser instead.

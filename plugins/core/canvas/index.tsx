@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from "react"
-import { LayoutDashboard, Scan, ZoomIn, ZoomOut } from "lucide-react"
+import { Eraser, Highlighter, LayoutDashboard, MousePointer2, PenLine, Scan, ZoomIn, ZoomOut } from "lucide-react"
 import { besideActive, definePlugin, freeName, getStore, openNew, plural, post, reload, type FileFormat } from "@vaultite"
-import { parseCanvas } from "./codec"
+import { cardCount } from "./count"
 import { focusedBoard, panStep } from "./keys"
 
 const Board = lazy(() => import("./Board"))
@@ -22,7 +22,7 @@ const box = (node: ReactNode) => <Suspense fallback={<div className="absolute in
 
 const format: FileFormat = {
   exts: ["canvas"], icon: LayoutDashboard, tint: "var(--teal)", json: true, layout: "pane",
-  status: (text) => { try { const n = parseCanvas(text).nodes.filter((x) => x.type !== "group").length; return plural(n, "card") } catch { return null } },
+  status: (text) => { try { return plural(cardCount(text), "card") } catch { return null } },
   render: (ctx) => box(<Board {...ctx} />),
   embed: (ctx) => box(<Board {...ctx} editable={false} place="embed" />),
 }
@@ -45,6 +45,10 @@ export default definePlugin({
     ...([["left", "ArrowLeft", -1, 0], ["right", "ArrowRight", 1, 0], ["up", "ArrowUp", 0, -1], ["down", "ArrowDown", 0, 1]] as const).map(([dir, key, x, y]) => ({
       id: `canvas:pan-${dir}`, name: `Pan the canvas ${dir}`, keys: [key],
       when: () => { const b = focusedBoard(); return !!b && !b.selected() }, run: () => { const b = focusedBoard(); if (b) b.pan(x * panStep(b), y * panStep(b)) },
+    })),
+    ...([["select", "Select on the canvas", "V", null, MousePointer2], ["pen", "Draw on the canvas", "P", "pen", PenLine],
+      ["highlighter", "Highlight on the canvas", "H", "highlighter", Highlighter], ["eraser", "Erase on the canvas", "E", "eraser", Eraser]] as const).map(([id, name, key, tool, icon]) => ({
+      id: `canvas:${id}`, name, keys: [key], icon, when: () => !!focusedBoard()?.draw, run: () => focusedBoard()?.draw?.(tool),
     })),
     { id: "canvas:zoom-in", name: "Zoom in on the canvas", keys: ["Shift+=", "="], when: () => !!focusedBoard(), run: () => focusedBoard()?.zoom(1.25), icon: ZoomIn },
     { id: "canvas:zoom-out", name: "Zoom out of the canvas", keys: ["-"], when: () => !!focusedBoard(), run: () => focusedBoard()?.zoom(0.8), icon: ZoomOut },

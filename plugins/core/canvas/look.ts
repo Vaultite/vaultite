@@ -1,4 +1,5 @@
-import type { CanvasEdge, CanvasNode } from "./codec"
+import { colorOf, type CanvasEdge, type CanvasNode } from "./codec"
+import type { Pen } from "./ink"
 import { anchor, center, curve, facing } from "./geometry"
 
 const IMAGE = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i
@@ -18,3 +19,7 @@ export function edgePath(e: CanvasEdge, a: CanvasNode, b: CanvasNode) {
 
 export const isDrawing = (p: string) => /\.excalidraw(?:\.md)?$/i.test(p)
 export const isNotePath = (p: string) => /\.md$/i.test(p) && !isDrawing(p)
+
+export const inkLook = (pen: Omit<Pen, "size">) => pen.tool === "highlighter"
+  ? { color: colorOf(pen.color) ?? "var(--yellow)", opacity: 0.4 }
+  : { color: colorOf(pen.color) ?? "var(--foreground)", opacity: 1 }

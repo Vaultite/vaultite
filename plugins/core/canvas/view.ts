@@ -21,6 +21,7 @@ function journey(from: View, to: View, w: number, h: number) {
 export function useView() {
   const box = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const inkLayer = useRef<SVGSVGElement>(null)
   const zoomLabel = useRef<HTMLSpanElement>(null)
   const viewRef = useRef<View>({ x: 0, y: 0, k: 1 })
   const [win, setWin] = useState<Rect | null>(null)
@@ -69,7 +70,7 @@ export function useView() {
     const label = `${Math.round(v.k * 100)}%`
     if (zoomLabel.current && zoomLabel.current.textContent !== label) zoomLabel.current.textContent = label
     if (restTimer.current) clearTimeout(restTimer.current)
-    if (st.childElementCount < MANY) rest()
+    if (st.childElementCount + (inkLayer.current?.childElementCount ?? 0) < MANY) rest()
     else {
       st.style.willChange = "transform"
       restTimer.current = setTimeout(rest, 120)
@@ -102,7 +103,7 @@ export function useView() {
     anim.current = requestAnimationFrame(tick)
   }
   useEffect(() => () => { cancelAnimationFrame(anim.current); cancelAnimationFrame(cullFrame.current); if (restTimer.current) clearTimeout(restTimer.current) }, [])
-  return { box, stage, zoomLabel, viewRef, win, winRef, cull, bar, positionBar, paint, stopAnimation, setView, animateTo }
+  return { box, stage, inkLayer, zoomLabel, viewRef, win, winRef, cull, bar, positionBar, paint, stopAnimation, setView, animateTo }
 }
 
 export function useWheel(box: RefObject<HTMLDivElement | null>, embed: boolean, viewRef: RefObject<View>, setView: (v: View) => void) {

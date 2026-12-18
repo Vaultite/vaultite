@@ -8,6 +8,7 @@ import type { useView } from "./view"
 type Context = {
   doc: CanvasDoc; docRef: RefObject<CanvasDoc>; embed: boolean; fitted: RefObject<boolean>
   sel: Set<string>; selEdge: string | null; lastPointer: RefObject<Pt | null>
+  draw: BoardKeys["draw"]
 }
 
 function useFit({ box, viewRef, cull, paint }: ReturnType<typeof useView>, { doc, docRef, embed, fitted }: Context) {
@@ -36,7 +37,7 @@ function useFit({ box, viewRef, cull, paint }: ReturnType<typeof useView>, { doc
 export function useCamera(camera: ReturnType<typeof useView>, context: Context) {
   useFit(camera, context)
   const { box, viewRef, animateTo, setView } = camera
-  const { docRef, embed, sel, selEdge, lastPointer } = context
+  const { docRef, embed, sel, selEdge, lastPointer, draw } = context
   const size = () => { const r = box.current!.getBoundingClientRect(); return { w: r.width, h: r.height } }
   const fitAll = () => { const { w, h } = size(); animateTo(fitView(docRef.current.nodes, w, h, 48, 1)) }
   const fitSelection = () => {
@@ -53,7 +54,7 @@ export function useCamera(camera: ReturnType<typeof useView>, context: Context) 
     keyed.current = {
       box: box.current,
       pan: (dx, dy) => { const v = viewRef.current; setView({ ...v, x: v.x - dx, y: v.y - dy }) },
-      zoom: zoomBy, fit: fitAll, fitSelection, zoom100: zoomTo100, selected: () => sel.size > 0 || !!selEdge,
+      zoom: zoomBy, fit: fitAll, fitSelection, zoom100: zoomTo100, selected: () => sel.size > 0 || !!selEdge, draw,
     }
   })
   useEffect(() => registerBoard(() => ({ ...keyed.current!, box: box.current })), [box])
