@@ -8,7 +8,7 @@ const Board = lazy(() => import("./Board"))
 
 const EMPTY = JSON.stringify({ nodes: [], edges: [] }, null, "\t") + "\n"
 
-const whereNew = () => besideActive("Canvases")
+const whereNew = () => besideActive("")
 
 async function newCanvas(folder = whereNew()) {
   const s = getStore()

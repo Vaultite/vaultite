@@ -311,10 +311,24 @@ await page.waitForSelector("[data-format-embed] [data-canvas-board=embed]", { ti
 await ui.idle()
 await page.screenshot({ path: `${OUT}canvas-embed.png` })
 
-await palette(page, "New canvas", 0)
-await ui.idle()
-const hash = decodeURIComponent(await page.evaluate(() => location.hash))
-check(`New canvas makes one and opens it (${hash})`, /\.canvas$/.test(hash) && !!(await page.$("[data-canvas-board=page]")))
+const newCanvas = async () => {
+  await palette(page, "New canvas", 0)
+  await page.waitForFunction(() => /^#file\/.*\.canvas$/.test(location.hash), null, { timeout: 10000 }).catch(() => {})
+  await ui.idle()
+  return decodeURIComponent(await page.evaluate(() => location.hash)).replace(/^#file\//, "")
+}
+const beside = await newCanvas()
+check(`New canvas makes one beside the open note and opens it (${beside})`, /^Qa canvas\/[^/]+\.canvas$/.test(beside) && !!(await page.$("[data-canvas-board=page]")))
+const inRoot = []
+for (const nth of ["first", "second"]) {
+  await page.goto("about:blank")
+  await page.goto(`${B}#new`)
+  await page.locator("[data-newtab-section]").first().waitFor({ timeout: 15000 })
+  await ui.idle()
+  inRoot.push(await newCanvas())
+  check(`with no note open, the ${nth} New canvas goes in the vault's root (${inRoot.at(-1)})`, /^[^/]+\.canvas$/.test(inRoot.at(-1)) && existsSync(`${VAULT}/${inRoot.at(-1)}`))
+}
+check("each canvas in the root gets a name of its own", new Set(inRoot).size === 2)
 noErrors()
 
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
@@ -340,6 +354,5 @@ await browser.close()
 putBackWs()
 await req("DELETE", `file?path=${encodeURIComponent("Qa canvas")}`)
 if (made && !made.startsWith("Qa canvas/")) await req("DELETE", `file?path=${encodeURIComponent(made)}`)
-const madeCanvas = hash.replace(/^#file\//, "")
-if (madeCanvas.endsWith(".canvas")) await req("DELETE", `file?path=${encodeURIComponent(madeCanvas)}`)
+for (const path of inRoot) if (path.endsWith(".canvas")) await req("DELETE", `file?path=${encodeURIComponent(path)}`)
 await done()

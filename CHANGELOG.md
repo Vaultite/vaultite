@@ -19,6 +19,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - See workspace looks with `vau workspace` and change a name, icon, tint or Browser container with `vau workspace look` or MCP without overwriting other settings.
 - `vau docs` shares command help once and accepts an operation id such as `workspace.look` for a shorter answer.
+- New canvas, with no note open, makes the file in the vault's root instead of a `Canvases` folder.
 - Canvas has a clear background, drag previews, colour swatches, easier connections, search, optional live web pages and a presentation list to reorder or skip groups.
 
 - Choose a workspace or file icon from grouped icons, emoji and vault images. Crop or zoom a picture without changing the original.
