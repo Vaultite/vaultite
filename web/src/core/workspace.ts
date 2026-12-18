@@ -197,7 +197,7 @@ export function fillFirstTab(to: string) {
   const l = here()
   if (l.tabs.length !== 1 || !isBlankTab(l.tabs[0])) return
   set(mapPane(l, l.tabs[0].focus, (p) => ({ ...p, to })))
-  showActive()
+  showActiveUnder()
 }
 
 export const useFocusedFile = () => changed.use(() => lastFile)
