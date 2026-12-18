@@ -1,4 +1,4 @@
-import { clipboard, Menu, type MenuItemConstructorOptions, WebContentsView, type WebContents } from "electron"
+import { clipboard, type HandlerDetails, Menu, type MenuItemConstructorOptions, WebContentsView, type WebContents } from "electron"
 import { AppWindow } from "./appwindow.ts"
 import { openedByAgent, pageHeld, pageMade, watchedElsewhere } from "./browser/engine.ts"
 import { openElsewhere } from "./browser/default.ts"
@@ -6,7 +6,7 @@ import { HIDDEN, shown } from "./pagespot.ts"
 import { flowOn, hear, LINGER_MS, media, outlasted, playback, quietEnds, RECLAIM_MS } from "./webpages.ts"
 import crypto from "node:crypto"
 import { hostOfUrl, siteOf } from "./webwire.ts"
-import { blankWindow, canBack, MAC, nextId, type Page, pages, pagesChanged, sendState, shows, tabOf, tell, toVault, web } from "./webbase.ts"
+import { blankWindow, canBack, MAC, nextId, type Page, pages, cardView, pagesChanged, sendState, shows, tabOf, tabOn, tell, toVault, web } from "./webbase.ts"
 import { BROWSER_KEYS, keysOf, OWN_KEYS, PAGE_KEYS, stepOf } from "./webkeys.ts"
 import { paperOf } from "./translucency.ts"
 import { emptyError, painted } from "./webpaint.ts"
@@ -64,17 +64,34 @@ function firstSize(win: AppWindow, size?: Size | null): Size {
   return { width: Math.max(320, Math.round(w / 2)), height: Math.max(240, h - 80) }
 }
 
-export function make(win: AppWindow, url: string, profile: string, tab: string, { agent = false, adopt, opener, ready, size }: { agent?: boolean; adopt?: WebContents; opener?: number; ready?: WebContentsView; size?: Size | null } = {}): Page {
-  if (!popups) void import("./popup.ts").then((k) => { popups = k })
-  const kept = tab && !adopt ? restoreMod?.pastOf(tab, profile, url) ?? null : null
-  const taken = adopt || kept ? null : ready ?? takeSpare(profile), view = taken ?? newView(profile, adopt)
+// What needs the contents Chromium made (a blank window written into, a form sent) can't be a card: a webview takes none.
+function asCard(p: Page, url: string, { postBody, disposition }: Pick<HandlerDetails, "postBody" | "disposition">) {
+  if (!p.card || !web(url) || postBody) return false
+  tell(p.win, { type: "beside", id: p.id, url, front: disposition !== "background-tab" })
+  return true
+}
+
+const cardItem = (p: Page, url: string): MenuItemConstructorOptions[] => p.card ? [{ label: "Open link in new card", click: () => tell(p.win, { type: "beside", id: p.id, url, front: false }) }] : []
+
+type TabView = { url: string; profile: string; tab: string; adopt?: WebContents; ready?: WebContentsView; size?: Size | null; restores: { load: boolean } | null }
+function tabView(win: AppWindow, { url, profile, tab, adopt, ready, size, restores }: TabView) {
+  const taken = adopt || restores ? null : ready ?? takeSpare(profile), view = taken ?? newView(profile, adopt)
   makeSpare(profile, view.webContents)
-  view.setBackgroundColor(kept && !kept.load && restoreMod?.frameFor(tab, url, profile) ? "#00000000" : paperOf(win))
+  view.setBackgroundColor(restores && !restores.load && restoreMod?.frameFor(tab, url, profile) ? "#00000000" : paperOf(win))
   view.setVisible(false)
   view.setBounds({ x: 0, y: 0, ...firstSize(win, size) })
   addPage(win, view)
-  const p: Page = { id: nextId(), win, view, profile, tab, agent, drawn: agent, holds: 0, closing: false, let: 0, target: url, want: null, sound: playback(),
-    blankBehind: !!taken, fresh: true, typed: new Map(), input: 0, spot: HIDDEN, flow: !kept && !agent && shows(url) ? { opened: url } : {} }
+  return { view, taken: !!taken }
+}
+
+export function make(win: AppWindow, url: string, profile: string, tab: string, { agent = false, adopt, opener, ready, size, card }: { agent?: boolean; adopt?: WebContents; opener?: number; ready?: WebContentsView; size?: Size | null; card?: WebContents } = {}): Page {
+  if (!popups) void import("./popup.ts").then((k) => { popups = k })
+  const kept = tab && !adopt ? restoreMod?.pastOf(tab, profile, url) ?? null : null
+  const startFlow = () => ((!kept || card) && !agent && shows(url) ? { opened: url } : {})
+  const { view, taken } = card ? { view: cardView(card, (color) => { if (p.canvas !== color) { p.canvas = color; sendState(p) } }), taken: false }
+    : tabView(win, { url, profile, tab, adopt, ready, size, restores: kept })
+  const p: Page = { id: nextId(), win, view, profile, tab, agent, card: !!card, drawn: agent, holds: 0, closing: false, let: 0, target: url, want: null, sound: playback(),
+    blankBehind: taken, fresh: true, typed: new Map(), input: 0, spot: card ? { at: "tab" } : HIDDEN, flow: startFlow() }
   pages.set(p.id, p)
   if (agent) move(p, { type: "park", now: Date.now() })
   const wc = view.webContents
@@ -87,7 +104,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
     const done = () => { if (wc.navigationHistory.getActiveIndex() >= kept.index) restored() }
     wc.on("did-navigate", done)
   }
-  pageMade({ id: p.id, wc, profile, get win() { return p.win }, url, opener, hide: () => place(p, null), visible: () => shown(p.spot), tab: () => p.tab,
+  pageMade({ id: p.id, wc, profile, get win() { return p.win }, url, opener, hide: () => { if (p.card) end(p); else place(p, null) }, visible: () => shown(p.spot), tab: () => p.tab, card: !!card,
     player: (on, fullScreen) => { if (on) void toPlayer(p, fullScreen); else fromPlayer(p) }, own: (to) => own(p, tabOf(to)), close: () => end(p),
     rest: () => move(p, { type: "rest" }), wake: () => wake(p), resting: () => p.spot.at === "resting", refit: () => fit(p) })
 
@@ -105,10 +122,10 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
   // of its frames: web-preload.cjs), else the user's told and may open it. An agent's opens are its own pages.
   let toldBlocked = 0
   wc.on("input-event", (_e, i) => { if (["mouseDown", "rawKeyDown", "keyDown", "gestureTap", "touchStart"].includes(i.type)) p.input = Date.now() })
-  wc.setWindowOpenHandler(({ url: to, disposition, features }) => {
+  wc.setWindowOpenHandler(({ url: to, disposition, features, postBody }) => {
     const agents = p.agent || openedByAgent(p.id)
     if (!agents && Date.now() - p.input > ACTIVATION_MS) {
-      if (Date.now() - toldBlocked > 10_000 && web(to)) { toldBlocked = Date.now(); tell(p.win, { type: "blocked", id: p.id, tab: p.tab, url: to, profile }) }
+      if (Date.now() - toldBlocked > 10_000 && web(to)) { toldBlocked = Date.now(); tell(p.win, { type: "blocked", id: p.id, tab: tabOn(p), url: to, profile }) }
       return { action: "deny" }
     }
     p.input = 0
@@ -122,10 +139,11 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
       if (k) return { action: "allow", overrideBrowserWindowOptions: { webPreferences: prefsOf(profile) }, createWindow: (o) => k.popup({ ...o, webContents: openedPage(o) }, to, {
         name: () => (p.profile.startsWith("c-") ? menus.containers.find((x) => `c-${x.id}` === p.profile)?.name : "") ?? "",
         away: (u) => { if (shows(u)) return false; void otherApp(p, u); return true },
-        link: (u) => { if (web(u)) tell(p.win, { type: "open", id: p.id, tab: p.tab, url: u, profile: p.profile, how: "foreground" }); else void otherApp(p, u) },
+        link: (u) => { if (web(u)) tell(p.win, { type: "open", id: p.id, tab: tabOn(p), url: u, profile: p.profile, how: "foreground" }); else void otherApp(p, u) },
         mayLeave: (wc, w) => mayLeave(wc, w, false), closing: (wc) => unloading.add(wc), opener: p.view.webContents, site: (u) => siteOf(hostOfUrl(u)),
       }) }
     }
+    if (asCard(p, to, { postBody, disposition })) return { action: "deny" }
     const how = disposition === "background-tab" ? "background" : disposition === "new-window" ? "side" : "foreground"
     // (outliving its page, as a Chrome tab does: Electron closes what window.open made with its opener, which closed every
     // tab opened from a page with it)
@@ -135,7 +153,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
       const hand = (url: string) => {
         child.orphan = Date.now()
         setTimeout(() => { if (child.orphan !== undefined && pages.has(child.id)) end(child) }, RECLAIM_MS).unref()
-        tell(p.win, { type: "open", id: p.id, tab: p.tab, url, profile, how, page: child.id })
+        tell(p.win, { type: "open", id: p.id, tab: tabOn(p), url, profile, how, page: child.id })
       }
       if (!agents && !blank) hand(to)
       else if (!agents) {
@@ -224,7 +242,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
   let mark = ""
   wc.on("dom-ready", () => {
     mark = `${NOTIFY}${crypto.randomUUID()}:`
-    void wc.executeJavaScript(notifyShim(mark)).catch(() => {})
+    void wc.mainFrame.executeJavaScript(notifyShim(mark)).catch(() => {})
   })
   const sent: number[] = []
   const waiting: { title: string; body: string; url: string }[] = []
@@ -245,7 +263,8 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
   // (closed by its own script, window.close() in a page window.open made, or by Chromium after a download: its tab too)
   wc.once("destroyed", () => {
     if (pages.get(p.id) !== p) return
-    if (p.tab && !p.closing && !p.agent) tell(p.win, { type: "close", tab: p.tab })
+    if (p.card) tell(p.win, { type: "gone", id: p.id })
+    else if (p.tab && !p.closing && !p.agent) tell(p.win, { type: "close", tab: p.tab })
     end(p)
   })
   wc.on("console-message", (e) => {
@@ -261,7 +280,7 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
 
   // The window doesn't hear the pointer over a page: near its edges and top the page tells it; never one out of sight.
   let atEdge = false, atTop: boolean | null = null, toldTop = 0
-  wc.on("before-mouse-event", (_e, m) => {
+  if (!p.card) wc.on("before-mouse-event", (_e, m) => {
     if (m.type === "mouseLeave") { if (atTop) tell(p.win, { type: "top", id: p.id, at: false, left: true }); atTop = null }
     if (p.player) { if (m.type === "mouseMove") strips?.pointerAt(p.player, m.y); return }
     if ((m.type !== "mouseMove" && m.type !== "mouseDown") || p.full || p.win.isDestroyed() || !shown(p.spot)) return
@@ -296,11 +315,12 @@ export function make(win: AppWindow, url: string, profile: string, tab: string, 
 
   wc.on("context-menu", (_e, c) => {
     const items: MenuItemConstructorOptions[] = []
-    const open = (url: string, how: string, container?: string | null) => tell(p.win, { type: "open", id: p.id, tab: p.tab, url, profile: p.profile, how,
+    const open = (url: string, how: string, container?: string | null) => tell(p.win, { type: "open", id: p.id, tab: tabOn(p), url, profile: p.profile, how,
       ...(container !== undefined ? { container } : {}) })
     if (c.linkURL && web(c.linkURL)) {
       const link = c.linkURL, text = c.linkText.trim()
       items.push(
+        ...cardItem(p, link),
         { label: "Open link in new tab", click: () => open(link, "background") },
         ...(menus.containers.length ? [{ label: "Open link in container", submenu: [{ id: "", name: "No container" }, ...menus.containers]
           .map((x): MenuItemConstructorOptions => ({ label: x.name, click: () => open(link, "background", x.id || null) })) }] : []),

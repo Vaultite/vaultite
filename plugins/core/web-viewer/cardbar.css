@@ -1,0 +1,4 @@
+[data-web-card-bar] { height: 36px }
+[data-web-card-bar] input { padding-inline: 2px }
+[data-web-card] > [data-web-find] { top: 44px }
+[data-web-card-picture] { object-fit: cover; object-position: top }

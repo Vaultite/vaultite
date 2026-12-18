@@ -9,7 +9,7 @@ import { claim, letGo, MOVE_MS, tabGone, tabMoved, unmoved } from "./webpages.ts
 import fs from "node:fs"
 import path from "node:path"
 import { FIND, hostOfUrl, PAGE_HTML, RECT, siteOf, SITES } from "./webwire.ts"
-import { loadDownloads, mine, pages, pagesChanged, profileOf, shows, stateOf, str, tabOf, tell, web } from "./webbase.ts"
+import { loadDownloads, mine, pages, pagesChanged, profileOf, shows, stateOf, str, tabOf, tabOn, tell, web } from "./webbase.ts"
 import { keysOf } from "./webkeys.ts"
 import { readySession, readyView, usedProfile, webSession } from "./websession.ts"
 import { hostIcon, loadIcons, staleIcons } from "./webicons.ts"
@@ -22,6 +22,7 @@ import { fromPlayer, leaveFull, toPlayer } from "./webplayer.ts"
 import { end, keepPast, moveTo, own, restore, trim } from "./weblife.ts"
 import { go } from "./webgo.ts"
 import { make } from "./webpage.ts"
+import { cardPicture, closeCard, pageOfTicket, ticket } from "./webcard.ts"
 import type { WEB } from "../core/desktop/ipcweb.ts"
 import type { Served } from "../core/desktop/ipcrow.ts"
 import { pictureOf } from "./browser/shade.ts"
@@ -38,7 +39,7 @@ setOpener(async (win, url, profile) => {
 })
 handle("web:adopt", (win, id, tab) => {
   const p = pages.get(Number(id)), to = tabOf(tab)
-  if (!p || p.win !== win || p.closing || !to || p.agent) throw new Error("that page is gone")
+  if (!p || p.win !== win || p.closing || !to || p.agent || p.card) throw new Error("that page is gone")
   p.orphan = undefined
   own(p, to)
   if (p.downloaded) tell(p.win, { type: "close", tab: to })
@@ -79,6 +80,17 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
     if (r && wasHidden && shown(p.spot)) { focused = !!p.hadFocus; p.hadFocus = false }
     return { id: p.id, state: stateOf(p), focused }
   },
+  "web:card": async (win, url, profile, card) => {
+    await Promise.all([engineLoaded(), restore()])
+    const u = str(url), prof = profileOf(profile)
+    if (!shows(u)) throw new Error("only http and https pages")
+    await readySession(prof)
+    if (!mayOpen(prof)) throw new Error("this container is locked")
+    return ticket(win, u, prof, tabOf(card))
+  },
+  "web:card-page": (win, id) => pageOfTicket(win, str(id)),
+  "web:card-picture": (win, id, url) => cardPicture(mine(win, id), str(url)),
+  "web:card-close": (win, id, url) => { const p = pages.get(Number(id)); return p?.card && p.win === win ? closeCard(p, str(url)) : null },
   "web:frame": async (win, tab, url, profile) => {
     const m = await restore(), t = tabOf(tab), f = m.frameFor(t, str(url), profileOf(profile))
     if (!f || [...pages.values()].some((p) => p.win === win && p.tab === t && !p.closing && !p.fresh)) return null
@@ -95,7 +107,7 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
     return { focused, shown: true, bounds: { x: b.x / z, y: b.y / z, width: b.width / z, height: b.height / z } }
   },
   "web:take": (win) => {
-    const p = [...pages.values()].find((x) => x.win === win && x.view.webContents.isFocused())
+    const p = [...pages.values()].find((x) => x.win === win && !x.card && x.view.webContents.isFocused())
     if (p) win.webContents.focus()
     const from = p?.id ?? keyboardFrom.get(win) ?? null
     keyboardFrom.delete(win)
@@ -120,7 +132,7 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
     void trim()
     pagesChanged(win)
   },
-  "web:player": (win, id, on, fullScreen) => { const p = mine(win, id); if (on) return toPlayer(p, fullScreen === true); fromPlayer(p, true) },
+  "web:player": (win, id, on, fullScreen) => { const p = mine(win, id); if (on && !p.card) return toPlayer(p, fullScreen === true); fromPlayer(p, true) },
   "web:close": (win, tab, moved) => {
     if (moved !== true) {
       const closed = closedTabs.get(win) ?? new Map<string, number>()
@@ -155,7 +167,7 @@ export const webHandlers: Served<typeof WEB, AppWindow> = {
   "web:external": (_win, url) => { const u = str(url); if (web(u)) openElsewhere(u); else if (/^mailto:/i.test(u)) void shell.openExternal(u) },
   "web:keys": (win, steps) => { keysOf.set(win, new Set(Array.isArray(steps) ? steps.filter((s): s is string => typeof s === "string") : [])) },
   "web:list": (win) => [...pages.values()].filter((p) => p.win === win && !p.closing)
-    .map((p) => ({ id: p.id, profile: p.profile, tab: p.tab, shown: p.holds > 0, ...stateOf(p) })),
+    .map((p) => ({ id: p.id, profile: p.profile, tab: tabOn(p), card: p.card, shown: p.holds > 0, ...stateOf(p) })),
   "web:sites": (_win, profile) => sitesOf(profileOf(profile)),
   "web:who": (_win, site, profiles) => whoIn(str(site), Array.isArray(profiles) ? profiles.map(profileOf).filter(Boolean).slice(0, 40) : []),
   "web:forget": async (_win, profile, site) => forgetSite(profileOf(profile), str(site).toLowerCase()),

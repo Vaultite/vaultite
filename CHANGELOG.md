@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- On a canvas in the desktop app, web cards are real pages of the Browser: signed in, in a container of their own, with Shields and dark pages, sharp at any zoom. Links followed stay in the card, and ones for a new tab open as a card beside it, joined by an arrow; ⌘-click a link in a note's card for the same.
+
 - With Dark pages on, the browser keeps the toolbar dark and covers white loading backgrounds, even on sites with their own dark theme.
 
 - Agents can open a page beside their own terminal or chat, wherever you are, without moving your tab or focus: `vau open <page> --in self --split right --background`. `vau open` now says which pane it opened by.

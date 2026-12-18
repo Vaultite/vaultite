@@ -44,6 +44,7 @@ export type WebEvent =
    *  through. Older builds don't tell it. */
   | { type: "cursor"; id: number; cursor: string }
   | { type: "clip"; id: number }
+  | { type: "gone" | "leave"; id: number } | { type: "beside"; id: number; url: string; front: boolean }
   | { type: "block"; id: number; x: number; y: number }
   | { type: "address"; id: number }
   /** Its source asked for (⌥⌘U, its menu): a view-source: address for a tab of its own. */

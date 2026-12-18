@@ -5,7 +5,7 @@ import { once } from "node:events"
 import fs from "node:fs"
 import path from "node:path"
 import { cdp, cdpAnswer, type CdpParams } from "./cdp.ts"
-import { allPages, appWindows, busyWhen, eachPage, eachSession, engineBusy, handle, holdPage, keepPage, localUrl, mayOpen, onRequest, openInBackground, setAgentOwned, setAgentActing, tell, type EngineWindow, type EnginePage, logger } from "./engine.ts"
+import { allPages, appWindows, busyWhen, eachPage, eachSession, engineBusy, handle, holdPage, keepPage, localUrl, mayOpen, onRequest, openInBackground, setAgentOwned, setAgentActing, tell, type EngineWindow, type EnginePage, logger, tabPages } from "./engine.ts"
 import { docOf, exposed, filledIn, filling, heldNear, markRan, scrub, scrubDeep } from "./pagesecrets.ts"
 import { inWorld, linesIn, nodeIdOf, refNow } from "./pagetree.ts"
 import { clipboardKey, keyEvent } from "./keypress.ts"
@@ -66,7 +66,7 @@ const accessOf = (p: EnginePage): Access => (!mayOpen(p.profile) ? "none" : acce
 const levels: Record<Access, number> = { none: 0, read: 1, act: 2 }
 
 export function pageFor(tab: unknown, need: "read" | "act", who?: By): EnginePage {
-  const p = allPages().find((x) => x.id === Number(tab))
+  const p = tabPages().find((x) => x.id === Number(tab))
   if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   const a = accessOf(p)
   if (levels[a] < levels[need]) {
@@ -722,7 +722,7 @@ export async function navigateIn(p: EnginePage, to: unknown, who: By, lines: unk
   return { ...r, ...await firstLines(p, lines, since) }
 }
 
-const listOf = (asking: By) => allPages().filter((p) => !p.wc.isDestroyed() && /^https?:/i.test(p.wc.getURL() || p.url)).map((p) => {
+const listOf = (asking: By) => tabPages().filter((p) => !p.wc.isDestroyed() && /^https?:/i.test(p.wc.getURL() || p.url)).map((p) => {
   const owner = owners.get(p.id)
   return {
     tab: p.id, url: p.wc.getURL() || p.url, title: p.wc.getTitle(), container: p.profile.startsWith("c-") ? p.profile.slice(2) : null, ...(p.tab() ? { pane: p.tab() } : {}),
@@ -958,7 +958,7 @@ serve("agent:help", (_win, tab, reason, by, asker) => {
 serve("agent:wait", (_win, tab, what, ms) => waitIn(pageFor(tab, "read"), WAIT.parse(what), ms))
 serve("agent:navigate", (_win, tab, to, by, lines) => navigateIn(pageFor(tab, "act", BY.parse(by)), to, BY.parse(by), lines ?? "summary"))
 serve("agent:player", (_win, tab, on, fullScreen) => {
-  const p = allPages().find((x) => x.id === Number(tab))
+  const p = tabPages().find((x) => x.id === Number(tab))
   if (!p || p.wc.isDestroyed()) throw noTab(Number(tab))
   if (!/^https?:/i.test(p.wc.getURL() || p.url)) throw new Error("only a web page opens as a player")
   p.player(on !== false, fullScreen === true)

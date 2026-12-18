@@ -42,6 +42,13 @@
 - Only another app's link (desktopapp.ts `fromApp`) may ask which container (linklogins.ts). Who's signed in is the
   engine's to say (`web:who`), and a page's flow too (webpages.ts `flowOn`); sign-ins are known by OAuth's, SAML's and
   OpenID's fields (core/signin.ts), never by naming a site.
+- A page in a card of the window's page (a canvas: WebCard.tsx, the `webCard` slot) is a `<webview>`, the only one let in
+  (electron/webcard.ts): Chromium draws it under the card's transform, so it pans and zooms at 60 fps, sharp, under
+  arrows and menus. Native views there trail the board and lay each page out again at every step of a zoom. It's a `Page`
+  with `card` and a view that does nothing. Its element's methods are called in main for whoever asks in the window's
+  page, so what reaches into a page is shut on the guest: main uses `wc.mainFrame` and CDP, never `wc.executeJavaScript`
+  or `wc.send`. Moving or removing the element ends the page; one out of sight can't be pictured.
+- Only a few cards are live (cardseats.ts): a zoom draws them all again at each step, and past four it drops frames.
 - Extensions (electron/browser/extensions.ts) are this Mac's: each is code with every site's logins, so a synced vault
   setting never chooses one (plugins rule 4). QA's: tools/fixtures/web-extension (web/qa/extensions.mjs).
 - The live view (another machine's or the web app's tabs: LiveView.tsx, liveroutes.ts, electron/browser/live.ts) is

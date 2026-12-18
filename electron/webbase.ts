@@ -13,8 +13,14 @@ setEngineHost({ windows: () => AppWindow.getAllWindows(), localUrl, logger, encl
 
 /** `radius`: its corners' (CSS px), where it meets its pane's rounded card's (one radius: Electron rounds all four). */
 type WebState = { url: string; title: string; back: boolean; forward: boolean; loading: boolean; error?: string; playing?: boolean; muted?: boolean
-  paused?: boolean; player?: boolean; zoom?: number; unsafe?: boolean; crashed?: boolean; typed?: boolean; painted?: boolean; barColor?: string }
-export type Page = Owned<AppWindow> & { view: WebContentsView; error?: string
+  paused?: boolean; player?: boolean; zoom?: number; unsafe?: boolean; crashed?: boolean; typed?: boolean; painted?: boolean; barColor?: string; canvas?: string }
+type CardView = Pick<WebContentsView, "webContents" | "setVisible" | "getVisible" | "setBounds" | "getBounds" | "setBorderRadius" | "setBackgroundColor">
+export function cardView(webContents: WebContents, painted: (color: string) => void): CardView {
+  return { webContents, setVisible: () => {}, getVisible: () => true, setBounds: () => {}, getBounds: () => ({ x: 0, y: 0, width: 0, height: 0 }), setBorderRadius: () => {},
+    setBackgroundColor: painted }
+}
+export type Page = Owned<AppWindow> & { view: WebContentsView | CardView; error?: string
+  canvas?: string
   cert?: { url: string; host: string; fp: string }
   crashed?: boolean
   status?: number
@@ -78,7 +84,7 @@ export function stateOf(p: Page): WebState {
   return { url: (!blank && wc.getURL()) || p.target, title: (!blank && wc.getTitle()) || "", back: canBack(p), forward: h.canGoForward(), loading: wc.isLoading(), ...(p.error ? { error: p.error } : {}),
     ...(playingNow(p) ? { playing: true } : {}), ...(wc.isAudioMuted() ? { muted: true } : {}), ...(p.paused ? { paused: true } : {}), ...(p.player ? { player: true } : {}), ...(Math.abs(zoom - 1) > 0.001 ? { zoom } : {}),
     ...(p.cert && p.error ? { unsafe: true } : {}), ...(p.crashed ? { crashed: true } : {}), ...([...p.typed.values()].some(Boolean) ? { typed: true } : {}),
-    ...(p.fresh ? {} : { painted: true }),
+    ...(p.fresh ? {} : { painted: true }), canvas: p.canvas,
     ...(!blank && p.barColor ? { barColor: p.barColor } : {}),
     ...(p.flow.opened && p.flow.opened !== wc.getURL() ? { opened: p.flow.opened } : {}), ...(p.flow.signIn ? { signIn: p.flow.signIn } : {}) }
 }
@@ -88,6 +94,7 @@ export const pagesChanged = (win: AppWindow) => tell(win, { type: "pages" })
 
 export const str = (x: unknown) => { if (typeof x !== "string") throw new Error("expected text"); return x }
 export const tabOf = (x: unknown) => (typeof x === "string" && /^[\w-]{1,64}$/.test(x) ? x : "")
+export const tabOn = (p: Page) => (p.card ? "" : p.tab)
 export function mine(win: AppWindow, id: unknown) {
   const p = pages.get(Number(id))
   if (!p || p.win !== win) throw new Error("no such page")

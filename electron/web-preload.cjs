@@ -20,6 +20,9 @@ addEventListener("keydown", (e) => {
     if (!e.defaultPrevented) ipcRenderer.send("vaultite:web:key", { key: e.key, code: e.code, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey })
   })
 }, true)
+addEventListener("keydown", (e) => {
+  if (e.isTrusted && e.key === "Escape" && !e.isComposing) setTimeout(() => { if (!e.defaultPrevented) ipcRenderer.send("vaultite:web:escape") })
+}, true)
 // A press in a frame from another site ("Sign in with Google"): what it opens is the user's doing, as Chrome counts it.
 // The main frame's own presses web.ts hears as input events, which never come from such a frame.
 if (!process.isMainFrame) {

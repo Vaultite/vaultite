@@ -14,7 +14,7 @@ import { PaneContext } from "@/core/pane"
 import { VaultLoading } from "@/components/VaultLoading"
 import { isPage } from "@/core/pages"
 import { currentWorkspace } from "@/core/scope"
-import { codeArriving, fillsPane, offText, openElsewhere, switchedOn, usePluginsVersion, viewFor } from "@/core/plugins"
+import { codeArriving, fillsPane, staysDrawn, offText, openElsewhere, switchedOn, usePluginsVersion, viewFor } from "@/core/plugins"
 import { getPrefs, usePrefs } from "@/core/prefs"
 import { FileView } from "@/components/FileView"
 import { Drawn, Guard } from "@/components/Guard"
@@ -270,6 +270,9 @@ function DropZone({ zone }: { zone: Zone }) {
   )
 }
 
+const drawnHidden = (view: ReturnType<typeof viewFor>, file: string | null, disabled: string[]) =>
+  view ? !(view.on && view.def.full) : !file || !fillsPane(file, disabled) || staysDrawn(file, disabled)
+
 function PlaceBody({ pane, tab, shown, focused, ...p }: Props & { pane: Pane; tab: Tab; shown: boolean; focused: boolean }) {
   const { disabled } = usePrefs()
   usePluginsVersion()
@@ -298,7 +301,7 @@ function PlaceBody({ pane, tab, shown, focused, ...p }: Props & { pane: Pane; ta
     wasShown.current = shown
   }, [shown, full])
   const ctx = useMemo(() => ({ pane: id, tab: tab.id, focused, hidden: !shown }), [id, tab.id, focused, shown])
-  if (!shown && full && !fullPage) return null
+  if (!shown && !drawnHidden(view, file, disabled)) return null
   const scroller = cn("h-full min-h-0", full ? "relative overflow-hidden" : "overflow-y-auto overscroll-contain [scrollbar-gutter:stable]")
   return (
     <PaneContext.Provider value={ctx}>

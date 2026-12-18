@@ -8,7 +8,7 @@ import fs from "node:fs"
 import os from "node:os"
 import { MAC, type Page, pages, pagesChanged, playingNow, shows } from "./webbase.ts"
 import { endSpare, spare } from "./websession.ts"
-import { addPage, raise, run } from "./webstack.ts"
+import { addPage, raise, run, takeOff } from "./webstack.ts"
 import { fit, keysBackIfUnseen, move, seeShown, stow } from "./webspot.ts"
 import { fromPlayer, leaveFull } from "./webplayer.ts"
 import { pictureOf } from "./browser/shade.ts"
@@ -16,7 +16,7 @@ import { pictureOf } from "./browser/shade.ts"
 export function moveTo(p: Page, win: AppWindow) {
   const from = p.win
   run(from, { type: "gone", page: p.id })
-  if (!from.isDestroyed() && !p.player) from.contentView.removeChildView(p.view)
+  if (!from.isDestroyed() && !p.player) takeOff(from, p.view)
   if (p.full && !p.player) leaveFull(p)
   p.win = win
   p.mayBeStale = true
@@ -42,9 +42,9 @@ export function end(p: Page) {
   fromPlayer(p)
   pagesChanged(p.win)
   keepPast(p, true)
-  const shot = keepFrame(p)
+  const shot = p.card ? null : keepFrame(p)
   move(p, { type: "hide" })
-  const off = () => { if (!p.win.isDestroyed()) p.win.contentView.removeChildView(p.view) }
+  const off = () => { if (!p.win.isDestroyed()) takeOff(p.win, p.view) }
   const wc = p.view.webContents
   if (!shot) { off(); if (wc) void unload(wc); return }
   void shot.finally(() => { off(); void unload(wc) })
@@ -76,7 +76,7 @@ export function mayLeave(wc: WebContents, win: BaseWindow, quiet: boolean) {
 export const unloadPages = async () => {
   for (const p of pages.values()) keepPast(p, true)
   restoreMod?.savePasts()
-  await Promise.all([...pages.values()].filter((p) => shown(p.spot)).map((p) => keepFrame(p, QUIT_FRAME_MS)))
+  await Promise.all([...pages.values()].filter((p) => shown(p.spot) && !p.card).map((p) => keepFrame(p, QUIT_FRAME_MS)))
   return Promise.all([...pages.values()].map((p) => { p.closing = true; return unload(p.view.webContents) })).then(() => {})
 }
 
@@ -125,7 +125,7 @@ export function keepPast(p: Page, settle = false) {
   const wc = p.view.webContents
   if (!p.tab || p.agent || !wc || wc.isDestroyed() || p.blankBehind || p.restoring || !restoreMod) return
   const h = wc.navigationHistory
-  restoreMod.keepPast(p.tab, p.profile, h.getAllEntries(), h.getActiveIndex(), shows, settle)
+  restoreMod.keepPast(p.tab, p.profile, h.getAllEntries(), h.getActiveIndex(), shows, { settle, opened: p.card ? p.flow.opened : undefined })
 }
 const FRAME_MS = 1500, QUIT_FRAME_MS = 800
 function keepFrame(p: Page, captureMs = FRAME_MS): Promise<void> | null {

@@ -41,7 +41,6 @@ async function openLink(url: string) {
 }
 
 export function guard(win: AppWindow, origin: string, follows?: (url: string) => Follow) {
-  // Full screen hides the traffic lights.
   const lights = () => { if (!win.isDestroyed()) win.webContents.send("vaultite:fullscreen", win.isFullScreen()) }
   win.on("enter-full-screen", lights)
   win.on("leave-full-screen", lights)
@@ -85,7 +84,7 @@ export function guard(win: AppWindow, origin: string, follows?: (url: string) =>
     if (url.startsWith(`${origin}/?popout=`)) {
       const w = [...wins.values()].find((x) => x.win === win) ?? popouts.get(win.webContents)
       if (!w) return { action: "deny" }
-      return { action: "allow", overrideBrowserWindowOptions: { webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, spellcheck: true } },
+      return { action: "allow", overrideBrowserWindowOptions: { webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, spellcheck: true, webviewTag: true } },
         createWindow: (o) => popOut(w, openedPage(o), o.webPreferences, o) }
     }
     if (appPage(url, origin)) return { action: "deny" }

@@ -2,7 +2,7 @@ import path from "node:path"
 import { z } from "zod"
 import { listOf, readJson, recordOf } from "../core/jsonfile.ts"
 
-const PAST = z.object({ profile: z.string(), index: z.number(), entries: z.array(z.object({ url: z.string(), title: z.string(), pageState: z.string().optional() })), at: z.number() })
+const PAST = z.object({ profile: z.string(), index: z.number(), entries: z.array(z.object({ url: z.string(), title: z.string(), pageState: z.string().optional() })), at: z.number(), opened: z.string().optional() })
 export type Past = z.infer<typeof PAST>
 export const pastsFrom = (text: string) => new Map(Object.entries(recordOf(PAST).parse(JSON.parse(text))))
 
@@ -21,11 +21,9 @@ export const playerPlaceFrom = (text: string) => PLAYER_PLACE.safeParse(JSON.par
 const DOWNLOAD = z.object({
   id: z.number(), name: z.string(), path: z.string(), url: z.string(), profile: z.string(),
   state: z.enum(["progressing", "paused", "completed", "cancelled", "interrupted"]), received: z.number(), total: z.number(), at: z.number(), done: z.number().optional(),
-  /** It may go on where it stopped (interrupted, Chromium kept its part). */
   resumable: z.boolean().optional(),
   /** Started by an agent's page: listed, never toasted. */
   agent: z.boolean().optional(),
-  /** Finished, and its file is gone since (moved, deleted). */
   gone: z.boolean().optional(),
 })
 export type Download = z.infer<typeof DOWNLOAD>

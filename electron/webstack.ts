@@ -1,4 +1,4 @@
-import { screen, type View, type WebContents, WebContentsView } from "electron"
+import { type BaseWindow, screen, type View, type WebContents, WebContentsView } from "electron"
 import { z } from "zod"
 import { AppWindow } from "./appwindow.ts"
 import { cdp, cdpAnswer } from "./browser/cdp.ts"
@@ -7,21 +7,22 @@ import { QUIET } from "./quiet.ts"
 import { NO_POINTER, pageHearsUser, type Passed, type Pointer, type PointerEvent, pointerStep, protocolAt, type Raise, type Role, stackOrder } from "./stack.ts"
 import { MAC, type Page, pages } from "./webbase.ts"
 
-// ---------- the window's page over its pages: stack.ts decides ----------
-
 const pointers = new WeakMap<AppWindow, Pointer>()
 const pointerOf = (win: AppWindow) => pointers.get(win) ?? NO_POINTER
 
 const pageViews = new WeakSet<WebContentsView>()
 
-export function addPage(win: AppWindow, view: WebContentsView) {
+export function addPage(win: AppWindow, view: Page["view"]) {
+  if (!(view instanceof WebContentsView)) return
   pageViews.add(view)
   restack(win, view)
 }
+export const putOn = (w: BaseWindow, view: Page["view"]) => { if (view instanceof WebContentsView) w.contentView.addChildView(view) }
+export const takeOff = (win: BaseWindow, view: Page["view"]) => { if (view instanceof WebContentsView) win.contentView.removeChildView(view) }
 
 export function restack(win: AppWindow, top?: WebContentsView) {
   if (win.isDestroyed()) return
-  const full = new Set<WebContentsView>()
+  const full = new Set<Page["view"]>()
   for (const p of pages.values()) if (p.win === win && p.full && !p.player) full.add(p.view)
   const roleOf = (v: View): Role => v === win.view ? "window" : v instanceof WebContentsView && pageViews.has(v) ? (full.has(v) ? "full" : "page") : "chrome"
   const want = stackOrder(win.contentView.children, roleOf, pointerOf(win).raise, top)

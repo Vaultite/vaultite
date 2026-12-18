@@ -1,9 +1,9 @@
-// Whose each web page is: a tab owns its page by the tab's id.
 import { signInOf } from "../core/signin.ts"
 
 export type Owned<W> = {
   id: number; win: W
   tab: string
+  card?: boolean
   agent?: boolean
   profile: string
   holds: number
@@ -19,7 +19,7 @@ export const KEEP = 4
 
 export function claim<W, P extends Owned<W>>(pages: Iterable<P>, win: W, tab: string, profile: string): { reuse: P | null; end: P[] } {
   if (!tab) return { reuse: null, end: [] }
-  const mine = [...pages].filter((p) => p.tab === tab && !p.closing && (p.win === win || p.moving !== undefined))
+  const mine = [...pages].filter((p) => p.tab === tab && !p.card && !p.closing && (p.win === win || p.moving !== undefined))
   const reuse = mine.find((p) => p.profile === profile) ?? null
   if (reuse) reuse.moving = undefined
   return { reuse, end: mine.filter((p) => p !== reuse) }
@@ -55,7 +55,7 @@ export function windowReloaded<W, P extends Owned<W>>(pages: Iterable<P>, win: W
     p.holds = 0
     p.let = now
     if (p.agent && !p.closing) continue
-    if (p.closing || !p.tab) out.push(p)
+    if (p.closing || !p.tab || p.card) out.push(p)
     else p.orphan = now
   }
   return out

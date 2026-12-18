@@ -27,7 +27,7 @@
 
 .canvas-group-label { --big: clamp(1, calc(0.7 / var(--k, 1)), 5); max-width: calc(100% / var(--big)); scale: var(--big); z-index: 1 }
 [data-canvas-tiny] :is(.canvas-port, .canvas-fold, [data-handle^="resize-"]) { display: none }
-[data-canvas-dragging] iframe { pointer-events: none }
+[data-canvas-dragging] :is(iframe, webview) { pointer-events: none }
 
 /* Clear of the status bar, which lies over a pane's bottom corner. */
 @media (min-width: 768px) { .canvas-foot { bottom: 36px } }

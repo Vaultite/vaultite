@@ -132,6 +132,7 @@ export { agentOfTerminal, agentsOn, askAbout, iconNamed, pinOfView, resolveView,
 export { parseTerminal, type TerminalAgent } from "../../core/terminalids.ts"
 // Plugins' colours (--<id>), which an artifact gets too (as --vau-<id>).
 export { editorMenuItems, pluginEditorExtensions, tintNames, webContainers, webPageActions } from "@/core/plugins"
+export { useWebCard, type WebCardProps } from "@/core/webcard"
 export { blockFor, fileRowsChanged, kindFolder, offText, pluginById, tabButtons, usePluginsVersion } from "@/core/plugins"
 export { besideActive, newNoteFolder } from "@/core/conventions"
 // How a file looks where it's listed (its `icon:` and `tint:`, or its plugin's), and pages:

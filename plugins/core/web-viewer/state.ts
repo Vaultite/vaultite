@@ -26,7 +26,6 @@ export type Settings = {
   soundCard?: boolean
 }
 
-/** Its settings (data.json), live. */
 export const settings = pluginSettings<Settings>("web-viewer")
 export const settingsRead = () => Promise.race([settings.ready(), new Promise<void>((done) => setTimeout(done, 3000))])
 export const linksInViewer = () => settings.get().openLinks !== "browser"

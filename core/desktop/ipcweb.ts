@@ -20,6 +20,7 @@ export type WebPageState = { url: string; title: string; back: boolean; forward:
   painted?: boolean
   /** The colour at the top of the page, as #rrggbb, when the page bar can match it. */
   barColor?: string
+  canvas?: string
   /** The address it was opened with (or last sent to), while only redirects and the page itself have moved it on since:
    *  moved to another container, it starts there again (a sign-in's first pages set cookies its last ones need). */
   opened?: string
@@ -34,7 +35,7 @@ export type WebDownload = {
 }
 export type WebPageInfo = WebPageState & { id: number; profile: string; shown: boolean
   /** The id of the tab it's for ("": none, a glance). Older builds don't say. */
-  tab?: string }
+  tab?: string; card?: boolean }
 export type WebSite = { site: string
   /** Signed in (its login cookie says so), and who as when the site says. Older builds don't say `signed`. */
   signed?: boolean; account?: string
@@ -91,6 +92,11 @@ export const WEB = {
   /** Tab `tab`'s last picture of `url` in `profile` (JPEG, its size in CSS px), shown in its place while its page comes
    *  back (a relaunch, a closed tab reopened); null while its page is there. Older builds don't have it. */
   "web:frame": { args: z.tuple([checkedByHandler<string>(), checkedByHandler<string>(), checkedByHandler<string>()]), result: z.custom<{ data: Uint8Array; width: number; height: number } | null>() },
+  /** A page in a card of the window's own page: the ticket its <webview>'s `partition` carries, good once and for 10 s. */
+  "web:card": { args: z.tuple([checkedByHandler<string>(), checkedByHandler<string>(), checkedByHandler<string>()]), result: z.string() },
+  "web:card-page": { args: z.tuple([checkedByHandler<string>()]), result: z.custom<{ id: number; state: WebPageState }>() },
+  "web:card-picture": { args: z.tuple([checkedByHandler<number>(), checkedByHandler<string>()]), result: z.custom<Uint8Array | null>() },
+  "web:card-close": { args: z.tuple([checkedByHandler<number>(), checkedByHandler<string>()]), result: z.custom<Uint8Array | null>() },
   /** The titles tabs' pages last had, by address: a tab not loaded yet keeps its name. Older builds don't have it. */
   "web:titles": { args: z.tuple([]), result: z.custom<Record<string, string>>() },
   /** An address (http, https, mailto) in the system browser. */

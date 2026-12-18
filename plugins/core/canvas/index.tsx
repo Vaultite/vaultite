@@ -21,7 +21,7 @@ async function newCanvas(folder = whereNew()) {
 const box = (node: ReactNode) => <Suspense fallback={<div className="absolute inset-0" aria-busy />}>{node}</Suspense>
 
 const format: FileFormat = {
-  exts: ["canvas"], icon: LayoutDashboard, tint: "var(--teal)", json: true, layout: "pane",
+  exts: ["canvas"], icon: LayoutDashboard, tint: "var(--teal)", json: true, layout: "pane", staysDrawn: true,
   status: (text) => { try { return plural(cardCount(text), "card") } catch { return null } },
   render: (ctx) => box(<Board {...ctx} />),
   embed: (ctx) => box(<Board {...ctx} editable={false} place="embed" />),

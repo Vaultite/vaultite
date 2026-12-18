@@ -747,7 +747,9 @@ export function kindFolder(folder: string, disabled = getPrefs().disabled) {
   return PLUGINS.some((p) => p.files?.folders && isEnabled(p.id, disabled) && p.files.folders.some((f) => parts.includes(f)))
 }
 
-export const fillsPane = (path: string, disabled: string[]) => kindOf(path) === "image" || (fileFormatFor(path, disabled) ?? formatFor(path, disabled)?.format)?.layout === "pane"
+const formatAt = (path: string, disabled: string[]) => fileFormatFor(path, disabled) ?? formatFor(path, disabled)?.format
+export const fillsPane = (path: string, disabled: string[]) => kindOf(path) === "image" || formatAt(path, disabled)?.layout === "pane"
+export const staysDrawn = (path: string, disabled: string[]) => !!formatAt(path, disabled)?.staysDrawn
 
 export function fileFormatFor(path: string, disabled: string[]) {
   if (!/\.md$/i.test(path)) return null

@@ -933,6 +933,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `useViewsVersion()`: Re-render when a view's title or icon changes (returns a counter).
 - `useVirtual(list, keys, { estimate, keep, overscan })`: Which of `keys` (a row each) `list` draws: each drawn row gets `data-vi={index}` (measured), `keep` are drawn wherever they are, `estimate` is a row's height until one is measured, `overscan` how…
 - `useVisibleArea(on)`: The part of the window the user sees (above the on-screen keyboard), followed while `on`.
+- `useWebCard()`: Draws a live web page in a card (the Browser's `webCard`); null in a browser, on a phone and with the Browser off.
 - `useWorkspaceVersion()`: Redraws when the current workspace or what's kept in it changes; answers a number that changes then.
 - `useZoomTarget(ref, zoom, { fit, keyboardIn }?)`: ⌘+ ⌘- ⌘0 zoom what `ref` draws while the keyboard is in it or (but for one part of a page: `keyboardIn`) it's in the focused pane (null: they don't).
 - `valueLabel(d, v)`
@@ -952,6 +953,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `viewSurfaces(disabled?)`: The main view of each plugin that's on, as a pin (its first view pinned as itself, without an arg: Inbox, Graph view), in the plugins' order: what Pinned's menu offers.
 - `viewTarget(name, arg?)`
 - `Virtual`
+- `WebCardProps`: A web page in a card: `card` keys its history and picture on this machine, `container` is an id, a name or "" (none), `children` show while it has neither page nor picture, and Esc in the page is…
 - `WebContainer`: Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's.
 - `webContainers()`: The containers web pages open in, from the plugins that are on (the Browser's).
 - `WebDownload`: A download in the browser (electron/downloads.ts): bytes so far of `total` (0: unknown).

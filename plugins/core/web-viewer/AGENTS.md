@@ -5,6 +5,7 @@ the vault. On the web and phones a web tab links out instead.
 - Tabs: `view:web/<address>` (`vau open "view:web/https://example.com"`), `view:web/@<container id>/<address>` in a
   container (`vau open <address> --container Personal`, by name). Two tabs of one address are two pages. Tab numbers
   are never reused, a restart included. `vau pin <address>` pins a page to the sidebar.
+- A web card on a canvas is a page too (`vau docs canvas`), the user's alone: agents neither see nor use it.
 - New web tabs show frequent sites and shortcuts. Set `newTabUrl` to a site or HTTP(S) address to open it instead.
   Set `newtab.json`’s `opens` to `view:web` for the + button and ⌘T to open a web tab.
 - Containers: logins of their own, in the plugin's `containers` setting:

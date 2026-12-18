@@ -63,7 +63,8 @@ export const BRIDGE = {
   web: maybeMissing({
     open: "web:open", place: "web:place", release: "web:release", close: "web:close", go: "web:go",
     find: maybeMissing("web:find"), player: maybeMissing("web:player"), html: "web:html",
-    shot: maybeMissing("web:shot"), frame: maybeMissing("web:frame"), titles: maybeMissing("web:titles"),
+    shot: maybeMissing("web:shot"), frame: maybeMissing("web:frame"), card: maybeMissing("web:card"), cardPage: maybeMissing("web:card-page"), cardPicture: maybeMissing("web:card-picture"),
+    cardClose: maybeMissing("web:card-close"), titles: maybeMissing("web:titles"),
     external: "web:external", keys: "web:keys", reveal: "web:reveal", downloads: maybeMissing("web:downloads"),
     download: maybeMissing("web:download"), list: maybeMissing("web:list"), sites: maybeMissing("web:sites"),
     who: maybeMissing("web:who"), forget: maybeMissing("web:forget"), move: maybeMissing("web:move"),

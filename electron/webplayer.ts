@@ -1,9 +1,7 @@
 import { BaseWindow, powerSaveBlocker } from "electron"
 import { type Page, pages, pagesChanged, sendState } from "./webbase.ts"
-import { addPage } from "./webstack.ts"
+import { addPage, putOn, takeOff } from "./webstack.ts"
 import { fit, move } from "./webspot.ts"
-
-// ---------- players: a call's window picker finds one by its title ----------
 
 let kit: typeof import("./player.ts") | undefined, pageKit: typeof import("./playerpage.ts") | undefined
 export const playerKit = async () => { await stripKit(); pageKit ??= await import("./playerpage.ts"); return (kit ??= await import("./player.ts")) }
@@ -31,8 +29,8 @@ export async function toPlayer(p: Page, fullScreen: boolean) {
   p.player = w
   p.fillCss = css
   if (aspect) w.setAspectRatio(aspect)
-  p.win.contentView.removeChildView(p.view)
-  w.contentView.addChildView(p.view)
+  takeOff(p.win, p.view)
+  putOn(w, p.view)
   wc.setBackgroundThrottling(false)
   // (as its content is laid out: on Linux its menu bar comes and goes with no resize)
   w.contentView.on("bounds-changed", () => fit(p))
@@ -68,7 +66,7 @@ export function fromPlayer(p: Page, user = false) {
     if (p.fillCss) void wc.removeInsertedCSS(p.fillCss).catch(() => {})
   }
   p.fillCss = undefined
-  if (!w.isDestroyed()) { w.contentView.removeChildView(p.view); setImmediate(() => { if (!w.isDestroyed()) w.close() }) }
+  if (!w.isDestroyed()) { takeOff(w, p.view); setImmediate(() => { if (!w.isDestroyed()) w.close() }) }
   if (pages.has(p.id) && !p.win.isDestroyed()) {
     move(p, { type: "hide" })
     p.want = null

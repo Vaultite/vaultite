@@ -18,6 +18,7 @@ import type { GridCard, GridEdit } from "@/editor/livePreview"
 import type { EditorSettings } from "@/core/editorPrefs"
 import type { Disclosures } from "../../../core/pluginmeta.ts"
 import type { OwnHistory } from "@/core/workspace"
+import type { WebCardProps } from "@/core/webcard"
 
 /** One of the choices a setting offers: what's saved, and what the form shows for it. */
 export type SettingChoice = { value: string; label: string }
@@ -153,6 +154,8 @@ export type FileFormat = {
   /** How it sits in the file's view: "box" (default) a bordered box, "inline" as tall as it draws, "full" the whole page
    *  read in a tab, "pane" edge to edge in a tab (a canvas). Embedded, box and pane are fixed-height. */
   layout?: "box" | "inline" | "full" | "pane"
+  /** A "pane" that stays drawn while its tab is hidden, as a note does (what it shows would end with it: a canvas's pages). */
+  staysDrawn?: boolean
   /** What the status bar says instead of words and characters ("12 rows"); null: nothing. */
   status?: (text: string) => string | null
   /** Drawn only from the vault (an artifact runs from the server's copy): a file from outside it is its text. */
@@ -906,6 +909,8 @@ export type PluginDef = {
   /** Plays audio and video wherever the app shows them (a file's tab, an embed), instead of the browser's bare player:
    *  the first plugin that's on wins. */
   player?: ComponentType<PlayerProps>
+  /** Draws a web page live in a card of another plugin's (a canvas), in the desktop app: the first plugin that's on wins. */
+  webCard?: (props: WebCardProps) => ReactNode
   /** A file or folder was renamed or moved (to `to`) or trashed (null), here or elsewhere (another device, an AI): what
    *  it keeps by path in the app follows. Its server side has plugin.onMove. It may hear one move twice. */
   onMove?: (from: string, to: string | null) => void

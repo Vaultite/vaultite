@@ -19,7 +19,8 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
      ]}
 
 - Nodes: `text` (Markdown), `file` (a vault path; `subpath: "#Heading"` for part of a note; images show as pictures),
-  `link` (a web address; the app shows its page's preview, like a link unfurl: title, site, description, icon and, on a
+  `link` (a web address; from 320x240 up the desktop app shows its page, live in the Browser (below); smaller, and
+  elsewhere, the app shows its page's preview, like a link unfurl: title, site, description, icon and, on a
   tall card, its image; `GET /api/canvas/link?url=<address>` gives it as `{url, title, site, description, image, icon}`,
   nothing kept in the vault), `group` (`label`; the cards inside its box belong to it). Every node has a unique `id` and
   `x`, `y`, `width`, `height` in pixels (y grows downwards); groups come first in the list (they're drawn behind).
@@ -49,7 +50,12 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
 
       "vaultiteDrawing": [{"id": "s1", "x": 20, "y": 40, "size": 4, "color": "1", "points": "2,2 40.5,18 90,2"}]
 
-- Web cards start as previews. Browse here loads the page in the card, sandboxed, until it goes back to its preview;
+- In the desktop app (the Browser on) a web card is a page of the Browser: logins, Shields, dark pages and prompts as in
+  a tab; a few are live at once, the rest are their last picture. `container` on a `link` node is the Browser's container
+  it opens in (an id, or a name in any case; `""`: none); left out, its site's rule, else the workspace's, else none.
+  A link followed in it changes its `url`; one meant for a new tab, and a ⌘-click on a link in any card, is a card beside it,
+  joined by an arrow. Agents can't see or use these pages: open a tab for that. Make new ones about 800x600.
+- On the web and phones a web card is a preview. Browse here loads the page in the card, sandboxed, until it goes back;
   which cards show one isn't in the file. A card under 480x360 grows to fit a page (an edit, undone like one). A site
   that refuses to be embedded (`framed: false` in its preview) keeps its preview and opens in the browser instead.
-  Zooming and presenting never change the canvas.
+- Zooming and presenting never change the canvas.

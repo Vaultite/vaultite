@@ -10,8 +10,6 @@ import { type Frame, framesFrom, type Past, pastsFrom } from "./filewire.ts"
 
 const log = logger("browser")
 
-// ---------- each tab's page history ----------
-
 const pastFile = () => path.join(app.getPath("userData"), "web-tab-history.json")
 let pasts: Map<string, Past> | null = null
 const pastsOf = () => {
@@ -28,13 +26,13 @@ export function savePasts() {
   try { writeAtomic(pastFile(), JSON.stringify(Object.fromEntries(list))) } catch (e) { log.error("tabs' page history wasn't kept", e) }
 }
 /** Tab `tab`'s page's history as it is now (`all`, at `at`), kept: its own addresses only (`shows`: no spare's
- *  about:blank), 50 around where it is. `settle`: written even if only a page's state moved (its scroll), as it ends. */
-export function keepPast(tab: string, profile: string, all: NavigationEntry[], at: number, shows: (u: string) => boolean, settle = false) {
+ *  about:blank), 50 around where it is; `opened`: the address only redirects took it on from. `settle`: written even if only a page's state moved (its scroll), as it ends. */
+export function keepPast(tab: string, profile: string, all: NavigationEntry[], at: number, shows: (u: string) => boolean, { settle = false, opened }: { settle?: boolean; opened?: string } = {}) {
   if (!shows(all[at]?.url ?? "")) return
   // (a page's state, its scroll and form, only while small: the file is rewritten as pages move on)
   const mine = all.map((e, i) => ({ url: e.url, title: e.title, ...(e.pageState && e.pageState.length < 8000 ? { pageState: e.pageState } : {}), i })).filter((e) => shows(e.url))
   const i = mine.findIndex((e) => e.i === at), from = Math.max(0, i - 40), was = pastsOf().get(tab)
-  const next = { profile, index: i - from, entries: mine.slice(from, i + 10).map(({ i: _, ...e }) => e), at: Date.now() }
+  const next = { profile, index: i - from, entries: mine.slice(from, i + 10).map(({ i: _, ...e }) => e), at: Date.now(), opened }
   pastsOf().set(tab, next)
   // (a title changing alone, as some sites' do every second, waits for the next move to be written)
   const moved = (f: (e: Past["entries"][number]) => string | undefined) => was!.entries.map(f).join() !== next.entries.map(f).join()
@@ -50,7 +48,7 @@ export function copyPast(from: string, to: string) {
 export function pastOf(tab: string, profile: string, url: string) {
   const k = pastsOf().get(tab)
   if (!k) return null
-  if (k.profile === profile && k.entries[k.index]?.url === url) return k.entries.length > 1 ? { entries: k.entries, index: k.index, load: false } : null
+  if (k.profile === profile && (k.entries[k.index]?.url === url || k.opened === url)) return k.entries.length > 1 ? { entries: k.entries, index: k.index, load: false } : null
   // (without what sites keep in them: another session's)
   const back = k.entries.slice(0, k.index + 1).map(({ url, title }) => ({ url, title }))
   if (back.at(-1)?.url === url) back.pop()
@@ -60,8 +58,6 @@ export function pastOf(tab: string, profile: string, url: string) {
 }
 /** The titles tabs' pages had, by address: a tab not loaded yet is named as it was. */
 export const pastTitles = () => Object.fromEntries([...pastsOf().values()].flatMap((k) => { const e = k.entries[k.index]; return e?.title ? [[e.url, e.title]] : [] }))
-
-// ---------- each tab's page as last seen: drawn in its place while the page comes back ----------
 
 const FRAMES = 40
 const dir = () => path.join(app.getPath("userData"), "web-frames")

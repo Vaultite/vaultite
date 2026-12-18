@@ -14,9 +14,9 @@ export const tools = {
 export type Kind = keyof typeof tools
 export const kinds: Kind[] = ["text", "file", "link", "group"]
 export type Placement = { kind: Kind; box: Box; file?: string }
-export function placement(item: DragItem, at: Pt): Placement | null {
+export function placement(item: DragItem, at: Pt, page: { width: number; height: number } = tools.link): Placement | null {
   const kind = item.path ? "file" : kinds.find(k => "canvasKind" in item && k === item.canvasKind)
   if (!kind) return null
-  const { width, height } = item.path ? fileSize(item.path) : tools[kind]
+  const { width, height } = item.path ? fileSize(item.path) : kind === "link" ? page : tools[kind]
   return { kind, file: item.path, box: { width, height, x: Math.round(at.x - width / 2), y: Math.round(at.y - height / 2) } }
 }

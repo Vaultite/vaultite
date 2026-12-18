@@ -1,4 +1,3 @@
-// Vaultite's desktop app (Electron): each vault a window with its server (electron/CLAUDE.md).
 import "../core/winspawn.ts"
 import "./dockenv.ts"
 import { app, clipboard, dialog, Menu, session } from "electron"
@@ -23,6 +22,7 @@ import { firstRun, setupWin, showSetup } from "./setupwin.ts"
 import { appLink, argFiles, argLinks, openFiles } from "./fromoutside.ts"
 import { applyDockIcon, DOCK_ICON } from "./dockicon.ts"
 import { restIn, restNow } from "./rest.ts"
+import { atTheDoor } from "./webtickets.ts"
 import { logger } from "../core/log.ts"
 import { messageOf } from "../core/values.ts"
 
@@ -204,7 +204,7 @@ function ejectImages() {
 
 app.on("web-contents-created", (_e, wc) => {
   wc.setWindowOpenHandler(() => ({ action: "deny" }))
-  wc.on("will-attach-webview", (e) => e.preventDefault())
+  wc.on("will-attach-webview", (e, prefs, params) => atTheDoor(wc, e, prefs, params))
 })
 
 const remoteAsked = new Map<string, Promise<boolean>>(), remoteYes = new Set<string>()

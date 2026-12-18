@@ -7,7 +7,7 @@ import { inWorld } from "./pagetree.ts"
 import { scrub } from "./pagesecrets.ts"
 import { LAYOUT, SCREENCAST_FRAME } from "./cdpwire.ts"
 import { cdp, cdpAnswer } from "./cdp.ts"
-import { allPages, appWindows, busyWhen, eachPage, handle, mayOpen, setWatchedAway, tell, tellServer, type EngineWindow, type EnginePage } from "./engine.ts"
+import { appWindows, busyWhen, eachPage, handle, mayOpen, setWatchedAway, tabPages, tell, tellServer, type EngineWindow, type EnginePage } from "./engine.ts"
 
 const FPS = 8, LOCAL_FPS = 15
 const MAX_W = 1280, MAX_H = 1600
@@ -50,7 +50,7 @@ function follow(child: EnginePage, from: number) {
 }
 
 function pageOf(tab: unknown): EnginePage {
-  const p = allPages().find((x) => x.id === Number(tab))
+  const p = tabPages().find((x) => x.id === Number(tab))
   if (!p || p.wc.isDestroyed()) throw new Error(`no tab ${String(tab)}: it was closed`)
   if (!/^https?:/i.test(p.wc.getURL() || p.url)) throw new Error("only a web page shows here, not an extension's or the app's")
   if (!mayOpen(p.profile)) throw new Error("its container is locked: unlock it on the Mac")
@@ -196,7 +196,7 @@ function entryOf(p: EnginePage) {
   return { ...stateOf(p), container: containerOf(p), by: by ? by.name || "An agent" : null, task: by?.task ?? "", summary: by?.summary ?? "",
     shown: p.visible(), opened: opened.get(p.id) ?? null, appTab: p.tab() }
 }
-handle("agent:live:tabs", () => allPages().filter((p) => !p.wc.isDestroyed() && /^https?:/i.test(p.wc.getURL() || p.url) && mayOpen(p.profile)).map(entryOf))
+handle("agent:live:tabs", () => tabPages().filter((p) => !p.wc.isDestroyed() && /^https?:/i.test(p.wc.getURL() || p.url) && mayOpen(p.profile)).map(entryOf))
 async function watch(p: EnginePage, who: string) {
   const w = watches.get(p.id) ?? await start(p)
   w.by.set(who, Date.now())
@@ -262,6 +262,6 @@ handle("agent:live:selection", async (_win, tab) => {
 handle("agent:live:pause", (_win, tab, on) => { setPaused(pageOf(tab).id, on !== false); return stateOf(pageOf(tab)) })
 handle("agent:live:done", (_win, tab, answer) => { helped(pageOf(tab).id, ANSWER.parse(answer)); return stateOf(pageOf(tab)) })
 handle("agent:live:steps", (_win, tab, since) => {
-  const p = allPages().find((x) => x.id === Number(tab))
+  const p = tabPages().find((x) => x.id === Number(tab))
   return p ? stepsIn(p.id, Math.max(Number(since) || 0, opened.get(p.id) ?? 0)) : []
 })

@@ -39,7 +39,7 @@ export function webSession(profile: string) {
     const win = p && !p.win.isDestroyed() ? p.win : wc ? AppWindow.fromWebContents(wc) : null
     if (dl) dl.track(item, s, { profile, win, agent: !!p?.agent })
     else item.setSavePath(path.join(app.getPath("downloads"), `${Date.now()} ${path.basename(item.getFilename() || "download")}`))
-    if (p && !p.agent && wc && !shows(wc.getURL())) { if (p.tab) tell(p.win, { type: "close", tab: p.tab }); else p.downloaded = true }
+    if (p && !p.agent && !p.card && wc && !shows(wc.getURL())) { if (p.tab) tell(p.win, { type: "close", tab: p.tab }); else p.downloaded = true }
   })
   sessions.set(profile, s)
   void import("./sitepermissions.ts")

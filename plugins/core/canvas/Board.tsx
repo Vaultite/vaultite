@@ -5,7 +5,7 @@ import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, ArrowLeftRight, ArrowRight, ArrowUpRight,
   ClipboardPaste, Copy, CopyPlus, FilePlus2, FileText, Globe, Group as GroupIcon, ListOrdered, MonitorPlay, Presentation, ChevronLeft, Search, Columns3, Rows3, Maximize, Minus, MoveRight, Palette, Pencil, Plus, Scan, Scissors, StickyNote, Trash2, Type, Ungroup,
 } from "lucide-react"
-import { choose, cn, snippet, createFile, dropHighlightEmoji, fileMenu, isDesktop, menuBelow, newNoteFolder, openFile, openMenu, pluginSettings, useDropTarget, type FormatCtx, type MenuItem } from "@vaultite"
+import { choose, cn, snippet, createFile, dropHighlightEmoji, fileMenu, isDesktop, menuBelow, newNoteFolder, openFile, openMenu, pluginSettings, useDropTarget, openWebLink, type FormatCtx, type MenuItem } from "@vaultite"
 import { colorOf, COLLAPSED_H, hiddenIn, inside, newId, PRESET_NAMES, type CanvasDoc, type CanvasEdge, type CanvasNode, type Known, type Side } from "./codec"
 import { align, arrange, directionOf, duplicate, enlarge, nameFromText, remove, reverse, setDirection, ungroup, withContents, type Align, type Direction } from "./edit"
 import { anchor, bounds, DIRS, fitView, landingSide, connectionTarget, center, overlaps, placeFrom, resizeBox, SIDES, snapMove, within, zoomAbout, type Box, type Dir, type Guide, type Pt, type View } from "./geometry"
@@ -28,6 +28,8 @@ import { usable, usePages } from "./pages"
 import { useDrawn } from "./drawn"
 import { useCamera } from "./camera"
 import { useView, useWheel } from "./view"
+import { containerOf, holdsPage, PAGE } from "./beside"
+import { useWebCards, WebBoardContext } from "./webboard"
 
 const SNAP_PX = 6, K_ONE: CSSProperties & Record<"--k", number> = { "--k": 1 }
 
@@ -173,7 +175,17 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     idle.current = () => interactive && !editingRef.current && !dragRef.current
     return () => { idle.current = () => false }
   })
+  const showCard = (card: CanvasNode) => {
+    const { w, h } = size(), v = viewRef.current
+    const dx = Math.max(0, 24 - v.x - card.x * v.k) - Math.max(0, v.x + (card.x + card.width) * v.k - w + 24)
+    const dy = Math.max(0, 48 - v.y - card.y * v.k) - Math.max(0, v.y + (card.y + card.height) * v.k - h + 72)
+    if (dx || dy) animateTo({ ...v, x: v.x + dx, y: v.y + dy })
+  }
+  const alone = interactive && !hand && !drawing.tool && sel.size === 1 ? [...sel][0] : null
+  const web = useWebCards({ path, one: alone, store, editable, docRef, commit, follow, settle, select, show: (n) => showCard(n), focusBoard })
+  const isPage = (n: CanvasNode) => (web.native ? holdsPage(n) : pages.isLive(n))
   const browse = async (n: CanvasNode) => {
+    if (web.native) { if (!holdsPage(n)) commit(enlarge(docRef.current, n.id, PAGE)); select([n.id]); return }
     const card = () => docRef.current.nodes.find((x) => x.id === n.id && x.url === n.url)
     if (!await pages.show(n, () => idle.current() && !!card(), () => openNode(n))) return
     const now = card()!, big = usable(now)
@@ -187,6 +199,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   }
   function openNode(n: CanvasNode, newTab = false) {
     if (n.type === "file" && n.file) openFile(String(n.file), { newTab })
+    else if (n.type === "link" && web.native && isWeb(String(n.url))) openWebLink(String(n.url), { newTab, container: containerOf(n) === "" ? null : containerOf(n) })
     else if (n.type === "link" && n.url && /^https?:/i.test(String(n.url))) window.open(String(n.url), "_blank", "noopener,noreferrer")
   }
 
@@ -257,7 +270,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     onPick: (it) => onPick(/^[a-z][\w+.-]*:/i.test(it.id) ? it.id : `https://${it.id}`),
   })
   const addFile = (at?: Pt) => pickFile((p) => addFileAt(p, at ?? viewCentre()))
-  const addLinkAt = (url: string, c: Pt) => addNode({ type: "link", url, x: Math.round(c.x - 200), y: Math.round(c.y - 60), width: 400, height: 120 })
+  const addLinkAt = (url: string, c: Pt) => addNode({ type: "link", url, x: Math.round(c.x - web.size.width / 2), y: Math.round(c.y - web.size.height / 2), ...web.size })
   const addLink = (at?: Pt) => pickLink((url) => addLinkAt(url, at ?? viewCentre()))
   const addGroup = (at?: Pt) => {
     const chosen = docRef.current.nodes.filter((n) => sel.has(n.id))
@@ -275,7 +288,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       } },
       { label: "Note or file", icon: FileText, run: () => pickFile((f) => addFileAt(f, p, { id: from.id, side, anchor: a })) },
       { label: "Web page", icon: Globe, run: () => pickLink((url) => {
-        const { box: b, side: to } = placeFrom(p, a, 400, 120)
+        const { box: b, side: to } = placeFrom(p, a, web.size.width, web.size.height)
         addNode({ type: "link", url, ...b }, { from: { id: from.id, side, toSide: to } })
       }) },
     ])
@@ -354,7 +367,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const insertTools = { text: addCard, group: addGroup, link: addLink, file: addFile }
   useDropTarget<Placement>(dropId, (item, x, y, el) => {
     if (!canDrop || item.folder || item.path === path || !el || !box.current?.contains(el) || el.closest("[data-canvas-toolbar]")) return null
-    const hit = placement(item, toWorld(x, y))
+    const hit = placement(item, toWorld(x, y), web.size)
     if (!hit) return null
     const { dx, dy } = snapMove(hit.box, othersThan(new Set()), { grid: snapToGrid, objects: snapToObjects, tol: SNAP_PX / viewRef.current.k })
     hit.box.x += dx
@@ -454,10 +467,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
         const p = { x: a.x + 80 * delta[0], y: a.y + 80 * delta[1] }
         const next = placeFrom(p, a, 250, 60)
         const card = addNode({ type: "text", text: "", ...next.box }, { edit: true, from: { id: from.id, side: d.side, toSide: next.side } })
-        const { w, h } = size(), v = viewRef.current
-        const dx = Math.max(0, 24 - v.x - card.x * v.k) - Math.max(0, v.x + (card.x + card.width) * v.k - w + 24)
-        const dy = Math.max(0, 48 - v.y - card.y * v.k) - Math.max(0, v.y + (card.y + card.height) * v.k - h + 72)
-        if (dx || dy) animateTo({ ...v, x: v.x + dx, y: v.y + dy })
+        showCard(card)
       } else if (Math.hypot(d.to.x - a.x, d.to.y - a.y) * viewRef.current.k > 30) connectInto(from, d.side, d.to, { x: e.clientX, y: e.clientY })
     }
   }
@@ -624,7 +634,8 @@ export default function Board({ store, text, editable, onChange, place, path }: 
     const n = docRef.current.nodes.find((x) => x.id === id)
     if (!n || isInk(n)) return
     if (n.type === "group") { if (editable) addCard(p); return }
-    if (pages.isLive(n)) return
+    if (isPage(n)) return
+    if (web.native && editable && n.type === "link" && isWeb(String(n.url))) return void browse(n)
     if (editable && (n.type === "text" || isNote(n))) beginEdit(n)
     else openNode(n, e.metaKey || e.ctrlKey)
     return
@@ -690,6 +701,13 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   }
   const onKeyUp = (e: KeyboardEvent) => { if (e.key === " ") setSpacePan(false) }
 
+  const linkItems = (n: CanvasNode): MenuItem[] => {
+    const browsable = isWeb(String(n.url)) && (web.native ? editable && !isPage(n) : true)
+    const here: MenuItem = isPage(n) ? { label: "Back to preview", icon: MonitorPlay, run: () => closePage(n.id) } : { label: "Browse here", icon: MonitorPlay, run: () => browse(n) }
+    return [...(browsable ? [here] : []),
+      { label: web.native ? "Open as tab" : "Open in browser", icon: ArrowUpRight, run: () => openNode(n) },
+      { label: "Copy address", icon: Copy, run: () => { void navigator.clipboard.writeText(String(n.url ?? "")) } }]
+  }
   const singleMenu = (n: CanvasNode, items: MenuItem[]) => {
     if (editable && (n.type === "text" || isNote(n))) items.push({ label: "Edit", icon: Pencil, run: () => beginEdit(n) })
     if (editable && n.type === "group") items.push({ label: "Rename", icon: Type, run: () => setEditing({ kind: "label", id: n.id }) })
@@ -697,11 +715,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       items.push({ label: "Open", icon: ArrowUpRight, run: () => openNode(n) })
       items.push({ label: "Open in new tab", run: () => openNode(n, true) })
     }
-    if (n.type === "link") {
-      if (isWeb(String(n.url))) items.push(pages.isLive(n) ? { label: "Back to preview", icon: MonitorPlay, run: () => closePage(n.id) } : { label: "Browse here", icon: MonitorPlay, run: () => browse(n) })
-      items.push({ label: "Open in browser", icon: ArrowUpRight, run: () => openNode(n) })
-      items.push({ label: "Copy address", icon: Copy, run: () => { void navigator.clipboard.writeText(String(n.url ?? "")) } })
-    }
+    if (n.type === "link") items.push(...linkItems(n))
     if (editable && n.type === "text") items.push({ label: "Convert to file", icon: FilePlus2, run: () => convertToFile(n) })
   }
   const nodeMenu = (n: CanvasNode): MenuItem[] => {
@@ -783,16 +797,17 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const one = sel.size === 1 ? doc.nodes.find((n) => sel.has(n.id)) : undefined
 
   const drawn = (n: CanvasNode | undefined) => (n?.collapsed === true ? { ...n, height: COLLAPSED_H } : n)
-  const shown = (n: CanvasNode) => !!win && !hidden.has(n.id) && (overlaps(n, win) || sel.has(n.id) || editing?.id === n.id || pages.isLive(n) || (!!group && inside(n, group)))
+  const shown = (n: CanvasNode) => !!win && !hidden.has(n.id) && (overlaps(n, win) || sel.has(n.id) || editing?.id === n.id || pages.isLive(n) || web.stays(n) || (!!group && inside(n, group)))
   const groups = scene.nodes.filter((n) => n.type === "group" && shown(n))
   const cards = scene.nodes.filter((n) => n.type !== "group" && !isInk(n) && shown(n))
   const strokes = scene.nodes.filter(isInk).filter(shown)
   const ready = useDrawn(cards, win)
+  useEffect(() => web.met(cards))
   const dim = (n: CanvasNode) => !!group && n.id !== group.id && !inside(n, group)
   const aside = hand || !!drawing.tool
   const handles = editable && interactive && !aside && (!drag || drag.kind === "move" || drag.kind === "pan")
   const movingEdge = drag?.kind === "end" ? drag.edge : null
-  const browseOnly = !editable && one?.type === "link" && isWeb(String(one.url)) && !pages.isLive(one)
+  const browseOnly = !editable && one?.type === "link" && isWeb(String(one.url)) && !isPage(one) && !web.native
   const toolbarOn = (editable || browseOnly) && interactive && !aside && !list && !drag && !editing && (sel.size > 0 || !!selEdge)
   const colour = selEdge ? doc.edges.find(e => e.id === selEdge)?.color : doc.nodes.find(n => sel.has(n.id))?.color
   const chooseColour = (c: string | null) => { recolour(c); setColours(false); focusBoard() }
@@ -848,7 +863,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       style={K_ONE}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => { if (!drawing.cancel(e.pointerId)) cancelDrag() }} onDoubleClick={onDouble} onKeyDown={onKey} onKeyUp={onKeyUp}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget)) setSpacePan(false) }}
-      onContextMenu={onContext} onDragOver={onDragOver} onDrop={onDrop}>
+      onContextMenu={onContext} onClickCapture={web.linkClicked} onDragOver={onDragOver} onDrop={onDrop}>
       <div ref={stage} inert={!!group} className={cn("absolute top-0 left-0 origin-top-left", aside && "pointer-events-none")} data-canvas-stage>
         {groups.map((n) => (
           <Group key={n.id} node={n} selected={sel.has(n.id)} editingLabel={editing?.kind === "label" && editing.id === n.id} dim={dim(n)}
@@ -892,12 +907,14 @@ export default function Board({ store, text, editable, onChange, place, path }: 
               onDone={(t) => { setEditing(null); focusBoard(); if (t !== String(p.e.label ?? "")) setLabel(p.e.id, t) }} />
           </div>
         })()}
+        <WebBoardContext.Provider value={web.board}>
         {cards.map((n) => (
           <Card key={n.id} node={!editable && pages.isLive(n) ? usable(n) : n} browsing={pages.isLive(n)} framed={framed} ready={ready.has(n.id) || sel.has(n.id)}
             moving={movingCard(drag, n.id)} store={store} canvas={path} selected={sel.has(n.id)} editing={(editing?.kind === "text" || editing?.kind === "file") && editing.id === n.id}
             dim={dim(n)} lite={embed} editable={editable} target={(drag?.kind === "connect" || drag?.kind === "end") && drag.over === n.id}
             handles={handles && !movingCard(drag, n.id)} resizable={handles && one?.id === n.id && editing?.id !== n.id} on={events} />
         ))}
+        </WebBoardContext.Provider>
         <InkLayer ref={inkLayer} strokes={strokes} selected={sel} moving={(id) => movingCard(drag, id)} dim={dim} interactive={interactive && !aside} />
         {canDrop && <DropPreview id={dropId} />}
         {selEdge && editable && interactive && !drag && !aside && (() => {
@@ -931,7 +948,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
             <Tool icon={Trash2} label="Delete" onClick={removeSelected} />
           </> : <>
             {one && (one.type === "text" || isNote(one)) && <Tool icon={Pencil} label="Edit" onClick={() => beginEdit(one)} />}
-            {one?.type === "link" && isWeb(String(one.url)) && !pages.isLive(one) && <Tool icon={MonitorPlay} label="Browse here" onClick={() => browse(one)} />}
+            {one?.type === "link" && isWeb(String(one.url)) && !isPage(one) && <Tool icon={MonitorPlay} label="Browse here" onClick={() => browse(one)} />}
             {one?.type === "group" && play.some(s => s.node.id === one.id) && <Tool icon={Presentation} label="Present from here" onClick={() => startShow(one.id)} />}
             {one && (one.type === "file" || one.type === "link") && <Tool icon={ArrowUpRight} label="Open" onClick={(e) => openNode(one, e.metaKey || e.ctrlKey)} />}
             <Tool icon={Palette} label="Colour" onClick={() => { setColours(true); focusBoard() }} swatch={colorOf(colour)} />

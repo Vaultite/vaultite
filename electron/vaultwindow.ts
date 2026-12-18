@@ -57,7 +57,7 @@ export async function openVault(p: string, file?: string) {
     // (the system's blur shows only through a transparent window)
     ...(clear ? { transparent: true, backgroundColor: "#00000000" } : { backgroundColor: background() }),
     // bypassHeatCheck: V8 caches compiled scripts on the first launch, not the third.
-    webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, spellcheck: true, v8CacheOptions: "bypassHeatCheck" },
+    webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, spellcheck: true, v8CacheOptions: "bypassHeatCheck", webviewTag: true },
   })
   if (MAC && v.lightsOff) setLights(win, null)
   function show() { if (win.isDestroyed()) return; if (v.maximized) win.maximize(); win.show() }

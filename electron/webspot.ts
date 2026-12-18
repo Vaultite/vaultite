@@ -11,6 +11,7 @@ const PARKED = { x: -40000, y: 0, width: 1280, height: 800 }
 /** Its spot now (read again after a `move`, which narrowing doesn't see). */
 const spotOf = (p: Page): Spot => p.spot
 export function move(p: Page, e: SpotEvent) {
+  if (p.card) return
   if (e.type !== "hide" && p.view.webContents.isDestroyed()) return
   const r = spotStep(p.spot, e)
   p.spot = r.to
@@ -89,6 +90,7 @@ async function drawing(p: Page) {
   else p.drew = Date.now()
 }
 export function docCameIn(p: Page) {
+  if (p.card) return
   p.drew = undefined
   p.drewOwnPage = false
   if (shown(p.spot) && p.view.getVisible() && !p.win.isDestroyed() && p.win.isFocused()) return

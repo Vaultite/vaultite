@@ -26,9 +26,9 @@ export type EnginePage = { id: number; wc: WebContents; profile: string; win: En
   url: string
   hide: () => void
   visible: () => boolean
-  /** Into a window of its own to watch it in (`fullScreen`: on a Space of its own), or back in its tab. */
   player: (on: boolean, fullScreen: boolean) => void
   tab: () => string
+  card: boolean
   opener?: number
   /** Give it to the app's tab `tab` (opened as a tab), or to the background ("": an agent's, with no tab). */
   own: (tab: string) => void
@@ -56,7 +56,6 @@ export function eachSession(fn: SessionSetup) {
   sessionSetups.push(fn)
   for (const [profile, s] of made) run(() => fn(s, profile))
 }
-/** `fn` runs for each page as it's made, the open ones included. */
 export function eachPage(fn: PageSetup) {
   pageSetups.push(fn)
   for (const p of pages.values()) run(() => fn(p))
@@ -82,8 +81,6 @@ export function engineFlush(ms = 2000): Promise<void> {
 /** A profile's session is set up: what features do as it's made (its session cookies set again) is done, so its pages'
  *  first requests have it (web.ts awaits it before a page opens, or reading its cookies). */
 export const sessionReady = (profile: string) => ready.get(profile) ?? Promise.resolve()
-
-// ---------- requests: Electron takes one webRequest listener per event and session, so the engine holds them ----------
 
 export type RequestEvent = "onBeforeRequest" | "onBeforeSendHeaders" | "onSendHeaders" | "onHeadersReceived" | "onResponseStarted"
   | "onBeforeRedirect" | "onCompleted" | "onErrorOccurred"
@@ -216,11 +213,12 @@ export const guardPictures = (fn: (profile: string) => boolean) => { shy.push(fn
 export const mayPicture = (profile: string) => shy.every((g) => g(profile))
 
 const openers: ((url: string) => boolean)[] = []
-/** Addresses besides the web's that a page may show (an extension's own pages): `fn` says which. */
 export function opens(fn: (url: string) => boolean) { openers.push(fn) }
 export const engineOpens = (url: string) => openers.some((fn) => { try { return fn(url) } catch { return false } })
 
 export const allPages = () => [...pages.values()]
+/** The pages agents and other devices may reach: a canvas card's is the user's alone. */
+export const tabPages = () => allPages().filter((p) => !p.card)
 
 const canvases: ((id: number) => string | null)[] = []
 /** `fn` says the colour under page `id` once it painted, what shows where the page paints nothing (null: no say). */

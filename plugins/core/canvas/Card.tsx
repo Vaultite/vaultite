@@ -4,7 +4,8 @@ import { cn, FileEditor, FileEmbed, gone, Markdown, NoteEditor, rawUrl, readFile
 import { colorOf, COLLAPSED_H, styleOf, type CanvasNode } from "./codec"
 import { SIDES, DIRS, anchor, type Dir } from "./geometry"
 import { fileName, isDrawing, isImage, isNotePath, px, tint } from "./look"
-import { LinkCard, LivePage } from "./LinkCard"
+import { LinkCard } from "./LinkCard"
+import { WebNode } from "./WebNode"
 import { FileName } from "./FileName"
 import { frameOf } from "./frame"
 
@@ -80,7 +81,7 @@ const Content = memo(function Content({ node: n, store, canvas, browsing, select
       : isImage(file) ? <img src={rawUrl(file)} alt={fileName(file)} decoding="async" className="block size-full object-contain" draggable={false} />
       : store ? <div className="size-full" data-no-drag={selected && !isDrawing(file) ? "" : undefined}><FileEmbed store={store} path={file} from={canvas} fill /></div> : <NameOnly path={file} />
   } else if (n.type === "link") {
-    inner = browsing ? <LivePage url={String(n.url)} active={selected} close={() => on.current.closePage(n.id)} /> : <LinkCard url={String(n.url ?? "")} width={n.width} height={n.height} />
+    inner = lite ? <LinkCard url={String(n.url ?? "")} width={n.width} height={n.height} /> : <WebNode node={n} browsing={browsing} selected={selected} close={() => on.current.closePage(n.id)} />
   } else {
     inner = <div className="p-3 text-[13px] text-muted-foreground">A {n.type} card</div>
   }

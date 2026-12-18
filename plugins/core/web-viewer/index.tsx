@@ -8,6 +8,8 @@ import { framedSite } from "./framed"
 import { painted } from "./layers"
 import { DesktopSettings } from "./DesktopSettings"
 import { manageContainers, sitesPanelMenu } from "./sitespanel"
+import { inCard, watchCards } from "./cardevents"
+import { LazyCard } from "./LazyCard"
 import { LazySitesPanel, LazySitesView } from "./LazySites"
 import { extensionPageName, extensionsChanged, hasExtensions, popupChanged, setExtensionsOpener } from "./extstate"
 import { liveTitle } from "./livetitles"
@@ -185,6 +187,7 @@ function Background() {
     return () => { off(); clearTimeout(timer) }
   }, [])
   useEffect(readDownloads, [])
+  useEffect(watchCards, [])
   useEffect(() => { void engine("agents:pages").then((l) => { if (Array.isArray(l)) setAgentPages(l) }, () => {}) }, [])
   useEffect(() => webPages?.on((m) => {
     if (m.type === "state") { stateCame(m.id, m.state); googleSeen(m.id, m.state.url) }
@@ -234,6 +237,7 @@ function Background() {
 
 
 export default definePlugin({
+  webCard: (props) => <LazyCard {...props} />,
   containers: () => containers().map(({ id, name, color, icon }) => ({ id, name, color, icon })),
   views: {
     web: {
@@ -366,7 +370,7 @@ export default definePlugin({
     { id: "web:edit-style", name: "Edit this site's style", when: () => !!webPages?.engine && !!hostOf(focusedPage()?.url() ?? ""),
       run: () => focusedPage()?.editStyle(), icon: Paintbrush },
     { id: "web:player", name: "Open current web page as player", nameWhenOn: "Bring current web page back from player", keys: ["Mod+Alt+P"], icon: MonitorPlay,
-      when: () => !!webPages?.player && /^https?:\/\//i.test(focusedPage()?.url() ?? ""), on: () => !!focusedPage()?.inPlayer(),
+      when: () => !!webPages?.player && !inCard(focusedPageId()) && /^https?:\/\//i.test(focusedPage()?.url() ?? ""), on: () => !!focusedPage()?.inPlayer(),
       run: () => setPlayer(focusedPageId(), !focusedPage()?.inPlayer()) },
     { id: "web:bookmark", name: "Bookmark current web page", on: () => { const u = focusedPage()?.url(); return !!u && !!getStore()?.bookmarks?.some((b) => b.url === u) }, nameWhenOn: "Edit bookmark of current web page", keys: ["Mod+D"], when: () => !!focusedPage(), run: bookmarkPage, icon: Bookmark },
     { id: "web:reload", name: "Reload current web page", keys: ["Mod+R"], when: onWebTab, run: () => onPage("reload"), icon: RotateCw },

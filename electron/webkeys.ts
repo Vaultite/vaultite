@@ -25,6 +25,7 @@ ipcMain.on("vaultite:web:key", (e, k: { key?: unknown; code?: unknown; meta?: un
   const key = { key: k.key, code: k.code, meta: k.meta === true, ctrl: k.ctrl === true, alt: k.alt === true, shift: k.shift === true }
   if (BROWSER_KEYS.has(stepOf({ ...key, control: key.ctrl }))) tell(p.win, { type: "key", id: p.id, ...key })
 })
+ipcMain.on("vaultite:web:escape", (e) => { const p = pageOf(e.sender); if (p?.card && !p.full) tell(p.win, { type: "leave", id: p.id }) })
 ipcMain.on("vaultite:web:typed", (e, on) => {
   const p = pageOf(e.sender), key = `${e.processId}:${e.frameId}`
   if (!p || (p.typed.get(key) ?? false) === (on === true)) return
@@ -33,4 +34,8 @@ ipcMain.on("vaultite:web:typed", (e, on) => {
 })
 // A press in one of its frames from another site, whose input events never reach the page's (web-preload.cjs).
 ipcMain.on("vaultite:web:input", (e) => { const p = pageOf(e.sender); if (p) p.input = Date.now() })
-ipcMain.on("vaultite:web:nav", (e, dir) => { const p = pageOf(e.sender); if (p && !p.agent && !p.player) tell(p.win, { type: "nav", id: p.id, dir: dir < 0 ? -1 : 1 }) })
+ipcMain.on("vaultite:web:nav", (e, dir) => {
+  const p = pageOf(e.sender), h = e.sender.navigationHistory
+  if (p?.card) return dir < 0 ? h.canGoBack() && h.goBack() : h.canGoForward() && h.goForward()
+  if (p && !p.agent && !p.player) tell(p.win, { type: "nav", id: p.id, dir: dir < 0 ? -1 : 1 })
+})

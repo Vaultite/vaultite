@@ -107,7 +107,7 @@
   front in front, and closing it gives that app its keyboard back.
 - The Browser's pages: web.ts only re-exports its parts (web*.ts), layered with no import cycle: base (the pages,
   `tell`), keys, paint, permissions, session, icons, accounts, logins, stack, spot, player, life, go, menus, page (`make`,
-  one page's listeners), handlers (the app's calls), each importing only those before it.
+  one page's listeners), card (pages in a canvas's cards), handlers (the app's calls), each importing only those before it.
 - Every window is an `AppWindow` (appwindow.ts): a BaseWindow whose page is a view, so it can go over the Browser's
   pages (webstack.ts `raise`); a BrowserWindow's own page is always under its views. Pop-outs are adopted into one.
 - A page's sized popup (a sign-in, a call's video) is a window of its own (popup.ts), never its opener window's child:
