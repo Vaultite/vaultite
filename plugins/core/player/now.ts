@@ -7,6 +7,7 @@ import { steady } from "./steady"
 export type MediaEl = HTMLElement & Pick<HTMLMediaElement, "src" | "currentSrc" | "currentTime" | "duration" | "paused" | "ended" | "readyState" | "playbackRate" | "controls" | "preload" | "seeking" | "play" | "pause" | "load"> & {
   readonly error: { readonly code: number; readonly message: string } | null
   readonly textTracks: ArrayLike<TextTrack>
+  webkitEnterFullscreen?: () => void
   webkitPresentationMode?: string
   webkitSetPresentationMode?: (mode: string) => void
   webkitShowPlaybackTargetPicker?: () => void

@@ -14,7 +14,7 @@ if (!top.length || !folder) { console.error("the vault needs a top-level note an
 const [moved] = top
 
 const page = watch(await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }))
-const { touch } = await fingers(page)
+const { touch, cdp } = await fingers(page)
 // (once it's laid out: a row the tree is redrawing has no box for a moment)
 const mid = async (sel) => {
   const b = await until(() => page.locator(sel).first().boundingBox({ timeout: 2000 }), 10000)
@@ -52,6 +52,17 @@ await gesture(await mid(row(moved)), { ms: 700 })
 check("held and lifted: the row's menu opens", await menus() === 1, await menus())
 check("held and lifted: nothing is dragged", await page.locator("[data-drag-ghost]").count() === 0)
 await page.keyboard.press("Escape"); await wait(200)
+
+const start = await mid(row(moved)), target = await mid(row(folder))
+await touch("touchStart", start.x, start.y)
+await page.locator("[role=menu]").waitFor()
+await touch("touchMove", start.x, start.y - 24)
+await page.locator("[data-drag-ghost]").waitFor()
+await touch("touchMove", target.x, target.y)
+await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...target, id: 0 }, { x: target.x + 24, y: target.y, id: 1 }] })
+check("a second finger cancels the drag immediately", !!await until(async () => !(await page.locator("[data-drag-ghost], html[data-dragging]").count())))
+await touch("touchEnd")
+check("the file stayed put", existsSync(path.join(VAULT, moved)) && !existsSync(path.join(VAULT, folder, moved)))
 
 // Held, then moved onto a folder: dragged there.
 let seen = {}

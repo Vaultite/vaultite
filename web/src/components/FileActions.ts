@@ -154,7 +154,6 @@ async function deleteForGood(path: string) {
 export const remove = (path: string) => (path === ".trash" || inTrash(path) ? deleteForGood(path) : trash(path))
 
 type PluginGroups = { navigate: MenuItem[]; share: MenuItem[]; more: MenuItem[]; away: MenuItem[]; rest: MenuItem[][] }
-export const noGroups: PluginGroups = { navigate: [], share: [], more: [], away: [], rest: [] }
 
 /** Plugins' `fileMenu` items (a folder's: `folderMenu`) for the plugins that are on (but `skip`: a plugin's own menu), by
  *  `section`: navigate, share (in sight even in a tab's short menu), more, away (with Delete), then the rest a group each. */
@@ -179,6 +178,12 @@ export function pluginFileGroups(path: string, skip?: string, folder = false): P
 export const moreItem = (items: MenuItem[]): MenuItem[] =>
   items.length > 1 ? [{ label: t("More"), icon: Ellipsis, run: () => {}, items: [...items].sort((x, y) => x.label.localeCompare(y.label)) }] : items
 
+function tabActions(phone: boolean, plug: PluginGroups, primary: MenuItem[], change: MenuItem[], del: MenuItem[], top: MenuItem[][] = []) {
+  const more = grouped([change, plug.navigate, ...(phone ? [] : plug.rest), plug.more, [...plug.away, ...del]])
+  const extra = more.length ? [{ label: phone ? t("More") : t("More file actions"), icon: Ellipsis, run: () => {}, items: more }] : []
+  return grouped([...top, ...(phone ? plug.rest : []), plug.share, [...primary, ...extra]])
+}
+
 /** A vault file's menu wherever it's shown: `top` (what's about where it is), change it, the plugins' groups, its path,
  *  Archive and Delete. `inside`: shown in something else (an embed, a card), so no Duplicate and Delete names what goes. */
 export function fileMenu(file: string, opts: { rename?: () => void; phone?: boolean; short?: boolean; top?: MenuItem[][]; inside?: boolean } = {}): MenuItem[] {
@@ -191,9 +196,9 @@ export function fileMenu(file: string, opts: { rename?: () => void; phone?: bool
   const del: MenuItem[] = !isProtected(file) ? [{ label: delLabel, icon: Trash2, danger: true, run: () => remove(file) }] : []
   const change: MenuItem[] = locked ? [] : [{ label: t("Move file to…"), icon: FileInput, run: () => askMove(file) }, ...(opts.inside ? [] : [duplicateItem(file)])]
   if (opts.short) {
-    const more = grouped([change, plug.navigate, ...plug.rest, plug.more, [...plug.away, ...del]])
-    return grouped([...(opts.top ?? []), plug.share, [...(locked ? [] : [rename]), copyPathItem(file), ...reveal, ...revealItem(file),
-      ...(more.length ? [{ label: t("More file actions"), icon: Ellipsis, run: () => {}, items: more }] : [])]])
+    if (opts.phone) return tabActions(true, plug, [copyPathItem(file)], locked ? [] : [...iconItem(file), ...change], del, opts.top)
+    const primary = [...(locked ? [] : [rename]), copyPathItem(file), ...reveal, ...revealItem(file)]
+    return tabActions(false, plug, primary, change, del, opts.top)
   }
   return grouped([
     ...(opts.top ?? []),

@@ -368,6 +368,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
     const el = ref.current
     if (!el) return
     const r = el.getBoundingClientRect()
+    if (drill) el.scrollTop = 0
     let x: number, y: number
     if (beside) {
       x = beside.right + r.width + 8 <= innerWidth ? beside.right - 2 : beside.left - r.width + 2
@@ -379,7 +380,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
       if (f !== undefined && (up ? y < 8 && f + r.height <= innerHeight - 8 : y + r.height > innerHeight - 8 && f - r.height >= 8)) y = up ? f : f - r.height
     }
     setPos({ x: Math.max(8, Math.min(x, innerWidth - r.width - 8)), y: Math.max(8, Math.min(y, innerHeight - r.height - 8)) })
-  }, [at, up, beside, items, trail])
+  }, [at, up, beside, items, trail, drill])
   // After placing: a visibility:hidden list can't take focus.
   const placed = pos !== null
   useLayoutEffect(() => {
@@ -448,7 +449,7 @@ function MenuList({ items, at, up, beside, again, focus, onBack, onHover }: {
         detailed && "w-80 max-h-[min(32rem,100dvh-1rem)] p-1.5")}>
       {parent && (
         <button type="button" onClick={back}
-          className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 text-left text-[17px] font-medium whitespace-nowrap text-muted-foreground hover:bg-foreground/[0.07] focus-visible:bg-foreground/[0.07] focus-visible:outline-none">
+          className="sticky -top-1 z-10 flex h-11 w-full cursor-pointer items-center gap-3 rounded-control bg-popover px-3 text-left text-[17px] font-medium whitespace-nowrap text-muted-foreground hover:bg-foreground/[0.07] focus-visible:bg-foreground/[0.07] focus-visible:outline-none">
           <ChevronLeft className={icon} strokeWidth={2} />
           <span className="min-w-0 flex-1 truncate">{parent.label}</span>
         </button>

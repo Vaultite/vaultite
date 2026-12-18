@@ -1,5 +1,5 @@
-// Player: a time in a note plays its video from there, the mini player, the queue, captions and speed, desktop and
-// 390px. Needs ffmpeg. Writes Qa player/ and files in Attachments/: throwaway only.
+// Paths: plugins/core/player/Player.tsx, plugins/core/player/now.ts
+// Phone and desktop playback. Needs ffmpeg. Writes Qa player/ and files in Attachments/: throwaway only.
 //   node web/qa/player.mjs <base url> <vault path> [out dir]
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
@@ -37,6 +37,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(`${label}: and is lit`, (await page.locator(".cm-timestamp-now").allInnerTexts()).includes("1:15"))
   check(`${label}: captions and speed under the video`, await page.getByRole("button", { name: "Captions" }).count() === 1 && await page.getByRole("button", { name: /^Speed/ }).count() === 1)
 
+  if (label === "phone") {
+    const video = page.locator("[data-player-for]").first()
+    const full = page.getByRole("button", { name: "Full screen", exact: true })
+    await full.tap()
+    check("phone: full screen presents the playing video", !!await until(() => video.evaluate((v) => document.fullscreenElement === v && !v.paused)))
+    await page.evaluate(() => document.exitFullscreen())
+    check("phone: back in the note, the same video keeps playing", !!await until(() => video.evaluate((v, t) => !document.fullscreenElement && !v.paused && v.currentTime > t, a.t)))
+    await page.setViewportSize({ width: 320, height: 568 })
+    check("320px: video controls fit", await full.evaluate((b) => b.offsetWidth >= 44 && b.getBoundingClientRect().right <= innerWidth && b.parentElement.scrollWidth <= b.parentElement.clientWidth))
+    await page.setViewportSize(viewport)
+  }
   await page.goto(`${B}#file/${enc(OTHER)}`); await ui.idle()
   const b = await until(async () => { const v = await el(); return v?.mini && v.t > a.t ? v : null }, 5000) ?? await el()
   check(`${label}: elsewhere it keeps playing, in the mini player`, b && !b.paused && b.mini && b.t > a.t, b)

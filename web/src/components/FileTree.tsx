@@ -28,7 +28,7 @@ import { fileIcons, fileMarks, fileViewFor, formatFor, onPluginsChanged, pluginN
 import { showPanel } from "@/core/sidebarmode"
 import { getPrefs, setPrefs, usePrefs, type FileSort } from "@/core/prefs"
 import { commandItems, menuBelow, openMenu, replaceMenu, type MenuItem } from "@/components/ContextMenu"
-import { changeIcon, copyPathItem, duplicate, duplicateItem, filesMenu, grouped, iconChangeable, moreItem, noGroups, openFolderItem, openItem, pluginFileGroups, remove, removeMany, renameItem, revealItem, topmost } from "@/components/FileActions"
+import { changeIcon, copyPathItem, duplicate, duplicateItem, filesMenu, grouped, iconChangeable, moreItem, openFolderItem, openItem, pluginFileGroups, remove, removeMany, renameItem, revealItem, topmost } from "@/components/FileActions"
 import { registerCommands } from "@/core/commands"
 import { currentRow } from "@/core/keylist"
 import { pickFolder } from "@/components/FolderPicker"
@@ -408,6 +408,17 @@ type FileTreeFiles = Store["files"]
 const openHiddenIn = (ws: Workspace, hidden: boolean) => hidden ? "" : [...new Set(allPanes(ws).flatMap((p) => tabPath(p.to) ?? [])
   .filter((f) => isHidden(f) && !archives(f)))].sort().join("\n")
 
+function treeActions(n: Node, open: MenuItem[], create: MenuItem[], change: MenuItem[], del: MenuItem[]) {
+  if (!n.path) return grouped([create, treeShownItems()])
+  const plug = pluginFileGroups(n.path, undefined, n.folder)
+  const copy = copyPathItem(n.path, { folder: n.folder })
+  if (isDesktop()) return grouped([open, create, change, plug.navigate, plug.share, ...plug.rest,
+    [copy, ...revealItem(n.path), ...moreItem(plug.more)], [...plug.away, ...del]])
+  const extra = grouped([n.folder ? [] : create, plug.navigate, ...plug.rest, plug.more, plug.away])
+  const more = extra.length ? [{ label: t("More"), icon: Ellipsis, run: () => {}, items: extra }] : []
+  return grouped([open, n.folder ? create : [], change, plug.share, [copy, ...more], del])
+}
+
 export const FileTree = memo(function FileTree({ store, active, compact = true, header = true, title, pane, scroll = false, revealScroll = true, className, folder }: {
   store: Store
   /** Only what's in this folder, a level in, its folders opened apart from the tree's (a pinned folder, open in place:
@@ -508,28 +519,18 @@ export const FileTree = memo(function FileTree({ store, active, compact = true, 
     }
     const locked = !n.path || isProtected(n.path)
     const kinds = pluginNewFiles(getPrefs().disabled).map((nf): MenuItem => ({ label: nf.label, icon: nf.icon, run: () => newOf(nf, here).catch((e) => notifyError(e, t("Couldn't make it"))) }))
-    const plug = n.path ? pluginFileGroups(n.path, undefined, n.folder) : noGroups
-    return grouped([
-      file ? [
-        openItem(() => openFile(n.path, { newTab: true, pane }), compact ? () => openInSplit(fileTarget(n.path), "right") : undefined),
-      ] : n.path ? [openFolderItem(n.path, { pane })] : [],
-      [
-        { label: t("New note"), icon: FilePlus, run: () => newNote(here),
-          ...(kinds.length ? { split: true, items: [{ label: t("Note"), icon: FilePlus, run: () => newNote(here) }, ...kinds.map((k) => ({ ...k, label: kindName(k.label) }))] } : {}) },
-        { label: t("New folder"), icon: FolderPlus, run: () => newFolder(here) },
-      ],
-      locked ? [] : [
-        renameItem(n.path, () => setRenaming(n.path)),
-        { label: n.folder ? t("Move folder to…") : t("Move file to…"), icon: n.folder ? FolderInput : FileInput, run: () => askMove(n.path) },
-        ...(file ? [duplicateItem(n.path)] : []),
-      ],
-      plug.navigate,
-      plug.share,
-      ...plug.rest,
-      [...(n.path ? [copyPathItem(n.path, { folder: n.folder }), ...revealItem(n.path)] : []), ...moreItem(plug.more)],
-      [...plug.away, ...(locked ? [] : [{ label: t("Delete"), icon: Trash2, run: () => remove(n.path), danger: true }])],
-      n.path ? [] : treeShownItems(),
-    ])
+    const create: MenuItem[] = [
+      { label: t("New note"), icon: FilePlus, run: () => newNote(here),
+        ...(kinds.length ? { split: true, items: [{ label: t("Note"), icon: FilePlus, run: () => newNote(here) }, ...kinds.map((k) => ({ ...k, label: kindName(k.label) }))] } : {}) },
+      { label: t("New folder"), icon: FolderPlus, run: () => newFolder(here) },
+    ]
+    const open = file ? openItem(() => openFile(n.path, { newTab: true, pane }),
+      compact && isDesktop() ? () => openInSplit(fileTarget(n.path), "right") : undefined) : openFolderItem(n.path, { pane })
+    return treeActions(n, [open], create, locked ? [] : [
+      renameItem(n.path, () => setRenaming(n.path)),
+      { label: n.folder ? t("Move folder to…") : t("Move file to…"), icon: n.folder ? FolderInput : FileInput, run: () => askMove(n.path) },
+      ...(file ? [duplicateItem(n.path)] : []),
+    ], locked ? [] : [{ label: t("Delete"), icon: Trash2, run: () => remove(n.path), danger: true }])
   }
   useSelectable(SELECT, { menu: (keys) => filesMenu(keys, { newTab: (p) => openFile(p, { newTab: true, pane }) }), noun: ["item", "items"] })
   const onMenu = (e: MouseEvent, n: Node, below = false) => {

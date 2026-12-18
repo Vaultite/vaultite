@@ -8,6 +8,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - Claude Code chat reliably explains the 5 MB limit when a picture is too large.
 
+- On phones, search and create notes from the sidebar, find common actions in shorter menus, and open a video in full screen. Editing keys stay visible as the keyboard moves. A second finger cancels a drag.
+
 - With Excalidraw on, File → New drawing opens a standalone drawing in the desktop app. The file tree’s New note submenu now picks up file types from plugins that finish loading while it’s open.
 
 - New web tabs have a search field centered in their pane. On a site, the address opens in the same palette as Quick Switcher and stays put as suggestions appear. Bookmark and download menus are more compact.

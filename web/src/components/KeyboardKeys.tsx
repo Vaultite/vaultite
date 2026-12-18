@@ -3,7 +3,6 @@ import { createPortal } from "react-dom"
 import { KeyBar } from "@/components/KeyBar"
 import { keysFor, typesText, useKeysGiven, useVisibleArea } from "@/core/keyboard"
 import { phoneOs } from "@/core/phoneapp"
-import { cn } from "@/lib/utils"
 
 const appHidesIosBar = phoneOs === "ios"
 
@@ -35,8 +34,8 @@ export function KeyboardKeys() {
   if (!shown || !field || !area) return null
   const row = given ?? { label: "Keyboard keys", keys: () => [], scroll: false }
   return createPortal(
-    <div className={cn("fixed inset-x-0 z-[55] -translate-y-full transition-opacity duration-(--motion-fast)", area.moving && "opacity-0")}
-      style={{ top: area.top + area.height }} data-keyboard-keys>
+    <div className="fixed inset-x-0 top-0 z-[55] will-change-transform"
+      style={{ transform: `translateY(calc(${area.top + area.height}px - 100%))` }} data-keyboard-keys>
       <KeyBar label={row.label} scroll={row.scroll} keys={row.keys()} hide={() => field.blur()} />
     </div>,
     field.closest<HTMLElement>("dialog[open]") ?? document.body,
