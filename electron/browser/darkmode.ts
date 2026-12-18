@@ -66,7 +66,8 @@ svg:has(> text:is(${BLACK})):has(> path:is(${OUTLINE})):not(:has(image, foreignO
 function frameChoice(s: State | undefined, url: string, main: boolean) {
   const c = choiceOf(s?.p.win)
   if (!darkens(c, hostOf(main ? url : s?.url ?? url))) return null
-  if (c.look !== "theme" || (!main && s?.native)) return { css: "" }
+  if (!main && (c.look !== "theme" || s?.native)) return { css: "" }
+  if (c.look !== "theme") return { css: "", bg: "#121212" }
   return themedOf(c)
 }
 

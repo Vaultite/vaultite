@@ -75,17 +75,28 @@ if (/^https?:/.test(location.href)) {
     paper = ""
   }
   const pale = (c) => c && c[3] === 255 && Math.min(c[0], c[1], c[2]) >= 220
-  function pagePaper() {
+  function surfaceSelector(el) {
+    if (el.id) return "#" + CSS.escape(el.id)
+    if (el.parentElement !== document.body) return ""
+    return `body > ${CSS.escape(el.localName)}:nth-child(${Array.prototype.indexOf.call(document.body.children, el) + 1})`
+  }
+  function pageSurfaces() {
     const body = document.body, root = document.documentElement
-    const surfaces = main || pale(fill(root)) ? ["html"] : []
+    const surfaces = (main && !dark) || pale(fill(root)) ? ["html"] : []
     if (body && pale(fill(body))) surfaces.push("body")
     for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el && el !== root && el !== body; el = el.parentElement) {
-      if (!el.id || !pale(fill(el))) continue
+      if (!pale(fill(el))) continue
       const r = el.getBoundingClientRect()
-      if (r.width >= innerWidth * 0.6 && r.height >= innerHeight * 0.75) surfaces.push("#" + CSS.escape(el.id))
+      if (r.width < innerWidth * 0.6 || r.height < innerHeight * 0.75) continue
+      const selector = surfaceSelector(el)
+      if (selector) surfaces.push(selector)
     }
+    return surfaces
+  }
+  function pagePaper() {
+    const surfaces = pageSurfaces()
     const background = surfaces.length ? `${surfaces.join(",")} { background-color: ${choice.bg} !important }` : ""
-    const rules = background + (main ? screenshotRules() : "")
+    const rules = background + (main && !dark && choice.paperFilter ? screenshotRules() : "")
     return rules ? webFrame.insertCSS(`@layer vaultite-dark { ${rules} }`) : ""
   }
   function ownDark() {
@@ -100,11 +111,14 @@ if (/^https?:/.test(location.href)) {
     const scheme = getComputedStyle(root).colorScheme
     return /dark/.test(scheme) && (!/light/.test(scheme) || matchMedia("(prefers-color-scheme: dark)").matches)
   }
+  const barHex = (c) => {
+    if (c[3] !== 255 || (choice && luminance(c) >= 0.2)) return ""
+    return "#" + Array.from(c.slice(0, 3), (v) => v.toString(16).padStart(2, "0")).join("")
+  }
   // Sample below thin progress bars. Even at zero opacity they can intercept every hit at the very top.
-  const hex = (c) => c[3] === 255 ? "#" + Array.from(c.slice(0, 3), (v) => v.toString(16).padStart(2, "0")).join("") : ""
   function edgeAt(x) {
     for (let el = document.elementFromPoint(innerWidth * x, 8); el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-      const color = hex(rgba(getComputedStyle(el).backgroundColor))
+      const color = barHex(rgba(getComputedStyle(el).backgroundColor))
       if (color) return color
     }
     return ""
@@ -118,14 +132,14 @@ if (/^https?:/.test(location.href)) {
     if (right && (right === middle || right === left)) return right
     for (const meta of document.head?.querySelectorAll('meta[name="theme-color" i]') ?? []) {
       if (meta.media && !matchMedia(meta.media).matches) continue
-      const color = hex(rgba(meta.content))
+      const color = barHex(rgba(meta.content))
       if (color) return color
     }
-    return hex(rgba(getComputedStyle(document.body).backgroundColor)) || hex(rgba(getComputedStyle(document.documentElement).backgroundColor))
+    return barHex(rgba(getComputedStyle(document.body).backgroundColor)) || barHex(rgba(getComputedStyle(document.documentElement).backgroundColor))
   }
   let lastColor = ""
   function check() {
-    if (!document.documentElement) return
+    if (!document.documentElement || (main && !document.body && document.readyState === "loading")) return
     clearPaper()
     if (!main) {
       if (choice?.bg) paper = pagePaper()
@@ -135,7 +149,7 @@ if (/^https?:/.test(location.href)) {
       let d = dark
       try { d = ownDark() } catch { return }
       if (d !== dark) { dark = d; show() }
-      if (!dark && choice.bg) paper = pagePaper()
+      if (choice.bg) paper = pagePaper()
       if (d !== told) { told = d; ipcRenderer.send("vaultite:darkmode:dark", d) }
     }
     if (!document.body) return
@@ -146,6 +160,12 @@ if (/^https?:/.test(location.href)) {
   const take = (c) => {
     choice = c && typeof c === "object" && typeof c.css === "string" ? c : null
     show()
+    if (!main) return
+    clearPaper()
+    // Chromium can paint the root while the response is still streaming its head, before the first body sample.
+    if (choice && !document.body) paper = webFrame.insertCSS(`@layer vaultite-dark {
+      html, body { background-color: ${choice.bg} !important }
+    }`)
   }
   try { take(ipcRenderer.sendSync("vaultite:darkmode:frame", location.href, main)) } catch { /* none */ }
   ipcRenderer.on("vaultite:darkmode:set", (_e, c) => { take(c); check() })
@@ -155,30 +175,31 @@ if (/^https?:/.test(location.href)) {
   if (!main) {
     document.addEventListener("DOMContentLoaded", check, { once: true })
   } else {
-    // (the first frame's animation callback runs before it paints: decided by then, no frame shows the other way)
-    const first = () => {
-      if (!document.body && document.readyState === "loading") requestAnimationFrame(first)
-      else check()
-    }
-    requestAnimationFrame(first)
     let pending = false
-    const schedule = () => {
+    const beforePaint = () => {
       if (pending) return
       pending = true
-      setTimeout(() => requestAnimationFrame(() => { pending = false; check() }), 100)
+      requestAnimationFrame(() => { pending = false; check() })
     }
-    document.addEventListener("DOMContentLoaded", () => {
-      const changes = new MutationObserver(schedule)
-      const theme = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-color-mode"] }
-      changes.observe(document.documentElement, theme)
-      if (document.body) changes.observe(document.body, theme)
+    let timer = 0
+    const schedule = () => {
+      if (!timer) timer = setTimeout(() => { timer = 0; beforePaint() }, 100)
+    }
+    const theme = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-color-mode"] }
+    const changes = new MutationObserver(() => choice ? beforePaint() : schedule())
+    const observePage = () => {
+      if (!document.body && document.readyState === "loading") return requestAnimationFrame(observePage)
+      if (document.documentElement) changes.observe(document.documentElement, theme)
+      if (document.body) changes.observe(document.body, { ...theme, childList: document.readyState !== "complete" })
       if (document.head) changes.observe(document.head, { subtree: true, childList: true, attributeFilter: ["content", "media"] })
       check()
-    }, { once: true })
+    }
+    requestAnimationFrame(observePage)
+    document.addEventListener("DOMContentLoaded", observePage, { once: true })
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule)
     addEventListener("resize", schedule)
     addEventListener("pageshow", (e) => { if (e.persisted) { lastColor = ""; schedule() } })
-    addEventListener("load", () => { check(); setTimeout(check, 1000) }, { once: true })
+    addEventListener("load", () => { observePage(); setTimeout(check, 1000) }, { once: true })
     try { navigation.addEventListener("navigatesuccess", () => requestAnimationFrame(check)) } catch { /* no Navigation API */ }
   }
 }
