@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
+import { createPortal } from "react-dom"
+import { Search } from "lucide-react"
 import { AddressField } from "./AddressField"
-import { closePane, getTabLayout, isMac, openMenu, allPanes, selectPane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
+import { commandKeys, closePane, getTabLayout, isMac, openMenu, allPanes, selectPane, usePane, useStore, webPages, type MenuItem, type WebPageInfo } from "@vaultite"
 import { addressOf, guessedHttps, hostOf, searchUrl } from "./address"
 import { matchBookmarks, type Bookmark } from "./bookmarks"
 import { argOf, containerOfProfile, profileIn } from "./containers"
@@ -35,11 +37,12 @@ function rowPreview(rows: Row[], at: number, moved: boolean) {
   return { filled, target: row?.url ?? null }
 }
 
-export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
+export function AddressBar({ url, tab, blank, toolbar, draft, setDraft, lead, container, inputRef, onGo, onTurn, onTarget, onLeave, more }: {
   url: string
   more?: () => MenuItem[]
   tab: string
   blank: boolean
+  toolbar: HTMLDivElement | null
   draft: Draft | null
   setDraft: (d: Draft | null) => void
   lead: ReactNode
@@ -51,7 +54,12 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   onLeave: () => void
 }) {
   const listId = useId()
-  const [focused, setFocused] = useState(false)
+  const top = useRef<HTMLInputElement>(null)
+  const [focus, setFocus] = useState<"main" | "toolbar" | null>(null)
+  const focused = focus !== null
+  const activeInput = focus === "toolbar" ? top : inputRef
+  const { hidden } = usePane()
+  useLayoutEffect(() => { if (hidden) top.current?.blur() }, [hidden])
   const [auto, setAuto] = useState(true)
   const [composing, setComposing] = useState(false)
   const [open, setOpen] = useState(false)
@@ -62,7 +70,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   const [version, setVersion] = useState(0)
   const back = useRef<[number, number] | null>(null)
   const reselect = useRef(false)
-  useLayoutEffect(() => { if (reselect.current) { reselect.current = false; inputRef.current?.select() } })
+  useLayoutEffect(() => { if (reselect.current) { reselect.current = false; activeInput.current?.select() } })
   const bookmarks = useStore().store?.bookmarks ?? NONE
   const { search } = settings.use()
   useHistoryChanged(useMemo(() => () => setVersion((v) => v + 1), []))
@@ -120,16 +128,16 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   const shown = filled ?? (typed !== null ? typed + suffix : focused ? url : locationLabel(url))
   useEffect(() => onTarget(target), [target, onTarget])
   useLayoutEffect(() => {
-    const el = inputRef.current
+    const el = activeInput.current
     if (suffix && !filled && el && document.activeElement === el) el.setSelectionRange(typed!.length, typed!.length + suffix.length, "forward")
-  }, [typed, suffix, filled, inputRef])
+  }, [typed, suffix, filled, activeInput])
 
   const closeList = () => { setOpen(false); setSel(0); setMoved(false) }
   const go = (to: string, how: "typed" | "bookmark", place: Place, guessed?: boolean) => {
     setDraft(null)
     closeList()
     setAuto(true)
-    inputRef.current?.blur()
+    activeInput.current?.blur()
     onGo(to, how, place, guessed)
   }
   const pick = (r: Row | undefined, place: Place) => {
@@ -137,7 +145,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
     if (r.kind !== "tab") return go(r.url, r.kind === "bookmark" ? "bookmark" : "typed", place, r.kind === "url" && r.guessed)
     setDraft(null)
     closeList()
-    inputRef.current?.blur()
+    activeInput.current?.blur()
     selectPane(r.tab)
     if (blank) closePane(tab)
   }
@@ -181,7 +189,7 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   const menu = (e: MouseEvent) => {
     e.stopPropagation()
     e.preventDefault()
-    const el = inputRef.current, at = { x: e.clientX, y: e.clientY }
+    const el = toolbar?.contains(e.currentTarget) ? top.current : inputRef.current, at = { x: e.clientX, y: e.clientY }
     if (!el) return
     const a = el.selectionStart ?? 0, b = el.selectionEnd ?? 0, chosen = el.value.slice(a, b)
     const put = (s: string) => { el.focus(); edit(el.value.slice(0, a) + s + el.value.slice(b)); setOpen(true) }
@@ -201,60 +209,80 @@ export function AddressBar({ url, tab, blank, draft, setDraft, lead, container, 
   const insecure = typed === null && /^http:\/\//i.test(url)
   const chip = (
     <div className="shrink-0" onMouseDown={(e) => {
-      const el = inputRef.current
+      const el = activeInput.current
       if (el && document.activeElement === el) {
         e.preventDefault()
         back.current = [el.selectionStart ?? 0, el.selectionEnd ?? 0]
       }
     }}>{container}</div>
   )
+  const suggestions = list && (
+    <div id={listId} role="listbox" aria-label="Suggestions" data-web-suggestions onMouseDown={(e) => e.preventDefault()}
+      className="min-h-0 overflow-y-auto overscroll-contain border-t-[0.5px] border-border p-1.5">
+      {rows.map((r, i) => (
+        <Suggestion id={`${listId}-${i}`} key={r.kind === "tab" ? `tab ${r.arg}` : `${r.kind} ${r.url}`} row={r} selected={i === at} words={text} onHover={() => setSel(i)}
+          onPick={(e) => pick(r, placeOf(e))} onForget={() => void forget(r)} />
+      ))}
+    </div>
+  )
+  const entry = (place: "main" | "toolbar") => {
+    const main = place === "main"
+    const expanded = list && focus === place
+    return (
+      <input ref={main ? inputRef : top} aria-label={main ? "Address" : "Address in toolbar"} spellCheck={false} autoComplete="off"
+        data-web-address={main ? "" : undefined} placeholder={main ? "Search or type an address" : "Search or enter URL"}
+        role="combobox" aria-expanded={expanded} aria-controls={expanded ? listId : undefined} aria-activedescendant={expanded ? `${listId}-${at}` : undefined} aria-autocomplete="both"
+        value={shown}
+        onChange={(e) => {
+          const deleting = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete")
+          edit(e.target.value)
+          setAuto(!deleting)
+          setOpen(true)
+          setSel(0)
+          setMoved(false)
+        }}
+        onCompositionStart={() => setComposing(true)}
+        onCompositionEnd={() => setComposing(false)}
+        onFocus={(e) => {
+          if (focus === place && !back.current) return
+          setFocus(place)
+          setAuto(true)
+          void openTabs().then(setTabs)
+          const was = back.current
+          back.current = null
+          if (was) { const el = e.currentTarget; requestAnimationFrame(() => el.setSelectionRange(was[0], was[1])); return }
+          if (typed !== null) setOpen(true)
+          reselect.current = true
+        }}
+        onBlur={(e) => {
+          if (e.relatedTarget instanceof Element && e.relatedTarget.closest("[role=menu]")) return
+          if (e.relatedTarget && (e.relatedTarget === top.current || e.relatedTarget === inputRef.current)) return
+          setFocus(null)
+          setComposing(false)
+          closeList()
+          if (draft && typed === null && url && !back.current) setDraft(null)
+        }}
+        onKeyDown={onKeyDown}
+        aria-description={insecure ? "Not secure" : undefined}
+        className="min-w-0 max-w-full bg-transparent text-[13px] text-foreground caret-primary outline-none placeholder:text-muted-foreground" />
+    )
+  }
   return (
     <>
       {!blank && <div className="flex min-w-max flex-1 items-center gap-0.5">{lead}{!focused && chip}</div>}
-      <AddressField active={focused} inline={blank} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu} container={chip}
-        suggestions={list && (
-          <div id={listId} role="listbox" aria-label="Suggestions" data-web-suggestions onMouseDown={(e) => e.preventDefault()}
-            className="min-h-0 overflow-y-auto overscroll-contain border-t-[0.5px] border-border p-1.5">
-            {rows.map((r, i) => (
-              <Suggestion id={`${listId}-${i}`} key={r.kind === "tab" ? `tab ${r.arg}` : `${r.kind} ${r.url}`} row={r} selected={i === at} words={text} onHover={() => setSel(i)}
-                onPick={(e) => pick(r, placeOf(e))} onForget={() => void forget(r)} />
-            ))}
-          </div>
-        )}>
-        <input ref={inputRef} aria-label="Address" spellCheck={false} autoComplete="off" data-web-address placeholder="Search or type an address"
-          role="combobox" aria-expanded={list} aria-controls={list ? listId : undefined} aria-activedescendant={list ? `${listId}-${at}` : undefined} aria-autocomplete="both"
-          value={shown}
-          onChange={(e) => {
-            const deleting = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType.startsWith("delete")
-            edit(e.target.value)
-            setAuto(!deleting)
-            setOpen(true)
-            setSel(0)
-            setMoved(false)
-          }}
-          onCompositionStart={() => setComposing(true)}
-          onCompositionEnd={() => setComposing(false)}
-          onFocus={(e) => {
-            if (focused && !back.current) return
-            setFocused(true)
-            setAuto(true)
-            void openTabs().then(setTabs)
-            const was = back.current
-            back.current = null
-            if (was) { const el = e.currentTarget; requestAnimationFrame(() => el.setSelectionRange(was[0], was[1])); return }
-            if (typed !== null) setOpen(true)
-            reselect.current = true
-          }}
-          onBlur={(e) => {
-            if (e.relatedTarget instanceof Element && e.relatedTarget.closest("[role=menu]")) return
-            setFocused(false)
-            setComposing(false)
-            closeList()
-            if (draft && typed === null && url && !back.current) setDraft(null)
-          }}
-          onKeyDown={onKeyDown}
-          aria-description={insecure ? "Not secure" : undefined}
-          className="min-w-0 max-w-full bg-transparent text-[13px] text-foreground caret-primary outline-none placeholder:text-muted-foreground" />
+      {blank && toolbar && createPortal(<>
+        <div data-web-entry onContextMenu={menu} onMouseDown={(e) => {
+          if (e.target === e.currentTarget) { e.preventDefault(); top.current?.focus() }
+        }} className="flex h-full items-center gap-2 rounded-control border-[0.5px] border-border bg-foreground/[0.04] px-2.5 text-muted-foreground focus-within:border-primary/60">
+          <Search aria-hidden className="pointer-events-none size-3.5 shrink-0" />
+          {entry("toolbar")}
+          <kbd className="font-keys pointer-events-none shrink-0 text-[11px] @max-xl/bar:hidden">{commandKeys("web:address")}</kbd>
+        </div>
+        {focus === "toolbar" && suggestions}
+      </>, toolbar)}
+      <AddressField active={focus === "main"} inline={blank} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu} container={chip}
+        suggestions={focus === "main" && suggestions}>
+        {entry("main")}
       </AddressField>
     </>
   )

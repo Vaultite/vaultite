@@ -25,7 +25,7 @@ export function AddressField({ active, inline, input, label, insecure, container
   const entry = (
     <div data-web-entry onContextMenu={onMenu} className="flex shrink-0 items-center gap-2 pr-3 pl-5"
       onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); input.current?.focus() } }}>
-      {inline && <Search aria-hidden className="pointer-events-none size-5 shrink-0 text-muted-foreground" />}
+      {inline && <Search aria-hidden className="pointer-events-none size-[17px] shrink-0 text-muted-foreground" />}
       {children}
       {warning}
       {container}

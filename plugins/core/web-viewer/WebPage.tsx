@@ -91,6 +91,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
   const { container, url: arg } = splitArg(tabArg)
   const setArg = (url: string) => setTabArg(argOf(url, container))
   const box = useRef<HTMLDivElement>(null)
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
   const address = useRef<HTMLInputElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const [id, setId] = useState(0)
@@ -425,7 +426,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
       onNewTab={state.loading ? undefined : () => inNewTab(state.url)} />
   </>
   const field = (
-    <AddressBar url={blank ? "" : state.url} tab={tab} more={() => barItems()} blank={blank} draft={draft} setDraft={setDraft} inputRef={address}
+    <AddressBar url={blank ? "" : state.url} tab={tab} more={() => barItems()} blank={blank} toolbar={toolbar} draft={draft} setDraft={setDraft} inputRef={address}
       onGo={go} onTurn={turn} onTarget={setTarget} onLeave={() => { if (id) void web.go(id, "focus") }} lead={navigation}
       container={<ContainerButton container={into.container} url={drafting ? target ?? "" : state.url || arg} why={into.why} pick={pickContainer} manage={manageContainers} />} />
   )
@@ -437,7 +438,10 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
         className={cn("group/bar @container/bar relative flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] border-border bg-background px-1.5",
           barHid && "absolute inset-x-0 top-0 z-20 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.45)] [transition:translate_var(--motion)_var(--ease-out)]",
           barHid && !barOut && "-translate-y-full")}>
-        {blank ? <div className="flex min-w-max flex-1 items-center gap-0.5">{navigation}</div> : field}
+        {blank ? <>
+          <div className="flex min-w-max flex-1 items-center gap-0.5">{navigation}</div>
+          <div ref={setToolbar} data-web-location className="relative mx-1 h-7 min-w-0 max-w-[420px]" />
+        </> : field}
         <div className="flex min-w-max flex-1 items-center justify-end gap-0.5">
           {id > 0 && onWeb && <>
             {state.zoom && <ZoomButton zoom={state.zoom} reset={() => void web.go(id, "zoom-reset")} />}
