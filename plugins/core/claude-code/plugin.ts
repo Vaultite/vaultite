@@ -496,6 +496,7 @@ const tellWaitsSoon = () => { waitsTimer ??= setTimeout(() => { waitsTimer = nul
 export async function tellWaits() {
   const tell = plugin.service("terminal:agent-waits")
   if (!tell) return
+  sessionsRead.clear()
   const now = new Map<string, "permission" | "question">()
   for (const { s, pid } of await running(accounts())) {
     if (s.status !== "waiting") continue

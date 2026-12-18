@@ -214,13 +214,17 @@ export default async ($: VaultTest) => {
       fs.writeFileSync(files[0], bg("s-sleep", { command: "sleep 600" }, "bsleep01"))
       fs.writeFileSync(files[1], bg("s-job", { description: "Wait for the scroll fix's report", command: "vau companion job jq7x2k4a --wait 3600" }, "bjobwait1"))
       const other = path.join(dir, `${process.ppid}.json`)
-      const rest = (f: string, pid: number, sid: string, status: string) => fs.writeFileSync(f, JSON.stringify({ pid, sessionId: sid, cwd: "/Users/sam/lighthouse", status }))
-      rest(file, process.pid, "s-sleep", "idle"); rest(other, process.ppid, "s-job", "idle"); await tellWaits(); await tellWaits()
+      const at = Date.parse("2026-11-17T21:58:00.000Z")
+      const writeAtSameTime = (f: string, pid: number, sid: string, status: string) => {
+        fs.writeFileSync(f, JSON.stringify({ pid, sessionId: sid, cwd: "/Users/sam/lighthouse", status }))
+        fs.utimesSync(f, at / 1000, at / 1000)
+      }
+      writeAtSameTime(file, process.pid, "s-sleep", "idle"); writeAtSameTime(other, process.ppid, "s-job", "idle"); await tellWaits(); await tellWaits()
       fs.appendFileSync(files[0], JSON.stringify({ type: "queue-operation", operation: "enqueue", content: "<task-notification>\n<task-id>bsleep01</task-id>\n<status>completed</status>\n</task-notification>" }) + "\n")
-      rest(other, process.ppid, "s-job", "busy"); await tellWaits()
+      writeAtSameTime(other, process.ppid, "s-job", "busy"); await tellWaits()
       for (const f of [file, other, ...files]) fs.rmSync(f, { force: true })
       Object.assign(term.services, { "terminal:of": was3.of, "terminal:agent-awaits": was3.awaits }); cc.services["companion:job-named"] = was3.job
-      const at = Date.parse("2026-11-17T21:58:00.000Z"), told2 = (from: number, to?: number) => heard.slice(from, to).map((x) => JSON.stringify(x)).sort().join()
+      const told2 = (from: number, to?: number) => heard.slice(from, to).map((x) => JSON.stringify(x)).sort().join()
       check("awaits: a session at rest with a background sleep, or waiting on a job, tells its terminal what and since when, once; done or working again, that it no longer waits",
         heard.length === 4 && told2(0, 2) === [["claude-job1", { on: 'the job "Fix the scroll on the Lighthouse page"', since: at, n: 1 }], ["claude-w1", { on: "sleep 600", since: at, n: 1 }]].map((x) => JSON.stringify(x)).join() &&
           told2(2) === [["claude-job1", null], ["claude-w1", null]].map((x) => JSON.stringify(x)).join(), heard)
