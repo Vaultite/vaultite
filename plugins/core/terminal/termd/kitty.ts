@@ -3,10 +3,11 @@ import os from "node:os"
 import path from "node:path"
 import zlib from "node:zlib"
 import type { Picture, Placement, Vt } from "../vt/vt.ts"
-import { CELL_PX } from "../claude-pictures/decode/cells.ts"
 import { decodePng, isPng } from "./png.ts"
 
 export const PICTURE_MAX = 64 << 20
+/** The most pixels kept per cell of a picture shown whole in its cells. */
+const CELL_PX = { width: 24, height: 48 }
 /** The protocol asks for a multiple of 4. */
 const CHUNK = 1 << 16
 const REMOTE = /^(ssh|mosh-client|et|telnet|docker|podman|kubectl)$/

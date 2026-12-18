@@ -318,6 +318,15 @@ await section("kitty graphics", async () => {
   for (let i = 0; i < seqPng.length; i += 37) feed.feed(seqPng.slice(i, i + 37))
   const px = decodePng(png, 1 << 20)!
   check("termd's PNGs: decoded, sent on as pixels (zlib)", /^\x1b_Ga=T,U=1,q=2,f=24,i=9,c=6,r=2,s=8,v=6,o=z,t=d;/.test(fed), fed.slice(0, 80))
+  const fixtures = path.join(import.meta.dirname, "fixtures/pictures/png")
+  const rgbaOf = (f: string) => {
+    const p = decodePng(fs.readFileSync(path.join(fixtures, f)), 1 << 20)
+    return p && Buffer.from(Array.from({ length: p.width * p.height }, (_, i) => [...p.data.subarray(i * p.channels, i * p.channels + 3), p.channels === 4 ? p.data[i * 4 + 3] : 255]).flat())
+  }
+  for (const f of fs.readdirSync(fixtures).filter((f) => f.endsWith(".png") && !f.endsWith(".ref.png"))) {
+    const got = rgbaOf(f), want = rgbaOf(f.replace(".png", ".ref.png")), roundedDownTo8Bits = f === "gray16.png" ? 1 : 0
+    check(`termd's PNGs: ${f} as PIL decodes it`, !!got && got.length === want?.length && got.every((v, i) => Math.abs(v - want[i]) <= roundedDownTo8Bits))
+  }
   // A tall screenshot shown in a few cells: kept at the pixels those cells can show, so a terminal's storage holds many.
   const tall = tinyPng(400, 6000), tallB64 = tall.toString("base64")
   let tallFed = ""

@@ -371,7 +371,6 @@ for (const f of sources.filter((f) => f.endsWith(".tsx") && !OWN_FALLBACK.has(f)
 
 const UNTYPED: Record<string, string> = {
   "tools/test/kdbx/upstream/": "upstream kdbxweb's tests, kept as written (typed for an older TypeScript)",
-  "plugins/core/terminal/claude-pictures/hooks/": "a Claude Code mod: its 'claude-code' types are Claude Code's own (its decoders, decode/, are typed through tools/test_pictures.ts)",
 }
 {
   const { spawnSync } = await import("node:child_process")

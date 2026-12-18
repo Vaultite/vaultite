@@ -507,7 +507,7 @@ export default async ($: VaultTest) => {
     const { spawn } = await import("node:child_process")
     const { waitFor } = await import("../lib.ts")
     const repo = path.resolve(import.meta.dirname, "../../.."), root = path.join(tmp, "gone-root")
-    const files = ["package.json", "core/exit.ts", "core/update/lease.ts", "plugins/core/terminal/claude-pictures/decode/cells.ts", "plugins/core/terminal/keys.ts",
+    const files = ["package.json", "core/exit.ts", "core/update/lease.ts", "plugins/core/terminal/keys.ts",
       "plugins/core/terminal/lines.ts", "plugins/core/terminal/osc7501.ts", "plugins/core/terminal/vt/ghostty-vt.wasm", "plugins/core/terminal/vt/load.ts", "plugins/core/terminal/vt/vt.ts",
       ...fs.readdirSync(path.join(repo, "plugins/core/terminal/termd")).map((f) => `plugins/core/terminal/termd/${f}`)]
     for (const f of files) fs.cpSync(path.join(repo, f), path.join(root, f), { recursive: true })
@@ -650,7 +650,7 @@ export default async ($: VaultTest) => {
     const { diskTree, graphOf } = await import("../../../core/update/closure.ts")
     const root = path.resolve(import.meta.dirname, "../../..")
     const loads = [...graphOf(diskTree(root)).reach("termd").files.keys()].filter((f) => !f.startsWith("node_modules/") && !/^package(-lock)?\.json$/.test(f)).sort()
-    const own = ["core/exit.ts", "core/update/lease.ts", "plugins/core/terminal/claude-pictures/decode/cells.ts", "plugins/core/terminal/keys.ts", "plugins/core/terminal/lines.ts",
+    const own = ["core/exit.ts", "core/update/lease.ts", "plugins/core/terminal/keys.ts", "plugins/core/terminal/lines.ts",
       "plugins/core/terminal/osc7501.ts", ...["adopt", "capture", "host", "kitty", "pictures", "pictureworker", "png", "protocol", "screen", "screenworker", "spawnhelper", "termd", "unfinished"].map((f) => `plugins/core/terminal/termd/${f}.ts`),
       "plugins/core/terminal/vt/ghostty-vt.wasm", "plugins/core/terminal/vt/load.ts", "plugins/core/terminal/vt/vt.ts"]
     check("terminal server: loads only its own files (one more is code a running one never updates: keep it compatible, then list it here)",

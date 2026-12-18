@@ -8,6 +8,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - A Claude Code terminal stops showing a job as waiting when the session resumes work, even after a quick status change on Windows.
 
+- Terminals: Claude Code's pictures no longer show twice, now that it draws its own.
+
 - Claude Code chat reliably explains the 5 MB limit when a picture is too large.
 
 - On phones, search and create notes from the sidebar, find common actions in shorter menus, and open a video in full screen. Editing keys stay visible as the keyboard moves. A second finger cancels a drag.

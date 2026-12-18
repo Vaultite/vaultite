@@ -142,11 +142,8 @@ export async function termEnv(b: Backend): Promise<Record<string, string>> {
   return { ...out,
     // Claude Code draws pictures only for a terminal whose XTVERSION names kitty or Ghostty, which ours answers as
     // xterm.js did; this tells it ours draws them, and reads their files.
-    CLAUDE_CODE_FORCE_TERMINAL_IMAGES: "1",
-    CLAUDE_CODE_PLUGIN_DIRS: [out.CLAUDE_CODE_PLUGIN_DIRS, PICTURES_MOD].filter(Boolean).join(path.delimiter) }
+    CLAUDE_CODE_FORCE_TERMINAL_IMAGES: "1" }
 }
-
-const PICTURES_MOD = path.join(plugin.dir, "claude-pictures")
 
 export const PATH = WIN ? "Path" : "PATH"
 
