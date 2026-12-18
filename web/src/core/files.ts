@@ -12,7 +12,7 @@ import { dump } from "../../../core/yaml.ts"
 import { notify as notice } from "@/core/notify"
 import { allPanes, type Pane } from "../../../core/layout.ts"
 import { asView, fileTarget, isViewTarget, tabPath, targetOf, viewTarget, webPlace, webTarget } from "../../../core/target.ts"
-import { splitSide, type SplitTo } from "../../../core/splitto.ts"
+import { splitSide } from "../../../core/splitto.ts"
 import { isDesktop } from "@/core/platform"
 import { guestEdits, share } from "@/core/share"
 import { activeTab, clickOpening, closePane, setClickOpens, dropTabs, findOpen, go, goHere, guarded, here, keepsTab, openInPane, openTab, panes, activePane, retarget, selectPane, setFocusedPane } from "@/core/workspace"
@@ -20,7 +20,9 @@ import { openInSplit } from "@/core/splits"
 import { fileAt } from "@/core/pages"
 import { resolver } from "@/core/links"
 import { filesMoved, resolveView, stagesViews, webContainers } from "@/core/plugins"
-import { paneNamed } from "@/core/tabgroups"
+import { ownPane, paneAsked, titled } from "@/core/tabgroups"
+import type { OpenedBy } from "../../../core/contracts/panesaid.ts"
+import type { UiAction } from "@/core/liveMessage"
 import { elementOf } from "@/core/dom"
 
 export type VaultFile = {
@@ -143,21 +145,36 @@ export function openFolder(path: string, opts: { newTab?: boolean; pane?: string
   go(to, opts.newTab)
 }
 
-function openAsked(path: string, split?: SplitTo | null, newTab = false, background = false, container?: string | null, into?: string | null) {
+type Asked = Pick<UiAction, "split" | "newTab" | "background" | "container" | "in" | "self">
+function openAsked(path: string, how: Asked = {}) {
   if (/^https?:\/\//i.test(path)) path = webTarget(path)
-  if (container) path = inContainer(path, container)
+  if (how.container) path = inContainer(path, how.container)
   const t = getStore()?.files, file = isViewTarget(path) ? null : tabPath(path) ?? path
   const to = file === null ? path : t && isFolder(t, file) ? folderTarget(file) : fileTarget(file)
-  return { pane: openTo(to, split, newTab, background, into), to }
+  if (!isDesktop()) return { pane: how.background ? openBehind(to, {}) : openOnPhone(to), to }
+  const at = how.in ? paneAsked(how.in, how.self) : undefined, said = saidBy(how, at)
+  return { pane: how.background ? openBehind(to, how, at) : openTo(to, how, at), to, ...said }
 }
-function openTo(to: string, split?: SplitTo | null, newTab = false, background = false, into?: string | null): string | null {
+function saidBy({ split, self }: Asked, at?: Pane): OpenedBy {
+  const cur = activePane(), by = at ?? (split ? cur : undefined), own = ownPane(self)
+  if (!by) return {}
+  const mine = by.id === own?.id
+  return { by: { ...titled(by), focused: by.id === cur.id, self: mine }, self: own && !mine ? titled(own) : undefined }
+}
+function openOnPhone(to: string): null {
   const file = tabPath(to)
-  if (background) return findOpen(to)?.p.id ?? openTab(to, { background: true })
-  if (!isDesktop()) { if (file === null) afterSheets(() => go(to)); else openFile(file); return null }
-  const at = into ? paneNamed(into) : null
+  if (file === null) afterSheets(() => go(to)); else openFile(file)
+  return null
+}
+function openBehind(to: string, { split, newTab }: Asked, at?: Pane): string {
+  if (split) return openInSplit(to, splitSide(split), false, undefined, at?.id)
+  if (at) return openInPane(at.id, to, true)
+  return (newTab ? undefined : findOpen(to)?.p.id) ?? openTab(to, { background: true })
+}
+function openTo(to: string, { split, newTab }: Asked, at?: Pane): string | null {
   if (split) { if (at) selectPane(at.id); return openInSplit(to, splitSide(split)) }
   if (at) return openInPane(at.id, to)
-  if (file !== null) besideKept()
+  if (tabPath(to) !== null) besideKept()
   go(to, newTab)
   const cur = activePane()
   return cur.to === to ? cur.id : findOpen(to)?.p.id ?? null

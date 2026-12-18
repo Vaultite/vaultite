@@ -366,19 +366,20 @@ const intoPane = (t: Tab, from = focusedPane(t).id) => isSplit(t.root) && !t.pin
 function withNewPlace(tab: string, at: string, p: Pane, show = true): TabList {
   return withTab(tab, (t) => { const x = withPlace(t, at, p, { show }); return show ? { ...x, focus: p.id } : x }, show ? { active: tab } : {})
 }
-export function openInPane(pane: string, to: string): string {
+export function openInPane(pane: string, to: string, background = false): string {
   const t = tabOfPane(here(), pane), p = t && paneWith(t.root, pane)
   if (!t || !p) throw new Error(`no pane ${pane} (vau tabs lists them)`)
   const had = placesOf(p).find((x) => x.to === to)
-  if (had) { selectPane(had.id); return had.id }
+  if (had) { if (!background) selectPane(had.id); return had.id }
   if (!isSplit(t.root)) {
+    if (background) return openTab(to, { background, from: p.id })
     set(withTabAfter(here(), t.id, to))
     show(to, true)
     return activePane().id
   }
   const id = newPaneId()
-  set(withNewPlace(t.id, p.id, { id, to }))
-  show(to, true)
+  set(withNewPlace(t.id, p.id, { id, to }, !background))
+  if (!background) show(to, true)
   return id
 }
 let lastPlace: { opener: string; place: string } | null = null

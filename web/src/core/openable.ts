@@ -1,7 +1,7 @@
 import { getPrefs } from "@/core/prefs"
 import { isEnabled, PLUGINS, viewFor } from "@/core/plugins"
 import { closest } from "../../../core/appmatch.ts"
-import type { SplitTo } from "../../../core/splitto.ts"
+import type { OpenedBy } from "../../../core/contracts/panesaid.ts"
 import type { UiAction } from "@/core/liveMessage"
 import { isViewTarget, viewSaid, viewTarget } from "../../../core/target.ts"
 
@@ -64,9 +64,9 @@ async function blankAfterDrawing(pane: string | null, ms = 1500): Promise<string
   }
 }
 
-type Open = (path: string, split?: SplitTo | null, newTab?: boolean, background?: boolean, container?: string | null, into?: string | null) => { pane: string | null; to: string }
+type Open = (path: string, how: UiAction) => { pane: string | null; to: string } & OpenedBy
 export async function openChecked(m: UiAction & { path: string }, open: Open) {
-  const at = open(/^https?:\/\//i.test(m.path) ? m.path : openableTarget(m.path), m.split, !!m.newTab, !!m.background, m.container, m.in)
+  const at = open(/^https?:\/\//i.test(m.path) ? m.path : openableTarget(m.path), m)
   const blank = m.background ? null : await blankAfterDrawing(at.pane)
   return blank ? { ...at, blank } : at
 }

@@ -1,8 +1,29 @@
 import fs from "node:fs"
 import path from "node:path"
 import type { Any, VaultTest } from "./harness.ts"
+import type { OpenedBy } from "../../../core/contracts/panesaid.ts"
 import { request } from "../fakes.ts"
 import { messageOf } from "../../../core/values.ts"
+
+async function saysWhere({ check, sleep, vars: { vau } }: VaultTest, w: Any) {
+  const asks = () => w.got.filter((m: Any) => m.type === "ui")
+  const saidBy = async (by: OpenedBy, ...flags: string[]) => {
+    const was = asks().at(-1).rid, run = vau("open", "Errors", ...flags)
+    for (let i = 0; i < 100 && asks().at(-1)?.rid === was; i++) await sleep(10)
+    const sent = asks().at(-1)
+    w.say({ type: "ui-done", rid: sent.rid, ran: true, pane: "p9", to: "file:Dashboards/Errors.md", ...by })
+    return { sent, cr: await run }
+  }
+  const mine = { id: "p1", title: "Launch" }, theirs = { id: "p2", title: "Closing tabs", focused: true }
+  const own = await saidBy({ by: { ...mine, self: true } }, "--in", "self", "--split", "right", "--background", "--terminal", "claude-t1")
+  check("vau open --in self --background: sent with who asks, and the answer says where", own.sent.in === "self" && own.sent.background === true && own.sent.self[0] === "claude-t1"
+    && own.cr.out.includes('in a split to the right of "Launch" (p1, your own pane), in the background'), own)
+  const other = await saidBy({ by: theirs, self: mine }, "--split", "right")
+  check("vau open --split: beside the user's pane, it says which, and which is the caller's", !other.sent.background
+    && other.cr.out.includes('to the right of "Closing tabs" (p2, the one the user has focused). Your own pane is "Launch" (p1)'), other)
+  const matched = await saidBy({ by: { ...mine, self: true } }, "--in", "the one showing Launch")
+  check("vau open --in: the pane the words matched", matched.cr.out.includes('as a new tab in the pane "Launch" (p1, your own pane).'), matched)
+}
 
 export default async ($: VaultTest) => {
   const { VAULT, api, app, check, read, sleep, tmp } = $
@@ -47,10 +68,11 @@ export default async ($: VaultTest) => {
   w1.say({ type: "ui-done", rid: uiOf(w1).at(-1).rid, ran: true })
   cr = await ok
   check("vau open: an open the window did answers once it says so", cr.code === 0 && cr.out.includes("Opened"), cr)
+  await saysWhere($, w1)
   w2.say({ type: "active" })
   await sleep(5)
   await vau("command", "sidebar:toggle")
-  check("vau command: to the window now in use", uiOf(w2).length === 1 && uiOf(w2)[0].id === "sidebar:toggle" && uiOf(w1).length === 6, [w1.got, w2.got])
+  check("vau command: to the window now in use", uiOf(w2).length === 1 && uiOf(w2)[0].id === "sidebar:toggle" && uiOf(w1).length === 9, [w1.got, w2.got])
   cr = await vau("open", "x.md", "--split", "sideways")
   check("vau open: a bad split is refused", cr.code === 2, cr)
   const had = w2.got.length, ui = (b: Record<string, unknown>) => uiLive.handle("POST", b), said = ui({ action: "notify", text: " Saved ", button: { open: " Notes/a.md " } }), sent = w2.got.splice(had).at(-1), noOpen = ui({ action: "notify", text: "x", button: { label: "Go" } }), oddIn = ui({ action: "open", path: "a.md", in: 5 })

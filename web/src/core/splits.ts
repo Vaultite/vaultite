@@ -278,16 +278,20 @@ function keysTo(id: string, tries = 30) {
   })
 }
 
+function tileOf(pane: string) {
+  const t = paneTab(pane) ?? activeTab(), home = paneWith(t.root, pane)?.id ?? t.focus
+  return { t, at: isFloating(home) ? under(home, t) : home }
+}
+
 /** `to` in a pane on `side` of the focused one (made if none, or beside one keeping its view); `focusIt` false:
- *  the focus stays. `paneId`: the new pane's id (a web page coming back to its pane). Returns the pane's id. */
-export function openInSplit(to: string, side: Side = "right", focusIt = true, paneId?: string): string {
-  const t = activeTab(), focus = t.focus
-  const at = isFloating(focus) ? under(focus) : focus
+ *  the focus stays. `paneId`: the new pane's id. `from`: beside that pane, whichever tab it's in. Returns the pane's id. */
+export function openInSplit(to: string, side: Side = "right", focusIt = true, paneId?: string, from?: string): string {
+  const { t, at } = tileOf(from ?? activePane().id), focus = t.focus
   const right = neighbourOf(t.root, at, side)
   const reuse = right && !paneId && (isBlank(right) || !keepsTab(right.to)) ? right : null
   const id = reuse?.id ?? paneId ?? newPaneId()
   const root = reuse ? mapPanes(t.root, (p) => (p.id === id ? (isBlank(p) ? { ...p, to } : moveOn(p, to)) : p)) : beside(t.root, right?.id ?? at, { id, to }, side)
-  set(withTab(t.id, (x) => ({ ...x, root, focus: focusIt ? id : focus })))
+  set(withTab(t.id, (x) => ({ ...x, root, focus: focusIt ? id : focus }), focusIt ? { active: t.id } : {}))
   if (focusIt) show(to, true)
   return id
 }
@@ -353,7 +357,7 @@ export function evenOutAll() {
 }
 export const severalPanes = () => panes().length > 1
 
-const tiles = () => layout(activeTab().root).panes
+const tiles = (t = activeTab()) => layout(t.root).panes
 export const isZoomed = () => !!activeTab().zoom
 export const canZoom = (id = activePane().id) => isZoomed() || (tiles().length > 1 && tiles().some((p) => p.pane.id === id))
 export function zoomPane(id = activePane().id) {
@@ -363,8 +367,8 @@ export function zoomPane(id = activePane().id) {
 
 export const isFloating = (id = activePane().id) => !!paneById(id)?.float
 export const canFloat = (id = activePane().id) => tiles().length > 1 && tiles().some((p) => p.pane.id === id)
-function under(id: string) {
-  const f = paneById(id)?.float, t = tiles()
+function under(id: string, tab = activeTab()) {
+  const f = paneById(id)?.float, t = tiles(tab)
   const inside = (r: Rect, x: number, y: number) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
   return (f && t.find((p) => inside(p.rect, f.x + f.w / 2, f.y + f.h / 2)) || t[0])?.pane.id ?? id
 }

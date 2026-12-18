@@ -177,6 +177,8 @@ function connect() {
         if (v && v.notices?.length) done.notices = v.notices
         if (v && v.to) { done.pane = v.pane ?? null; done.to = v.to }
         if (v && v.blank) done.blank = v.blank
+        if (v && v.by) done.by = v.by
+        if (v && v.self) done.self = v.self
         s.send(JSON.stringify(done))
       }, (e) => {
         console.error(e)

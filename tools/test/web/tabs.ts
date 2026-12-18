@@ -712,6 +712,24 @@ check("vau open --in: one that pane has already is shown, not opened twice", twi
 ws.openInPane("d", "file:z.md")
 check("vau open --in: a tab of one pane gets a tab after it", tabs() === "[[view:web/https://x.test//b]|c],d,z*", tabs())
 
+const term = (id: string) => pane(`p${id}`, `view:terminal/${id}`)
+const mineIs = (ids: string[]) => { try { return gr.paneAsked("self", ids).id } catch (e) { return messageOf(e) } }
+put([TP(term("t1")), TP(term("t2"))], "tpt2")
+check("vau open --in self: the pane of the caller's terminal, or its session's, in whichever tab",
+  mineIs(["t1"]) === "pt1" && mineIs(["none", "t2"]) === "pt2" && gr.ownPane(["t"]) === undefined, [mineIs(["t1"]), mineIs(["none", "t2"])])
+check("vau open --in self: none of the app's, or one no pane shows, says so", /none of the app's terminals/.test(mineIs([])) && /no pane of the workspace on screen/.test(mineIs(["t9"])), [mineIs([]), mineIs(["t9"])])
+const besideMe = sp.openInSplit("file:z.md", "right", false, undefined, "pt1")
+check("split from another tab's pane, the focus staying: in that tab, the user's tab and each focus as they were",
+  ws.paneTab(besideMe).id === "tpt1" && ws.activeTab().id === "tpt2" && focus() === "pt2" && ws.tabById("tpt1").focus === "pt1", tabs())
+sp.openInSplit("file:y.md", "bottom", true, undefined, "pt1")
+check("split from another tab's pane, focused: its tab comes to the front", ws.activeTab().id === "tpt1" && ws.activePane().to === "file:y.md", tabs())
+ws.selectTab("tpt2")
+const behindMe = ws.openInPane("pt1", "file:x.md", true)
+check("a new tab in another tab's pane, behind: not shown there, the user where they were",
+  ws.paneTab(behindMe).id === "tpt1" && ws.activeTab().id === "tpt2" && lay.paneWith(ws.tabById("tpt1").root, behindMe).id === "pt1", tabs())
+const behindOne = ws.openInPane("pt2", "file:w.md", true)
+check("in a tab of one pane, behind: a tab after it, the user where they were", ws.paneTab(behindOne).id !== "tpt2" && ws.activeTab().id === "tpt2", tabs())
+
 // ---- what agents ask (vau tabs) ----
 const ask = (m: Props) => { try { return g.__answerUi.tabs(m) } catch (e) { return { error: messageOf(e) } } }
 put([S("tx", row("s0", [a, b]), "b"), T("c")], "tx")

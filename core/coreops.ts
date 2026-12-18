@@ -26,9 +26,11 @@ import { typeOps } from "./coreops/types.ts"
 import { versionOps } from "./coreops/version.ts"
 import { updateOps } from "./coreops/update.ts"
 import { commandList } from "./appsource.ts"
-import { SPLITS } from "./splitto.ts"
+import { OpenedBy } from "./contracts/panesaid.ts"
+import { SPLITS, type SplitTo } from "./splitto.ts"
 import { propTypeOps } from "./coreops/proptypes.ts"
 import { docsOps } from "./coreops/docs.ts"
+import { requestWriter } from "./vault.ts"
 import { defineOp, type Op, OpError, quoted } from "./ops.ts"
 import { brief } from "./words.ts"
 import { isViewTarget, viewArg, viewTarget } from "./target.ts"
@@ -39,8 +41,17 @@ export function coreOps(app: App): Op[] {
     ...docsOps(app), ...whichOps(app), ...uiOps(app), settingShowOp(), ...secretOps(), ...permissionOps(app), ...devOps(), ...versionOps(), ...updateOps(), ...opsOps(app)]
 }
 
-const Shown = z.looseObject({ blank: z.string().optional() }).nullable().catch(null)
+const Shown = z.looseObject({ blank: z.string().optional(), ...OpenedBy.shape }).nullable().catch(null)
 const blankText = (blank: string) => ` But its pane shows ${blank}: it isn't what was asked for (vau which <words> finds the page that shows it).`
+const SIDES: Record<SplitTo, string> = { right: "to the right of", left: "to the left of", down: "below", up: "above" }
+type Where = { in?: string; split?: SplitTo; container?: string; background?: boolean }
+function whereText(p: Where, r: z.infer<typeof Shown>) {
+  const by = r?.by, pane = by && `"${by.title}" (${by.id}${by.self ? ", your own pane" : ""}${by.focused ? ", the one the user has focused" : ""})`
+  const beside = p.split ? (pane ? ` in a split ${SIDES[p.split]} ${pane}` : ` in a split ${p.split}`) : ""
+  const tab = p.in && !p.split ? ` as a new tab in the pane ${pane ?? `"${p.in}"`}` : ""
+  const own = r?.self && !p.in ? ` Your own pane is "${r.self.title}" (${r.self.id}): with \`in\` self, it opens beside that one.` : ""
+  return `${beside}${tab}${p.container ? ` in the container ${p.container}` : ""}${p.background ? ", in the background: the user's tab and focus stayed" : ""}.${own}`
+}
 
 function opsOps(app: App): Op[] {
   return [defineOp({
@@ -84,12 +95,16 @@ function uiOps(app: App): Op[] {
 it holds; one elsewhere on this machine too, by its path: ~/Projects/lighthouse, less what git ignores), a view ("view:terminal/<id>", "view:graph") or a web address in a web tab.
 Only the window the user was in last acts. On a phone it opens in the sheet. For something the user should look at now
 (a file you wrote).
+"Current" is always the user's: the pane they have focused as it opens, which may be another session's by now, not the
+one you run in (that's in self). The answer says which pane it opened by.
 Where, as the user says it:
 - in: the pane it opens in, as a new tab there. By where it is in the tab on screen (left, right, top, bottom, middle,
-  "top right", "the left side panel"), "this" (the one focused), what it shows (a note's name, a site: github.com,
+  "top right", "the left side panel"), "this" (the one focused), "self" (the one you run in:
+  your terminal's or chat's), what it shows (a note's name, a site: github.com,
   words of its tab's title: "the one showing Squad") or its id (vau tabs). With split, the split is beside that pane.
 - split right|left|down|up: in a new pane on that side of the current one (or the one in names).
 - newTab: a new tab, keeping the current one.
+- background: their tab and focus stay as they are; with any of the above.
 - container: a web address in that browser container (each its own logins): its name as the user says it (Personal,
   Work, Agents; "my personal one": personal), its id, or none. Left out, the site's rule or the workspace's picks.
 A pane or container nobody has is an error that lists the ones there are.
@@ -102,22 +117,26 @@ A pane or container nobody has is an error that lists the ones there are.
   vau open https://www.linkedin.com/in/alice-park --container Personal
   vau open http://localhost:5173 --in left
   vau open Notes/Plan.md --in "the one showing Lighthouse"
-  vau open https://github.com --in "top right" --container work`,
+  vau open https://github.com --in "top right" --container work
+  vau open http://localhost:5173 --in self --split right --background   (beside you, wherever the user is now)`,
     kind: "write",
     params: {
       path: { type: "string", format: "path", outside: true, finds: true, required: true, description: "the vault path (Notes/Idea.md, or as the user says it: Today), a folder, a view (view:graph), a web address, or a folder or file elsewhere on this machine (its absolute path)" },
-      split: { type: "string", enum: [...SPLITS], description: "open it in a new pane on that side (right, left, down: below, up: above) of the current one (or the one `in` names)" },
+      split: { type: "string", enum: [...SPLITS], description: "open it in a new pane on that side (right, left, down: below, up: above) of the pane the user has focused (or the one `in` names)" },
       newTab: { type: "boolean", description: "in a new tab, keeping the current one" },
-      in: { type: "string", description: "the pane to open it in, as a new tab there, as the user names it: where it is (left, right, top right, bottom), this (the focused one), what it shows (a note, a site, its title's words) or its id" },
+      in: { type: "string", description: "the pane to open it in, as a new tab there, as the user names it: where it is (left, right, top right, bottom), this (the one the user has focused), self (the one you run in), what it shows (a note, a site, its title's words) or its id" },
+      background: { type: "boolean", description: "leave the user's tab and focus as they are" },
+      terminal: { type: "string", env: "VAULTITE_TERMINAL", description: "the app terminal you run in, for self (filled in from VAULTITE_TERMINAL)" },
       container: { type: "string", description: "a web address's browser container, by its name as the user says it (Personal, Work, Agents), its id, or none" },
     },
     args: ["path"],
-    run: async ({ path, split, newTab, in: into, container }, ctx) => {
+    run: async ({ path, split, newTab, in: into, container, background, terminal }, ctx) => {
       const owners = viewArg(path, "terminal") !== null ? "the terminal" : isOutside(path) || /^~(\/|$)/.test(path) ? OUTSIDE_FILES : "", why = owners && await ctx.refusal?.(owners)
       if (why) throw new OpError(why, 403)
-      return Shown.parse(await ctx.ui({ action: "open", path: outsideOr(path), split: split ?? null, newTab: !!newTab, ...(into ? { in: into } : {}), ...(container ? { container } : {}) }).catch(noWindow))
+      return Shown.parse(await ctx.ui({ action: "open", path: outsideOr(path), split: split ?? null, newTab: !!newTab, background: !!background,
+        in: into || undefined, container: container || undefined, self: [terminal, requestWriter.getStore()?.session].filter((x) => !!x) }).catch(noWindow))
     },
-    text: (r, p) => `Opened ${p.path}${p.in ? ` as a new tab in the pane "${p.in}"` : ""}${p.split ? ` in a split ${p.split}` : ""}${p.container ? ` in the container ${p.container}` : ""}.${r?.blank ? blankText(r.blank) : ""}`,
+    text: (r, p) => `Opened ${p.path}${whereText(p, r)}${r?.blank ? blankText(r.blank) : ""}`,
     did: ({ path, split }) => ({ action: "ui", text: `Opened ${path} in the app${split ? ` (split ${split})` : ""}`, paths: path && !isViewTarget(path) ? [path] : [] }),
   }), defineOp({
     id: "ui.command",

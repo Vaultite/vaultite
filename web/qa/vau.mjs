@@ -10,13 +10,14 @@ const { args: [B, OUT = "/tmp/vau-shots/"], browser, check, watch, done } = awai
 mkdirSync(OUT, { recursive: true })
 const VAU = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../bin/vau")
 /** Run vau from another folder, as an agent would: [exit code, output]. */
-const vau = (...args) => {
+const vauAs = (env, ...args) => {
   try {
-    return [0, execFileSync(VAU, args, { cwd: "/", env: { ...process.env, VAULTITE_URL: B.replace(/\/$/, "") }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })]
+    return [0, execFileSync(VAU, args, { cwd: "/", env: { ...process.env, VAULTITE_URL: B.replace(/\/$/, ""), ...env }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })]
   } catch (e) {
     return [e.status, String(e.stderr) + String(e.stdout)]
   }
 }
+const vau = (...args) => vauAs({}, ...args)
 
 const a = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 const b = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -56,6 +57,21 @@ try {
   const before = await tabs(a)
   ;[code, out] = vau("open", "Dashboards/Today.md", "--new-tab")
   check("--new-tab adds a tab", code === 0 && await until(async () => (await tabs(a)) === before + 1), [out, before, await tabs(a)])
+
+  const session = "11111111-2222-4333-8444-555555555555"
+  const asAgent = (...args) => vauAs({ CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: session, VAULTITE_TERMINAL: "" }, ...args)
+  asAgent("open", `view:claude-session/${session}`, "--new-tab")
+  asAgent("open", "Vau open test", "--new-tab")
+  await until(async () => (await hash(a)).includes("file/Notes/Vau open test.md"))
+  const stay = [await hash(a), await panes(a), await tabs(a)]
+  ;[code, out] = asAgent("open", "Dashboards/Today.md", "--in", "self", "--split", "right", "--background")
+  check("--in self --split right --background: beside the caller's pane, and it says so", code === 0 && out.includes("your own pane") && out.includes("in the background"), out)
+  check("the user's tab, panes and place stay", JSON.stringify([await hash(a), await panes(a), await tabs(a)]) === JSON.stringify(stay), [stay, await hash(a), await panes(a), await tabs(a)])
+  ;[code, out] = vau("tabs", "focus", `view:claude-session/${session}`)
+  check("the caller's tab has the split", code === 0 && await until(async () => (await panes(a)) === 2), [out, await panes(a)])
+  await a.screenshot({ path: `${OUT}3-self.png` })
+  ;[code, out] = vauAs({ VAULTITE_TERMINAL: "", CLAUDE_CODE_SESSION_ID: "", CODEX_SESSION_ID: "" }, "open", "Dashboards/Today.md", "--in", "self")
+  check("--in self from outside the app's terminals says so", code === 1 && out.includes("none of the app's terminals"), out)
 
   const was = await hash(a)
   ;[code, out] = vau("open", "view:passkeys")

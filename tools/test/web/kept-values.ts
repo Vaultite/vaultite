@@ -13,10 +13,11 @@ await section("live socket messages", async () => {
   const wrong = lm.liveMessageOf({ type: 3, names: "x", state: "1" })
   check("live: fields of the wrong type read as missing", wrong.type === undefined && wrong.names === undefined && wrong.state === undefined, wrong)
   const action = "open"
-  const open = { type: "ui", action, path: "Notes/A.md", split: "right", newTab: true, background: true, container: "work", in: "Home", rid: "r1" }
+  const open = { type: "ui", action, path: "Notes/A.md", split: "right", newTab: true, background: true, container: "work", in: "Home", self: ["t1"], rid: "r1" }
   const a = lm.uiActionOf(open, open.action)
   check("live: the server's open, as it sends it, reaches the app whole", a.action === "open" && a.path === "Notes/A.md" && a.split === "right" &&
     a.newTab === true && a.background === true && a.container === "work" && a.in === "Home" && a.rid === "r1", a)
+  check("live: who asks, for self", same(a.self, ["t1"]), a)
   const n = lm.uiActionOf({ type: "ui", action: "notify", text: "Done", kind: null, button: { label: "Open", open: "Notes/A.md" } }, "notify")
   check("live: a notify with its button", n.text === "Done" && n.kind === null && same(n.button, { label: "Open", open: "Notes/A.md" }), n)
   check("live: a command by id", lm.uiActionOf({ type: "ui", action: "command", id: "workspace:2" }, "command").id === "workspace:2")

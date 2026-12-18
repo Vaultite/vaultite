@@ -9,7 +9,8 @@ import { watchVault } from "./vaultwatch.ts"
 import { watchLinks } from "./linkwatch.ts"
 import type { TreeWatcher } from "./treewatch.ts"
 import { keptOf } from "./kept.ts"
-import { isSplitTo, SPLITS } from "./splitto.ts"
+import { SPLITS } from "./splitto.ts"
+import { OpenedBy } from "./contracts/panesaid.ts"
 import { logger } from "./log.ts"
 import { codeOf, isObj, isText, messageOf } from "./values.ts"
 import { z } from "zod"
@@ -21,7 +22,12 @@ const QUIET = 20, GAP = 100, PING = 25_000, RECENT = 500, UI_ANSWER_MS = 3000, A
 /** Seconds each ask may wait for its window's answer. */
 const ASKS = new Map([["commands", 120], ["dev", 120], ["choose", 600], ["secret", 600], ["tabs", 30], ["setting", 30]])
 const isAsk = (action: string) => ASKS.has(action) || /^[a-z0-9-]+:[a-z0-9-]+$/.test(action)
-const Opened = z.object({ pane: z.string().nullable().catch(null), to: z.string(), blank: z.string().optional().catch(undefined) })
+const nameOf = (k: string) => { const why = `${k} is a name (a string)`; return z.string(why).trim().min(1, why).nullish() }
+const OpenAsk = z.object({
+  path: z.string().trim(), split: z.enum(SPLITS, `split is ${SPLITS.join(", ")}`).nullish().transform((v) => v ?? null), newTab: z.coerce.boolean().default(false), background: z.coerce.boolean().default(false),
+  container: nameOf("container"), in: nameOf("in"), self: z.array(z.string()).optional().catch(undefined), rid: z.string().optional().catch(undefined),
+})
+const Opened = z.object({ pane: z.string().nullable().catch(null), to: z.string(), blank: z.string().optional().catch(undefined), ...OpenedBy.shape })
 type Driven = { ran: boolean; notices?: { text: string; kind?: string }[]; pane?: string | null; to?: string; blank?: string }
 type Answer = { ran?: boolean; result?: unknown; error?: unknown; notices?: unknown[]; pane?: unknown; to?: unknown }
 
@@ -378,10 +384,9 @@ export class Live {
     const b = isObj(body) ? body : {}
     let msg: Record<string, unknown>
     if (b.action === "open" && typeof b.path === "string" && b.path.trim()) {
-      if (b.split != null && !isSplitTo(b.split)) return [{ error: `split is ${SPLITS.join(", ")}` }, 400]
-      for (const k of ["container", "in"]) { const v = b[k]; if (v != null && (!isText(v) || !v.trim())) return [{ error: `${k} is a name (a string)` }, 400] }
-      msg = { action: "open", path: b.path.trim(), split: b.split ?? null, newTab: !!b.newTab, ...(b.background ? { background: true } : {}),
-        ...(isText(b.container) ? { container: b.container.trim() } : {}), ...(isText(b.in) ? { in: b.in.trim() } : {}), ...(typeof b.rid === "string" ? { rid: b.rid } : {}) }
+      const ask = OpenAsk.safeParse(b)
+      if (!ask.success) return [{ error: ask.error.issues[0].message }, 400]
+      msg = { action: "open", ...ask.data }
     } else if (b.action === "command" && typeof b.id === "string" && b.id) msg = { action: "command", id: b.id, ...(typeof b.rid === "string" ? { rid: b.rid } : {}) }
     else if (b.action === "notify") {
       const text = typeof b.text === "string" ? b.text.trim() : ""

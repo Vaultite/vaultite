@@ -3,7 +3,7 @@ import {
   focusedPane, inGroup, isBlankTab, isSplit, nextShown, newGroupId, outsideGroups, panesAt, panesOf, placesIn, placesOf, runOf, spotWords, tabOf,
   type Group, type Pane, type Tab, type TabList,
 } from "../../../core/layout.ts"
-import { vaultPath } from "../../../core/target.ts"
+import { vaultPath, viewArg } from "../../../core/target.ts"
 import { activePane, activeTab, closeTabIds, closePane, getWorkspace, here, paneById, paneTab, popoutId, selectPane, selectTab, set, show, showActive, tabById } from "@/core/workspace"
 import { canPaneIntoPane, canTabIntoPane, openInSplit, paneIntoPane, paneToTab, placeTab, splitPane, tabIntoPane, isZone, type Zone } from "@/core/splits"
 import { answerUi } from "@/core/askers"
@@ -209,6 +209,18 @@ const host = (to: string) => { try { return to.startsWith("view:web/") ? new URL
 const namesOf = (p: Pane) => placesOf(p).flatMap((x) => { const f = vaultPath(x.to); return [x.to, f, f?.split("/").pop()?.replace(/\.md$/, ""), paneLabel(x), host(x.to)] })
   .filter((n): n is string => !!n).map((n) => n.toLowerCase())
 const named = (p: Pane) => `${p.id} (${paneLabel(p)})`
+export const titled = (p: Pane) => ({ id: p.id, title: paneLabel(p) })
+export function ownPane(ids: string[] = []): Pane | undefined {
+  const ps = here().tabs.flatMap(placesIn)
+  return ids.map((id) => ps.find((p) => viewArg(p.to) === id)).find((p) => p)
+}
+function selfPane(ids: string[] = []): Pane {
+  const own = ownPane(ids)
+  if (own) return own
+  throw new Error(ids.length ? "no pane of the workspace on screen shows the terminal or chat you run in, so self is nowhere: name another pane, or leave `in` out"
+    : "self is the pane you run in, and you run in none of the app's terminals or chats: name another pane, or leave `in` out")
+}
+export const paneAsked = (said: string, self?: string[]): Pane => (/^self$/i.test(said.trim()) ? selfPane(self) : paneNamed(said))
 export function paneNamed(said: string): Pane {
   const q = said.trim(), t = activeTab()
   if (!q) throw new Error("say which pane")
