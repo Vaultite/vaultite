@@ -111,7 +111,7 @@ export function takeUnheard(id: number) { const s = unheard.get(id); unheard.del
 let focused = 0
 export const setFocusedPage = (id: number, on: boolean) => { if (on) focused = id; else if (focused === id) focused = 0 }
 export const focusedPage = () => (focused ? shown.get(focused) ?? null : null)
-export const startAddress = () => document.querySelector<HTMLInputElement>("#main-scroll [data-web-start] [data-web-address]")
+export const startAddress = () => document.querySelector<HTMLInputElement>("#main-scroll [data-web-location] input, #main-scroll [data-web-start] [data-web-address]")
 
 export function editAddress() {
   const field = startAddress()

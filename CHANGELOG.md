@@ -14,7 +14,7 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - With Excalidraw on, File → New drawing opens a standalone drawing in the desktop app. The file tree’s New note submenu now picks up file types from plugins that finish loading while it’s open.
 
-- New web tabs have a search field centered in their pane. On a site, the address opens in the same palette as Quick Switcher and stays put as suggestions appear. Bookmark and download menus are more compact.
+- New web tabs share one search between the toolbar and a smaller centered field above frequent sites. Both stay put as you type. On a site, the address opens in the same palette as Quick Switcher and stays put as suggestions appear. Bookmark and download menus are more compact.
 - Choose a page to open in new web tabs or start with frequent sites and shortcuts.
 
 - See workspace looks with `vau workspace` and change a name, icon, tint or Browser container with `vau workspace look` or MCP without overwriting other settings.

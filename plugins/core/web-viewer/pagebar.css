@@ -28,7 +28,51 @@
   container-type: size;
 }
 [data-web-start] > div {
-  margin-top: max(1rem, 50cqh - 4.5rem);
+  max-width: 510px;
+  margin-top: max(1rem, 46cqh - 4.5rem);
+}
+[data-web-top] {
+  flex-basis: calc(100% / 6);
+}
+[data-web-location] {
+  flex-basis: 38%;
+}
+@container site (width < 36rem) {
+  [data-web-start] > div {
+    max-width: 410px;
+    margin-top: max(1rem, 46cqh - 5.625rem);
+  }
+  [data-web-shortcuts] section > div { max-width: 326px; }
+  [data-web-top] { flex-basis: calc(100% / 3); }
+  [data-web-location] { flex-basis: 44%; }
+}
+[data-web-location] [data-web-entry]:focus-within {
+  background: var(--card);
+}
+[data-web-start] [data-web-entry] {
+  padding-inline: calc(var(--spacing) * 3.5) calc(var(--spacing) * 2);
+  gap: calc(var(--spacing) * 2.5);
+}
+[data-web-start] [data-web-entry] input {
+  height: calc(var(--spacing) * 10.5);
+  font-size: 15px;
+}
+[data-web-bar]:has([data-web-location]) {
+  z-index: 4;
+}
+[data-web-location] [data-web-entry] input {
+  height: 100%;
+  font-size: 13px;
+}
+[data-web-location] [data-web-suggestions] {
+  position: absolute;
+  top: calc(100% + var(--spacing));
+  width: 100%;
+  max-height: min(50vh, 24rem);
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
 }
 [data-web-start] [data-web-suggestions] {
   max-height: max(6rem, 50cqh - 1rem);

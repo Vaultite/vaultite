@@ -1,4 +1,4 @@
-// The Browser's address bar and ⌘T in the desktop app: drafts kept, the container chip, ⌘L, Switch to tab, completion.
+// AddressBar.tsx, AddressField.tsx, Start.tsx, pagebar.css: the Browser's address bar and ⌘T in the desktop app: drafts kept, the container chip, ⌘L, Switch to tab, completion.
 // WRITES: the throwaway vault only.
 //   node web/qa/addressbar.mjs <vault copy>
 import { _electron } from "playwright-core"
@@ -62,11 +62,14 @@ const popup = () => field().evaluate((el) => {
   return Math.abs(r.left + r.right - innerWidth) <= 2 && r.top > 0 && r.bottom < innerHeight
 })
 const startField = () => win.locator("#main-scroll [data-web-start] [data-web-address]:focus")
+const toolbar = () => win.locator("#main-scroll [data-web-location] input")
+const center = () => win.locator("#main-scroll [data-web-start] [data-web-address]")
+const shared = async (text) => (await toolbar().inputValue()) === text && (await center().inputValue()) === text
 const inPane = () => startField().evaluate((el) => {
   const page = el.closest("[data-web-start]"), box = page.getBoundingClientRect()
   const r = el.closest("[data-web-search]").getBoundingClientRect()
   return Math.abs(r.left + r.right - box.left - box.right) <= 2 && r.left > box.left && r.right < box.right &&
-    !page.querySelector("time") && !el.closest("[role=dialog]") && !el.closest("[data-web-page]").querySelector("[data-web-bar] [data-web-address]")
+    !page.querySelector("time") && !el.closest("[role=dialog]") && !!el.closest("[data-web-page]").querySelector("[data-web-bar] [data-web-location] input")
 })
 const staysPut = async (input, before) => input.evaluate((el, box) => {
   const r = el.getBoundingClientRect()
@@ -161,12 +164,24 @@ const before = await tabs()
 await open("view:web/")
 await until(async () => (await tabs()) === before + 1, 5000)
 await startField().waitFor()
-check("Open web page centers one inline address in its pane", await inPane())
-const startAnchor = await startField().boundingBox()
+check("Open web page centers the compact field and offers a toolbar address", await inPane() && (await center().boundingBox()).height < 50)
+const startAnchor = await center().boundingBox(), topAnchor = await toolbar().boundingBox()
+const stable = async () => await staysPut(center(), startAnchor) && await staysPut(toolbar(), topAnchor)
 await win.keyboard.type("two")
 const row = win.locator("[data-suggestion=tab]", { hasText: "Two" })
 check("a new tab offers the open one", await until(() => row.count().then((n) => n > 0), 5000), await win.locator("[data-suggestion]").allInnerTexts())
-check("inline results leave the search field in place", await staysPut(startField(), startAnchor) && await inPane())
+check("typing in the center updates both fields in place", await shared("two") && await stable() && await inPane())
+await toolbar().click()
+await win.keyboard.press("End")
+await win.keyboard.type(" more")
+check("editing in the toolbar updates the center with one anchored list", await shared("two more") && await stable() &&
+  await win.locator("[data-web-suggestions]:visible").count() === 1 && await win.locator("[data-web-location] [data-web-suggestions]:visible").count() === 1)
+await win.keyboard.press("Escape")
+check("first Escape closes the list without clearing the shared draft", await shared("two more") && !await win.locator("[data-web-suggestions]:visible").count())
+await win.keyboard.press("Escape")
+check("second Escape clears both fields without moving them", await shared("") && await stable())
+await win.keyboard.type("two")
+await row.first().waitFor()
 await row.first().click()
 check("… Switch to tab: there, and the new tab is gone", await until(async () => (await tabs()) === before && (await visible())?.url === `${SITE}/two`, 5000), { tabs: await tabs(), v: await visible() })
 
@@ -174,10 +189,12 @@ await post("ui", { action: "open", path: "view:web/", split: "right" })
 await startField().waitFor()
 check("in a split the field centers in its own pane", await inPane() && await startField().evaluate((el) =>
   el.closest("[data-web-start]").getBoundingClientRect().width < innerWidth * 0.6))
+const splitAnchor = await center().boundingBox(), splitTop = await toolbar().boundingBox()
 await win.keyboard.type("split query")
 await win.keyboard.press("ControlOrMeta+l")
-check("the address shortcut selects the inline query without a popup", await until(async () =>
-  await startField().count() === 1 && await startField().evaluate((el) => el.selectionStart === 0 && el.selectionEnd === el.value.length), 3000))
+check("the address shortcut selects the shared query in this pane's toolbar", await until(async () =>
+  await shared("split query") && await toolbar().evaluate((el) => el === document.activeElement && el.selectionStart === 0 && el.selectionEnd === el.value.length), 3000))
+check("both fields stay still in a split", await staysPut(center(), splitAnchor) && await staysPut(toolbar(), splitTop))
 await win.keyboard.press("ControlOrMeta+w")
 await until(async () => !await win.locator("[data-web-start]:visible").count(), 5000)
 
