@@ -146,6 +146,8 @@ check("seven pages in sight: each shown, only four live", await until(async () =
 await shot("many")
 await selectCard("m0")
 await live("m0")
+let nudge = 0
+await until(async () => { await win.mouse.move(...await at("m0", 50 + (nudge++ % 2), 210)); return inPage("/many0", "document.getElementById('next').matches(':hover')") }, 5000)
 await press("m0", 50, 210)
 await until(async () => (await livePagesByPath())["/next"], 5000)
 await until(() => nodeIn("m0", MANY).url === `${SITE}/next`, 6000)
