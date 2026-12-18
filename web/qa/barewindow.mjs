@@ -253,7 +253,7 @@ try {
 
   const CAM_BY = { url: "/cam" }
   await click(220)
-  const cam = await until(async () => { const c = await popupState(CAM_BY); return c?.visible && c.title === "Alice's camera" && c.strip ? c : null }, 8000) ?? await popupState(CAM_BY)
+  const cam = await until(async () => { const c = await popupState(CAM_BY); return c?.visible && c.title === "Alice's camera" && c.strip && c.lights === false ? c : null }, 8000) ?? await popupState(CAM_BY)
   check("a page's popup of its own site opens in a window of its own, no parent", cam && !(await popupDo(CAM_BY, (w) => !!w.getParentWindow?.())), cam)
   check("… bare: the page at the size it asked (320×240), no title bar, its top strip ready", cam?.page.y === 0 && cam.page.width === 320 && cam.page.height === 240
     && cam.content.height === 240 && !cam.bar && cam.strip, cam)
@@ -296,7 +296,7 @@ try {
   check("… Keep window on top", await until(() => popupDo(ROOM_BY, floats), 3000))
   await closePopup(ROOM_BY)
   await click(280)
-  const reopened = await until(async () => { const r = await popupState(ROOM_BY); return r?.visible ? r : null }, 8000)
+  const reopened = await until(async () => { const r = await popupState(ROOM_BY); return r?.visible && r.bar ? r : null }, 8000) ?? await popupState(ROOM_BY)
   check("opened again from that site: as it was left, its title bar shown and kept on top", reopened?.bar && reopened.page.y === 28 && await until(() => popupDo(ROOM_BY, floats), 3000), reopened)
   await popupMenu(ROOM_BY)
   await pick("Hide title bar")
@@ -310,7 +310,7 @@ try {
   for (const [y, how] of [[340, "sent there at once"], [400, "opened blank, then sent there"]]) {
     const SIGN_BY = { url: "/signin" }
     await click(y)
-    const s = await until(async () => { const r = await popupState(SIGN_BY); return r?.visible ? r : null }, 8000)
+    const s = await until(async () => { const r = await popupState(SIGN_BY); return r?.visible && r.bar && r.lights ? r : null }, 8000) ?? await popupState(SIGN_BY)
     check(`a sign-in with another site (${how}): its title bar, the page at the size it asked (400×500) under it`, s?.bar && !s.strip && s.page.y === 28 && s.page.height === 500 && s.content.height === 528 && s.lights === true, s)
     check("… titled by the site asking, not its page", /^localhost/.test(s?.title ?? ""), s?.title)
     check("… not kept on top as the opener's pop-outs are", s && !s.onTop, s)
