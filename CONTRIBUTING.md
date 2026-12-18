@@ -59,7 +59,7 @@ Three hard rules:
 - **Features are plugins.** The core indexes files and loads plugins, and never imports one.
 - **Made-up data only**, in code, docs, tests and screenshots.
 
-The rest of the rules are in [CLAUDE.md](CLAUDE.md) and the `CLAUDE.md` of each folder you touch. They're written for
+The rest of the rules are in [AGENTS.md](AGENTS.md) and the `CLAUDE.md` of each folder you touch. They're written for
 AI agents and work for people too, but how a branch lands there is for maintainers.
 
 ## Translations
