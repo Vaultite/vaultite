@@ -96,6 +96,7 @@ check("its session opens in a tab", await until(() => page.locator(`[data-termin
 await page.goBack().catch(() => {})
 await page.goto(`${B}/#view/${encodeURIComponent(`web-live/${TAB}@owner`)}`)
 await until(() => page.locator("[data-web-live-cant]").isVisible(), 15000)
+await page.locator("[data-web-live-frame]").waitFor({ timeout: 15000 })
 
 const shownTab = async () => Number((await page.locator("[data-web-live]").getAttribute("data-web-live"))?.split("@")[0])
 const landed = async (name) => (await tabs()).find((t) => t.title === `landed ${name}`)
