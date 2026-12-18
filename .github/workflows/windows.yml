@@ -37,8 +37,11 @@ jobs:
         run: npx playwright-core install chromium
       - if: ${{ !cancelled() }}
         run: npm run build
+      # Running eight vault shards alongside the other suites left vau too little CPU to exit in time on Arm.
       - if: ${{ !cancelled() }}
-        run: npm test
+        run: node tools/test_vault.ts --jobs 4
+      - if: ${{ !cancelled() }}
+        run: npm test -- --except test_vault
       - if: ${{ !cancelled() }}
         run: npm run smoke
   surfaces:

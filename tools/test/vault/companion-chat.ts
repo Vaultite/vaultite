@@ -164,14 +164,16 @@ export default async ($: VaultTest) => {
     check("companion chat: its turn ended after acting, it's watching (no seen tick)", !!(await waitFor(async () => { const a = await claude(); return a?.state === "watching" && !a.seen }, 3000, 50)), await claude())
 
     // Asks while a turn runs wait for its end, then go as one message.
-    cIntake.addMoment({ kind: "ask", path: "Notes/Chat.md", line: 3, text: "slow one" })
-    await $.sleep(100)
+    cIntake.addMoment({ kind: "ask", path: "Notes/Chat.md", line: 3, text: "hold words First answer" })
+    const started = await waitFor(async () => (await said(id)).some((e) => e.k === "user" && e.text.includes('"hold words First answer"')), 15_000, 50)
     cIntake.addMoment({ kind: "ask", path: "Notes/Chat.md", line: 1, text: "second" })
     cIntake.addMoment({ kind: "ask", path: "Notes/Chat.md", line: 1, text: "third" })
-    await waitFor(async () => (await said(id)).some((e) => e.k === "text" && e.text === "Read it (2 asks)"), 15_000, 50)
+    fs.writeFileSync(RELEASE, "")
+    const together = await waitFor(async () => (await said(id)).some((e) => e.k === "text" && e.text === "Read it (2 asks)"), 15_000, 50)
+    fs.rmSync(RELEASE, { force: true })
     entries = await said(id)
     const users = entries.filter((e) => e.k === "user")
-    check("companion chat: moments that come while a turn runs go together, once it ends", /"slow one"/.test(users.at(-2)?.text ?? "") &&
+    check("companion chat: moments that come while a turn runs go together, once it ends", started && together && /"hold words First answer"/.test(users.at(-2)?.text ?? "") &&
       /"second"/.test(users.at(-1)?.text ?? "") && /"third"/.test(users.at(-1)?.text ?? ""), users.slice(-2).map((e) => e.text))
     await idle(id)
     check("companion chat: a turn that let what it was given pass is a seen tick", !!(await waitFor(async () => (await claude())?.seen, 3000, 50)), await claude())

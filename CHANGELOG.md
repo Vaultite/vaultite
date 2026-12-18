@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- A Claude Code terminal stops showing a job as waiting when the session resumes work, even after a quick status change on Windows.
+
 - Claude Code chat reliably explains the 5 MB limit when a picture is too large.
 
 - With Excalidraw on, File → New drawing opens a standalone drawing in the desktop app. The file tree’s New note submenu now picks up file types from plugins that finish loading while it’s open.
