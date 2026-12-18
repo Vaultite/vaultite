@@ -144,7 +144,7 @@
 /* Density: comfortable spaces everything out by scaling Tailwind's spacing unit (paddings, gaps, row and bar heights:
    the 28px rows become 31.5px, the 40px bars 45px, the file tree's rows 26px to 29.25px, the rail 44px to 49.5px). So a
    size that should follow it is in spacing units (`h-7`, `pl-[calc(--spacing(2)-0.5px)]`, `space(n)` in inline styles,
-   `var(--spacing)` here); text sizes, icons given in px, hairlines and radii stay px. Compact is the default. */
+   `var(--spacing)` here); text sizes, icons given in px, hairlines and radii stay px. Comfortable is the default (core/look.ts); compact is no attribute. */
 :root[data-density="comfortable"] { --spacing: 0.28125rem; }
 /* Motion (appearance `animation`; core/animation.ts reads the same for Web Animations): natural springs about 1% past
    its place (Rex's: 0.25 s response, 0.82 damping), snappy is quicker and straight, off is instant. */
@@ -318,7 +318,7 @@ html[data-over-pages] .glass-strong { background: linear-gradient(var(--popover)
 :where([data-phone]) .sheet-h { height: 100vh; height: 100dvh; max-height: none; }
 /* Phones: the bar floats above the screen's foot (components/PhoneBar.tsx); --phone-bar is how high its top is. What sits
    above it (the page's end, a toast, the bar's menu) keeps clear of it with this. */
-:root { --phone-bar-gap: max(calc(env(safe-area-inset-bottom) - 0.75rem), 0.5rem); --phone-bar: calc(var(--phone-bar-gap) + 3rem);
+:root { --phone-bar-gap: max(calc(env(safe-area-inset-bottom) - 0.75rem), 0.5rem); --phone-bar: calc(var(--phone-bar-gap) + --spacing(12));
   --mini-player: 0px; --corner-cards: 0px; --trial-bar: 0px; --page-foot: calc(var(--phone-bar) + var(--mini-player) + var(--trial-bar)); }
 /* A bundle being tried (components/BundleTrial.tsx): its bar's height and a gap, which toasts sit above. */
 :root[data-trying] { --trial-bar: 44px; }
@@ -338,7 +338,7 @@ html[data-over-pages] .glass-strong { background: linear-gradient(var(--popover)
    and a hairline once the page scrolls under it (data-scrolled: the window's, core/barhide.ts; a sheet's, DetailSheet.tsx). */
 [data-phone-header], [data-tabs-header] { box-shadow: 0 .5px 0 var(--border); }
 :root:not([data-scrolled]) [data-phone-header], dialog:not([data-scrolled]) [data-tabs-header] { background: none; box-shadow: none; backdrop-filter: none; }
-[data-bars-away]:not([data-keyboard]) [data-phone-header] { transform: translateY(-2.75rem); }
+[data-bars-away]:not([data-keyboard]) [data-phone-header] { transform: translateY(--spacing(-11)); }
 [data-bars-away]:not([data-keyboard]) [data-phone-header] > div { opacity: 0; pointer-events: none; }
 [data-bars-away] [data-phone-bar] { transform: translateY(calc(100% + 2.5rem)); opacity: 0; pointer-events: none; transition-duration: 280ms; }
 @media (prefers-reduced-motion: reduce) { [data-phone-header], [data-phone-bar] { transition-property: opacity; } }

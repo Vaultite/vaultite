@@ -114,8 +114,8 @@ check("tiles are one height", tiles.length >= 4 && new Set(tiles).size === 1, ti
 await shot(page, "picker")
 const PAGES = "Dashboards/"
 const want = {
-  "standard": (s) => !s.pages.pinned.some((p) => p.includes("Dashboards/Today")) && s.appearance.fileIcons === false && !(s.plugins.enabled ?? []).includes("people") && s.sidebars.right.includes("backlinks:links"),
-  "days": (s) => s.pages.pinned[0] === `${PAGES}Today.md` && s.pages.pinned[1] === `${PAGES}Home.md` && existsSync(`${VAULT}/${PAGES}Home.md`) && s.appearance.density === "comfortable",
+  "standard": (s) => !s.pages.pinned.some((p) => p.includes("Dashboards/Today")) && s.appearance?.fileIcons === undefined && s.appearance?.density === undefined && !(s.plugins.enabled ?? []).includes("people") && s.sidebars.right.includes("backlinks:links"),
+  "days": (s) => s.pages.pinned[0] === `${PAGES}Today.md` && s.pages.pinned[1] === `${PAGES}Home.md` && existsSync(`${VAULT}/${PAGES}Home.md`) && s.appearance?.density === undefined,
   "zen": (s) => s.appearance.rails === false && s.appearance.tabBar === false && s.appearance.paneTabBars === false && s.sidebars.left.includes("tabs:tabs") && s.appearance.paneCards === true && !s.appearance.snippets?.length,
   "browser": (s) => s.sidebars.left.join() === "pages:pages,tabs:tabs" && !s.appearance.paneCards && !s.appearance.snippets?.length && !s.pages.pinned.includes(`${PAGES}Home.md`),
 }

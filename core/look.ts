@@ -1,6 +1,6 @@
 const unsetList = (): string[] | null => null
 export const LOOK = {
-  language: "", theme: "system" as "system" | "light" | "dark", scheme: "gruvbox", density: "compact" as "compact" | "comfortable", animation: "natural" as "snappy" | "natural" | "off",
+  language: "", theme: "system" as "system" | "light" | "dark", scheme: "gruvbox", density: "comfortable" as "compact" | "comfortable", animation: "natural" as "snappy" | "natural" | "off",
   sidebarScroll: "panels" as "panels" | "sidebar", panelDividers: false, panelHeadings: "shown" as "shown" | "quiet", quickTextSize: false, interfaceFont: "", textFont: "", monoFont: "",
   snippets: [] as string[], fileIcons: true, tabBar: true, paneTabBars: true, dimPanes: true, paneCards: false, rails: true, peekShade: false, sidebarButtons: false, lineNumbers: false, iconPickerEmoji: true,
   fileBarFade: "off" as "off" | "typing" | "always", translucent: false, translucentPages: false, translucency: 50, pageTranslucency: 50,

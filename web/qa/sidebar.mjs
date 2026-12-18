@@ -258,7 +258,7 @@ try {
   if (original === null) rmSync(settings, { force: true }); else writeFileSync(settings, original)
   if (sidebarsBefore === null) rmSync(sidebarsFile, { force: true }); else writeFileSync(sidebarsFile, sidebarsBefore)
   writeFileSync(pagesFile, pagesBefore)
-  await setDensity(appearance.density ?? "compact")
+  await setDensity(appearance.density ?? "comfortable")
   await browser.close()
 }
 await done()

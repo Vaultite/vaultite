@@ -68,7 +68,7 @@ export default async ($: VaultTest) => {
     const pj = conf(fresh, "plugins"), look = conf(fresh, "appearance")
     check("new vault: Standard's plugins (a terminal and Claude Code, none that's off until turned on)", !(pj?.enabled ?? []).some((id: string) => optIn.includes(id))
       && !pj?.disabled?.includes("terminal") && !pj?.disabled?.includes("claude-code") && !pj?.disabled?.includes("provenance"), pj)
-    check("new vault: Standard's look (Gruvbox, the default: unset)", !look?.scheme && look?.fileIcons === false, look)
+    check("new vault: Standard's look (Gruvbox, comfortable, file icons: the defaults, unset)", !["scheme", "density", "fileIcons"].some((k) => k in (look ?? {})), look)
     check("new vault: nothing outside .vaultite/ until asked", JSON.stringify(fs.readdirSync(fresh)) === '[".vaultite"]', fs.readdirSync(fresh))
     await freshApp.callOp("vault.starter", {}, APP)
     const fp = conf(fresh, "pages"), text = (rel: string) => fs.readFileSync(path.join(fresh, rel), "utf8")
@@ -223,6 +223,22 @@ export default async ($: VaultTest) => {
     check("migrated: plugins.json's order is gone, its other keys kept", !("order" in oc) && oc.disabled.join() === "clipper" && oc.updatesOff.join() === "lighthouse", oc)
     check("migrated: a saved bundle's and a restore's too", JSON.stringify(conf(ordered, "bundles/mine/plugins")) === '{"enabled":["people"]}' &&
       JSON.stringify(conf(ordered, "bundles/previous")?.config) === '{"plugins":{"disabled":null}}', [conf(ordered, "bundles/mine/plugins"), conf(ordered, "bundles/previous")])
+    const dense = (name: string, files: Record<string, string>) => {
+      const dir = path.join(tmp, name)
+      for (const [rel, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text) }
+      return dir
+    }
+    const unsaid = dense("Compact before", { ".vaultite/appearance.json": '{"theme":"dark","fileIcons":false}', ".vaultite/bundles/mine/appearance.json": '{"tabBar":false}',
+      ".vaultite/bundles/previous.json": JSON.stringify({ bundle: "zen", name: "Zen", at: "2026-12-01", config: { appearance: { density: null, tabBar: null } }, absent: [], pins: null, pinned: [], workspace: null, added: [] }) })
+    await open(unsaid)
+    check("migrated: a vault on the old default density stays compact, its file icons off", JSON.stringify(conf(unsaid, "appearance")) === '{"theme":"dark","fileIcons":false,"density":"compact"}', conf(unsaid, "appearance"))
+    check("migrated: a restore goes back to compact; a saved bundle that doesn't say a density still doesn't", JSON.stringify(conf(unsaid, "bundles/previous")?.config) === '{"appearance":{"density":"compact","tabBar":null}}' &&
+      JSON.stringify(conf(unsaid, "bundles/mine/appearance")) === '{"tabBar":false}', [conf(unsaid, "bundles/previous"), conf(unsaid, "bundles/mine/appearance")])
+    const lookless = dense("No look before", { ".vaultite/plugins.json": "{}" }), roomy = dense("Comfortable before", { ".vaultite/appearance.json": '{"density":"comfortable"}' })
+    await open(lookless)
+    await open(roomy)
+    check("migrated: a vault with no appearance.json stays compact, one that chose comfortable stays so", conf(lookless, "appearance")?.density === "compact" && conf(roomy, "appearance")?.density === "comfortable",
+      [conf(lookless, "appearance"), conf(roomy, "appearance")])
     // Kinds' stamps were UTC: now the vault's local time, a user's own time keys left as they were.
     const stamped = path.join(tmp, "Stamped before")
     fs.mkdirSync(path.join(stamped, ".vaultite"), { recursive: true })

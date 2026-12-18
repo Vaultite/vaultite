@@ -56,7 +56,7 @@ export default async ($: VaultTest) => {
     const pj = conf("plugins"), look = conf("appearance")
     check("bundles: plugins.json keeps its other keys", pj.updatesOff?.[0] === "lighthouse" && pj.custom === 1 && pj.enabled.includes("today") && !pj.enabled.includes("machines") && pj.enabled.includes("books"), pj)
     check("bundles: appearance is the bundle's whole look but the user's own (theme, colours, fonts: left alone); one it sets to the default is removed", !("tabBar" in look) &&
-      look.theme === "light" && look.textFont === "Georgia" && look.scheme === "nord" && look.density === "comfortable", look)
+      look.theme === "light" && look.textFont === "Georgia" && look.scheme === "nord" && !("density" in look), look)
     check("bundles: the editor's settings: one it sets to the default is removed, the others kept", JSON.stringify(conf("editor")) === JSON.stringify({ tabSize: 2 }), conf("editor"))
     check("bundles: a plugin's settings: the key set, the others kept", JSON.stringify(conf("plugins/page-preview/data")) === JSON.stringify({ delay: 300, trigger: "hover" }), conf("plugins/page-preview/data"))
     check("bundles: pins are the bundle's, then the user's own", conf("pages").pinned.join() === LIFE, conf("pages"))
@@ -362,12 +362,12 @@ export default async ($: VaultTest) => {
 
     // Applying some of them: the ones skipped aren't made, nor kept to restore; restore still puts the rest back.
     const before = setup(), lookBefore = conf("appearance"), panelsBefore = JSON.stringify(conf("sidebars"))
-    const SKIP = ["appearance:density", "panels", "setting:pages.show"]
+    const SKIP = ["appearance:paneCards", "panels", "setting:pages.show"]
     ;[code, r] = await apply("zen", { skip: SKIP })
-    check("bundles: apply leaves out the changes skipped", code === 200 && [...r.plan.omitted].sort().join() === SKIP.join() && conf("appearance")?.density === lookBefore?.density &&
+    check("bundles: apply leaves out the changes skipped", code === 200 && [...r.plan.omitted].sort().join() === SKIP.join() && conf("appearance")?.paneCards === lookBefore?.paneCards &&
       conf("appearance")?.tabBar === false && conf("plugins/pages/data")?.show !== "tiles" && JSON.stringify(conf("sidebars")) === panelsBefore, [code, r?.plan?.omitted, conf("appearance")])
     const prev = JSON.parse(read(".vaultite/bundles/previous.json"))
-    check("bundles: a change skipped isn't kept to restore", !("density" in (prev.config.appearance ?? {})) && !prev.config.sidebars && !prev.config["plugins/pages/data"], prev.config)
+    check("bundles: a change skipped isn't kept to restore", !("paneCards" in (prev.config.appearance ?? {})) && !prev.config.sidebars && !prev.config["plugins/pages/data"], prev.config)
     let zen = await entry("zen")
     check("bundles: the bundle applied last, without what it was applied without, is in use", zen.applied?.skip?.join() === SKIP.join() && zen.modified === false && zen.inUse === true, zen)
     ;[code] = await api("POST", "bundles/restore")
@@ -429,7 +429,7 @@ export default async ($: VaultTest) => {
 
     // A copy without some changes (fork): applied anywhere, it does what the bundle without them does here.
     await apply("standard")
-    const FORK = ["appearance:density", "editor:propertiesInDocument", "panels", "setting:pages.show", "plugin:glance"]
+    const FORK = ["appearance:paneCards", "editor:propertiesInDocument", "panels", "setting:pages.show", "plugin:glance"]
     ;[code, r] = await api("POST", "bundles/zen/fork", { skip: FORK })
     const forked = r.bundle
     check("bundles: fork makes the user's copy, its name free, its card copied", code === 200 && forked.name === "My Zen 2" && forked.source === "vault" &&

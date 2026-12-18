@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- New vaults start with comfortable spacing and file icons. Vaults you already have keep their look.
+
 - A Claude Code terminal stops showing a job as waiting when the session resumes work, even after a quick status change on Windows.
 
 - Terminals: Claude Code's pictures no longer show twice, now that it draws its own.

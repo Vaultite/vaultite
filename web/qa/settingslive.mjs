@@ -32,13 +32,13 @@ const article = (p) => p.locator(`article.file-view[data-path="${NOTE}"]`)
 const props = (p) => article(p).locator("section[aria-label=Properties]").count()
 const gutter = (p) => article(p).locator(".cm-lineNumbers").count()
 const source = (p) => article(p).locator(".cm-content").innerText().then((t) => t.startsWith("---"))
-check("at first: light, compact, Properties shown, no line numbers", !(await look(a)).dark && !(await look(a)).density && (await props(a)) === 1 && !(await gutter(a)), [await look(a), await props(a)])
+check("at first: light, comfortable, Properties shown, no line numbers", !(await look(a)).dark && (await look(a)).density === "comfortable" && (await props(a)) === 1 && !(await gutter(a)), [await look(a), await props(a)])
 
 // ---------- appearance.json from outside
 write("appearance", { theme: "dark" })
 check("appearance.json's theme: both windows go dark", !!(await both(async (p) => (await look(p)).dark)), [await look(a), await look(b)])
-write("appearance", { theme: "dark", density: "comfortable", lineNumbers: true })
-check("...its density, in both", !!(await both(async (p) => (await look(p)).density === "comfortable")), [await look(a), await look(b)])
+write("appearance", { theme: "dark", density: "compact", lineNumbers: true })
+check("...its density, in both", !!(await both(async (p) => !(await look(p)).density)), [await look(a), await look(b)])
 check("...its line numbers, in the open note", !!(await both(async (p) => (await gutter(p)) > 0)))
 await a.screenshot({ path: `${OUT}settingslive-dark.png` })
 
@@ -55,7 +55,7 @@ const light = a.locator("[role=option]").filter({ hasText: /^\s*Light\s*$/ })
 await until(() => light.count(), 3000); await light.click(); await a.waitForTimeout(100)
 check("Use light theme in one window: appearance.json says so", !!(await until(() => read("appearance")?.theme === "light", 4000)), read("appearance"))
 check("...the other window goes light", !!(await until(async () => !(await look(b)).dark, 6000)), await look(b))
-check("...the rest of the file kept", read("appearance")?.density === "comfortable" && read("appearance")?.lineNumbers === true, read("appearance"))
+check("...the rest of the file kept", read("appearance")?.density === "compact" && read("appearance")?.lineNumbers === true, read("appearance"))
 
 // ---------- written wrong, then fixed, then gone
 write("appearance", "{ \"theme\": \"dark\", ")
@@ -65,7 +65,7 @@ check("a file that isn't JSON, and values of the wrong kind: nothing breaks, the
 write("appearance", { theme: "dark" })
 check("...written right again: it applies", !!(await both(async (p) => (await look(p)).dark)), [await look(a), await look(b)])
 rmSync(conf("appearance")); rmSync(conf("editor"))
-check("deleted: the defaults come back, light and compact", !!(await both(async (p) => { const l = await look(p); return !l.dark && !l.density })), [await look(a), await look(b)])
+check("deleted: the defaults come back, light and comfortable", !!(await both(async (p) => { const l = await look(p); return !l.dark && l.density === "comfortable" })), [await look(a), await look(b)])
 check("...Properties shown again, in live preview", !!(await both(async (p) => (await props(p)) === 1 && !(await source(p)) && !(await gutter(p)))))
 check("no window reloaded", a.loads === 1 && b.loads === 1, [a.loads, b.loads])
 

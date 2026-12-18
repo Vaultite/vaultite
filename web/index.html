@@ -32,11 +32,13 @@
       try {
         const root = document.documentElement
         root.dataset.scheme = "gruvbox" // the default scheme (themes/schemes.ts), until the app's last look says otherwise
+        root.dataset.density = "comfortable" // the default density (core/look.ts), likewise
         const look = JSON.parse(localStorage.getItem("vaultite.look"))
         if (look.dark === true || (look.dark === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) root.classList.add("dark")
         if (look.scheme) root.dataset.scheme = look.scheme
         else delete root.dataset.scheme
         if (look.density) root.dataset.density = look.density
+        else delete root.dataset.density
         if (look.translucent && window.vaultite?.translucent && !matchMedia("(prefers-reduced-transparency: reduce)").matches) { root.setAttribute("data-translucent", ""); if (look.pages) root.setAttribute("data-translucent-pages", ""); if (look.glass) root.style.setProperty("--glass-level", look.glass); if (look.pageGlass) root.style.setProperty("--page-glass-level", look.pageGlass) }
       } catch {}
     </script>

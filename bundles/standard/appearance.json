@@ -1,10 +1,10 @@
 {
-  "density": "compact",
+  "density": "comfortable",
   "sidebarScroll": "panels",
   "panelDividers": false,
   "panelHeadings": "shown",
   "snippets": [],
-  "fileIcons": false,
+  "fileIcons": true,
   "tabBar": true,
   "paneTabBars": true, "dimPanes": true, "paneCards": false,
   "rails": true, "peekShade": false, "sidebarButtons": false, "fileBarFade": "off",

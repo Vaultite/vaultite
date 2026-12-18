@@ -278,6 +278,13 @@ function companionLog(v: Vault, only?: string[]) {
   return eachMarkdown(v, only, (_, text) => blockOut(text, "block-companion-conversation"))
 }
 
+function compactKept(v: Vault) {
+  const look = v.readConfig("appearance")
+  if (look?.density !== "comfortable" && look?.density !== "compact") v.setConfig("appearance", { ...look, density: "compact" })
+  const prev = v.readConfig("bundles/previous"), config = isObj<Item>(prev?.config) ? prev.config : null, was = config?.appearance
+  if (isObj<Item>(was) && was.density === null) v.setConfig("bundles/previous", { ...prev, config: { ...config, appearance: { ...was, density: "compact" } } })
+}
+
 const STEPS: { id: string; run: (v: Vault, only?: string[]) => void | Promise<string[]> }[] = [
   { id: "stamps-local-2026-10", run: stampsToLocal },
   { id: "base-layout-2026-10", run: (v, only) => eachMarkdown(v, only, (_, text) => baseLayoutOut(text)) },
@@ -404,6 +411,7 @@ const STEPS: { id: string; run: (v: Vault, only?: string[]) => void | Promise<st
   },
   { id: "comments-own-plugin-2026-12", run: commentsOut },
   { id: "companion-log-2026-12", run: companionLog },
+  { id: "compact-density-kept-2026-12", run: compactKept },
 ]
 
 /** The app's plugins that moved to Vaultite's plugin directory: id -> where they're installed from now. Off the app in

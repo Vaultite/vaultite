@@ -64,7 +64,7 @@ await section("prefs from the vault's settings", async () => {
   p.hydratePrefs({ appearance: { theme: "light", density: "nope" }, plugins: { ai: false, updates: "off" }, files: { folderLimit: 50 } }, { files: { showHidden: true } })
   const h = p.getPrefs()
   check("prefs: the vault's settings fill what they set (seeds under them), defaults what they don't or got wrong",
-    h.theme === "light" && h.density === "compact" && h.ai === false && h.updates === "off" && h.folderLimit === 50 && h.showHidden === true, h)
+    h.theme === "light" && h.density === "comfortable" && h.ai === false && h.updates === "off" && h.folderLimit === 50 && h.showHidden === true, h)
 })
 
 await section("kept places", async () => {

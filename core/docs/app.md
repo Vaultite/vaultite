@@ -158,13 +158,13 @@ set is `.obsidian/appearance.json`'s when the vault has one (its base theme, the
   `github`, `flexoki`, `amethyst`, `paper`, or
   `theme:<Name>` for a downloaded theme in `.vaultite/themes/<Name>/` or `.obsidian/themes/<Name>/` (as downloaded:
   `manifest.json`, `theme.css`; only its colours carry over; `GET /api/themes` lists them).
-- `density`: `compact` (default) | `comfortable`. `animation`: `natural` (default, springy) | `snappy` | `off`.
+- `density`: `comfortable` (default) | `compact`. `animation`: `natural` (default, springy) | `snappy` | `off`.
   `sidebarScroll`: `panels` (default: each panel scrolls in its own
   box, dividers between them set heights) | `sidebar` (the whole sidebar scrolls as one; `heights` ignored).
   `panelDividers`: true | false (default), a line between the sidebars' panels. `panelHeadings`: `shown` (default) | `quiet`: the panels' headings become a slim gap whose name and buttons show while the pointer is in it or ⌥ is held (a panel picked up shows them all; a folded one keeps its heading; one whose content doesn't say what it is, like Inbox or Links, stays shown; a panel with nothing to show, like an empty Inbox, takes no room). Phones have no hover: quiet ones there are named only while ⌥ is held, held for their menu. `sidebarButtons`: true | false (default), on phones, buttons in the top bar that open the sidebars; off, they're swiped in from the screen's edges (in a phone's browser, where the edges are the browser's, they always show). `quickTextSize`: true | false
   (default): ⌘/⌃ and the wheel, or a pinch, over a note, code, a chat or a terminal changes its text size.
 - `interfaceFont`, `textFont` (notes), `monoFont` (code): a font's name or a CSS font-family list; empty is the app's.
-  `fileIcons`: true | false. `tabBar`: true (default) | false: the window's tabs in a bar above its panes (a split tab is
+  `fileIcons`: true (default) | false. `tabBar`: true (default) | false: the window's tabs in a bar above its panes (a split tab is
   one chip); off, none (switch with the Tabs panel, `tabs:tabs`, or the keyboard). Vertical tabs are both: `tabBar` false and
   `tabs:tabs` at the top of the left sidebar (Show tabs in the sidebar does it, Show tabs on top undoes it). `paneTabBars`: true (default) | false: each pane of a split has a strip of its own tabs on top (its + opens one among them), with the tab bar on or off; off, nothing is above a pane: a file's bar (or the Browser's) is its title row, and its tabs are the tab bar's cell's count (+2) or the Tabs panel's.
   `dimPanes`: true (default) | false: with the window split, the panes without the focus fade a little (web pages in the desktop app stay as they are).
