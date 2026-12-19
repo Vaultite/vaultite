@@ -55,6 +55,9 @@ The shape (other apps write it indented with tabs; keep keys you don't know):
   it opens in (an id, or a name in any case; `""`: none); left out, its site's rule, else the workspace's, else none.
   A link followed in it changes its `url`; one meant for a new tab, and a ⌘-click on a link in any card, is a card beside it,
   joined by an arrow. Agents can't see or use these pages: open a tab for that. Make new ones about 800x600.
+  Back to preview in the toolbar or card menu sets `vaultitePreview: true` to keep the link preview even on a large card.
+  Browse here clears it. If the card needs to grow, `vaultitePreviewSize` keeps its original width and height for the
+  return to preview, unless you resize the page yourself.
 - On the web and phones a web card is a preview. Browse here loads the page in the card, sandboxed, until it goes back;
   which cards show one isn't in the file. A card under 480x360 grows to fit a page (an edit, undone like one). A site
   that refuses to be embedded (`framed: false` in its preview) keeps its preview and opens in the browser instead.

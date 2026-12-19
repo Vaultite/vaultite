@@ -1,4 +1,4 @@
-// Web cards on a canvas as live pages of the Browser (canvas WebNode.tsx, webboard.ts; web-viewer WebCard.tsx, CardBar.tsx, useguest.ts, useseat.ts; electron/webcard.ts).
+// Web cards on a canvas as live pages of the Browser (canvas Board.tsx, WebNode.tsx, webboard.ts, beside.ts; web-viewer WebCard.tsx, CardBar.tsx, useguest.ts, useseat.ts; electron/webcard.ts).
 // WRITES: the throwaway vault only. SHOTS=<dir> keeps pictures.   node web/qa/canvaspages.mjs <vault copy>
 import { _electron } from "playwright-core"
 import fs from "node:fs"
@@ -139,6 +139,29 @@ check("cards' pages are sandboxed as tabs' are", prefs.length && prefs.every((p)
 const op = (name, body) => fetch(`${origin}/api/ops/web-viewer.${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json())
 const told = await op("tabs", {}), asked = await op("snapshot", { tab: Number(await card("work").locator("[data-web-card]").getAttribute("data-web-card")) })
 check("agents neither see them nor reach them, in a container they may act in too", Array.isArray(told) && !JSON.stringify(told).includes(SITE) && /no tab/.test(asked.error ?? ""), [told, asked])
+
+const tool = (name) => win.locator(`[data-canvas-tool="${name}"]`)
+await page.menu.context(card("work").locator("[data-web-card-bar]"), { position: { x: 8, y: 10 } })
+await page.menu.pick("Back to preview")
+check("the card menu saves a large preview and releases its page", await until(async () =>
+  nodeIn("work").vaultitePreview && !await card("work").locator("webview").count() && !(await livePagesByPath())["/login"], 6000))
+await tool("Browse here").click()
+check("browse in the same space and container", await live("work") && await until(() => {
+  const n = nodeIn("work")
+  return !n.vaultitePreview && n.width === 480 && n.height === 400 && n.container === "Work" && n.mine === "kept"
+}, 6000))
+await tool("Back to preview").click()
+await card("work").locator("webview").waitFor({ state: "detached" })
+await win.keyboard.press("ControlOrMeta+z")
+check("undoing the toolbar switch brings the page back", await live("work"))
+await card("small").click({ position: { x: 22, y: 15 } })
+await tool("Browse here").click()
+check("a compact preview opens its page", await live("small"))
+await tool("Back to preview").click()
+check("back to preview restores the compact card", await until(() => {
+  const n = nodeIn("small")
+  return n.vaultitePreview && n.width === 300 && n.height === 100 && n.url === SITE + "/small"
+}, 6000))
 
 await open(MANY)
 const pictured = () => win.locator("[data-canvas-board=page]:visible [data-web-card-picture]").count()

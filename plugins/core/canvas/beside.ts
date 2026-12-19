@@ -1,4 +1,4 @@
-import { newId, type CanvasDoc, type CanvasEdge, type CanvasNode } from "./codec.ts"
+import { newId, previewSize, type CanvasDoc, type CanvasEdge, type CanvasNode } from "./codec.ts"
 import { isUrl } from "./edit.ts"
 import { overlaps, type Box } from "./geometry.ts"
 
@@ -6,7 +6,24 @@ const LEAST_FOR_A_PAGE = { width: 320, height: 240 }
 export const PAGE = { width: 800, height: 600 }, PREVIEW = { width: 400, height: 120 }
 const GAP = 80
 
-export const holdsPage = (n: CanvasNode) => n.type === "link" && isUrl(String(n.url ?? "")) && n.width >= LEAST_FOR_A_PAGE.width && n.height >= LEAST_FOR_A_PAGE.height
+const room = (n: CanvasNode) => n.width >= LEAST_FOR_A_PAGE.width && n.height >= LEAST_FOR_A_PAGE.height
+export const holdsPage = (n: CanvasNode) => n.type === "link" && isUrl(String(n.url ?? "")) && room(n) && n.vaultitePreview !== true
+
+const expanded = ({ width, height }: Pick<CanvasNode, "width" | "height">) => ({ width: Math.max(width, PAGE.width), height: Math.max(height, PAGE.height) })
+
+export function pagePatch(n: CanvasNode) {
+  const { width, height } = n
+  return room(n) ? { width, height, vaultitePreview: undefined }
+    : { ...expanded(n), vaultitePreview: undefined, vaultitePreviewSize: { width, height } }
+}
+
+export function previewPatch(n: CanvasNode) {
+  const size = previewSize(n)
+  const preview = { vaultitePreview: true, vaultitePreviewSize: undefined }
+  if (!size) return preview
+  const page = expanded(size)
+  return n.width === page.width && n.height === page.height ? { ...preview, ...size } : preview
+}
 
 function besideBox(nodes: CanvasNode[], n: Box, { width, height }: { width: number; height: number }): Box {
   const others = nodes.filter((o) => ["text", "file", "link"].includes(o.type)), at = { x: n.x + n.width + GAP, y: n.y, width, height }
