@@ -62,7 +62,14 @@ function drawnHeading(path: string, anchor: string, within?: Element | null): HT
 function tryPending() {
   if (!pending) return
   if (Date.now() > pending.until) { pending = null; return }
-  const v = viewOf(pending.path, pending.within)
+  const { path, within } = pending
+  const target = [...(within ?? document).querySelectorAll<HTMLElement>(`[data-file-anchor="${CSS.escape(path)}"]`)].find((el) => placed(el, within))
+  if (target && !target.dispatchEvent(new CustomEvent("file-anchor", { detail: pending.anchor, cancelable: true }))) {
+    pending = null
+    cancelRestores()
+    return
+  }
+  const v = viewOf(path, within)
   const h = v ? null : drawnHeading(pending.path, pending.anchor, pending.within)
   if (h) { pending = null; cancelRestores(); h.scrollIntoView({ block: "start", behavior: glide() }); return }
   if (!v) return

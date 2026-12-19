@@ -202,7 +202,7 @@ function otherFile(vault: Vault, target: string, from?: string): string | null {
 /** `sub`: the part after the name, a base's view in `![[Books.base#Reading]]`. */
 type At = { sub?: string; host?: string }
 /** The service `text:<ext>`; files that aren't text (a workbook) get their bytes as a Buffer. */
-function formatReader(plugins: Plugin[], on: Set<string>, rel: string): ((text: string | Buffer, rel: string, at?: At) => string) | null {
+function formatReader(plugins: Plugin[], on: Set<string>, rel: string): ((text: string | Buffer, rel: string, at?: At) => string | Promise<string>) | null {
   return serviceFor(plugins.filter((x) => on.has(x.id)), "text", rel)
 }
 
@@ -216,10 +216,10 @@ function embedded(vault: Vault, plugins: Plugin[], on: Set<string>, target: stri
   return hit && vault.others.has(hit) && formatReader(plugins, on, hit) ? hit : null
 }
 
-function otherText(vault: Vault, rel: string, plugins: Plugin[], on: Set<string>, at: At = {}) {
+async function otherText(vault: Vault, rel: string, plugins: Plugin[], on: Set<string>, at: At = {}) {
   const read = formatReader(plugins, on, rel)
   if (read) {
-    try { return read(formatInput(vault.abs(rel), rel), rel, at) } catch (e) { return `_(${rel} couldn't be read: ${messageOf(e)})_` }
+    try { return await read(formatInput(vault.abs(rel), rel), rel, at) } catch (e) { return `_(${rel} couldn't be read: ${messageOf(e)})_` }
   }
   return null
 }
@@ -306,7 +306,7 @@ async function expand(vault: Vault, plugins: Plugin[], on: Set<string>, rel: str
     const hit = embedded(vault, plugins, on, target, rel)
     if (hit) {
       const sub = target.includes("#") ? target.slice(target.indexOf("#") + 1).trim() : ""
-      parts.push(`**${hit}${sub ? `#${sub}` : ""}**\n\n${otherText(vault, hit, plugins, on, { host: rel, ...(sub ? { sub } : {}) })}`)
+      parts.push(`**${hit}${sub ? `#${sub}` : ""}**\n\n${await otherText(vault, hit, plugins, on, { host: rel, ...(sub ? { sub } : {}) })}`)
       continue
     }
     const [name, anchor] = splitAnchor(target)
@@ -357,7 +357,7 @@ export async function render(vault: Vault, plugins: Plugin[], relPath: unknown) 
   const rel = vault.relocated(String(relPath ?? "").replace(/^\/+|\/+$/g, ""))
   if (vault.others.has(rel)) {
     const on = enabled(vault, plugins)
-    if (formatReader(plugins, on, rel)) return `# ${stemOf(rel).replace(/\.[^.]+$/, "")}\n\n${otherText(vault, rel, plugins, on)}\n`
+    if (formatReader(plugins, on, rel)) return `# ${stemOf(rel).replace(/\.[^.]+$/, "")}\n\n${await otherText(vault, rel, plugins, on)}\n`
   }
   const e = vault.entries.get(rel)
   if (!e && vault.folders.includes(rel)) throw new HTTPError(404, `'${rel}' is a folder: vau files ${rel} lists what's in it`)

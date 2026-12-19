@@ -400,16 +400,17 @@ function readerPlugins(vault: Vault) {
   return LOADED.filter((p) => !off.has(p.id) && Object.keys(p.services).some((k) => k.startsWith("text:")))
 }
 
-type Reader = (b: Buffer, rel: string) => string
+type Reader = (b: Buffer, rel: string) => string | Promise<string>
 const DATA = new Set(["json", "jsonl", "ndjson", "geojson", "map"])
 function searchFiles(vault: Vault) {
   const readers = readerPlugins(vault)
   const out = new Map<string, Reader | null>()
   for (const rel of vault.others.keys()) {
     const k = kindOf(rel)
-    if (k === "image" || k === "pdf" || k === "audio" || k === "video" || DATA.has(extOf(rel))) continue
-    const reader = k === "binary" ? serviceFor(readers, "text", rel) as Reader | null : null
-    if (k !== "binary" || reader) out.set(rel, reader)
+    if (k === "image" || k === "audio" || k === "video" || DATA.has(extOf(rel))) continue
+    const bytes = k === "binary" || k === "pdf"
+    const reader = bytes ? serviceFor(readers, "text", rel) as Reader | null : null
+    if (!bytes || reader) out.set(rel, reader)
   }
   return out
 }
@@ -429,7 +430,8 @@ async function readIndexed(abs: string, rel: string, reader: Reader | null, room
   const st = await fs.promises.stat(abs)
   if (iCloud.on && iCloud.evicted(abs, st)) { fetchFromICloud(abs, { errno: 11 }); return undefined }
   if (reader) {
-    const text = String(reader(await fs.promises.readFile(abs), rel) ?? "")
+    if (kindOf(rel) === "pdf" && st.size > 64 * 1024 * 1024) return null
+    const text = String(await reader(await fs.promises.readFile(abs), rel) ?? "")
     return text.length > room ? DISK : text
   }
   const fh = await fs.promises.open(abs)
@@ -512,7 +514,7 @@ export async function* textsOf(vault: Vault, rel: string, f: Indexed): AsyncGene
     return
   }
   let text = ""
-  try { text = String(f.reader(await fs.promises.readFile(vault.abs(rel)), rel) ?? "") } catch { /* gone meanwhile */ }
+  try { text = String(await f.reader(await fs.promises.readFile(vault.abs(rel)), rel) ?? "") } catch { /* gone meanwhile */ }
   if (text) yield text
 }
 
@@ -607,11 +609,12 @@ function drop(ix: Linked, rel: string) {
   for (const n of had.named) takeOut(ix.byName, n, rel)
 }
 
-function linkedTo(vault: Vault, rel: string): { path: string; linked: { path: string; line: string }[]; links: string[] } {
+function linkedTo(vault: Vault, rel: string, all = false): { path: string; linked: { path: string; line: string }[]; links: string[] } {
   const ix = linkIndex(vault), from = [...ix.into.get(rel) ?? []]
   const at = (p: string) => vault.entries.get(p)!.stat.ns
   from.sort((a, b) => (at(a) === at(b) ? cmp(a, b) : at(b) > at(a) ? 1 : -1))
-  const linked = from.map((p) => {
+  const linked = all ? from.flatMap((path) => linksOf(vault.entries.get(path)!)
+    .filter(([t]) => ix.resolve(t, path) === rel).map(([, line]) => ({ path, line: line.slice(0, 2000) }))) : from.map((p) => {
     const hit = linksOf(vault.entries.get(p)!).find(([t]) => ix.resolve(t, p) === rel)
     return { path: p, line: hit ? context(hit[1]) : "" }
   })
@@ -632,7 +635,7 @@ export async function handle(vault: Vault, method: string, parts: string[], quer
   }
   if (route === "files/previews" && method === "GET") return previews(vault, query.folder ? clean(query.folder, false, vault, true) : "")
   if (route === "file/info" && method === "GET") return info(vault, clean(query.path, true, vault, named(vault, query)))
-  if (route === "file/linked" && method === "GET") return linkedTo(vault, clean(query.path, false, vault, true))
+  if (route === "file/linked" && method === "GET") return linkedTo(vault, clean(query.path, false, vault, true), query.all === "1")
   if (route === "file") {
     if (method === "GET") {
       const p = String(query.path ?? "")

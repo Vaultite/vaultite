@@ -11,6 +11,26 @@ import { exportFile } from './core/rules.ts'
 import { STAMP_META, stampText } from './core/buildstamp.ts'
 import { gitEnv } from './core/gitenv.ts'
 
+function readerAssets(): Plugin {
+  return {
+    name: 'vaultite-reader-assets',
+    apply: 'build',
+    buildStart() {
+      const root = path.resolve(import.meta.dirname, 'node_modules')
+      for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
+        const base = path.join(root, 'pdfjs-dist', dir)
+        for (const name of fs.readdirSync(base)) {
+          if (name.startsWith('quickjs')) continue
+          this.emitFile({ type: 'asset', fileName: `pdf-data/${dir}/${name}`, source: fs.readFileSync(path.join(base, name)) })
+        }
+      }
+      const eng = 'eng.traineddata.gz'
+      this.emitFile({ type: 'asset', fileName: `pdf-data/${eng}`,
+        source: fs.readFileSync(path.join(root, '@tesseract.js-data/eng/4.0.0_best_int', eng)) })
+    },
+  }
+}
+
 // An open page keeps asking for the build it loaded from (a view's chunk), so a rebuild keeps the last days' builds.
 // VAULTITE_CLEAN_BUILD=1 (the desktop and iPhone apps' builds, which ship dist) keeps only this one.
 const KEEP_DAYS = 3
@@ -361,7 +381,7 @@ function noOfficialPlugins(): Plugin {
 // The app is in web/ (the core) and plugins/ (every feature, one folder each); both are bundled together.
 export default defineConfig({
   root: 'web',
-  plugins: [pluginModules([path.resolve(import.meta.dirname, 'plugins/core')]), react(), tailwindcss(), keepRecentBuilds(), precompressAssets(), buildStamp(), pluginIcons(), noOfficialPlugins(), lucideByFile(), bootChunks(), stableChunks()],
+  plugins: [readerAssets(), pluginModules([path.resolve(import.meta.dirname, 'plugins/core')]), react(), tailwindcss(), keepRecentBuilds(), precompressAssets(), buildStamp(), pluginIcons(), noOfficialPlugins(), lucideByFile(), bootChunks(), stableChunks()],
   resolve: {
     alias: {
       // What plugins import: the plugin API (web/src/api.ts). Core code uses @/.

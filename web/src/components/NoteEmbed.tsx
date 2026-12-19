@@ -39,7 +39,7 @@ export function EmbedView({ store, target, height, from, seen = [], edit }: { st
   return (
     <EmbedMenu store={store} target={target} from={from} edit={edit}>
       {!path ? <NoteEmbed store={store} target={target} from={from} seen={seen} />
-        : isMediaEmbed(path) ? <MediaEmbed path={path} height={height} />
+        : isMediaEmbed(path) && !/\.pdf$/i.test(path) ? <MediaEmbed path={path} height={height} />
         : <FormatEmbed store={store} path={path} height={height} sub={embedParts(target).sub} from={from} />}
     </EmbedMenu>
   )

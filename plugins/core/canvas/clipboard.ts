@@ -46,6 +46,11 @@ export function useClipboard(options: ClipboardOptions) {
   const selectionText = () => copyText(slice(docRef.current, withContents(docRef.current, sel)))
   const cutSelection = () => { commit(remove(docRef.current, withContents(docRef.current, sel))); select([]) }
   const pasteText = (t: string, at = pastePoint()) => {
+    const embed = /^!\[\[([^#|\]\n]+\.pdf)(#page=[\d,-]+(?:&rect=[\d.,]+)?)\]\]$/i.exec(t.trim())
+    if (embed && store.files.others.some((file) => file.path === embed[1])) {
+      addNode({ type: "file", file: embed[1], subpath: embed[2], x: Math.round(at.x - 160), y: Math.round(at.y - 180), width: 320, height: 360 })
+      return
+    }
     const part = pastedCanvas(t)
     if (part) {
       const b = bounds(part.nodes)!
