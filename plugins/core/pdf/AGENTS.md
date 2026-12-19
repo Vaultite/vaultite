@@ -10,6 +10,8 @@ stops after 3,000 pages or about 6 million characters. Render a note with a spec
 that page in a long document. Scans can be transcribed in the reader one page at a time with local English OCR.
 Save the transcript as a note for search. Check the recognized text against the original.
 
-Paper colors are for viewing. Form edits, drawings and typed text need Save filled PDF before closing.
+Pages follow the vault theme unless you choose Show original colors. Use Annotate → Save edited copy before
+closing to keep form edits, drawings, highlighter strokes and typed text. Highlights from a text selection
+still go into Markdown. Find Compare PDFs, Recognize text, Export PDF pages and layouts in the command palette.
 A hand-drawn signature is only ink. Keep the original for forms and signed documents. Export pages creates
 a new document and can lose forms, signatures, links and other document-level data.
