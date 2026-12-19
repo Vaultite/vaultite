@@ -77,7 +77,7 @@ function Address({ url, onGo }: { url: string; onGo: (url: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   const shown = hostOf(url)
   return (
-    <AddressField active={draft !== null} label={shown} input={input} insecure={url.startsWith("http:") && (draft === null || draft === url)}>
+    <AddressField active={draft !== null} label={shown} input={input} insecure={url.startsWith("http:") && (draft === null || draft === url)} onClose={() => { input.current?.blur(); setDraft(null) }}>
       <input ref={input} value={draft ?? shown} spellCheck={false} autoComplete="off" aria-label="Address"
         className="min-w-0 max-w-full bg-transparent text-[13px] text-foreground caret-primary outline-none max-md:text-[17px]"
         onFocus={(e) => { setDraft(url); e.currentTarget.select() }}

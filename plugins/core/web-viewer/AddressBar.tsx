@@ -206,6 +206,13 @@ export function AddressBar({ url, tab, blank, toolbar, draft, setDraft, lead, co
     })
   }
 
+  const dismiss = () => {
+    setFocus(null)
+    setComposing(false)
+    closeList()
+    if (draft && typed === null && url && !back.current) setDraft(null)
+  }
+
   const insecure = typed === null && /^http:\/\//i.test(url)
   const chip = (
     <div className="shrink-0" onMouseDown={(e) => {
@@ -257,10 +264,7 @@ export function AddressBar({ url, tab, blank, toolbar, draft, setDraft, lead, co
         onBlur={(e) => {
           if (e.relatedTarget instanceof Element && e.relatedTarget.closest("[role=menu]")) return
           if (e.relatedTarget && (e.relatedTarget === top.current || e.relatedTarget === inputRef.current)) return
-          setFocus(null)
-          setComposing(false)
-          closeList()
-          if (draft && typed === null && url && !back.current) setDraft(null)
+          dismiss()
         }}
         onKeyDown={onKeyDown}
         aria-description={insecure ? "Not secure" : undefined}
@@ -280,7 +284,7 @@ export function AddressBar({ url, tab, blank, toolbar, draft, setDraft, lead, co
         </div>
         {focus === "toolbar" && suggestions}
       </>, toolbar)}
-      <AddressField active={focus === "main"} inline={blank} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu} container={chip}
+      <AddressField active={focus === "main"} inline={blank} label={locationLabel(url)} input={inputRef} insecure={insecure} onMenu={menu} onClose={() => { inputRef.current?.blur(); dismiss() }} container={chip}
         suggestions={focus === "main" && suggestions}>
         {entry("main")}
       </AddressField>

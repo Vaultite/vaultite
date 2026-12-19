@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import { LockKeyholeOpen, Search } from "lucide-react"
 import { PaletteFrame, t, usePane } from "@vaultite"
 
-export function AddressField({ active, inline, input, label, insecure, container, onMenu, children, suggestions }: {
+export function AddressField({ active, inline, input, label, insecure, container, onMenu, onClose, children, suggestions }: {
   active: boolean
   inline?: boolean
   input: RefObject<HTMLInputElement | null>
@@ -11,6 +11,7 @@ export function AddressField({ active, inline, input, label, insecure, container
   insecure: boolean
   container?: ReactNode
   onMenu?: (e: MouseEvent) => void
+  onClose: () => void
   children: ReactNode
   suggestions?: ReactNode
 }) {
@@ -41,7 +42,7 @@ export function AddressField({ active, inline, input, label, insecure, container
         {warning && <span aria-hidden className="size-4 shrink-0" />}
       </div>
       {active && createPortal(
-        <PaletteFrame label="Address" onClose={() => input.current?.blur()}
+        <PaletteFrame label="Address" onClose={onClose}
           onKeyDown={(e) => { if (e.key === "Tab") { e.preventDefault(); input.current?.focus() } }}
           hints={[["ArrowUp ArrowDown", t("to navigate")], ["Enter", t("to open")], ["Escape", t("to dismiss")]]}>
           {entry}
