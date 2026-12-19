@@ -1,4 +1,3 @@
-import type { Look } from "./Paper"
 import type { Book } from "./viewer"
 
 function alreadyDark(canvas: HTMLCanvasElement) {
@@ -12,7 +11,7 @@ function alreadyDark(canvas: HTMLCanvasElement) {
   return count > 48
 }
 
-function images(box: HTMLElement, canvas: HTMLCanvasElement, dim = false) {
+function images(box: HTMLElement, canvas: HTMLCanvasElement) {
   let budget = 2000000
   for (const img of box.querySelectorAll<HTMLElement>(".textLayerImagePlaceholder")) {
     const x = parseFloat(img.style.left), y = parseFloat(img.style.top)
@@ -24,22 +23,22 @@ function images(box: HTMLElement, canvas: HTMLCanvasElement, dim = false) {
     budget -= copy.width * copy.height
     if (budget < 0) return
     copy.className = "pdf-photo"
-    copy.style.cssText = `position:absolute;pointer-events:none;left:${x}%;top:${y}%;width:${w}%;height:${h}%;filter:brightness(${dim ? .72 : 1});`
+    copy.style.cssText = `position:absolute;pointer-events:none;left:${x}%;top:${y}%;width:${w}%;height:${h}%;`
     copy.getContext("2d")?.drawImage(canvas, -x * canvas.width / 100, -y * canvas.height / 100)
     box.querySelector(".canvasWrapper")?.after(copy)
   }
 }
 
-export function preserve(book: Book, dark: boolean, look: Look) {
+export function preserve(book: Book, dark: boolean) {
   for (const div of book.view.container.querySelectorAll<HTMLElement>(".page[data-loaded]")) {
-    const canvas = div.querySelector<HTMLCanvasElement>(".canvasWrapper canvas")
+    const canvas = div.querySelector<HTMLCanvasElement>(".canvasWrapper canvas:not(.pdf-fallback,.detailView)")
     if (!canvas?.width) continue
-    const key = [dark, look.photos, look.dim, !!div.querySelector(".textLayerImagePlaceholder")].join()
+    const key = [dark, !!div.querySelector(".textLayerImagePlaceholder")].join()
     if (canvas.dataset.scheme === key) continue
     canvas.dataset.scheme = key
     div.querySelectorAll(".pdf-photo").forEach((el) => el.remove())
     const skip = dark && alreadyDark(canvas)
     div.classList.toggle("pdf-original", skip)
-    if (!skip && dark && look.photos !== false) images(div, canvas, look.dim)
+    if (!skip && dark) images(div, canvas)
   }
 }

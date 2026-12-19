@@ -1,35 +1,35 @@
-import { useEffect, useRef, useState } from "react"
-import { ArrowDown, ArrowUp, FileText, LayoutGrid, Link, List, X } from "lucide-react"
-import { notifyError, openFile, stem, type FormatCtx } from "@vaultite"
-import { type Doc, usePicture, words } from "./engine"
-import { modes } from "./Paper"
-import type { ReaderState } from "./state"
+import { useEffect, useRef, useMemo, useLayoutEffect, useState } from "react"
+import { ArrowDown, ArrowUp, FileText, LayoutGrid, List, X } from "lucide-react"
+import { useVirtual, notifyError, openFile, stem, type FormatCtx } from "@vaultite"
+import { type Doc, usePicture } from "./engine"
+import { Scan } from "./Extras"
+import { navigation, type ReaderState } from "./state"
 import type { Book } from "./viewer"
 import type { Notes } from "./notes"
-import { Icon } from "./Reader"
+import { Icon } from "./Toolbar"
 import { Compare } from "./Compare"
-import { Tools } from "./Tools"
+import { Export } from "./Tools"
 
 type Props = { s: ReaderState; book: Book; ctx: FormatCtx; notes: Notes }
 
-export function Preview({ doc, n, size = 260 }: { doc: Doc; n: number; size?: number }) {
+function Preview({ doc, n, size = 260 }: { doc: Doc; n: number; size?: number }) {
   const ref = usePicture(doc, n, size)
   return <canvas className="pdf-preview" ref={ref} aria-label={`Page ${n}`} />
 }
 
 function Pages({ s, book }: Props) {
-  const [start, set] = useState(() => Math.floor((s.page - 1) / 10) * 10)
-  const count = book.doc.numPages
-  return <>
-    <div className="pdf-row">
-      <button disabled={!start} onClick={() => set(start - 10)}>Previous</button>
-      <button disabled={start + 10 >= count} onClick={() => set(start + 10)}>Next</button>
-    </div>
-    <div className="pdf-pages">{Array.from({ length: Math.min(count - start, 10) }, (_, i) => start + i + 1).map((n) =>
-      <button key={n} aria-current={s.page === n} onClick={() => s.go(n)}>
-        <Preview doc={book.doc} n={n} />{n}
-      </button>)}</div>
-  </>
+  const list = useRef<HTMLDivElement>(null)
+  const keys = useMemo(() => Array.from({ length: book.doc.numPages }, (_, i) => String(i + 1)), [book])
+  const { slots, rest } = useVirtual(list, keys, { estimate: 192, overscan: 380, keep: [String(s.page)] })
+  useLayoutEffect(() => {
+    list.current?.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest" })
+  }, [s.page])
+  return <div ref={list} className="pdf-pages" style={{ paddingBottom: rest }}>
+    {slots.map(({ index, gap }) => <button key={index} data-vi={index} style={{ marginTop: gap }}
+      aria-current={s.page === index + 1} onClick={() => s.go(index + 1)}>
+      <Preview doc={book.doc} n={index + 1} />{index + 1}
+    </button>)}
+  </div>
 }
 
 type Toc = Awaited<ReturnType<Doc["getOutline"]>>
@@ -66,51 +66,26 @@ function Contents({ book, s }: Props) {
   </>
 }
 
-function Appearance({ s }: Props) {
-  const { look, change } = s
-  return <>
-    <button className="pdf-option" onPointerDown={(e) => {
-      e.currentTarget.setPointerCapture(e.pointerId)
-      e.currentTarget.closest(".vpdf")?.classList.add("pdf-peek")
-    }} onLostPointerCapture={(e) => e.currentTarget.closest(".vpdf")?.classList.remove("pdf-peek")}>Hold to see original</button>
-    <div className="pdf-modes">
-      {modes.map((m) => <button key={m} aria-pressed={look.paper === m} onClick={() => change({ paper: m })}>
-        <span data-mode={m} style={m === "custom" ? { background: look.sheet, color: look.ink } : {}}>Aa</span>
-        {m === "auto" ? "Automatic" : m[0].toUpperCase() + m.slice(1)}
-      </button>)}
-    </div>
-    {look.paper === "custom" && <div className="pdf-row">
-      <label>Paper <input type="color" value={look.sheet || "#242338"} onChange={(e) => change({ sheet: e.target.value })} /></label>
-      <label>Ink <input type="color" value={look.ink || "#edeafb"} onChange={(e) => change({ ink: e.target.value })} /></label>
-    </div>}
-    {(["brightness", "contrast"] as const).map((key) => <label key={key} className="pdf-slider">
-      <span>{key} <span>{look[key] ?? 100}%</span></span>
-      <input type="range" min={60} max={140} value={look[key] ?? 100} onChange={(e) => change({ [key]: +e.target.value })} />
-    </label>)}
-    <label className="pdf-option"><input type="checkbox" checked={look.photos !== false} onChange={(e) => change({ photos: e.target.checked })} />Keep pictures in color</label>
-    <label className="pdf-option"><input type="checkbox" checked={!!look.dim} onChange={(e) => change({ dim: e.target.checked })} />Dim pictures</label>
-    <button className="pdf-option" onClick={() => change({ paper: undefined, dim: false, photos: true, brightness: 100, contrast: 100 })}>Use default appearance</button>
-  </>
-}
-
-function Search({ s, book }: Props) {
-  const hits = Array.from(book.finder.snippets)
-  return <>
-    <input autoFocus data-pdf-find placeholder="Find in document" type="search" value={s.query}
-      onChange={(e) => s.find(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") s.find(s.query, true, e.shiftKey) }} />
-    <div className="pdf-row"><span aria-live="polite">{s.count}</span>
-      <Icon icon={ArrowUp} label="Previous result" action={() => s.find(s.query, true, true)} />
-      <Icon icon={ArrowDown} label="Next result" action={() => s.find(s.query, true)} />
-    </div>
-    {s.query && hits.map(([n, text]) => <button className="pdf-item" key={n} onClick={() => { s.go(n); if (book.view.container.clientWidth < 660) s.show(undefined) }}>
-      <strong>Page {n}</strong>{text}
-    </button>)}
-  </>
+export function Search({ s }: { s: ReaderState }) {
+  const initial = useRef(s)
+  useEffect(() => {
+    if (initial.current.query) initial.current.find(initial.current.query)
+  }, [])
+  return <div className="pdf-find" role="search">
+    <input autoFocus data-pdf-find aria-label="Find in PDF" placeholder="Find in PDF" type="search" value={s.query}
+      onChange={(e) => s.find(e.target.value)} onKeyDown={(e) => {
+        if (e.key === "Enter") s.find(s.query, true, e.shiftKey)
+      }} />
+    <span aria-live="polite">{s.count}</span>
+    <Icon icon={ArrowUp} label="Previous result" action={() => s.find(s.query, true, true)} />
+    <Icon icon={ArrowDown} label="Next result" action={() => s.find(s.query, true)} />
+    <Icon icon={X} label="Close search" action={() => s.search(false)} />
+  </div>
 }
 
 function Links({ s, notes }: Props) {
   const [here, filter] = useState(false)
-  const marks = notes.marks.filter((m) => (!here || m.n === s.page) && (s.panel === "Links" || m.n))
+  const marks = notes.marks.filter((m) => (!here || m.n === s.page))
   return <>
     <label className="pdf-option"><input type="checkbox" checked={here} onChange={(e) => filter(e.target.checked)} />This page only</label>
     {!marks.length && <p className="p-3 text-muted-foreground">Select text or an area to save a highlight or copy a link into a note.</p>}
@@ -121,40 +96,18 @@ function Links({ s, notes }: Props) {
   </>
 }
 
-const tabs = { Pages, Contents, Appearance, Search, Notes: Links, Links, Tools, Compare }
+const tabs = { Pages, "Document outline": Contents, "Notes and bookmarks": Links }
+const options = { ...tabs, Compare, "Recognize text": Scan, "Export pages": Export }
 export function PanelView(props: Props) {
   const { panel, show } = props.s
-  const Body = tabs[panel!]
-  return <div className="pdf-panel">
+  if (!panel || panel === "Annotate") return null
+  const Body = options[panel]
+  return <div className="pdf-panel" data-right={!navigation(panel) || undefined}>
     <div className="pdf-row"><strong>{panel}</strong><Icon icon={X} label="Close panel" action={() => show(undefined)} /></div>
-    {panel && ["Pages", "Contents", "Notes", "Links"].includes(panel) && <div className="pdf-tabs">
-      {([["Pages", LayoutGrid], ["Contents", List], ["Notes", FileText], ["Links", Link]] as const).map(([label, icon]) =>
+    {navigation(panel) && <div className="pdf-tabs">
+      {([["Pages", LayoutGrid], ["Document outline", List], ["Notes and bookmarks", FileText]] as const).map(([label, icon]) =>
         <Icon icon={icon} label={label} key={label} action={() => show(label)} active={panel === label} />)}
     </div>}
-    <div className="min-h-0 flex-1 overflow-y-auto" key={panel}><Body {...props} /></div>
-  </div>
-}
-
-export function Reading({ doc, s }: { doc: Doc; s: ReaderState }) {
-  const [text, set] = useState("")
-  const [size, scale] = useState(21)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    let live = true
-    void words(doc, s.page).then((v) => { if (live) set(v || "No text on this page.") }).catch(() => { if (live) set("Text unavailable") })
-    ref.current?.scrollTo(0, 0)
-    return () => { live = false; window.speechSynthesis?.cancel() }
-  }, [doc, s.page])
-  return <div className="pdf-reading" ref={ref}>
-    <div className="mx-auto max-w-2xl">
-      <div className="pdf-row"><button onClick={() => s.read(false)}>Document</button>
-        <button onClick={() => scale(Math.max(14, size - 2))}>A−</button><button onClick={() => scale(size + 2)}>A+</button>
-        {"speechSynthesis" in window && <button onClick={() => {
-          if (speechSynthesis.speaking) speechSynthesis.cancel()
-          else speechSynthesis.speak(new SpeechSynthesisUtterance(text))
-        }}>Read aloud / stop</button>}
-      </div>
-      <p className="select-text" style={{ fontSize: size, lineHeight: 1.75, fontFamily: "var(--font-text)" }}>{text}</p>
-    </div>
+    <div className="min-h-0 flex-1 overflow-y-auto" key={panel}><Body {...props} key={panel === "Recognize text" ? props.s.page : panel} /></div>
   </div>
 }

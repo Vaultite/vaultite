@@ -1,4 +1,3 @@
-// Every kind of file opens (code, images, PDFs, audio, notebooks, decks, binaries, a big log), desktop and phone.
 // WRITES a "Qa files" folder: throwaway server only.
 //   node web/qa/filetypes.mjs <base url> <vault path> [out dir]
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
@@ -77,7 +76,8 @@ writeFileSync(at("analysis.ipynb"), JSON.stringify({
 writeFileSync(at("Embeds.md"), "# Embeds\n\nThe statement:\n\n![[statement.pdf|300]]\n\nAnd a memo:\n\n![[memo.wav]]\n")
 writeFileSync(at("Markdown embeds.md"), "# Markdown embeds\n\n![the statement](statement.pdf)\n\nHear ![](memo.wav) here.\n")
 const serverListsThemAll = async () => {
-  const listed = new Set((await (await fetch(`${B}api/files`)).json()).files?.map((f) => f.path))
+  const { files, others } = await (await fetch(`${B}api/files`)).json()
+  const listed = new Set([...files, ...others].map((f) => f.path))
   return readdirSync(`${VAULT}/${DIR}`).every((f) => listed.has(`${DIR}/${f}`))
 }
 await until(serverListsThemAll, 15000)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { devicePref, useEditAt, useZoomTarget, useCommands, usePane, openWebLink, notify } from "@vaultite"
-import { mount, type Book, type Place } from "./viewer"
+import { layout, mount, zoom as changeScale, type Book, type Place } from "./viewer"
 import type { Look } from "./Paper"
 import { pageSpec } from "./pages"
 
@@ -53,65 +53,89 @@ function useBook(path: string, url: string) {
   return { path, url, book, container, look, change, error, unlock, password, page, scale, count, match, back, remember, paint }
 }
 
-export type Panel = "Pages" | "Contents" | "Notes" | "Links" | "Appearance" | "Search" | "Tools" | "Compare"
+export type Panel = "Pages" | "Document outline" | "Notes and bookmarks" | "Annotate" | "Recognize text" | "Export pages" | "Compare"
 export type ReaderState = Omit<ReturnType<typeof useReader>, "container" | "root">
+
+type History = { hasSomethingToUndo: boolean; hasSomethingToRedo: boolean }
+
+function useHistory(book?: Book) {
+  const [state, set] = useState<History>()
+  useEffect(() => {
+    if (!book) return
+    const update = ({ details }: { details: History }) => set({ ...details })
+    book.bus.on("editingstateschanged", update)
+    return () => book.bus.off("editingstateschanged", update)
+  }, [book])
+  return state
+}
+
+export function navigation(panel?: Panel) {
+  return panel === "Pages" || panel === "Document outline" || panel === "Notes and bookmarks"
+}
 
 export function useReader(path: string, url: string) {
   const state = useBook(path, url)
   const { book, container, page, remember, match } = state
+  const history = useHistory(book)
   const root = useRef<HTMLDivElement>(null)
   const [panel, show] = useState<Panel>()
   const [query, setQuery] = useState("")
-  const [reading, read] = useState(false), [pin, hold] = useState<number>()
-  const [drawing, draw] = useState(false)
+  const [searching, search] = useState(false)
   const [focus, hide] = useState(false), [crop, select] = useState(false)
   const go = (n: number, save = true) => {
     if (!book || !Number.isInteger(n) || n < 1 || n > book.doc.numPages) return
     if (save && n !== page) remember(page)
     book.links.goToPage(n)
-    if ((root.current?.clientWidth ?? 0) < 660 && panel !== "Search") show(undefined)
+    if ((root.current?.clientWidth ?? 0) < 660 && panel !== "Annotate") show(undefined)
   }
   const find = (q: string, again = false, findPrevious = false) => {
     setQuery(q)
-    if (!again && q !== query) {
-      book?.finder.snippets.clear()
-      match("")
-    }
+    if (!again) match("")
     book?.bus.dispatch("find", { source: root.current, type: again ? "again" : "", query: q, highlightAll: true, findPrevious })
   }
-  const toggle = (p: Panel) => show(panel === p ? undefined : p)
+  const toggle = (p: Panel) => { hide(false); show(panel === p ? undefined : p) }
   const step = (steps: number) => {
-    if (book && steps) book.view.updateScale({ steps })
+    if (book && steps) changeScale(book.view, { steps, drawingDelay: 24 })
     else if (book) scaleTo(book, "1")
     return null
   }
   const fit = (mode = "page-width") => { if (book) scaleTo(book, mode) }
   useZoomTarget(root, step, { fit })
-  useNavigation({ book, path, container, panel, show, read, hide, find, go })
-  return { ...state, root, step, fit, query, find, panel, show, toggle, go, reading, read, pin, hold, focus, hide, crop, select, drawing, draw }
+  useNavigation({ book, path, container, searching, search, show, hide, find, go, change: state.change })
+  return { ...state, history, root, step, fit, query, find, panel, show, toggle, go, searching, search, focus, hide, crop, select }
 }
 
-type Navigation = Pick<ReturnType<typeof useBook>, "book" | "path" | "container"> & {
-  panel?: Panel; show: (p?: Panel) => void; read: (b: boolean) => void; hide: (b: boolean) => void
+type Navigation = Pick<ReturnType<typeof useBook>, "book" | "path" | "container" | "change"> & {
+  searching: boolean; search: (on: boolean) => void; show: (p?: Panel) => void; hide: (b: boolean) => void
   find: (q: string) => void; go: (n: number) => void
 }
 
-function useNavigation({ book, path, container, panel, show, read, hide, find, go }: Navigation) {
+function useNavigation({ book, path, container, searching, search, show, hide, find, go, change }: Navigation) {
   const { focused, hidden } = usePane()
-  const search = () => { hide(false); read(false); show("Search"); container.current?.parentElement?.parentElement?.querySelector<HTMLInputElement>("[data-pdf-find]")?.focus() }
+  const openFind = () => {
+    hide(false)
+    search(true)
+    container.current?.parentElement?.querySelector<HTMLInputElement>("[data-pdf-find]")?.select()
+  }
+  const open = (p: Panel) => { hide(false); show(p) }
   useCommands(() => !focused || hidden || !book ? [] : [
-    { id: "pdf:find", name: "Find in PDF", keys: ["Mod+F"], run: search },
-    { id: "pdf:pages", name: "Show PDF pages", run: () => show("Pages") },
-    { id: "pdf:appearance", name: "PDF page appearance", run: () => show("Appearance") },
-    { id: "pdf:read", name: "Read PDF as text", run: () => read(true) },
+    { id: "pdf:find", name: "Find in PDF", keys: ["Mod+F"], run: openFind },
+    { id: "pdf:pages", name: "Show PDF pages", run: () => open("Pages") },
+    { id: "pdf:compare", name: "Compare PDFs", run: () => open("Compare") },
+    { id: "pdf:scan", name: "Recognize text on this PDF page", run: () => open("Recognize text") },
+    { id: "pdf:export", name: "Export PDF pages", run: () => open("Export pages") },
+    ...["continuous", "single", "book", "rtl"].map((mode, i) => ({
+      id: "pdf:layout-" + mode, name: ["Scroll PDF continuously", "Show one PDF page", "Show two PDF pages", "Read PDF right to left"][i],
+      run: () => { layout(book.view, mode); change({ layout: mode }); scaleTo(book, "page-fit") },
+    })),
   ], [focused, hidden, book])
   useEditAt(path, () => book ? container.current : null, (line, q) => {
     go(line + 1)
-    if (q) { search(); find(q) }
+    if (q) { openFind(); find(q) }
   })
   useEffect(() => {
-    if (book && panel !== "Search") book.bus.dispatch("findbarclose", {})
-  }, [panel, book])
+    if (book && !searching) book.bus.dispatch("findbarclose", {})
+  }, [searching, book])
   useEffect(() => {
     const box = container.current!
     const anchor = (e: Event) => {
