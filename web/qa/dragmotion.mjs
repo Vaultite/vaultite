@@ -106,9 +106,14 @@ check("dropped after the next tab: they've swapped, nothing left of the drag", J
 
 const n = (await chips()).length
 await page.hover(`[data-tab-id="${t0}"]`)
+await page.evaluate(() => {
+  const strip = document.querySelector("[data-tab-strip]")
+  window.shrinking = 0
+  new MutationObserver(() => { window.shrinking = Math.max(window.shrinking, strip.querySelectorAll("[inert]").length) }).observe(strip, { childList: true, subtree: true, attributes: true, attributeFilter: ["inert"] })
+})
 await page.click(`[data-tab-id="${t0}"] [data-tab-close]`)
 await nextFrame()
-const going = await page.$$eval("[data-tab-strip] [inert]", (e) => e.length)
+const going = await page.evaluate(() => window.shrinking)
 check("closed: the tab shrinks away where it was", going === 1 && (await chips()).length === n - 1, { going })
 await ui.idle()
 check("...and leaves nothing behind", !(await page.$("[data-tab-strip] [inert]")))
