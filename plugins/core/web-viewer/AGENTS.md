@@ -13,7 +13,8 @@ the vault. On the web and phones a web tab links out instead.
   Colours: blue, orange, green, red, purple, pink, yellow, teal, indigo, gray. `icon`: as a workspace's (a Lucide name, an emoji or
   `image:<path>`), drawn in its colour; unset, a dot. `sites`: a page of one opened in no
   container opens there. `lock`: its pages need Touch ID, locking again when the Mac locks, sleeps or idles 15 minutes.
-  `agents`: `read` or `act`; unset, agents can't use its pages (nor tabs in no container). A link opens in: a note's
+  `agents`: `read` or `act`; unset, agents can't use its pages (nor tabs in no container). `agentsOnly` (with `agents`):
+  the user isn't offered it in menus, its `sites` don't route their links, and Sites folds it under Agents; agents use it as any. A link opens in: a note's
   `container:` property (an id, or a name in any case) for every link followed from it, else its site's rule, else the
   workspace's `container`, else the default logins (one set, shared by every workspace). What a page
   opens stays in its container.

@@ -565,8 +565,8 @@ export type WorkspaceInfo = { n: number; label: string; places: string[]
   /** Its icon (a Lucide name, emoji or vault image) and tint (a named colour), as its number shows; the container its web pages
    *  open in (one of `containers`), when it has one. */
   icon?: string; tint?: Color; container?: string }
-/** Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's. */
-export type WebContainer = { id: string; name: string; color: Color; icon?: string }
+/** Named logins web pages open in (the Browser's containers), for what picks one elsewhere: a workspace's. `agentsOnly`: agents' own, not to offer the user. */
+export type WebContainer = { id: string; name: string; color: Color; icon?: string; agentsOnly?: boolean }
 /** A plugin that keeps workspaces. The rest of the app reads them through web/src/core/scope.ts, never from the plugin;
  *  call `workspaceChanged()` when any answer changes. */
 export type WorkspaceHost = {

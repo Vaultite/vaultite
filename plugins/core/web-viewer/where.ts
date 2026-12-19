@@ -1,7 +1,7 @@
 import { siteOf } from "./address.ts"
 import { signInOf } from "../../../core/signin.ts"
 
-type Named = { id: string; name: string; sites?: string[] }
+type Named = { id: string; name: string; sites?: string[]; agentsOnly?: boolean }
 export type Where = { container: string | null; why: string }
 
 const byId = <C extends Named>(list: C[], id: string | null | undefined) => (id ? list.find((c) => c.id === id) ?? null : null)
@@ -15,9 +15,11 @@ export function linkChoice(list: Named[], container: string | null | undefined):
   return containerNamed(list, container)?.id
 }
 
+export const offeredIn = <C extends Named>(list: C[], ...here: (string | null | undefined)[]): C[] => list.filter((c) => !c.agentsOnly || here.includes(c.id))
+
 export function ruleIn(list: Named[], url: string): string | null {
   const site = siteOf(url)
-  return (site && list.find((c) => c.sites?.includes(site))?.id) || null
+  return (site && offeredIn(list).find((c) => c.sites?.includes(site))?.id) || null
 }
 
 export function whereIn<C extends Named>(list: C[], url: string, { from, fresh, chosen, opened, own }:

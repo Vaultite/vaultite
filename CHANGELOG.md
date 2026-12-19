@@ -24,6 +24,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 - Agents can open a page beside their own terminal or chat, wherever you are, without moving your tab or focus: `vau open <page> --in self --split right --background`. `vau open` now says which pane it opened by.
 
+- Mark a browser container Only for agents from its menu. Sites folds it away under Agents, and your menus, links and new tabs leave it out.
+
 - New vaults start with comfortable spacing and file icons. Vaults you already have keep their look.
 
 - A Claude Code terminal stops showing a job as waiting when the session resumes work, even after a quick status change on Windows.

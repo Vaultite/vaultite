@@ -1,11 +1,11 @@
 import { Box } from "lucide-react"
 import { choose, notify } from "@vaultite"
-import { containerById, containers, markOf, setSiteRule } from "./containers"
+import { containerById, markOf, offered, setSiteRule } from "./containers"
 import { ruleSiteOf } from "./where.ts"
 import { hintsFor } from "./whose"
 
 export async function pickAny(site: string, url: string, current: string | null | undefined, done: (id: string | null | undefined) => void) {
-  const ids = [...containers().map((c) => c.id), null]
+  const ids = [...offered().map((c) => c.id), null]
   const hints = await hintsFor(url, ids)
   const items = ids.map((id) => {
     const c = containerById(id), user = hints.get(id)

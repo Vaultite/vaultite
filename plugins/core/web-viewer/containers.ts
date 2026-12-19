@@ -2,7 +2,7 @@ import { defaults, validBox } from "./boxes.ts"
 import { COLORS, colorVar, currentWorkspace, dotIcon, isColor, openTab, webPages, type Color, viewTarget } from "@vaultite"
 import { isText } from "../../../core/values.ts"
 import { settings, settingsRead, type Settings } from "./state.ts"
-import { linkChoice, ruleIn, whereIn, type Where } from "./where.ts"
+import { linkChoice, offeredIn, ruleIn, whereIn, type Where } from "./where.ts"
 export type { Where } from "./where.ts"
 
 export type Container = { id: string; name: string; color: Color; icon?: string
@@ -11,7 +11,8 @@ export type Container = { id: string; name: string; color: Color; icon?: string
   /** Its pages need Touch ID to open (electron/browser/lock.ts). */
   lock?: boolean
   /** What agents may do in its pages (electron/browser/agent.ts): read them, or act in them too; unset, nothing. */
-  agents?: "read" | "act" }
+  agents?: "read" | "act"
+  agentsOnly?: boolean }
 export const colorOf = (c: Pick<Container, "color">) => colorVar(c.color)
 export const markOf = (c: Pick<Container, "color" | "icon">) => dotIcon(colorOf(c), c.icon)
 
@@ -19,13 +20,14 @@ const clean = (list: unknown): Container[] | null => Array.isArray(list)
   ? list.flatMap((c): Container[] => c && typeof c === "object" && typeof c.name === "string" && validBox(c)
     ? [{ id: c.id, name: c.name.trim().slice(0, 40), color: isColor(c.color) ? c.color : "gray", icon: isText(c.icon) ? c.icon.trim() : undefined,
         ...(Array.isArray(c.sites) && c.sites.length ? { sites: c.sites.filter((s: unknown): s is string => typeof s === "string" && !!s) } : {}),
-        ...(c.lock === true ? { lock: true } : {}), ...(c.agents === "read" || c.agents === "act" ? { agents: c.agents } : {}) }]
+        ...(c.lock === true ? { lock: true } : {}), ...(c.agents === "read" || c.agents === "act" ? { agents: c.agents } : {}), agentsOnly: !!c.agents && c.agentsOnly === true || undefined }]
     : [])
   : null
 
 export const containersOf = (s: Settings): Container[] => clean(s.containers) ?? [...defaults]
 export const containers = () => containersOf(settings.get())
 export const useContainers = () => containersOf(settings.use())
+export const offered = (...here: (string | null | undefined)[]) => offeredIn(containers(), ...here)
 export const containerById = (id: string | null | undefined) => (id ? containers().find((c) => c.id === id) ?? null : null)
 export const sitesTo = (container: string | null) => (container ? viewTarget("sites", container) : "view:sites")
 export const sitesTitle = (container: string) => { const c = containerById(container); return c ? `Sites in ${c.name}` : "Sites" }
@@ -40,7 +42,6 @@ export const viewSource = (url: string, container: string | null, from?: string)
 
 /** The logins (electron/web.ts's profile) of a page in `container`, or the default ones ("") in none. */
 export const profileIn = (container: string | null) => (container ? `c-${container}` : "")
-/** The container a page's logins are, from its profile ("c-work"); null for the default ones. */
 export const containerOfProfile = (prof: string) => (prof.startsWith("c-") ? prof.slice(2) : null)
 
 export const ruleFor = (url: string) => ruleIn(containers(), url)

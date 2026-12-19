@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { Box } from "lucide-react"
 import { choose, notify, webPages } from "@vaultite"
 import { siteOf } from "./address"
-import { containerById, containers, keepOutside, markOf, profileIn, setSiteRule } from "./containers"
+import { containerById, containers, keepOutside, markOf, offered, profileIn, setSiteRule } from "./containers"
 import { byLogins, linkRuleIn, ruleSiteOf } from "./where.ts"
 import { useLoginForm } from "./loginforms"
 import { signInOf } from "../../../core/signin.ts"
@@ -10,7 +10,7 @@ import { signInOf } from "../../../core/signin.ts"
 type Signed = { id: string | null; account: string }
 
 async function signedIn(site: string): Promise<Signed[]> {
-  const ids = [null, ...containers().map((c) => c.id)]
+  const ids = [null, ...offered().map((c) => c.id)]
   const who = await webPages?.who?.(site, ids.map(profileIn)).catch(() => null)
   return who ? ids.flatMap((id) => {
     const w = who[profileIn(id)]
@@ -60,7 +60,7 @@ export async function openFromApp(url: string, open: (url: string, container: st
   if (d.ask) return pick(among, site, ruleSiteOf(url), undefined, go)
   if (d.open !== undefined) return go(d.open)
   const signIn = signInOf(url)
-  if (signIn && containers().length) return pickAny(siteOf(`https://${signIn.host}/`), url, undefined, go)
+  if (signIn && offered().length) return pickAny(siteOf(`https://${signIn.host}/`), url, undefined, go)
   unchosen.set(url, Date.now())
   open(url, null)
 }
@@ -75,7 +75,7 @@ async function signInReached(tab: string, container: string | null, site: string
   }
   if (d.ask) pick(among, site, siteOf(opened), container, go)
   else if (d.open !== undefined) go(d.open)
-  else if (containers().length) void pickAny(site, opened, container, go)
+  else if (offered().length) void pickAny(site, opened, container, go)
 }
 
 export function useSignInReached(id: number, tab: string, container: string | null, state: { url: string; opened?: string; signIn?: string },

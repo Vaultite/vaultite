@@ -2,7 +2,7 @@ import { Search } from "lucide-react"
 import { getStore, getTabLayout, onTabLayoutChange, openWebLink, allPanes, focusedPane, shownTab, selectPane, webPages, type PluginDef, type SearchDoc, type Store, viewArg } from "@vaultite"
 import { addressOf, guessedHttps, hostOf, searchUrl } from "./address"
 import { matchBookmarks } from "./bookmarks"
-import { colorOf, containerById, containers, destination, keepOutside, splitArg, type Where } from "./containers"
+import { colorOf, containerById, destination, keepOutside, offered, splitArg, type Where } from "./containers"
 import { guessedFor } from "./drafts"
 import { extensionPageName } from "./extstate"
 import { hasHistory, markTyped, searchHistory, type Found } from "./history"
@@ -72,8 +72,8 @@ export function switcherSearch(openPage: (url: string, container?: string | null
         const done = complete ? completedTo.get(complete.toLowerCase()) ?? null : null
         const typed = addressOf(t, engine), words = searchUrl(t, engine)
         const to = done ?? (typed && typed !== words ? typed : null)
-        const ids = [null, ...containers().map((c) => c.id)]
         const first = destination(to ?? words, { from: null, fresh: true }).container
+        const ids = [null, ...offered(first).map((c) => c.id)]
         const chosen = turn ? ids[(((ids.indexOf(first) + turn) % ids.length) + ids.length) % ids.length] : undefined
         const at = (url: string) => destination(url, { from: null, fresh: true, chosen })
         const tag = (w: Where) => { if (!webPages) return undefined; const c = containerById(w.container); return c ? { label: c.name, color: colorOf(c), icon: c.icon } : turn ? { label: "No container", color: "var(--tertiary)" } : undefined }

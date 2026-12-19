@@ -1,22 +1,35 @@
+import { useEffect } from "react"
 import { confirmDialog, get, notify, notifyError, post, removals, webPages, type WebSite } from "@vaultite"
 import { askElsewhere, askSites, elsewhere, listed } from "./accounts"
-import { colorOf, containerById, containers, profileIn, setSiteRule, type Container } from "./containers"
+import { colorOf, containerById, containers, offered, profileIn, setSiteRule, type Container } from "./containers"
 import { settings } from "./state"
 
-export type Logins = { prof: string; name: string; color: string; icon?: string; container: string | null; machine?: { id: string; label: string } }
+export type Logins = { prof: string; name: string; color: string; icon?: string; container: string | null; agentsOnly?: boolean; machine?: { id: string; label: string } }
 
 export const NEUTRAL = "color-mix(in srgb, var(--muted-foreground) 55%, transparent)"
 
 export const ownLogins = (): Logins => ({ prof: profileIn(null), name: "Default", color: NEUTRAL, container: null })
-export const loginsOf = (c: Container): Logins => ({ prof: profileIn(c.id), name: c.name, color: colorOf(c), icon: c.icon, container: c.id })
+export const loginsOf = (c: Container): Logins => ({ prof: profileIn(c.id), name: c.name, color: colorOf(c), icon: c.icon, container: c.id, agentsOnly: c.agentsOnly })
 
-export const allLogins = (): Logins[] => [ownLogins(), ...containers().map(loginsOf)]
+export const allLogins = (): Logins[] => [ownLogins(), ...offered().map(loginsOf), ...containers().filter((c) => c.agentsOnly).map(loginsOf)]
 
 export const loginsOn = (m: { id: string; label: string }, l: Logins): Logins => ({ ...l, machine: m })
 export const nameOf = (l: Logins) => (l.machine ? `${l.machine.label} · ${l.name}` : l.name)
 export const allLoginsOn = (m: { id: string; label: string }) => allLogins().map((l) => loginsOn(m, l))
 export const sitesIn = (l: Logins) => (l.machine ? elsewhere.get()?.find((m) => m.machine === l.machine!.id)?.sets[l.prof] : listed.get().get(l.prof))
 export const refreshElsewhere = () => askElsewhere(allLogins().map((l) => l.prof))
+
+const ELSEWHERE_MS = 30_000
+
+export function useMachines() {
+  const machines = elsewhere.use()
+  useEffect(() => {
+    void refreshElsewhere()
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") void refreshElsewhere() }, ELSEWHERE_MS)
+    return () => window.clearInterval(t)
+  }, [])
+  return (machines ?? []).filter((m) => Object.keys(m.sets).length)
+}
 
 export const sitesOf = (s: WebSite) => [s.site, ...(s.with ?? [])]
 export const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] ?? "")

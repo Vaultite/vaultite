@@ -495,7 +495,7 @@ export function tintItems(n: number): MenuItem[] {
   return [{ label: "No colour", checked: !tint, run: () => { patch(n, { tint: null }) } }, ...colorItems(tint ?? "", (c) => { patch(n, { tint: c }) })]
 }
 export function containerItems(n: number): { items: MenuItem[]; name?: string } {
-  const { container } = lookOf(n), boxes = webContainers()
+  const { container } = lookOf(n), boxes = webContainers().filter((b) => !b.agentsOnly || b.id === container)
   if (!boxes.length) return { items: [] }
   return { name: boxes.find((b) => b.id === container)?.name, items: [
     { label: "No container", icon: Box, checked: !boxes.some((b) => b.id === container), run: () => { patch(n, { container: null }) } },

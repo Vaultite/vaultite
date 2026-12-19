@@ -6,7 +6,7 @@ import { allLogins, andList, isIn, loginsOf, moveLogin, sitesOf } from "./logins
 import { siteOf } from "./address"
 import { passwordsForAgents } from "./agentlogins"
 import {
-  addContainer, colorOf, containerById, containers, markOf, moveContainer, profileIn, removeContainer, ruleFor, setSiteRule, sitesTitle, sitesTo, updateContainer,
+  addContainer, colorOf, containerById, containers, markOf, moveContainer, offered, profileIn, removeContainer, ruleFor, setSiteRule, sitesTitle, sitesTo, updateContainer,
   type Container,
 } from "./containers"
 
@@ -81,7 +81,7 @@ const askIcon = (c: Container) => pickIcon({ imageFor: "", title: `Icon for ${c.
   noIcon: { label: "Its colour", mark: dotIcon(colorOf(c)), onPick: () => void updateContainer(c.id, { icon: undefined }) } })
 
 export const containerItems = (c: Container, canLock: boolean): MenuItem[] => {
-  const list = containers(), i = list.findIndex((x) => x.id === c.id)
+  const list = containers().filter((x) => !x.agentsOnly === !c.agentsOnly), i = list.findIndex((x) => x.id === c.id)
   return [
   { label: "Rename…", icon: Pencil, run: () => askName(`Rename ${c.name}`, c.name, (name) => void updateContainer(c.id, { name })) },
   { label: "Change icon", icon: Smile, run: () => askIcon(c) },
@@ -89,6 +89,7 @@ export const containerItems = (c: Container, canLock: boolean): MenuItem[] => {
   ...(canLock || c.lock ? [{ label: "Lock with Touch ID", icon: Fingerprint, checked: !!c.lock, keep: true, run: () => updateContainer(c.id, { lock: !c.lock }) }] : []),
   { label: "Agent access", icon: Bot, hint: AGENTS.find((a) => a.v === c.agents)?.label, run: () => {},
     items: AGENTS.map((a) => ({ label: a.label, checked: c.agents === a.v, run: () => updateContainer(c.id, { agents: a.v }) })) },
+  ...(c.agents ? [{ label: "Only for agents", icon: Bot, checked: !!c.agentsOnly, keep: true, run: () => updateContainer(c.id, { agentsOnly: !c.agentsOnly }) }] : []),
   ...(c.agents === "act" ? [{ label: "Passwords for agents…", icon: KeyRound, run: () => passwordsForAgents() }] : []),
   ...(i > 0 ? [{ label: "Move up", icon: ArrowUp, sep: true, run: () => moveContainer(c.id, list[i - 1].id) }] : []),
   ...(i >= 0 && i < list.length - 1 ? [{ label: "Move down", icon: ArrowDown, sep: i === 0, run: () => moveContainer(c.id, list[i + 2]?.id ?? null) }] : []),
@@ -96,14 +97,14 @@ export const containerItems = (c: Container, canLock: boolean): MenuItem[] => {
   ]
 }
 export function containerMenu(container: string | null, url: string, pick: (id: string | null) => void, manage: () => void): MenuItem[] {
-  const list = containers(), site = siteOf(url), rule = site ? ruleFor(url) : null
+  const list = offered(container), site = siteOf(url), rule = site ? ruleFor(url) : null
   const here = containerById(container)
   const who = (id: string | null) => (site && accountIn(profileIn(id), site)) || undefined
   return [
     { label: "Open in", caption: true, run: () => {} },
     { label: "No container", icon: Box, checked: !here, hint: who(null), run: () => { if (here) pick(null) } },
     ...list.map((c) => ({ label: c.name, icon: markOf(c), checked: c.id === here?.id, hint: who(c.id), run: () => { if (c.id !== here?.id) pick(c.id) } })),
-    ...(site && here ? [{ label: `Always open ${site} here`, icon: Pin, checked: rule === here.id, sep: true,
+    ...(site && here && !here.agentsOnly ? [{ label: `Always open ${site} here`, icon: Pin, checked: rule === here.id, sep: true,
       run: () => setSiteRule(site, rule === here.id ? null : here.id) }] : []),
     ...(site && !here && rule ? [{ label: `Stop opening ${site} in ${containerById(rule)?.name ?? rule}`, icon: PinOff, sep: true, run: () => setSiteRule(site, null) }] : []),
     { label: "New container…", icon: Plus, sep: true, run: () => newContainer((c) => pick(c.id)) },
@@ -119,7 +120,7 @@ const dragSites = (e: PointerEvent<HTMLElement>, c: Container | null) => startDr
 
 export function ContainerButton({ container, url, why, pick, manage }: { container: string | null; url: string; why: string; pick: (id: string | null) => void; manage: () => void }) {
   const c = containerById(container)
-  const ask = () => (asking ??= askSites([profileIn(null), ...containers().map((x) => profileIn(x.id))]).finally(() => { asking = null }))
+  const ask = () => (asking ??= askSites([profileIn(null), ...offered(container).map((x) => profileIn(x.id))]).finally(() => { asking = null }))
   const open = (e: MouseEvent) => {
     const items = containerMenu(container, url, pick, manage)
     menuBelow(e, items)

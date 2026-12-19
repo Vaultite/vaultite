@@ -17,7 +17,7 @@ import { DownloadsButton } from "./downloads"
 import { useSignInReached, watchTab } from "./linklogins"
 import { movedFrom } from "./where.ts"
 import { manageContainers } from "./sitespanel"
-import { argOf, containerById, containers, destination, keepOutside, keptOutside, openBehind, profileIn, splitArg } from "./containers"
+import { argOf, containerById, destination, keepOutside, keptOutside, offered, openBehind, profileIn, splitArg } from "./containers"
 import { fallbackFor, fallsBack, guessedFor, openWebTab, useDraft } from "./drafts"
 import { markTyped } from "./history"
 import { ShieldsButton } from "./shields"
@@ -364,7 +364,7 @@ function Page({ web, arg: tabArg, focused, setArg: setTabArg }: Props & { web: W
     setTabArg(argOf(url, id))
   }
   const turn = (by: 1 | -1) => {
-    const ids = [null, ...containers().map((c) => c.id)], i = ids.indexOf(into.container)
+    const ids = [null, ...offered(into.container).map((c) => c.id)], i = ids.indexOf(into.container)
     choose(ids[(i + by + ids.length) % ids.length])
   }
 

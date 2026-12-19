@@ -2,7 +2,7 @@ import { lazy, memo, Suspense, useEffect } from "react"
 import { Bookmark, Bot, Box, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Code, Copy, CopyPlus, Download, Eraser, FileCode2, ExternalLink, Globe, Hand, History, KeyRound, Lock, MonitorPlay, MousePointer2, MousePointerSquareDashed, Paintbrush, PanelTopClose, PencilLine, Play, Printer, Puzzle, RectangleEllipsis, RotateCw, Scissors, Search, Timer, User, Volume2, VolumeX } from "lucide-react"
 import { Arriving, choose, closePane, closeView, ColorMark, definePlugin, detailPath, setFocusedPane, getStore, getTabLayout, isMac, isViewOpen, isWindows, modifiedSteps, namedIcon, newTabId, notify, notifyError, openDetail, openInSplit, openTab, openView, openWebLink, allPanes, focusedPane, shownTab, post, runCommandById, runShortcut, typingIn, saveAttachments, selectPane, systemNotify, selectedText, trace, useCommandList, useEnabled, webPageActions, webPages, type Choice, type WebEvent, viewTarget, isViewOf, fileTarget } from "@vaultite"
 import { hostOf, searchUrl, siteName, startUrl } from "./address"
-import { addContainer, argOf, chosenFor, colorOf, destination, keepOutside, openBehind, useContainers, containerById, containerOfProfile, containers, profileIn, sitesColor, sitesTitle, splitArg, viewSource } from "./containers"
+import { addContainer, argOf, chosenFor, colorOf, destination, keepOutside, openBehind, useContainers, containerById, containerOfProfile, containers, offered, profileIn, sitesColor, sitesTitle, splitArg, viewSource } from "./containers"
 import { iconCame, siteIcon, spinnerIcon } from "./icons"
 import { framedSite } from "./framed"
 import { painted } from "./layers"
@@ -107,7 +107,7 @@ const pageInFront = () => !!focusedPage() && !document.querySelector("dialog[ope
 function askContainer() {
   choose({
     title: "New tab in container", placeholder: "Container", heading: "Open a new tab in",
-    items: containers().map((c): Choice => ({ id: c.id, label: c.name, icon: <ColorMark color={colorOf(c)} icon={c.icon} dot="size-2.5" glyph="size-4" /> })),
+    items: offered().map((c): Choice => ({ id: c.id, label: c.name, icon: <ColorMark color={colorOf(c)} icon={c.icon} dot="size-2.5" glyph="size-4" /> })),
     other: (typed): Choice | null => (typed.trim() ? { id: `\0${typed.trim()}`, label: `New container “${typed.trim()}”` } : null),
     onPick: (it) => askAddress(it.id.startsWith("\0") ? addContainer(it.id.slice(1)).id : it.id),
   })
@@ -238,7 +238,7 @@ function Background() {
 
 export default definePlugin({
   webCard: (props) => <LazyCard {...props} />,
-  containers: () => containers().map(({ id, name, color, icon }) => ({ id, name, color, icon })),
+  containers: () => containers().map(({ id, name, color, icon, agentsOnly }) => ({ id, name, color, icon, agentsOnly })),
   views: {
     web: {
       icon: Globe,

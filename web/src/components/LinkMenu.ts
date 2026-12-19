@@ -67,11 +67,11 @@ export function linkItems(link: Linked, opts: { from?: string; text?: string; ed
 }
 
 function inContainer(s: Store, url: string, from?: string): MenuItem[] {
-  const list = webContainers()
-  if (!list.length) return []
+  const all = webContainers()
+  if (!all.length) return []
   const note = from ? fileOf(s, from)?.container : undefined, key = note?.trim().toLowerCase()
-  const mine = key ? list.find((c) => c.id === key) ?? list.find((c) => c.name.toLowerCase() === key) : undefined
-  const now = webLinkOpensIn(url, note)
+  const mine = key ? all.find((c) => c.id === key) ?? all.find((c) => c.name.toLowerCase() === key) : undefined
+  const now = webLinkOpensIn(url, note), list = all.filter((c) => !c.agentsOnly || c.id === now || c.id === mine?.id)
   const open = (container: string | null) => openWebLink(url, { newTab: true, front: true, container })
   const always = (path: string, c: WebContainer) => {
     const off = mine?.id === c.id

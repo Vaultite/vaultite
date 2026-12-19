@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState } from "react"
 import { ArrowRightLeft, Bot, ChevronDown, ChevronRight, ChevronsUpDown, Copy, EyeOff, Fingerprint, Globe, LogOut, Pin, Plus, Settings2 } from "lucide-react"
 import {
-  Board, BoardPage, BoardTools, Button, ColorMark, confirmDialog, dotIcon, fmtAgo, Group, HeadingButton, Lane, LaneHead, Loading, LoadingSidebarRows,
+  Board, BoardPage, BoardTools, Button, ColorMark, confirmDialog, dotIcon, fmtAgo, Foldable, Group, HeadingButton, Lane, LaneHead, Loading, LoadingSidebarRows,
   menuBelow, menuFor, OrderedBoard, PageHeader, plural, rehit, reorder, Section, SettingRow, SidebarHeading, SidebarRow, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useKeptCount, useScopedState,
   useSlide, webPages,
   type MenuItem, type SidebarCtx, type WebSite,
@@ -11,7 +11,8 @@ import { askSites, elsewhere, keep, listed, type MachineSets } from "./accounts"
 import { SiteIcon, siteIcon } from "./icons"
 import { markOf, moveContainer, profileIn, setSiteRule, sitesTitle, useContainers, type Container } from "./containers"
 import { agentsSay, containerItems, newContainer, useCanLock } from "./ContainerButton"
-import { allLogins, allLoginsOn, andList, isIn, loginsOf, loginsOn, moveLogin, nameOf, NEUTRAL, ownLogins, refreshElsewhere, setOrder, signingOut, sitesIn, sitesOf, type Logins } from "./loginsets"
+import { allLogins, allLoginsOn, andList, isIn, loginsOf, loginsOn, moveLogin, nameOf, NEUTRAL, ownLogins, refreshElsewhere, setOrder, signingOut, sitesIn, sitesOf, useMachines, type Logins } from "./loginsets"
+import { AgentLanes } from "./AgentLanes"
 import { settings } from "./state"
 import { manageContainers, PICKED } from "./sitespanel"
 
@@ -126,7 +127,7 @@ function SiteRows({ logins: l, data, openPage, filter = "" }: { logins: Logins; 
   const c = l.container ? containers.find((x) => x.id === l.container) : undefined
   const [unfolded, unfold] = useState(false)
   const open = (url: string) => openPage?.(url, l.container)
-  const always = c?.sites ?? []
+  const always = (!c?.agentsOnly && c?.sites) || []
   const q = filter.trim().toLowerCase()
   const all = [...(sites ?? []), ...(sites ? always.filter((a) => !sites.some((s) => sitesOf(s).includes(a))).map((site): WebSite => ({ site })) : [])]
     .filter((s) => !q || matches(s, q))
@@ -157,7 +158,7 @@ function SiteRows({ logins: l, data, openPage, filter = "" }: { logins: Logins; 
   ]
   const menu = (s: WebSite): MenuItem[] => there ? [{ label: `Open ${s.site}`, icon: Globe, run: () => open(`https://${s.site}/`) }] : [
     { label: `Open ${s.site}`, icon: Globe, run: () => open(`https://${s.site}/`) },
-    ...(c ? [{ label: `Always open in ${c.name}`, icon: Pin, checked: always.includes(s.site), run: () => setSiteRule(s.site, always.includes(s.site) ? null : c.id) }] : []),
+    ...(c && !c.agentsOnly ? [{ label: `Always open in ${c.name}`, icon: Pin, checked: always.includes(s.site), run: () => setSiteRule(s.site, always.includes(s.site) ? null : c.id) }] : []),
     ...(signedIn(s) && webPages?.move ? [
       { label: "Move to", icon: ArrowRightLeft, sep: true, run: () => {}, items: targets(false)(s) },
       { label: "Copy to", icon: Copy, run: () => {}, items: targets(true)(s) },
@@ -268,10 +269,13 @@ export function SitesPanel({ open, openPage, newTab }: Pick<SidebarCtx, "open"> 
   const logins: Logins = inside ? loginsOf(inside) : own
   if (!open) return null
   const add = () => newContainer((c) => pick(c.id))
+  const choice = (c: Container): MenuItem => ({ label: c.name, icon: markOf(c), checked: c.id === inside?.id, run: () => pick(c.id) })
+  const forAgents = containers.filter((c) => c.agentsOnly)
   const menu = (e: React.MouseEvent) => menuBelow(e, [
     { label: "Sites in", caption: true, run: () => {} },
     { label: own.name, icon: dotIcon(NEUTRAL), checked: !inside, run: () => pick(undefined) },
-    ...containers.map((c) => ({ label: c.name, icon: markOf(c), checked: c.id === inside?.id, run: () => pick(c.id) })),
+    ...containers.filter((c) => !c.agentsOnly).map(choice),
+    ...(forAgents.length ? [{ label: "Agents", icon: Bot, hint: inside?.agentsOnly ? inside.name : undefined, run: () => {}, items: forAgents.map(choice) }] : []),
     { label: "New container…", icon: Plus, sep: true, run: add },
     { label: "Manage containers…", icon: Settings2, run: manageContainers },
   ])
@@ -330,7 +334,7 @@ function LoginsLane({ l, c, data, openPage, filter }: { l: Logins; c?: Container
   const card = useRef<HTMLElement>(null)
   const taking = useLoginDrop(card, l)
   const q = filter.trim().toLowerCase()
-  if (q && data.sites && !data.sites.some((s) => matches(s, q)) && !data.others.some((s) => matches(s, q)) && !(c?.sites ?? []).some((x) => x.includes(q))) return null
+  if (q && data.sites && !data.sites.some((s) => matches(s, q)) && !data.others.some((s) => matches(s, q)) && !((!c?.agentsOnly && c?.sites) || []).some((x) => x.includes(q))) return null
   const accounts = data.sites?.filter(isIn).length ?? 0
   const count = accounts ? plural(accounts, "account") : "", key = l.container ?? l.prof
   return (
@@ -377,11 +381,12 @@ function useAccounts(logins: Logins[]) {
 
 export function SitesView({ openPage, focus = "", setFocus }: { openPage: Open; focus?: string; setFocus?: (container: string) => void }) {
   const containers = useContainers(), one = containers.find((x) => x.id === focus)
-  const all = useAllLogins().filter((l) => !one || l.container === one.id)
+  const logins = useAllLogins(), all = logins.filter((l) => (one ? l.container === one.id : !l.agentsOnly))
   const [q, setQ] = useState("")
   useCopyKey()
   const machines = useMachines()
   const accounts = useAccounts(all)
+  const lane = (l: Logins) => <LoginsSection key={l.prof} l={l} c={containers.find((x) => x.id === l.container)} openPage={openPage} filter={q} />
   if (!webPages?.sites) return <div className="mx-auto max-w-[640px]"><SitesPanel open openPage={openPage} /></div>
   return (
     <BoardPage lanes={all.length} data-web-sites-view={one?.id ?? ""}>
@@ -393,44 +398,35 @@ export function SitesView({ openPage, focus = "", setFocus }: { openPage: Open; 
       </PageHeader>
       <OrderedBoard lanes={all.length} data-web-logins-list=""
         order={{ id: "web-viewer:containers", of: (item) => (q.trim() ? undefined : item.container), drop: (m) => void moveContainer(m.key, m.before), first: one ? 0 : 1 }}>
-        {all.map((l) => <LoginsSection key={l.prof} l={l} c={containers.find((x) => x.id === l.container)} openPage={openPage} filter={q} />)}
+        {all.map(lane)}
       </OrderedBoard>
+      {!one && <AgentLanes list={logins.filter((l) => l.agentsOnly)} lane={lane} filter={q} keep="sites-agents" />}
       {machines.filter((m) => !one || m.sets[profileIn(one.id)]).map((m) => <MachineLogins key={m.machine} m={m} only={one?.id} lanes={all.length} openPage={openPage} filter={q} />)}
     </BoardPage>
   )
 }
 
-const ELSEWHERE_MS = 30_000
-
-function useMachines() {
-  const machines = elsewhere.use()
-  useEffect(() => {
-    void refreshElsewhere()
-    const t = window.setInterval(() => { if (document.visibilityState === "visible") void refreshElsewhere() }, ELSEWHERE_MS)
-    return () => window.clearInterval(t)
-  }, [])
-  return (machines ?? []).filter((m) => Object.keys(m.sets).length)
-}
-
 function MachineLogins({ m, only, lanes, openPage, filter }: { m: MachineSets; only?: string; lanes: number; openPage: Open; filter: string }) {
   const containers = useContainers()
   const sets = allLoginsOn({ id: m.machine, label: m.label }).filter((l) => m.sets[l.prof] && (!only || l.container === only))
+  const lane = (l: Logins) => <MachineSection key={l.prof} l={l} c={containers.find((x) => x.id === l.container)} openPage={openPage} filter={filter} />
   return (
     <Section title={`On ${m.label}`} className="mt-6">
-      <Board lanes={lanes} data-web-machine-logins={m.machine}>
-        {sets.map((l) => <MachineSection key={l.prof} l={l} c={containers.find((x) => x.id === l.container)} openPage={openPage} filter={filter} />)}
-      </Board>
+      <Board lanes={lanes} data-web-machine-logins={m.machine}>{sets.filter((l) => only || !l.agentsOnly).map(lane)}</Board>
+      {!only && <AgentLanes list={sets.filter((l) => l.agentsOnly)} lane={lane} filter={filter} keep={`sites-agents.${m.machine}`} />}
     </Section>
   )
 }
 
 export function SitesSettings() {
-  const all = useAllLogins()
+  const all = useAllLogins(), forAgents = all.filter((l) => l.agentsOnly)
+  const list = (l: Logins) => <SiteList key={l.prof} logins={l} look="settings" />
   return (
     <div data-setting="sites">
     <Section title="Sites and logins">
       <div data-web-sites-settings>
-        <Group>{all.map((l) => <SiteList key={l.prof} logins={l} look="settings" />)}</Group>
+        <Group>{all.filter((l) => !l.agentsOnly).map(list)}</Group>
+        {forAgents.length > 0 && <div className="mt-2"><Foldable title="Agents" count={forAgents.length} big keep="sites-agents.settings" dflt={false}><Group>{forAgents.map(list)}</Group></Foldable></div>}
         <div className="mt-2"><Button size="small" onClick={() => newContainer()}>New container…</Button></div>
         <p className="mt-1.5 px-1 text-[13px] leading-[18px] text-muted-foreground">
           Each container signs in to sites on its own. Sign out deletes a site's cookies and what it keeps in the browser there; right-click a container for its options.

@@ -46,6 +46,13 @@ import { plugin, type Any } from "./lib.ts"
   check("Browser: a link's container beats its site's rule and the workspace's, none (null) too", at("Work") === "work" && at("work", "personal") === "work" && at(null) === null && at(null, "work") === null)
   check("Browser: a container no one is called leaves the link to the site's rule, then the workspace's", at("Nope") === "agents" && at(undefined) === "agents"
     && whereIn(list, "https://example.com/", { from: null, fresh: true, chosen: linkChoice(list, "nope"), own: "personal" }).container === "personal")
+  const { linkRuleIn, offeredIn } = await import("../../../plugins/core/web-viewer/where.ts")
+  const some = [{ id: "bot", name: "Bot", sites: ["chat.com"], agentsOnly: true }, { id: "work", name: "Work", sites: ["linear.app"] }], chat = "https://chat.com/"
+  const opens = (how: Partial<Parameters<typeof whereIn>[2]>) => whereIn(some, chat, { from: null, fresh: true, ...how }).container
+  const ids = (...here: (string | null)[]) => offeredIn(some, ...here).map((c) => c.id).join()
+  check("Browser: a container only for agents isn't offered, but in a page that's in it", ids() === "work" && ids(null) === "work" && ids("bot") === "bot,work")
+  check("… its sites don't route the user's links, which a container chosen by name, the page's own and the workspace's still do",
+    opens({}) === null && linkRuleIn(some, chat) === null && opens({ chosen: linkChoice(some, "Bot") }) === "bot" && opens({ from: "bot" }) === "bot" && opens({ own: "bot" }) === "bot")
 }
 
 // ---------- Browser: which container another app's link opens in, and a tab moved mid sign-in (where.ts, core/signin.ts, electron/webpages.ts) ----------
