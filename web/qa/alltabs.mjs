@@ -6,7 +6,7 @@ import path from "node:path"
 import { apiAt, qa, until, workspaceKey } from "./lib/qa.mjs"
 import { app } from "./lib/app.mjs"
 import { clearWorkspaces, workspaces } from "./lib/wsfiles.mjs"
-// Paths: plugins/core/workspaces/AllTabs.tsx, plugins/core/workspaces/Name.tsx, plugins/core/workspaces/Numbers.tsx, plugins/core/workspaces/state.ts, web/src/components/TabSearch.tsx, web/src/core/scope.ts
+// Paths: plugins/core/workspaces/AllTabs.tsx, plugins/core/workspaces/Name.tsx, plugins/core/workspaces/Numbers.tsx, web/src/components/Board.tsx, plugins/core/workspaces/state.ts, web/src/components/TabSearch.tsx, web/src/core/scope.ts
 const { args: [B, VAULT, OUT = "/tmp/alltabs-shots/"], browser, check, watch, noErrors, done } = await qa(import.meta.url)
 mkdirSync(OUT, { recursive: true })
 

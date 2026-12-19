@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { Bot, Check, LayoutGrid, Plus } from "lucide-react"
-import { cn, colorVar, commandKeys, menuFor, reorder as reorderKeys, slotAt, startDrag, useDropHit, useDropTarget, useSlide } from "@vaultite"
+import { cn, colorVar, commandKeys, menuFor, reorder as reorderKeys, slotAt, startDrag, useDropHit, useDropTarget, useSlide, viewTarget } from "@vaultite"
 import { Mark as Look } from "./Mark"
 import { NameField } from "./Name"
 import { newCodeWorkspace } from "./preset"
-import { moved } from "./order"
-import { getRenaming, label, lookOf, markOf, renamed, reorder, showAllTabs, slotMenu, slots, SLOTS, switchTo } from "./state"
+import { useShownOrder } from "./shownorder"
+import { ALL_TABS, getRenaming, label, lookOf, markOf, renamed, showAllTabs, slotMenu, slots, SLOTS, switchTo } from "./state"
 import { tintWash } from "./tint"
 
 function Mark({ n, look }: { n: number; look: string }) {
@@ -42,12 +42,12 @@ export default function List({ lit, over, focus, close }: { lit: number; over: n
   const list = slots() ?? []
   const renaming = getRenaming()
   const rows = useRef<HTMLDivElement>(null)
-  const [pending, setPending] = useState<Order | null>(null)
-  useSlide(rows, useOrderDrop(rows, (o) => { setPending(o); void reorder(o.from, o.to)?.finally(() => setPending(null)) }), "y")
+  const { numbers, put } = useShownOrder()
+  useSlide(rows, useOrderDrop(rows, (o) => put(o.from, o.to)), "y")
   useEffect(() => {
     if (focus && !getRenaming()) rows.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true })
   }, [focus])
-  const shown = (pending ? moved(SLOTS, pending.from, pending.to) : SLOTS).filter((m) => list[m - 1] || m === lit)
+  const shown = numbers.filter((m) => list[m - 1] || m === lit)
   const free = SLOTS.find((m) => !list[m - 1] && m !== lit)
   const go = (m: number) => { close(); switchTo(m) }
   const ended = (m: number, enter: boolean) => {
@@ -56,7 +56,8 @@ export default function List({ lit, over, focus, close }: { lit: number; over: n
   }
   return (
     <>
-      <button type="button" data-workspace-all onClick={() => { close(); showAllTabs() }} className={cn(ROW, "hover:bg-foreground/[0.07]")}>
+      <button type="button" data-workspace-all onPointerDown={(e) => startDrag(e, { from: "panel", panel: "workspaces:numbers", label: "Workspaces", to: viewTarget(ALL_TABS) })}
+        onClick={() => { close(); showAllTabs() }} className={cn(ROW, "hover:bg-foreground/[0.07]")}>
         <LayoutGrid aria-hidden className="size-[18px] shrink-0 p-px text-muted-foreground" strokeWidth={2} />
         <span className="min-w-0 flex-1 truncate">Workspaces</span>
         <span className="text-[11px] text-tertiary">{commandKeys("workspace:all-tabs")}</span>

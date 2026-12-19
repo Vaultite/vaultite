@@ -57,9 +57,9 @@ instead of opening a tab; ⌘-click or a middle click still opens one, and ⌘D 
   one takes them as they are, one with tabs gets those open in no workspace yet at its end, as a tab group named after
   the device (`POST /api/workspaces/take {to, tabs, name}`). Turned off, the current workspace's tabs stay on screen;
   the others' stay saved for next time, and their web pages close.
-- The Workspaces page (`view:all-tabs`, ⌃0, the switcher's first row, or its button dragged onto a pane): every
+- The Workspaces page (`view:all-tabs`, ⌃0, the switcher's first row, or that row or its button dragged onto a pane): every
   workspace's tabs side by side in lanes of one height, each under its name (a click renames it) with the switcher's
-  menu, and New workspace beside the filter; tab search lists other workspaces' too, and the switcher marks a workspace where a page plays sound.
+  menu, dragged by its heading to reorder them, and New workspace beside the filter; tab search lists other workspaces' too, and the switcher marks a workspace where a page plays sound.
 
 **Moving tabs** between workspaces: moved by the user (dragged, or Move current tab to workspace <n>), the tab on screen takes them along, anything else leaves them where they are (`vau workspace move` switches nobody). `POST /api/workspaces/move` with `{"from": 1, "to": 2, "tab": "<tab id>"}` (a tab,
 all its panes), `{"to": 2, "pane": "<pane id>"}` or `{"to": 2, "path": "Notes/Idea.md"}` (a pane, out of its split),

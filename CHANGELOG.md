@@ -12,6 +12,10 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 - Start any part of a path with a dot in the quick switcher to find hidden files: `.` lists the hidden folders, `.vau/ag` finds `.vaultite/AGENTS.md`, and Enter on a folder shows what's in it. They open and save with hidden files off, for the vault's owner only. ⌘⇧. shows or hides them in the file explorer.
 - Browser: a click outside the address search always closes it, also after its container menu.
 
+- The Sites page looks like the Workspaces page: containers side by side in lanes, their options always in sight, the filter beside New container.
+
+- Workspaces page: drag a workspace by its heading to reorder them, its name at the pointer. The Workspaces row in the switcher drags like its button: into the tabs, or beside a page.
+
 - On a canvas in the desktop app, web cards are real pages of the Browser: signed in, in a container of their own, with Shields and dark pages, sharp at any zoom. Links followed stay in the card, and ones for a new tab open as a card beside it, joined by an arrow; ⌘-click a link in a note's card for the same.
 
 - With Dark pages on, the browser keeps the toolbar dark and covers white loading backgrounds, even on sites with their own dark theme.

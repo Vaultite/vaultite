@@ -1,5 +1,5 @@
 // The Sites tab on made-up sites and accounts (the desktop app's web:sites answered by the script): who's signed in
-// leads each container (a card in its colour), with the sites always opened there, a site whose login can't be named
+// leads each container (a lane in its colour, as the Workspaces page's), with the sites always opened there, a site whose login can't be named
 // saying "Signed in"; the rest and the trackers fold away behind one line; a login
 // that covers other sites (Google's, YouTube) is one row, and signing out of it signs out of both; the filter keeps only
 // what matches; a container dragged by its heading moves everywhere it's listed; the address bar's container menu
@@ -88,8 +88,10 @@ check("a container with a few sites shows them all, its always-open site with th
   && (await work.locator("[data-web-more]").count()) === 0 && (await work.locator("[data-web-site='linear.app'] [data-web-always]").count()) === 1, await work.innerText())
 check("its always-open site leads, then the accounts A to Z, one whose name it can't have saying so", JSON.stringify(await work.locator("[data-web-site]").evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute("data-web-site")))) === JSON.stringify(["linear.app", "github.com", "x.com"])
   && /Signed in/.test(await work.locator("[data-web-site='x.com']").innerText()), await work.innerText())
-const card = await work.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, border: getComputedStyle(e).borderTopWidth }))
-check("each container is a card in its colour", card.bg !== "rgba(0, 0, 0, 0)" && parseFloat(card.border) > 0, card)
+const card = await work.evaluate((e) => ({ wash: getComputedStyle(e).backgroundImage, left: e.getBoundingClientRect().left, top: e.getBoundingClientRect().top }))
+const beside = await personal.evaluate((e) => ({ left: e.getBoundingClientRect().left, top: e.getBoundingClientRect().top }))
+check("each container is a lane washed in its colour, side by side", card.wash.includes("gradient") && card.top === beside.top && card.left > beside.left, [card, beside])
+check("the header counts the accounts", /4 accounts in 3 containers/.test(await win.locator("[data-web-sites-view] header").innerText()), await win.locator("[data-web-sites-view] header").innerText())
 const head = work.locator("[data-web-logins-heading]")
 check("the heading counts accounts only", /2 accounts/.test(await head.innerText()) && !/site/.test(await head.innerText()), await head.innerText())
 await head.hover()
@@ -100,7 +102,6 @@ check("filter: only the containers with a match, only what matches", await until
   await win.locator("[data-web-sites-view]").innerText())
 await win.locator("[data-web-sites-view] input[type=search]").fill("")
 
-// Sign out of Google's row: both sites.
 await google.hover()
 await google.locator("[data-row-more]").click()
 await win.locator("[role=menuitem]", { hasText: /^Sign out/ }).click()
@@ -110,17 +111,26 @@ await dialog.locator("button", { hasText: "Sign out" }).click()
 const forgot = () => app.evaluate(() => globalThis.forgot)
 check("… it signs out of both, and the row goes", await until(async () => (await forgot()).length === 2 && (await google.count()) === 0, 5000), await forgot())
 
-// Drag Work's heading above Personal's: the containers' order changes everywhere (their menus too).
-const order = () => win.locator("[data-web-logins-section][data-slide]").evaluateAll((els) => els.map((e) => e.getAttribute("data-slide")))
+const order = () => win.locator("[data-web-logins-list] > [data-slide]").evaluateAll((els) => els.slice(1).map((e) => e.getAttribute("data-slide")))
 const from = await head.locator("[data-web-logins-name]").boundingBox(), to = await personal.boundingBox()
 await win.mouse.move(from.x + 10, from.y + from.height / 2)
 await win.mouse.down()
 await win.mouse.move(from.x + 14, from.y - 20, { steps: 4 })
 await win.mouse.move(to.x + 40, to.y + 10, { steps: 12 })
 check("dragging a container's heading, the others make way", await until(async () => (await win.locator("[data-web-logins-list][data-drop-preview]").count()) === 1, 3000))
+const lefts = () => win.locator("[data-web-logins-list] > [data-slide]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)))
+check("… Work in Personal's place and Personal in its, the default logins where they were", await until(async () => { const [own, p, w] = await lefts(); return own < w && w < p }, 3000), await lefts())
+check("… its name follows the pointer", (await win.locator("[data-drag-ghost]").innerText()).trim() === "Work", await win.locator("[data-drag-ghost]").innerText())
 await win.mouse.up()
 const saved = () => JSON.parse(fs.readFileSync(path.join(VAULT, ".vaultite/plugins/web-viewer/data.json"), "utf8")).containers.map((c) => c.id)
 check("… dropped above Personal: Work comes first, kept in the vault's settings", await until(async () => JSON.stringify(await order()) === '["work","personal"]' && saved()[0] === "work", 5000), [await order(), saved()])
+
+const workName = await head.locator("[data-web-logins-name]").boundingBox(), lead = await win.locator("[data-web-logins-list] > [data-slide]").first().boundingBox()
+await win.mouse.move(workName.x + 10, workName.y + workName.height / 2)
+await win.mouse.down()
+await win.mouse.move(lead.x + 20, lead.y + 20, { steps: 12 })
+await win.mouse.up()
+check("the default logins stay first", JSON.stringify(await order()) === '["work","personal"]' && await win.locator("[data-web-logins-list] > [data-slide]").first().innerText().then((t) => t.startsWith("Default")), await order())
 
 const workIcon = () => JSON.parse(fs.readFileSync(path.join(VAULT, ".vaultite/plugins/web-viewer/data.json"), "utf8")).containers.find((c) => c.id === "work")?.icon
 const drawn = (at) => win.locator(`${at} [data-color-mark=briefcase]:visible svg`).count()
@@ -188,7 +198,6 @@ async function dragRow(row, to, { alt = false, dy = 0, over } = {}) {
   if (alt) await win.keyboard.up("Alt")
 }
 
-// Reorder: x.com dragged above Work's first row stays there, kept per set of logins.
 await dragRow(work.locator("[data-slide='x.com']"), work.locator("[data-slide='linear.app']"), { dy: 3 })
 check("a site dragged above another in its card stays there, kept in the settings", await until(async () => JSON.stringify(await top(work)) === '["x.com","linear.app","github.com"]'
   && JSON.stringify(data().siteOrder?.["c-work"]) === '["x.com","linear.app","github.com"]', 5000), [await top(work), data().siteOrder])

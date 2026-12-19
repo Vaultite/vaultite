@@ -7,7 +7,7 @@ type Axis = "x" | "y" | "wrap"
  *  absolutely placed or last in the list; sized like the list's own unless `data-slide-fixed`). */
 export const INCOMING = "incoming"
 
-function local(box: HTMLElement, x: number, y: number) {
+export function pointIn(box: HTMLElement, x: number, y: number) {
   const r = box.getBoundingClientRect(), k = box.offsetWidth / r.width || 1
   return { x: (x - r.left) * k - box.clientLeft + box.scrollLeft, y: (y - r.top) * k - box.clientTop + box.scrollTop }
 }
@@ -15,7 +15,7 @@ function local(box: HTMLElement, x: number, y: number) {
 /** Where a drag at (x, y) lands among `items` (in order, `box` their offset parent) as laid out, not as slid: before
  *  which (its index; `items.length`, the end). Past one's middle is after it; in rows that wrap, in the pointer's row. */
 export function slotAt(box: HTMLElement, items: HTMLElement[], x: number, y: number, axis: Axis) {
-  const p = local(box, x, y)
+  const p = pointIn(box, x, y)
   const past = (e: HTMLElement) => (axis === "y" ? e.offsetTop + e.offsetHeight / 2 < p.y : e.offsetLeft + e.offsetWidth / 2 < p.x)
   if (axis !== "wrap") return items.filter(past).length
   const first = items.findIndex((e) => p.y < e.offsetTop + e.offsetHeight)

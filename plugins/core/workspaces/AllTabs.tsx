@@ -1,29 +1,17 @@
 import { useRef, useState, type PointerEvent } from "react"
-import { Ellipsis, Pin, Plus, X } from "lucide-react"
+import { Pin, Plus, X } from "lucide-react"
 import {
-  Button, closeTab, cn, colorVar, dragTab, Empty, groupName, INCOMING, startDrag, tabPreviewOrder, useSlide, FilterField, focusedPane, foldGroupMoving, groupMenu, HeadingButton, isPopout, menuFor, PageHeader, panesOf, placesIn, plural, selectPane, SidebarRow,
-  rightClickBelow, tabMenuOf, useGroupIn, useGroupLines, useGrowIn, useShrinkOut, useTabLabels, useTabLayout, type MenuItem, type Pane, type Store, type Tab, type TabGroup, type TabInfo, type TabList, viewTarget
+  BoardPage, BoardTools, Button, closeTab, cn, colorVar, dragTab, Empty, groupName, INCOMING, startDrag, tabPreviewOrder, useSlide, focusedPane, foldGroupMoving, groupMenu, HeadingButton, isPopout, Lane, LaneHead, OrderedBoard, menuFor, PageHeader, panesOf, placesIn, plural, selectPane, SidebarRow,
+  rightClickBelow, tabMenuOf, useDrag, useGroupIn, useGroupLines, useGrowIn, useShrinkOut, useTabLabels, useTabLayout, type DragItem, type MenuItem, type Pane, type Store, type Tab, type TabGroup, type TabInfo, type TabList, viewTarget
 } from "@vaultite"
 import { TabGroupRow } from "@plugins/tabs/grouprow"
 import { Mark, markIcon } from "./Mark"
 import { NameField } from "./Name"
-import { laneWash } from "./tint"
+import { useShownOrder } from "./shownorder"
 import { previewOf, useAllDrops, type AllDrop } from "./alldrops"
 import { closeIn, foldIn } from "./elsewhere"
 import { ALL_TABS, current, label, listsOf, lookOf, moveBetween, patch, showTab, slotMenu, SLOTS, slots, switchTo, useVersion } from "./state"
 
-const READING_WIDTH = 848, LANE_WIDTH = 312
-const EVEN_ROWS_BY_LANES = [
-  "", "",
-  "@min-[444px]:grid-cols-2",
-  "@min-[444px]:grid-cols-2 @min-[672px]:grid-cols-3",
-  "@min-[444px]:grid-cols-2 @min-[900px]:grid-cols-4",
-  "@min-[444px]:grid-cols-2 @min-[672px]:grid-cols-3 @min-[1128px]:grid-cols-5",
-  "@min-[444px]:grid-cols-2 @min-[672px]:grid-cols-3",
-  "@min-[444px]:grid-cols-2 @min-[672px]:grid-cols-3 @min-[900px]:grid-cols-4",
-  "@min-[444px]:grid-cols-2 @min-[672px]:grid-cols-3 @min-[900px]:grid-cols-4",
-  "@min-[444px]:grid-cols-2 @min-[672px]:grid-cols-3 @min-[1128px]:grid-cols-5",
-] as const
 type Shown = { l: TabList; tabs: Tab[] }
 type Desk = { n: number; lists: Shown[]; count: number }
 type Info = (t: Tab | Pane) => TabInfo
@@ -45,10 +33,11 @@ function runsOf({ l, tabs }: Shown): Run[] {
   return runs
 }
 
-function desksOf(here: number, keep: Keep, naming: number): Desk[] {
-  return SLOTS.filter((n) => n === here || n === naming || slots()?.[n - 1]).map((n) => {
+function desksOf(numbers: number[], here: number, keep: Keep, naming: number): Desk[] {
+  return numbers.flatMap((n) => {
+    if (n !== here && n !== naming && !slots()?.[n - 1]) return []
     const lists = listsOf(n).map((l) => ({ l, tabs: l.tabs.filter((t) => listed(t) && keep(t, groupOf(l, t))) }))
-    return { n, lists, count: lists.reduce((sum, s) => sum + s.tabs.length, 0) }
+    return [{ n, lists, count: lists.reduce((sum, s) => sum + s.tabs.length, 0) }]
   })
 }
 
@@ -59,10 +48,11 @@ export default function AllTabs({ store }: { store: Store }) {
   const [q, setQ] = useState("")
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [naming, setNaming] = useState(0)
+  const { numbers, put } = useShownOrder()
   const here = current(), query = q.trim(), free = SLOTS.find((n) => n !== here && !slots()?.[n - 1])
   const matches: Keep = (t, g) => hasWords(query, [info(t).label, g?.name ?? "", ...placesIn(t).flatMap((p) => [info(p).label, p.to])].join("\n"))
-  const desks = desksOf(here, () => true, naming)
-  const shown = query ? desksOf(here, matches, naming) : desks
+  const desks = desksOf(numbers, here, () => true, naming)
+  const shown = query ? desksOf(numbers, here, matches, naming) : desks
   const total = desks.reduce((sum, d) => sum + d.count, 0)
   const moves = (n: number, t: Tab): MenuItem[] => desks.flatMap((d) => (d.n === n ? [] : [{ label: `Move to ${label(d.n)}`, run: () => moveBetween(n, d.n, t.id) }]))
   const fold = (at: Where, g: TabGroup) => {
@@ -74,8 +64,9 @@ export default function AllTabs({ store }: { store: Store }) {
   const shownList = (n: number) => shownOf(n, whereOf(here, n, 0), isFolded)
   const hit = useAllDrops(shownList)
   const lanes = shown.filter((d) => !query || d.count)
+  const order = { id: "workspaces:lanes", of: (item: DragItem) => item.workspace?.toString(), drop: (m: { key: string; to: number }) => put(Number(m.key), m.to + 1), hint: (m: { to: number }) => `Make it ${m.to + 1}` }
   const lane = (d: Desk) => (
-    <Lane key={d.n} d={d} here={here} naming={naming} name={setNaming}>
+    <DeskLane key={d.n} d={d} here={here} naming={naming} name={setNaming} moves={!query && !naming && desks.length > 1}>
       {d.lists.map((s, w) => (!s.tabs.length ? null : (
         <div key={w}>
           {w > 0 && <h3 className="px-1.5 pt-2 pb-1 text-[12px] font-medium text-muted-foreground">Pop-out window {w}</h3>}
@@ -83,34 +74,33 @@ export default function AllTabs({ store }: { store: Store }) {
             hit={!query && w === 0 && hit?.n === d.n ? hit : null} shown={() => shownList(d.n)} />
         </div>
       )))}
-    </Lane>
+    </DeskLane>
   )
   return (
-    <div data-all-tabs data-own-drops className="@container mx-auto pb-10" style={{ maxWidth: Math.max(READING_WIDTH, desks.length * LANE_WIDTH) }}>
+    <BoardPage lanes={desks.length} data-all-tabs data-own-drops>
       <PageHeader title="Workspaces" subtitle={`${plural(total, "tab")} in ${plural(desks.length, "workspace")}`}>
-        <div className="flex items-center justify-end gap-2 max-md:basis-full">
+        <BoardTools value={q} onChange={setQ} placeholder="Filter tabs">
           {free && <NewDesk n={free} naming={naming === free} start={() => { setQ(""); setNaming(free) }} />}
-          <FilterField value={q} onChange={setQ} placeholder="Filter tabs" className="md:w-48 md:flex-none" />
-        </div>
+        </BoardTools>
       </PageHeader>
       {query && !lanes.length ? <Empty>No tabs match "{query}".</Empty>
-        : <div data-all-tabs-board className={cn("grid gap-3", EVEN_ROWS_BY_LANES[desks.length])}>{lanes.map(lane)}</div>}
-    </div>
+        : <OrderedBoard order={order} lanes={desks.length} data-all-tabs-board>{lanes.map(lane)}</OrderedBoard>}
+    </BoardPage>
   )
 }
 
-function Lane({ d, here, naming, name, children }: { d: Desk; here: number; naming: number; name: (n: number) => void; children: React.ReactNode }) {
+function DeskLane({ d, here, naming, name, moves, children }: { d: Desk; here: number; naming: number; name: (n: number) => void; moves: boolean; children: React.ReactNode }) {
+  const { tint } = lookOf(d.n), lifted = useDrag((x) => x?.item.workspace) === d.n
   return (
-    <section data-all-tabs-workspace={d.n} aria-current={d.n === here || undefined} style={laneWash(lookOf(d.n).tint)}
-      className={cn("glass flex min-w-0 flex-col rounded-card p-2 @min-[444px]:min-h-40", d.n === here && "outline-[1.5px] -outline-offset-1 outline-primary/60")}>
-      <DeskHead d={d} here={here} naming={naming === d.n} name={name} />
+    <Lane data-all-tabs-workspace={d.n} data-slide={d.n} aria-current={d.n === here || undefined} color={tint && colorVar(tint)} on={d.n === here} lifted={lifted}>
+      <DeskHead d={d} here={here} naming={naming === d.n} name={name} moves={moves} />
       {!d.count && <p className="mx-0.5 mt-0.5 rounded-control border border-dashed border-border/80 px-3 py-4 text-center text-[13px] text-tertiary">No tabs</p>}
       {children}
-    </section>
+    </Lane>
   )
 }
 
-function DeskHead({ d, here, naming, name }: { d: Desk; here: number; naming: boolean; name: (n: number) => void }) {
+function DeskHead({ d, here, naming, name, moves }: { d: Desk; here: number; naming: boolean; name: (n: number) => void; moves: boolean }) {
   const n = d.n
   const menu = (): MenuItem[] => [
     ...(n !== here ? [{ label: `Switch to ${label(n)}`, icon: markIcon(n, lookOf(n)), run: () => switchTo(n) }] : []),
@@ -118,17 +108,17 @@ function DeskHead({ d, here, naming, name }: { d: Desk; here: number; naming: bo
   ]
   const done = (typed: string | null) => { name(0); if (typed !== null) patch(n, { name: typed.trim() || null }) }
   return (
-    <div data-all-tabs-head={n} onContextMenu={menuFor(menu)} className="flex h-8 items-center gap-2 px-1.5 pb-1">
-      <Mark n={n} {...lookOf(n)} look="border border-border font-medium text-foreground" />
+    <LaneHead data-all-tabs-head={n} onContextMenu={menuFor(menu)} onPointerDown={moves ? (e) => startDrag(e, { from: "workspace", workspace: n, label: label(n) }) : undefined}
+      mark={<Mark n={n} {...lookOf(n)} look="border border-border font-medium text-foreground" />}
+      count={<span data-all-tabs-count>{d.count}</span>}
+      more={{ label: `More for ${label(n)}`, onClick: rightClickBelow, "data-all-tabs-more": n }}>
       {naming ? <NameField n={n} done={done} className="h-6 text-[14px] font-semibold" /> : (
         <h2 className="flex min-w-0 flex-1">
           <button type="button" data-all-tabs-name onClick={() => name(n)} data-tip="Rename"
-            className="-mx-1 max-w-full cursor-text truncate rounded-[4px] px-1 text-left text-[14px] font-semibold hover:bg-foreground/[0.06]">{label(n)}</button>
+            className={"-mx-1 max-w-full min-w-0 cursor-text truncate rounded-[4px] px-1 text-left hover:bg-foreground/[0.06]"}>{label(n)}</button>
         </h2>
       )}
-      <span data-all-tabs-count className="text-[12px] text-muted-foreground tabular-nums">{d.count}</span>
-      <HeadingButton icon={Ellipsis} label={`More for ${label(n)}`} tip="More" onClick={rightClickBelow} data-all-tabs-more={n} />
-    </div>
+    </LaneHead>
   )
 }
 

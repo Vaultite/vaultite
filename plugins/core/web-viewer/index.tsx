@@ -295,7 +295,7 @@ export default definePlugin({
     "web-live": { icon: MonitorPlay, title: (arg) => (arg ? liveTitle(arg) || "Browser tab" : "Browser tabs"), argState: true, full: true,
       onScreen: (arg) => { const p = agentPage(Number(arg.split("@")[0])); return !!p && onScreen.get().has(p.id) },
       render: ({ arg, setArg }) => <Suspense fallback={<Arriving />}><LiveView arg={arg} setArg={setArg} /></Suspense> },
-    sites: { icon: Globe, iconFor: (arg) => namedIcon(containerById(arg)?.icon) ?? Globe, title: sitesTitle, iconTint: sitesColor, tabColor: sitesColor, argState: true, render: ({ arg, setArg }) => <LazySitesView openPage={openPage} focus={arg} setFocus={setArg} /> },
+    sites: { icon: Globe, wide: true, iconFor: (arg) => namedIcon(containerById(arg)?.icon) ?? Globe, title: sitesTitle, iconTint: sitesColor, tabColor: sitesColor, argState: true, render: ({ arg, setArg }) => <LazySitesView openPage={openPage} focus={arg} setFocus={setArg} /> },
     "web-extensions": { icon: Puzzle, title: () => "Extensions", render: () => <Suspense fallback={<Arriving />}><ExtensionsView openPage={openPage} /></Suspense> },
     "web-history": { icon: History, title: () => "History", render: () => <Suspense fallback={<Arriving />}><HistoryView openPage={(url) => openPage(url)} onImport={() => void askImport()} /></Suspense> },
   },

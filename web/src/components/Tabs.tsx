@@ -503,7 +503,7 @@ export function DragGhost({ info }: { info: (t: Tab | Pane) => TabInfo }) {
     : item.away?.group ? { label: item.label ?? "", icon: dotIcon(colorVar(item.away.color ?? "gray")) }
     : item.away?.to ? info({ id: "", to: item.away.to })
     : dragged ? info(dragged)
-    : item.from === "row" && !item.to ? rowInfo(item)
+    : !item.to && (item.from === "row" || item.label) ? rowInfo(item)
     : info({ id: "", to: item.to ?? "new" })
   return createPortal(
     <div ref={el} aria-hidden data-drag-ghost data-drag-look={look.kind} data-drag-shape={shape ?? undefined}

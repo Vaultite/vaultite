@@ -289,6 +289,13 @@ export { followMapTheme, MAP_STYLE, mapTheme, restyleMap, startMap, type MapThem
 export { MapControls, type MapButton } from "@/components/MapControls"
 export { useMapZoom } from "@/core/mapzoom"
 export type { MapPin } from "@/components/PinMap"
+const board = () => import("@/components/Board")
+export const Board = lazy(() => board().then((m) => ({ default: m.Board })))
+export const BoardPage = lazy(() => board().then((m) => ({ default: m.BoardPage })))
+export const BoardTools = lazy(() => board().then((m) => ({ default: m.BoardTools })))
+export const Lane = lazy(() => board().then((m) => ({ default: m.Lane })))
+export const LaneHead = lazy(() => board().then((m) => ({ default: m.LaneHead })))
+export const OrderedBoard = lazy(() => board().then((m) => ({ default: m.OrderedBoard })))
 export const PinMap = lazy(() => import("@/components/PinMap"))
 // Blocks: a body in pieces (its blocks, embeds and the Markdown between them), a block's options, a block drawn on its
 // own, and who draws one (Dashboards lays a file's blocks out as a grid).

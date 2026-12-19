@@ -1,8 +1,9 @@
 import { forwardRef, useEffect, useId, useRef, useState } from "react"
-import { ArrowRightLeft, Bot, ChevronDown, ChevronRight, ChevronsUpDown, Copy, Ellipsis, EyeOff, Fingerprint, Globe, LogOut, Pin, Plus, Settings2 } from "lucide-react"
+import { ArrowRightLeft, Bot, ChevronDown, ChevronRight, ChevronsUpDown, Copy, EyeOff, Fingerprint, Globe, LogOut, Pin, Plus, Settings2 } from "lucide-react"
 import {
-  edgeScroller, Button, ColorMark, confirmDialog, dotIcon, FilterField, fmtAgo, Group, HeadingButton, Loading, LoadingSidebarRows, menuBelow, menuFor, PageHeader, plural, rehit, reorder, Section,
-  SettingRow, SidebarHeading, SidebarRow, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useKeptCount, useScopedState, useSlide, webPages,
+  Board, BoardPage, BoardTools, Button, ColorMark, confirmDialog, dotIcon, fmtAgo, Group, HeadingButton, Lane, LaneHead, Loading, LoadingSidebarRows,
+  menuBelow, menuFor, OrderedBoard, PageHeader, plural, rehit, reorder, Section, SettingRow, SidebarHeading, SidebarRow, slotAt, startDrag, useDrag, useDropHit, useDropTarget, useKeptCount, useScopedState,
+  useSlide, webPages,
   type MenuItem, type SidebarCtx, type WebSite,
 } from "@vaultite"
 import type { LucideIcon, LucideProps } from "lucide-react"
@@ -296,51 +297,48 @@ export function SitesPanel({ open, openPage, newTab }: Pick<SidebarCtx, "open"> 
   )
 }
 
-function LoginsHeading({ l, c, count }: { l: Logins; c?: Container; count: string }) {
+function LoginsHead({ l, c, count }: { l: Logins; c?: Container; count: string }) {
   const can = useCanLock()
   const own = l.machine ? undefined : c
   const items = () => (own ? containerItems(own, can) : [])
   const agents = c ? agentsSay(c) : ""
   return (
-    <div onContextMenu={own ? menuFor(items) : undefined} data-web-logins-heading={l.container ?? l.prof}
+    <LaneHead data-web-logins-heading={l.container ?? l.prof} onContextMenu={own ? menuFor(items) : undefined}
       onPointerDown={own ? (e) => startDrag(e, { from: "container", container: own.id, label: own.name }) : undefined}
-      className={`group/head mb-1 flex h-8 items-center gap-2 pr-0.5 pl-1.5 select-none ${own ? "cursor-grab" : ""}`}>
-      <ColorMark color={l.color} icon={l.icon} dot="size-2.5" glyph="size-4" />
-      <span className="min-w-0 truncate text-[14px] font-semibold" data-web-logins-name="">{l.name}</span>
+      mark={<span className="grid size-[18px] shrink-0 place-items-center"><ColorMark color={l.color} icon={l.icon} dot="size-2.5" glyph="size-[15px]" /></span>}
+      count={count || undefined}
+      more={own && { label: `More for ${own.name}`, onClick: (e) => menuBelow(e, items()) }}>
+      <h2 className="min-w-0 truncate" data-web-logins-name="">{l.name}</h2>
       {c?.lock && <Fingerprint aria-label="Locked with Touch ID" data-tip="Locked with Touch ID" className="size-3.5 shrink-0 text-tertiary" strokeWidth={2} />}
       {agents && <Bot aria-label={agents} data-tip={agents} className="size-3.5 shrink-0 text-tertiary" strokeWidth={2} />}
-      <span className="min-w-0 flex-1 truncate text-right text-[12px] text-tertiary">{count}</span>
-      {own && <span data-no-drag="" className="md:opacity-0 md:group-hover/head:opacity-100 md:group-focus-within/head:opacity-100">
-        <HeadingButton icon={Ellipsis} label={`Options for ${own.name}`} tip="Options" onClick={(e) => menuBelow(e, items())} />
-      </span>}
-    </div>
+    </LaneHead>
   )
 }
 
 function LoginsSection(props: { l: Logins; c?: Container; openPage: Open; filter: string }) {
-  return <LoginsCard {...props} data={useSites(props.l.prof)} />
+  return <LoginsLane {...props} data={useSites(props.l.prof)} />
 }
 
 function MachineSection(props: { l: Logins; c?: Container; openPage: Open; filter: string }) {
   const sites = elsewhere.use(() => sitesIn(props.l) ?? null)
-  return <LoginsCard {...props} data={{ sites: sites?.filter((s) => !s.other) ?? null, others: [], leaving: () => undefined, refresh: () => void refreshElsewhere() }} />
+  return <LoginsLane {...props} data={{ sites: sites?.filter((s) => !s.other) ?? null, others: [], leaving: () => undefined, refresh: () => void refreshElsewhere() }} />
 }
 
-function LoginsCard({ l, c, data, openPage, filter }: { l: Logins; c?: Container; data: Listed; openPage: Open; filter: string }) {
+const DEFAULT_LANE = "logins:default"
+function LoginsLane({ l, c, data, openPage, filter }: { l: Logins; c?: Container; data: Listed; openPage: Open; filter: string }) {
   const lifted = useDrag((d) => d?.item.container) === c?.id && !!c && !l.machine
   const card = useRef<HTMLElement>(null)
   const taking = useLoginDrop(card, l)
   const q = filter.trim().toLowerCase()
   if (q && data.sites && !data.sites.some((s) => matches(s, q)) && !data.others.some((s) => matches(s, q)) && !(c?.sites ?? []).some((x) => x.includes(q))) return null
   const accounts = data.sites?.filter(isIn).length ?? 0
-  const count = accounts ? plural(accounts, "account") : ""
+  const count = accounts ? plural(accounts, "account") : "", key = l.container ?? l.prof
   return (
-    <section ref={card} data-web-logins-section={l.container ?? l.prof} data-web-machine={l.machine?.id} data-slide={l.machine ? undefined : c?.id} data-web-logins-taking={taking ? (taking.copy ? "copy" : "move") : undefined}
-      className={`rounded-[12px] border px-1.5 pt-1 pb-1.5 transition-[background-color,border-color] ${lifted ? "opacity-40" : ""}`}
-      style={{ background: `color-mix(in srgb, ${l.color} ${taking ? 14 : 6}%, transparent)`, borderColor: `color-mix(in srgb, ${l.color} ${taking ? 60 : 20}%, transparent)` }}>
-      <LoginsHeading l={l} c={c} count={count} />
+    <Lane ref={card} data-web-logins-section={key} data-web-machine={l.machine?.id} data-slide={l.machine ? undefined : l.container ?? DEFAULT_LANE} data-web-logins-taking={taking ? (taking.copy ? "copy" : "move") : undefined}
+      color={l.container ? l.color : undefined} taking={!!taking} lifted={lifted}>
+      <LoginsHead l={l} c={c} count={count} />
       <SiteRows logins={l} data={data} openPage={openPage} filter={filter} />
-    </section>
+    </Lane>
   )
 }
 
@@ -370,43 +368,35 @@ function useLoginDrop(card: React.RefObject<HTMLElement | null>, l: Logins) {
   return useDropHit<{ copy: boolean }>(id)
 }
 
-type Reorder = { before: string | null; order: string[] }
-const DROP = "web-viewer:containers"
-function useContainerDrop(box: React.RefObject<HTMLDivElement | null>) {
-  const [edge] = useState(() => edgeScroller())
-  useDropTarget<Reorder>(DROP, (item, x, y) => {
-    const el = box.current
-    if (!item.container || !el) return null
-    edge.over(el, x, y)
-    const b = el.getBoundingClientRect()
-    if (x < b.left || x > b.right || y < b.top - 40 || y > b.bottom + 40) return null
-    const cards = [...el.querySelectorAll<HTMLElement>(":scope > [data-slide]")]
-    const { order, before, same } = reorder(cards.map((e) => e.dataset.slide!), [item.container], slotAt(el, cards, x, y, "y"))
-    return same ? null : { before, order }
-  }, (item, h) => void moveContainer(item.container!, h.before), { end: edge.stop })
-  return useDropHit<Reorder>(DROP)?.order ?? null
+function useAccounts(logins: Logins[]) {
+  return listed.use((m) => {
+    const sets = logins.map((l) => m.get(l.prof))
+    return sets.every((s) => !s) ? null : sets.reduce((n, s) => n + (s?.filter((x) => !x.other && isIn(x)).length ?? 0), 0)
+  })
 }
 
 export function SitesView({ openPage, focus = "", setFocus }: { openPage: Open; focus?: string; setFocus?: (container: string) => void }) {
   const containers = useContainers(), one = containers.find((x) => x.id === focus)
   const all = useAllLogins().filter((l) => !one || l.container === one.id)
   const [q, setQ] = useState("")
-  const box = useRef<HTMLDivElement>(null)
-  useSlide(box, useContainerDrop(box), "y")
   useCopyKey()
   const machines = useMachines()
-  if (!webPages?.sites) return <div className="mx-auto max-w-[640px] px-4 pt-2 pb-10"><SitesPanel open openPage={openPage} /></div>
+  const accounts = useAccounts(all)
+  if (!webPages?.sites) return <div className="mx-auto max-w-[640px]"><SitesPanel open openPage={openPage} /></div>
   return (
-    <div className="mx-auto max-w-[640px] px-4 pt-2 pb-10" data-web-sites-view={one?.id ?? ""}>
-      <PageHeader title={sitesTitle(focus)} subtitle={one ? `Who you're signed in as in ${one.name}, here and on your other machines` : "Who you're signed in as, container by container: drag a login to move it"}>
-        {one && setFocus ? <Button size="small" onClick={() => setFocus("")} data-web-all-containers="">All containers</Button> : <Button size="small" onClick={() => newContainer()} data-web-new-container="">New container</Button>}
+    <BoardPage lanes={all.length} data-web-sites-view={one?.id ?? ""}>
+      <PageHeader title={sitesTitle(focus)} subtitle={accounts === null ? "Looking up accounts…" : one ? plural(accounts, "account") : `${plural(accounts, "account")} in ${plural(all.length, "container")}`}>
+        <BoardTools value={q} onChange={setQ} placeholder="Filter sites">
+          {one && setFocus ? <Button look="secondary" size="small" onClick={() => setFocus("")} data-web-all-containers="" className="md:h-7.5">All containers</Button>
+            : <Button look="secondary" size="small" onClick={() => newContainer()} data-web-new-container="" className="md:h-7.5"><Plus className="-ml-0.5 size-3.5" strokeWidth={2.25} />New container</Button>}
+        </BoardTools>
       </PageHeader>
-      <FilterField value={q} onChange={setQ} placeholder={one ? `Filter ${one.name}'s sites and accounts` : "Filter sites and accounts"} />
-      <div ref={box} data-size-up="" data-web-logins-list="" className="relative mt-2 flex flex-col gap-3">
+      <OrderedBoard lanes={all.length} data-web-logins-list=""
+        order={{ id: "web-viewer:containers", of: (item) => (q.trim() ? undefined : item.container), drop: (m) => void moveContainer(m.key, m.before), first: one ? 0 : 1 }}>
         {all.map((l) => <LoginsSection key={l.prof} l={l} c={containers.find((x) => x.id === l.container)} openPage={openPage} filter={q} />)}
-      </div>
-      {machines.filter((m) => !one || m.sets[profileIn(one.id)]).map((m) => <MachineLogins key={m.machine} m={m} only={one?.id} openPage={openPage} filter={q} />)}
-    </div>
+      </OrderedBoard>
+      {machines.filter((m) => !one || m.sets[profileIn(one.id)]).map((m) => <MachineLogins key={m.machine} m={m} only={one?.id} lanes={all.length} openPage={openPage} filter={q} />)}
+    </BoardPage>
   )
 }
 
@@ -422,14 +412,14 @@ function useMachines() {
   return (machines ?? []).filter((m) => Object.keys(m.sets).length)
 }
 
-function MachineLogins({ m, only, openPage, filter }: { m: MachineSets; only?: string; openPage: Open; filter: string }) {
+function MachineLogins({ m, only, lanes, openPage, filter }: { m: MachineSets; only?: string; lanes: number; openPage: Open; filter: string }) {
   const containers = useContainers()
   const sets = allLoginsOn({ id: m.machine, label: m.label }).filter((l) => m.sets[l.prof] && (!only || l.container === only))
   return (
     <Section title={`On ${m.label}`} className="mt-6">
-      <div data-size-up="" data-web-machine-logins={m.machine} className="flex flex-col gap-3">
+      <Board lanes={lanes} data-web-machine-logins={m.machine}>
         {sets.map((l) => <MachineSection key={l.prof} l={l} c={containers.find((x) => x.id === l.container)} openPage={openPage} filter={filter} />)}
-      </div>
+      </Board>
     </Section>
   )
 }
