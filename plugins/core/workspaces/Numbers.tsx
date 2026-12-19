@@ -10,8 +10,8 @@ import {
   sync, tookTabs, used, useVersion, type Sent,
 } from "./state"
 
-const listAt = (r: DOMRect, w: number, h: number, rail: boolean) => rail
-  ? { left: r.right + 8, top: Math.max(8, Math.min(r.top - 4, innerHeight - 8 - h)) }
+const listAt = (r: DOMRect, w: number, h: number, railEdge: number | null) => railEdge !== null
+  ? { left: Math.max(r.right, railEdge) + 8, top: Math.max(8, Math.min(r.top - 4, innerHeight - 8 - h)) }
   : { left: Math.max(8, Math.min(r.left, innerWidth - 8 - w)), top: r.bottom + 4 + h <= innerHeight - 8 ? r.bottom + 4 : Math.max(8, r.top - 4 - h) }
 
 function Switcher({ lit, over, rail, row }: { lit: number; over: number | null; rail: boolean; row: boolean }) {
@@ -38,7 +38,10 @@ function Switcher({ lit, over, rail, row }: { lit: number; over: number | null; 
   }, [dragging, lifted, overButton, open, sprung])
   useLayoutEffect(() => {
     if (!open || !btn.current) return
-    const place = () => { if (btn.current) setAt(listAt(btn.current.getBoundingClientRect(), box.current?.offsetWidth ?? 208, box.current?.offsetHeight ?? 0, rail)) }
+    const place = () => {
+      const b = btn.current
+      if (b) setAt(listAt(b.getBoundingClientRect(), box.current?.offsetWidth ?? 208, box.current?.offsetHeight ?? 0, rail ? b.closest("aside")?.getBoundingClientRect().right ?? 0 : null))
+    }
     place()
     const ro = new ResizeObserver(place)
     if (box.current) ro.observe(box.current)
