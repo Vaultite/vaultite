@@ -248,7 +248,7 @@ try {
     await page.mouse.up(); await ui.idle()
     return seen
   }
-  const mid = async (loc) => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+  const mid = async (loc) => { await loc.evaluate((e) => e.scrollIntoView({ block: "center" })); await ui.idle(); const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
   /** The panes on screen, left to right, each with what it shows. */
   const groups = () => page.$$eval("[data-pane-area] > section[data-pane-frame]:not([data-away])", (els) => els.map((e) => ({ id: e.getAttribute("data-pane-frame"), x: e.getBoundingClientRect().x, tabs: [e.getAttribute("aria-label") ?? ""] })).sort((a, b) => a.x - b.x))
   /** A file in a tab of its own, then joined to the terminal's tab on its right (the terminal's tab on screen). */
