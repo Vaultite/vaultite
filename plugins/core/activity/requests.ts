@@ -15,7 +15,6 @@ type Write = { start: number; end: number; paths: string[]; event: ActivityEvent
 const writes: Write[] = []
 // A file's clock is coarser than Date.now(), and a write may land as its answer goes.
 const BEFORE = 5, AFTER = 50
-const writeAt = (mtime: number) => nearest(writes.filter((x) => !x.failed), mtime) ?? nearest(writes, mtime)
 // Windows' file clock runs a ms or two ahead.
 function nearest(writes: Write[], mtime: number) {
   // Date.now() is whole ms: a write that ended at `end` went on until end + 1.
@@ -91,15 +90,17 @@ plugin.onChange((paths) => {
   const now = Date.now(), loud = paths.filter((p) => !QUIET.test(p) && !ownRecap(p))
   if (!loud.length) return
   recaps.dirty = true
+  const writesAtChange = writes.slice()
   const mtimes = Promise.all(loud.map((p) => fs.promises.stat(plugin.vault.abs(p)).then((st) => st.mtimeMs, () => null)))
-  told = told.then(async () => attribute(loud, await mtimes, now)).catch((e) => log.error("couldn't tell who changed files", e))
+  told = told.then(async () => attribute(loud, await mtimes, now, writesAtChange)).catch((e) => log.error("couldn't tell who changed files", e))
 })
 
-function attribute(paths: string[], mtimes: (number | null)[], now: number) {
+function attribute(paths: string[], mtimes: (number | null)[], now: number, writes: Write[]) {
+  const successful = writes.filter((x) => !x.failed)
   for (const [i, p] of paths.entries()) {
     const mtime = mtimes[i] ?? null
     const w = mtime !== null
-      ? writeAt(mtime)
+      ? nearest(successful, mtime) ?? nearest(writes, mtime)
       : writes.findLast((x) => now - (x.end + AFTER) < 1500)
     if (w) {
       if (!w.paths.includes(p)) w.paths.push(p)
