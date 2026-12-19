@@ -138,8 +138,9 @@ const ok = (name, v) => { out[name] = v }
   ok("svgLoaded", await page.evaluate(() => document.querySelector("[data-image-view] img")?.naturalWidth ?? 0))
 
   await open("statement.pdf")
-  ok("pdfFrame", await page.locator("article iframe[src*='api/raw']").count())
-  ok("pdfFrameHeight", await page.evaluate(() => document.querySelector("article iframe")?.getBoundingClientRect().height ?? 0))
+  await page.locator("article [data-pdf] .page:has(.pdf-overlay) .canvasWrapper canvas").first().waitFor()
+  ok("pdfReader", await page.locator("article [data-pdf]").count())
+  ok("pdfReaderHeight", await page.evaluate(() => document.querySelector("article [data-pdf]")?.getBoundingClientRect().height ?? 0))
   ok("pdfStatus", await status())
   await shot("pdf")
 
@@ -167,11 +168,11 @@ const ok = (name, v) => { out[name] = v }
   await shot("card")
 
   await open("Embeds.md")
-  ok("pdfEmbed", await page.locator(".cm-editor iframe[src*='statement.pdf']").count())
+  ok("pdfEmbed", await page.locator(".cm-editor [data-pdf-embed$='statement.pdf']").count())
   ok("audioEmbed", await page.locator(".cm-editor audio").count())
   await shot("embeds")
   await open("Markdown embeds.md")
-  ok("mdPdfEmbed", await page.locator(".cm-editor iframe[src*='statement.pdf']").count())
+  ok("mdPdfEmbed", await page.locator(".cm-editor [data-pdf-embed$='statement.pdf']").count())
   ok("mdAudioEmbed", await page.locator(".cm-editor .cm-inline-embed audio").count())
   ok("mdNoBrokenImage", await page.locator(".cm-editor img[src*='statement.pdf'], .cm-editor img[src*='memo.wav']").count() === 0)
   await shot("markdown-embeds")
@@ -207,7 +208,7 @@ for (const width of [390, 320]) {
     }, width)
     await page.screenshot({ path: `${OUT}filetypes-${width}-${name.replace(/\W/g, "-")}.png` })
   }
-  res.pdfOpenLink = await page.goto(`${B}#view/files/file/${enc(`${DIR}/statement.pdf`)}`).then(() => ui.idle()).then(() => page.locator("dialog a", { hasText: "Open" }).count())
+  res.pdfReader = await page.goto(`${B}#view/files/file/${enc(`${DIR}/statement.pdf`)}`).then(() => ui.idle()).then(() => page.locator("dialog [data-pdf]").count())
   out[`phone${width}`] = res
   await ctx.close()
 }

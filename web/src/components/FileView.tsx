@@ -314,7 +314,7 @@ const moveCommand = (path: string) => (isReadOnly(path) || isOutside(path) ? [] 
 function MediaFile({ store, path, pane, kind, note }: { store: Store; path: string; pane: boolean; kind: FileKind; note?: string }) {
   const [info, v, missing, read] = useFileInfo(path)
   const { disabled } = usePrefs()
-  const format = kind === "binary" && !isHidden(path) && !note ? formatFor(path, disabled)?.format ?? null : null
+  const format = (kind === "binary" || kind === "pdf") && !isHidden(path) && !note ? formatFor(path, disabled)?.format ?? null : null
   const drawn = format?.binary ? format : null
   const [extra, setExtra] = useState<string | null>(null)
   const { focused } = usePane()
@@ -339,6 +339,12 @@ function MediaFile({ store, path, pane, kind, note }: { store: Store; path: stri
     menuFor(() => mediaItems(path, isOutside(path)))(e)
   }
   const bar = pane && isDesktop() && <PathBar path={path} settle={settle} locked={isReadOnly(path) || isProtected(path) || isOutside(path)} head={head} className={kind === "image" ? "mb-0" : undefined} />
+  if (drawn?.layout === "pane" && pane) {
+    const ctx = { store, path, text: "", url: rawUrl(path, { v }), editable: false, place: "page" as const, onChange: () => {} }
+    return <PaneFile path={path} kind={kind} bar={bar} toggle={null} notices={inTrash(path) && <InTrash path={path} />} onContextMenu={onMenu}>
+      {drawn.render(ctx)}
+    </PaneFile>
+  }
   if (kind === "image" && pane) {
     return (
       <PaneFile path={path} kind={kind} bar={bar || <TitleLine icon={Folder} text={folderLine(path)} head={head} pane />} toggle={null}
@@ -359,7 +365,7 @@ function MediaFile({ store, path, pane, kind, note }: { store: Store; path: stri
       {inTrash(path) && <InTrash path={path} />}
       <div className={cn(!pane && "mt-4")}>
         {kind === "image" ? <ImageView path={path} info={info} v={v} page={false} onSize={(w, h) => setExtra(`${w} × ${h}`)} />
-          : kind === "pdf" ? <PdfView path={path} info={info} v={v} page={pane} />
+          : kind === "pdf" && !drawn ? <PdfView path={path} info={info} v={v} page={pane} />
           : kind === "audio" || kind === "video" ? <PlayerView path={path} info={info} v={v} video={kind === "video"} onDuration={duration} />
           : drawn ? <BinaryFormat store={store} format={drawn} path={path} v={v} pane={pane} />
           : <FileCard path={path} info={info} note={note} />}

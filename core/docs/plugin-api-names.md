@@ -237,7 +237,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `FileCtx`: What a file view gets: the file's path, its frontmatter (parsed) and body as they are in the editor right now.
 - `FileEditor(props)`: A vault Markdown file's body, or one of its sections, edited in place (a canvas card showing a note).
 - `FileEditorProps`
-- `FileEmbed({ store, path, from, height, fill })`
+- `FileEmbed({ store, path, from, height, fill, sub })`
 - `FileFormat`: A non-Markdown kind of file it draws by extension (.excalidraw).
 - `FileGlyph({ path, size, className })`
 - `FileHead`: The file a file bar item is drawn for, as in its editor now: `fm` (a change redraws, typing doesn't), `type`, and `setProperty` to change one key as a small edit (absent when the file can't be…
@@ -865,6 +865,7 @@ Every import by module. Shared signatures are described at their first occurrenc
 - `useDropHit(id, only?)`: What a drop on this target would do now (of its answers, those `only` keeps): the same object while the answer is (targets answer anew on every move), so it's drawn again only when that changes.
 - `useDropTarget(id, at, drop, opts?)`: Take drops while mounted.
 - `useEarlier(key)`: Whether a list's Earlier is open (closed to start, kept per workspace under `key`), and what opens or closes it.
+- `useEditAt(path, dom, take)`
 - `useEnabled()`
 - `useFileIcon(store)`: A file's icon as the file tree draws it (its own, a dashboard's or a person's, in its colour), by path.
 - `useFocusedFile()`

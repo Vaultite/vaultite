@@ -360,7 +360,7 @@ export default function Board({ store, text, editable, onChange, place, path }: 
       commit({ ...d, nodes: d.nodes.map((x) => { if (x.id !== n.id) return x; const { text: _t, ...rest } = x; return { ...rest, type: "file", file: f.path } }) })
     } catch {}
   }
-  const { selectionText, cutSelection, pasteFiles, pasteFromMenu } = useClipboard({
+  const { selectionText, cutSelection, pasteText, pasteFiles, pasteFromMenu } = useClipboard({
     docRef, commit, select, store, path, sel, editable, enabled: interactive,
     pastePoint, addNode, addFileAt, addLinkAt, box,
   })
@@ -390,13 +390,15 @@ export default function Board({ store, text, editable, onChange, place, path }: 
   const onDragOver = (e: RDragEvent) => {
     if (!canDrop) return
     const types = [...e.dataTransfer.types]
-    if (types.includes("Files") || types.includes("text/uri-list")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy" }
+    if (types.includes("Files") || types.includes("text/uri-list") || types.includes("application/x-vaultite-embed")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy" }
   }
   const onDrop = (e: RDragEvent) => {
     if (!canDrop) return
     const at = toWorld(e.clientX, e.clientY)
     const files = [...e.dataTransfer.files]
     if (files.length) { e.preventDefault(); void pasteFiles(files, at); return }
+    const embed = e.dataTransfer.getData("application/x-vaultite-embed")
+    if (embed) { e.preventDefault(); pasteText(embed, at); return }
     const uri = e.dataTransfer.getData("text/uri-list").split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("#"))
     if (uri) { e.preventDefault(); addLinkAt(uri, at) }
   }

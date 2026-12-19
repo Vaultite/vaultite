@@ -356,7 +356,7 @@ const PINNED = "com.apple.fileprovider.pinned#PX"
 /** A file as a plugin's reader of its format gets it (the services `text:<ext>`): its text, or for a file that isn't
  *  text (a workbook, a Word document, a book: core/filetypes.ts's "binary") its bytes. */
 export function formatInput(abs: string, rel: string): string | Buffer {
-  return kindOf(rel) === "binary" ? readBytes(abs) : readText(abs)
+  return ["binary", "pdf"].includes(kindOf(rel)) ? readBytes(abs) : readText(abs)
 }
 
 export function blank(v: unknown) {

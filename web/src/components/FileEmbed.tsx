@@ -9,8 +9,9 @@ import { FormatEmbed } from "@/components/FormatView"
 import { NoteEmbed } from "@/components/NoteEmbed"
 import { cn } from "@/lib/utils"
 
-export function FileEmbed({ store, path, from = "", height, fill }: { store: Store
+export function FileEmbed({ store, path, from = "", height, fill, sub }: { store: Store
   path: string
+  sub?: string
   /** The file it's shown in (an embedded note doesn't show that file again inside itself). */
   from?: string
   /** Its height (an embed's `|400`), where the kind has one (a PDF, a drawing, an artifact). */
@@ -21,7 +22,7 @@ export function FileEmbed({ store, path, from = "", height, fill }: { store: Sto
   const { disabled } = usePrefs()
   const there = inVault(store, path)
   if (!there) return <p className={cn("text-[13px] text-muted-foreground", fill && "p-3")}>No file {stem(path)} in the vault.</p>
-  if (formatFor(path, disabled)) return <FormatEmbed store={store} path={path} height={height} fill={fill} />
+  if (formatFor(path, disabled)) return <FormatEmbed store={store} path={path} sub={sub} height={height} fill={fill} />
   if (isMd(path)) return <NoteEmbed store={store} target={path} from={from} seen={from ? [from] : []} fill={fill} />
   if (kindOf(path) === "image") return <ImageEmbed path={path} height={height} fill={fill} />
   if (isMediaEmbed(path)) return <MediaEmbed path={path} height={height} fill={fill} />

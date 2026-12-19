@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- PDFs open in a themed reader with dark paper, search, page links, excerpts, highlights, reading view and copy export. Use the appearance button to see original colors.
+
 - On a canvas, the address prompt stays steady as you type. Desktop web cards switch between a link preview and a live Browser page with your logins, containers, Shields and dark pages. Links open in the card. Links for a new tab and ⌘-clicks on links in notes open a card beside it, joined by an arrow.
 - Start any part of a path with a dot in the quick switcher to find hidden files: `.` lists the hidden folders, `.vau/ag` finds `.vaultite/AGENTS.md`, and Enter on a folder shows what's in it. They open and save with hidden files off, for the vault's owner only. ⌘⇧. shows or hides them in the file explorer.
 

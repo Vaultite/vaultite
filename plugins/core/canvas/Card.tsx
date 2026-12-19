@@ -58,6 +58,7 @@ type CardProps = ContentProps & { framed: boolean; ready: boolean; moving?: bool
 
 const Content = memo(function Content({ node: n, store, canvas, browsing, selected, editing, lite, editable, on }: ContentProps) {
   const file = String(n.file ?? "")
+  const subpath = typeof n.subpath === "string" ? n.subpath : undefined
   const md = n.type === "file" && isNotePath(file)
   const known = fileKnown(n, store)
   const finish = () => on.current.done(n.id)
@@ -77,9 +78,9 @@ const Content = memo(function Content({ node: n, store, canvas, browsing, select
       : lite ? (isImage(file) ? <img src={rawUrl(file)} alt={fileName(file)} className="block size-full object-contain" draggable={false} /> : <NameOnly path={file} />)
       : md ? (editing && store
         ? <div className="canvas-edit size-full overflow-auto px-4 py-2 text-[14px] canvas-prose" data-scrolls><FileEditor path={file} store={store} autoFocus onEscape={finish} /></div>
-        : <div className={cn("size-full", selected ? "overflow-auto" : "overflow-hidden")} data-scrolls={selected ? "" : undefined}><NotePreview store={store} path={file} subpath={typeof n.subpath === "string" ? n.subpath : undefined} /></div>)
+        : <div className={cn("size-full", selected ? "overflow-auto" : "overflow-hidden")} data-scrolls={selected ? "" : undefined}><NotePreview store={store} path={file} subpath={subpath} /></div>)
       : isImage(file) ? <img src={rawUrl(file)} alt={fileName(file)} decoding="async" className="block size-full object-contain" draggable={false} />
-      : store ? <div className="size-full" data-no-drag={selected && !isDrawing(file) ? "" : undefined}><FileEmbed store={store} path={file} from={canvas} fill /></div> : <NameOnly path={file} />
+      : store ? <div className="size-full" data-no-drag={selected && !isDrawing(file) ? "" : undefined}><FileEmbed store={store} path={file} from={canvas} sub={subpath?.replace(/^#/, "")} fill /></div> : <NameOnly path={file} />
   } else if (n.type === "link") {
     inner = lite ? <LinkCard url={String(n.url ?? "")} width={n.width} height={n.height} /> : <WebNode node={n} browsing={browsing} selected={selected} close={() => on.current.closePage(n.id)} />
   } else {

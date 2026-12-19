@@ -1,0 +1,11 @@
+{
+  "id": "pdf",
+  "icon": "file-type",
+  "category": "formats",
+  "alwaysOn": true,
+  "name": "PDF reader",
+  "description": "Read, search, mark up and link to PDF pages and excerpts.",
+  "settings": {
+    "paper": { "type": "enum", "label": "Page appearance", "values": ["auto","original","theme","dark","sepia"], "labels": { "auto": "Automatic", "original": "Original", "theme": "Theme", "dark": "Dark", "sepia": "Sepia" }, "default": "auto", "description": "automatic follows the app's dark appearance, with exceptions for individual documents" }
+  }
+}
