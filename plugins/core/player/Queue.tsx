@@ -44,7 +44,7 @@ export function QueueBlock({ store, options }: { store: Store; options: BlockCtx
   return (
     <Panel title="Queue" icon={ListVideo}>
       {!fixed && (
-        <Segmented label="Show" value={pick} onChange={setPick} className="mb-3"
+        <Segmented label="Show" value={pick} onChange={setPick} className="mb-3 overflow-x-auto"
           options={(["all", "watch", "listen", "read"] satisfies Show[]).map((k) => ({ value: k, label: count(k) ? `${LABELS[k]} ${count(k)}` : LABELS[k] }))} />
       )}
       {!list.length && !(withBooks && reading.length) ? (
