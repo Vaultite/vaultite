@@ -112,6 +112,7 @@ const PullActions = apart(() => import("@/components/PullActions").then((m) => m
 const SelectionBar = apart(() => import("@/components/SelectionBar").then((m) => m.SelectionBar))
 const DESKTOP_PARTS = [StatusBar, KeyHints], PHONE_PARTS = [TabSwitcher, PhoneTab, PullActions, SelectionBar]
 for (const part of isDesktop() ? DESKTOP_PARTS : PHONE_PARTS) part.preload()
+WelcomeCards.preload()
 const preloadSoon = () => {
   for (const part of [SearchPalette, CommandPalette, TabSearch, ...(isDesktop() ? PHONE_PARTS : DESKTOP_PARTS)]) part.preload()
 }
