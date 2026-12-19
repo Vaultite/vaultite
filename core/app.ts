@@ -12,6 +12,8 @@ import { MARKER as SANDBOX_MARKER, newSandbox } from "./sandbox.ts"
 import { accessToMachine, allDone, cachesToKept, localFilesToKept, migrate, migrateMoved } from "./migrations.ts"
 import { installFrom } from "./coreops/installs.ts"
 import * as F from "./files.ts"
+import { HIDDEN_FILES, reachesHidden } from "./hidden.ts"
+import { byGuest } from "./guests.ts"
 import * as O from "./outside.ts"
 import * as pages from "./pages.ts"
 import { setUpNew } from "./start.ts"
@@ -38,7 +40,7 @@ import { hookOps } from "./hooks.ts"
 import { type Listed, Scheduler, scheduleOps, timed } from "./schedule.ts"
 import { digestOf, VaultPlugins } from "./vaultplugins.ts"
 import * as G from "./grants.ts"
-import { byUser, logFailure, notHereYet, onItsOwn, overConnect, runHook, WriteRefused } from "./writegate.ts"
+import { byUser, logFailure, notHereYet, onItsOwn, overConnect, runHook, underConnect, WriteRefused } from "./writegate.ts"
 import { asLocked, type Fetched, fetchSource, parseSource, readLock, releaseRef } from "./installs.ts"
 import { autoUpdates } from "./updates.ts"
 import { optsIn, switchableOf, switchedOn } from "./pluginson.ts"
@@ -525,13 +527,18 @@ export class App {
     }
   }
 
+  private async ownersFiles(http: IncomingMessage | undefined, method: string, route: string, query: Record<string, string>, body: Item) {
+    const hidden = reachesHidden(this.vault, method, route, query, body)
+    if (!hidden && !O.reachesOutside(method, route, query, body)) return
+    if (hidden && (byGuest() || underConnect())) throw new HTTPError(403, `${HIDDEN_FILES} are only their owner's to open`)
+    const why = http && await this.ownerWhy(http, hidden ? HIDDEN_FILES : O.OUTSIDE_FILES)
+    if (why) throw new HTTPError(403, why)
+  }
+
   private async dispatch(method: string, parts: string[], query: Record<string, string>, body: unknown, http?: IncomingMessage): Promise<unknown> {
     const obj: Item = isObj<Item>(body) ? body : {}
     if (parts[0] === "ops") return await this.opsRoute(method, parts.slice(1), query, body, http)
-    if (http && O.reachesOutside(method, parts.join("/"), query, obj)) {
-      const why = await this.ownerWhy(http, O.OUTSIDE_FILES)
-      if (why) throw new HTTPError(403, why)
-    }
+    await this.ownersFiles(http, method, parts.join("/"), query, obj)
     const outside = await O.route(method, parts.join("/"), query, obj)
     if (outside !== undefined) return outside
     if (method === "POST" && parts.join("/") === "upload") return await F.upload(this.vault, query, obj, http, (fn) => this.hold(fn))

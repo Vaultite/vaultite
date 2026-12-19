@@ -117,6 +117,14 @@ export default async ($: VaultTest) => {
       const opened = await refused("ui.open", { path: dir })
       check("files elsewhere: someone else can't take a folder in, nor read or save in it", tries.every((r) => r.status === 403) && opened === "refused" &&
         (await app.run("GET", ["file"], { path: at }, {}, mac)).status === 404, [tries.map((r) => r.status), opened])
+      fs.mkdirSync(path.join(VAULT, ".claude"), { recursive: true })
+      fs.writeFileSync(path.join(VAULT, ".claude/settings.json"), "{}\n")
+      const asked = { path: ".claude/settings.json", hidden: "1" }, guest = request({ host: "127.0.0.1:8793", "x-vaultite-client": "guest" }, LOCAL)
+      const hidden = (await Promise.all([stranger, connect, guest].flatMap((who) => [app.run("GET", ["files", "hidden"], { q: ".claude/" }, {}, who), app.run("GET", ["file"], asked, {}, who),
+        app.run("GET", ["file", "info"], asked, {}, who), app.run("PUT", ["file"], {}, { path: asked.path, text: "x", hidden: true }, who)]))).map((r) => r.status)
+      const owners = await app.run("GET", ["file"], asked, {}, mac)
+      check("hidden files: only the owner lists, reads or saves one", hidden.every((s) => s === 403) && owners.status === 200 && read(asked.path) === "{}\n", [hidden, owners.status])
+      fs.rmSync(path.join(VAULT, ".claude"), { recursive: true, force: true })
       const took = await app.run("POST", ["outside", "allow"], {}, { path: dir }, mac), got = await app.run("GET", ["file"], { path: at }, {}, mac)
       const after = await app.run("GET", ["file"], { path: at }, {}, connect)
       check("files elsewhere: the owner takes one in and reads it, still no one else", took.status === 200 && got.status === 200 && after.status === 403 &&

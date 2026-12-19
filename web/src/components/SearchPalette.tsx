@@ -15,6 +15,7 @@ import { newNoteFolder } from "@/core/conventions"
 import { snippet } from "@/core/plaintext"
 import { openDetail } from "@/core/nav"
 import { completeTyped, launcherText, suggestions, typedHits, typedOwned, typedTurns, useOpens, useQueried, useSearchIndex } from "@/core/search"
+import { useHidden } from "@/core/hidden"
 import { search, type Hit } from "@/core/namesearch"
 import { useRecentFiles } from "@/core/scope"
 import { usePrefs } from "@/core/prefs"
@@ -25,6 +26,7 @@ import { Loading } from "@/components/kit"
 import { FilePreview } from "@/components/FilePreview"
 import { excerpt, explain, highlighter, isPlain, marksOf, parse, type Node } from "../../../core/searchquery.ts"
 import { fileTarget } from "../../../core/target.ts"
+import { typesHidden } from "../../../core/typedpath.ts"
 
 type Found = { path: string; title: string; context: string; mtime: number; archived?: boolean }
 type InFiles = { hits: Hit[]; files: number; for: string; failed: Error | null }
@@ -58,6 +60,10 @@ const ARRIVING = (
 )
 
 const PAGE = 40
+
+const noteName = (typed: string) => (typesHidden(typed) ? "" : cleanName(typed))
+const createText = (typed: string) => (typesHidden(typed) ? undefined : t("Enter makes a note with that name"))
+const createHint = (askedHidden: boolean): [string, string][] => (askedHidden ? [] : [["Shift+Enter", t("to create")]])
 
 const toTheRight = (how: Pick) => how.alt && isDesktop()
 const openHints = (launcher: boolean): [string, string][] => [
@@ -115,7 +121,7 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
   useOnReconnect(retry, !!failed)
   const failedText = useMemo(() => (failed ? errorText(failed, t("Couldn't search in files")) : null), [failed])
   const queried = useQueried(plain && !error ? q : "")
-  const opens = useOpens(q)
+  const opens = useOpens(q), { asked: askedHidden, hits: hidden } = useHidden(q)
   const lead = launcher ? launcherText(disabled) : null
   const [auto, setAuto] = useState(true)
   const [done, setDone] = useState<{ for: string; text: string } | null>(null)
@@ -139,24 +145,25 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
     const inFiles = text.hits.filter((h) => !have.has(h.file))
     const found = queried.flatMap((g) => g.hits)
     const all = [...local.filter((h) => !h.archived), ...found, ...inFiles.filter((h) => !h.archived), ...local.filter((h) => h.archived), ...inFiles.filter((h) => h.archived)]
-    const first = [...opens, ...typed.filter((h) => h.lead)]
+    const first = [...opens, ...hidden, ...typed.filter((h) => h.lead)]
     const sections = new Map<string, string>([...queried.flatMap((g) => g.hits.map((h) => [h.id, g.section] as const)), ...typed.map((h) => [h.id, lead ? "" : t("More")] as const),
-      ...first.map((h) => [h.id, ""] as const)])
+      ...first.map((h) => [h.id, ""] as const), ...hidden.map((h) => [h.id, t("Hidden files")] as const)])
     const query = q.trim()
     const rows = !query ? all : lead ? [...first, ...typed, ...all, ...(all.length ? [everything] : [])] : [...first, ...all, ...typed, ...(all.length ? [everything] : [])]
     const seen = new Set<string>(), opened = new Set(first.flatMap((h) => (h.file ? [h.file] : [])))
     return { hits: rows.filter((h) => !seen.has(h.id) && !!seen.add(h.id) && (first.includes(h) || !h.file || !opened.has(h.file))), sections }
-  }, [local, text, q, queried, typed, opens, lead, everything])
+  }, [local, text, q, queried, typed, opens, hidden, lead, everything])
   const more = named.length > local.length || text.files > text.hits.length
 
   const go = (h: Hit, how: Pick) => {
+    if (h.fills) return setQ(h.fills)
     const right = toTheRight(how) && !h.detail
     picked()
     onClose()
     setTimeout(() => (right ? openRight(h) : newTabsAt(at, () => openHit(h, launcher || how.mod))), 0)
   }
   const create = async (how: Pick) => {
-    if (!cleanName(q)) return
+    if (!noteName(q)) return
     picked()
     onClose()
     const f = await createNamed(newNoteFolder(getStore(), currentFile()), q)
@@ -178,12 +185,12 @@ export function SearchPalette({ store, onClose, launcher = false }: { store: Sto
       heading={!q.trim() ? t("Recent files and pages") : node && !plain && !opens.length ? explain(node) : undefined}
       section={(h) => (h.id === "search-tab" ? t("More") : sections.has(h.id) ? sections.get(h.id) || undefined : plain && h.id.startsWith("text-") ? t("In files") : undefined)}
       empty={error ? <p className="px-3 py-6 text-center text-[15px] text-muted-foreground">{error}</p>
-        : q.trim() && !out && !failed && <NoMatches text={t("Nothing matches “{query}”", { query: q.trim() })} then={t("Enter makes a note with that name")} />}
+        : q.trim() && !out && !failed && <NoMatches text={t("Nothing matches “{query}”", { query: q.trim() })} then={createText(q)} />}
       tail={!(out || failed) || error || text.hits.length ? null : { section: t("In files"),
         body: failedText ? <div className="px-3 pt-1 pb-2"><Loading error={failedText} retry={retry} /></div> : ARRIVING }}
       hints={[["ArrowUp ArrowDown", t("to navigate")], ...openHints(launcher),
         ...(turns ? [["Alt+ArrowUp Alt+ArrowDown", t("to change {what}", { what: turns })]] satisfies [string, string][] : []),
-        ["Shift+Enter", t("to create")], ["Escape", t("to dismiss")]]}
+        ...createHint(askedHidden), ["Escape", t("to dismiss")]]}
       row={(h) => (<>
         {fileIcons && <h.icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />}
         <span className="flex min-w-0 flex-1 items-baseline gap-2.5">

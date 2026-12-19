@@ -7,6 +7,9 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 ## Unreleased
 
 - On a canvas, the address prompt stays steady as you type. Desktop web cards switch between a link preview and a live Browser page with your logins, containers, Shields and dark pages. Links open in the card. Links for a new tab and ⌘-clicks on links in notes open a card beside it, joined by an arrow.
+- Start any part of a path with a dot in the quick switcher to find hidden files: `.` lists the hidden folders, `.vau/ag` finds `.vaultite/AGENTS.md`, and Enter on a folder shows what's in it. They open and save with hidden files off, for the vault's owner only. ⌘⇧. shows or hides them in the file explorer.
+
+- On a canvas in the desktop app, web cards are real pages of the Browser: signed in, in a container of their own, with Shields and dark pages, sharp at any zoom. Links followed stay in the card, and ones for a new tab open as a card beside it, joined by an arrow; ⌘-click a link in a note's card for the same.
 
 - With Dark pages on, the browser keeps the toolbar dark and covers white loading backgrounds, even on sites with their own dark theme.
 

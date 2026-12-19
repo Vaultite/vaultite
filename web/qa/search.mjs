@@ -86,6 +86,31 @@ try {
   await page.keyboard.press("Enter")
   check("Enter on the path opens the file", await until(() => page.evaluate(() => decodeURIComponent(location.hash).includes("Budget plan.md")), 5000), await page.evaluate(() => location.hash))
 
+  put(".agents/skills/qa-ship/SKILL.md", "# Ship it\n")
+  r = await palette(".agents/skills/qa-ship/SKILL.md")
+  check("a hidden file's path finds it, first, under Hidden files", r[0]?.text === "Hidden files" && r[1]?.text.startsWith("SKILL.md"), r.map((x) => x.text))
+  await shot(page, "palette-hidden")
+  r = await palette(".agen")
+  check("a hidden folder is found by its start", r[1]?.text.startsWith(".agents"), r.map((x) => x.text))
+  await page.keyboard.press("Enter")
+  check("...Enter lists what is in it", await until(async () => (await page.inputValue('[role="dialog"][aria-label="Search"] input')) === ".agents/" && (await rows()).some((x) => x.text.startsWith("skills")), 5000), await rows())
+  await palette(".agents/nothing-here")
+  await page.keyboard.press("Shift+Enter")
+  check("a hidden path makes no note", !!(await page.$('[role="dialog"][aria-label="Search"]')) && !existsSync(path.join(VAULT, ".agents/nothing-here.md")))
+  await palette(".agents/skill/SK")
+  await page.keyboard.press("Enter")
+  check("Enter opens it to edit, hidden files off", await until(() => page.evaluate(() => decodeURIComponent(location.hash).includes("qa-ship/SKILL.md") && [...document.querySelectorAll(".cm-content")].some((e) => e.textContent.includes("Ship it"))), 8000), await page.evaluate(() => location.hash))
+  await shot(page, "hidden-open")
+  await page.locator(".cm-content:visible").first().click()
+  await page.keyboard.press("ControlOrMeta+End")
+  await page.keyboard.type("Then rest")
+  check("...and saves", await until(() => readFileSync(path.join(VAULT, ".agents/skills/qa-ship/SKILL.md"), "utf8").includes("Then rest"), 8000))
+  const shownHidden = async () => (await (await fetch(`${B}api/config/files`)).json()).showHidden === true
+  await page.keyboard.press("ControlOrMeta+Shift+Period")
+  check("\u2318\u21e7. shows hidden files", await until(shownHidden, 5000))
+  await page.keyboard.press("ControlOrMeta+Shift+Period")
+  check("...and again hides them", await until(async () => !(await shownHidden()), 5000))
+
   // A running terminal is found by name.
   await page.goto(`${B}#view/terminal%2Fqasearch`)
   await wait(3000)
@@ -167,6 +192,7 @@ try {
 } finally {
   if (before === null) rmSync(SETTINGS, { force: true }); else writeFileSync(SETTINGS, before)
   rmSync(path.join(VAULT, DIR), { recursive: true, force: true })
+  rmSync(path.join(VAULT, ".agents/skills/qa-ship"), { recursive: true, force: true })
   rmSync(path.join(VAULT, "Notes/Qa airship.md"), { force: true })
   // End the shell it started, like the Terminals panel's x (?end=1 on its socket).
   await page.evaluate((b) => new Promise((done) => {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react"
 import { get, post, put as putJson, request } from "@/core/http"
+import { fileAsked, saveTo } from "@/core/fileasked"
 import { deletedHere, gone, moveMark, readFile, splitFm, stem, whereNow, type FileText } from "@/core/files"
 import { useVaultChange } from "@/core/live"
 import { onReconnect } from "@/core/connection"
@@ -206,10 +207,10 @@ export function makeAutosave(path: string, initial: string, options: Options) {
   const tell = (st: SaveStatus) => { status = st; o.current.onStatus(st) }
   const put = async (text: string, base: string | null, init?: RequestInit) => {
     const fits = (n: number) => (init?.keepalive && n > KEEPALIVE_MAX ? { ...init, keepalive: false } : init)
-    if (base === null) return request("PUT", "file", { path: where(), text, base } satisfies SaveBody, fits(text.length))
+    if (base === null) return request("PUT", "file", { ...saveTo(where()), text, base } satisfies SaveBody, fits(text.length))
     const edit = editOf(base, text)
-    const r = await request("PUT", "file", { path: where(), edit, baseHash: textHash(base), lean: true } satisfies SaveBody, fits(edit.add.length + 200))
-    return r.status === 412 ? request("PUT", "file", { path: where(), text, base, lean: true } satisfies SaveBody, fits(text.length + base.length)) : r
+    const r = await request("PUT", "file", { ...saveTo(where()), edit, baseHash: textHash(base), lean: true } satisfies SaveBody, fits(edit.add.length + 200))
+    return r.status === 412 ? request("PUT", "file", { ...saveTo(where()), text, base, lean: true } satisfies SaveBody, fits(text.length + base.length)) : r
   }
   const answer = async (r: Response, sent: string): Promise<FileText & { error?: string }> => {
     const j = await r.json().catch(() => { throw Object.assign(new Error(r.statusText || `Error ${r.status}`), { status: r.status }) })
@@ -297,7 +298,7 @@ export function makeAutosave(path: string, initial: string, options: Options) {
     try {
       if (keptLive(where())) return void go({ type: "read" })
       if (!known && mtime && before.length > LEAN_PAST) {
-        const info = await get<{ mtime: number; size: number }>(`file/info?path=${encodeURIComponent(where())}`)
+        const info = await get<{ mtime: number; size: number }>(`file/info?${fileAsked(where())}`)
         if (info.mtime === mtime && info.size === new TextEncoder().encode(before).length) return void (mine() && go({ type: "read" }))
       }
       const r = known ?? await readFile(where())
@@ -483,7 +484,7 @@ export function makeAutosave(path: string, initial: string, options: Options) {
       const undo = async () => {
         const disk = await kept
         if (s.disk !== disk || now() !== disk) throw new Error("Couldn't undo: the text changed since. Both versions are in the note's history.")
-        if ((side === "mine" || c.version) && s.disk !== disk) await putJson("file", { path: where(), text: disk, base: s.disk } satisfies SaveBody)
+        if ((side === "mine" || c.version) && s.disk !== disk) await putJson("file", { ...saveTo(where()), text: disk, base: s.disk } satisfies SaveBody)
         s.disk = was
         show(typed)
         tell(c)

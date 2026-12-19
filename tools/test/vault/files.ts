@@ -148,6 +148,25 @@ export default async ($: VaultTest) => {
     ;[code] = await api("GET", `file?path=${bad}`)
     check(`no ${bad} with hidden files off`, code === 400, code)
   }
+  const made = { ".claude/settings.json": "{}\n", ".agents/skills/ship/SKILL.md": "Ship it\n", ".vaultite/AGENTS.md": "Rules\n", ".vaultite/plugins/lighthouse/AGENTS.md": "Docs\n", ".git/config": "x\n" }
+  Object.entries(made).forEach(([p, text]) => write(p, text))
+  const hidden = async (q: string): Promise<string[]> => (await api("GET", `files/hidden?q=${q}`))[1].map((r: Any) => r.path)
+  const top = await hidden(".")
+  check("switcher: a dot lists the hidden folders, not .git", [".agents", ".claude", ".vaultite"].every((p) => top.includes(p)) && !top.includes(".git"), top)
+  const leads = { ".vaultite/AGENTS.md": ".vaultite/AGENTS.md", ".vau/ag": ".vaultite/AGENTS.md", [path.join(VAULT, ".claude/settings.json")]: ".claude/settings.json",
+    ".agents/skill/SKILL": ".agents/skills/ship/SKILL.md", ".claude/": ".claude/settings.json", ".vaultite/plugins/lighthouse/ag": ".vaultite/plugins/lighthouse/AGENTS.md" }
+  const first = await Promise.all(Object.keys(leads).map(async (q) => (await hidden(q))[0]))
+  check("switcher: a typed path finds its hidden file first, by its folders' starts too", JSON.stringify(first) === JSON.stringify(Object.values(leads)), first)
+  const quiet = await hidden(".vaultite/agents"), away = [...await hidden("../."), ...await hidden("/etc/.x"), ...await hidden(".nothing/here")]
+  check("switcher: plugins' code is found only once typed into; nothing outside the vault", !quiet.some((p) => p.includes("/plugins/")) && !away.length, [quiet, away])
+  ;[code, cfg] = await api("GET", "file?path=.claude/settings.json&hidden=1")
+  check("a hidden file opens when asked for as hidden", code === 200 && cfg.text === "{}\n", [code, cfg])
+  ;[code] = await api("PUT", "file", { path: ".claude/settings.json", text: "{ }\n", base: "{}\n", hidden: true })
+  check("...and saves", code === 200 && read(".claude/settings.json") === "{ }\n", code)
+  const not = [await api("GET", "file?path=.claude/settings.json"), await api("PUT", "file", { path: ".claude/settings.json", text: "x" }), await api("GET", "file?path=.git/config&hidden=1"),
+    await api("PUT", "file", { path: ".claude/new.json", text: "x", hidden: true }), await api("POST", "file", { path: ".claude/new.md", text: "x", hidden: true })].map(([c]) => c)
+  check("not without saying so, .git never, and no new one is made", JSON.stringify(not) === "[400,400,400,404,400]" && !exists(".claude/new.json") && !exists(".claude/new.md"), not)
+  ;[".claude", ".agents", ".git", ".vaultite/plugins/lighthouse", ".vaultite/AGENTS.md"].forEach((p) => fs.rmSync(path.join(VAULT, p), { recursive: true, force: true }))
   // Advanced Slides' themes, which a deck's `theme:` names: read by their path, never written.
   write(".obsidian/plugins/obsidian-advanced-slides/css/mine.css", ".reveal { color: red }\n")
   ;[code, cfg] = await api("GET", "file?path=.obsidian/plugins/obsidian-advanced-slides/css/mine.css")

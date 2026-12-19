@@ -1,5 +1,6 @@
 import { Folder, FolderOpen } from "lucide-react"
 import { get, getStore, isFolder, kindIcon, notify, openFile, openFolder, openOutside, outsidePaths, post, Stone, type SearchDoc } from "@vaultite"
+import { isHiddenPath } from "../../../core/fileprops.ts"
 import { inVault, typedPath } from "../../../core/typedpath.ts"
 
 type Named = { where: "vault"; path: string; folder: boolean } | { where: "outside"; path: string; kind: "file" | "folder" | "vault" }
@@ -8,6 +9,8 @@ type Place = { root: string; home?: string }
 let place: Promise<Place> | null = null
 const vaultPlace = () => (place ??= get<{ current?: string | null; home?: string }>("vaults")
   .then((v): Place => ({ root: v.current ?? "", home: v.home }), (): Place => { place = null; return { root: "" } }))
+
+const outsideOf = (rel: string | null) => (rel !== null && isHiddenPath(rel) ? null : outsidePaths())
 
 async function named(typed: string): Promise<Named | null> {
   const p = typedPath(typed)
@@ -20,7 +23,7 @@ async function named(typed: string): Promise<Named | null> {
     if (rel === "" || isFolder(t, rel)) return { where: "vault", path: rel, folder: true }
     if (rel && t.files.some((f) => f.path === `${rel}.md`)) return { where: "vault", path: `${rel}.md`, folder: false }
   }
-  const outside = outsidePaths()
+  const outside = outsideOf(rel)
   if (!/^[\\/~]|^[a-z]:[\\/]/i.test(p) || !outside) return null
   const found = await outside.kind(p).catch(() => null)
   return found && { where: "outside", ...found }

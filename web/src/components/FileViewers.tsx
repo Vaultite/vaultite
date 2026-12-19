@@ -4,6 +4,7 @@ import { dateText } from "@/core/data"
 import { get } from "@/core/http"
 import { rawUrl as fileUrl, thumbUrl as thumbnailUrl } from "@/core/rawurl"
 import { formatSize, isVector, kindIcon, kindName, type FileKind } from "@/core/filekinds"
+import { fileAsked } from "@/core/fileasked"
 import { gone, openFile } from "@/core/files"
 import { desktop } from "@/core/desktop"
 import { useZoomTarget } from "@/core/zoom"
@@ -27,7 +28,7 @@ export const thumbUrl = thumbnailUrl
 
 export function useFileInfo(path: string) {
   const [n, setN] = useState(0)
-  const read = useRead(() => get<FileInfo>(`file/info?path=${encodeURIComponent(path)}`), [path, n])
+  const read = useRead(() => get<FileInfo>(`file/info?${fileAsked(path)}`), [path, n])
   useVaultChange(() => setN((x) => x + 1), [path])
   return [read.value ?? null, n, read.error !== undefined && gone(read.error), read] as const
 }

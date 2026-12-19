@@ -5,7 +5,7 @@ import { applyEdit, textHash } from "../texthash.ts"
 
 export const TextEdit = z.object({ at: z.int().nonnegative(), cut: z.int().nonnegative(), add: z.string() })
 
-/** `lean`: answer only how the file differs from what was sent. */
+/** `lean`: answer only how the file differs from what was sent. `hidden`: its owner opened a hidden file (core/hidden.ts). */
 export const SaveBody = z.object({
   path: z.string().optional(),
   text: z.string().optional(),
@@ -13,6 +13,7 @@ export const SaveBody = z.object({
   baseHash: z.string().optional(),
   edit: TextEdit.optional(),
   lean: z.boolean().optional(),
+  hidden: z.boolean().optional(),
 })
 export type SaveBody = z.infer<typeof SaveBody>
 

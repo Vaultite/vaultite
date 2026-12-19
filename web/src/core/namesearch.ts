@@ -6,6 +6,7 @@ import { fuzzy, leadsOf, mayFind, warmName } from "@/core/fuzzy"
 export type Hit = SearchDoc & {
   marks: number[]; score: number
   metaMarks?: number[]
+  fills?: string
 }
 type Doc = SearchDoc
 type Found = { d: Doc; inTitle: boolean; marks: number[]; score: number; last: number }

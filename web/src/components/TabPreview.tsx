@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { Store } from "@/core/data"
 import { get } from "@/core/http"
 import { kindOf } from "@/core/filekinds"
+import { fileAsked } from "@/core/fileasked"
 import { fileOf, splitFm, stem, type FileText } from "@/core/files"
 import type { Pane } from "../../../core/layout.ts"
 import { isViewTarget, vaultPath } from "../../../core/target.ts"
@@ -41,7 +42,7 @@ function useText(path: string, mtime: number) {
   useEffect(() => {
     if (fresh) return
     let on = true
-    limited(() => get<FileText>(`file?path=${encodeURIComponent(path)}`))
+    limited(() => get<FileText>(`file?${fileAsked(path)}`))
       .then((f) => {
         texts.delete(path); texts.set(path, { mtime, text: f.text.slice(0, 6000) })
         if (texts.size > 200) texts.delete(texts.keys().next().value!)

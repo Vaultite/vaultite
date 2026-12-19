@@ -23,6 +23,7 @@ export type SwitchDef = {
   name: string
   sub?: () => string
   words?: string
+  keys?: string[]
   icon?: Command["icon"]
   section?: string
   plugin?: { id: string; key: string }
@@ -84,7 +85,7 @@ const CORE: SwitchDef[] = [
   { id: "setting:spellcheck", name: "Spellcheck", icon: SpellCheck, words: "spelling spell check", ...editor("spellcheck") },
   { id: "setting:auto-pair-brackets", name: "Auto-pair brackets", icon: Brackets, words: "close brackets quotes autopair", ...editor("autoPairBrackets") },
   { id: "setting:auto-pair-markdown", name: "Auto-pair Markdown", icon: BookOpenText, sub: () => t("Typing * _ ~ = or ` over a selection wraps it"), words: "wrap selection bold italic autopair", ...editor("autoPairMarkdown") },
-  { id: "setting:show-hidden", name: "Show hidden files", icon: Eye, words: "dotfiles trash",
+  { id: "setting:show-hidden", name: "Show hidden files", icon: Eye, keys: ["Mod+Shift+."], words: "dotfiles trash",
     ...files("showHidden", () => t("Adds .vaultite (the app's settings, as files) and .trash (deleted files, which you can restore) to the file list")),
     set: (on) => setPrefs({ showHidden: on }).then(reload) },
   { id: "setting:show-archived", name: "Show archived files", icon: Archive,
@@ -149,7 +150,7 @@ function flip(s: SwitchDef) {
 }
 
 export const switchCommand = (s: SwitchDef): Command => ({
-  id: s.id, name: s.name, icon: s.icon, words: [s.words, s.sub?.()].filter(Boolean).join(" "),
+  id: s.id, name: s.name, icon: s.icon, keys: s.keys, words: [s.words, s.sub?.()].filter(Boolean).join(" "),
   on: s.get, place: placeOf(s), run: () => flip(s),
 })
 

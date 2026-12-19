@@ -3,6 +3,7 @@ import { dates, dump, load } from "../../../core/yaml.ts"
 import { blocksIn, scan } from "../../../core/sections.ts"
 import { activeFile } from "@/core/active"
 import { put } from "@/core/http"
+import { saveTo } from "@/core/fileasked"
 import { readFile, splitFm, type FileText } from "@/core/files"
 import { isObj } from "../../../core/values.ts"
 
@@ -75,7 +76,7 @@ export async function setProperty(path: string, key: string, value: unknown) {
   const text = fm ? block + body : `${block}${block && body && !body.startsWith("\n") ? "\n" : ""}${body}`
   if (text === f.text) return
   if (open?.path === path) { open.setText(text); await open.settle() }
-  else await put<FileText>("file", { path, text, base: f.text })
+  else await put<FileText>("file", { ...saveTo(path), text, base: f.text })
 }
 
 export async function setBlockText(path: string, name: string, nth: number, inner: string) {
@@ -90,7 +91,7 @@ export async function setBlockText(path: string, name: string, nth: number, inne
   const text = lines.join("\n")
   if (text === f.text) return
   if (open?.path === path) { open.setText(text); await open.settle() }
-  else await put<FileText>("file", { path, text, base: f.text })
+  else await put<FileText>("file", { ...saveTo(path), text, base: f.text })
 }
 
 export function typedNumber(s: string): number | string | null {

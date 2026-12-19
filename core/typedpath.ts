@@ -1,4 +1,4 @@
-import { isOutside } from "./fileprops.ts"
+import { isHiddenPath, isOutside } from "./fileprops.ts"
 
 const full = (p: string): boolean => isOutside(p)
 
@@ -15,6 +15,12 @@ export function typedPath(typed: string): string | null {
   if (full(t) || /^~(?=$|[\\/])/.test(t)) return t
   if (/^[a-z][a-z0-9+.-]*:/i.test(t) || /^\.\.?([\\/]|$)/.test(t)) return null
   return t.includes("/") ? t : null
+}
+
+export function typesHidden(typed: string): boolean {
+  const t = typed.trim(), p = typedPath(t) ?? (/[\\/:]/.test(t) ? "" : t)
+  const parts = p.replace(/\\/g, "/")
+  return isHiddenPath(parts) && !parts.split("/").includes("..")
 }
 
 const plain = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "")

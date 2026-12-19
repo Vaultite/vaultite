@@ -60,6 +60,7 @@ const events = await import("./core/events.ts")
 Live.web = () => web.read().entry
 web.on(() => Live.newWeb())
 const { clean } = await import("./core/files.ts")
+const { asksHidden, HIDDEN_FILES } = await import("./core/hidden.ts")
 const { allowedPath, isOutside, OUTSIDE_FILES } = await import("./core/outside.ts")
 const { isHeic, jpegOf } = await import("./core/heic.ts")
 const { thumbOf } = await import("./core/thumbs.ts")
@@ -322,13 +323,18 @@ async function downloaded(abs: string, wait = 30_000) {
   }
 }
 
+async function rawRefusal(req: http.IncomingMessage, path: string, hidden: boolean) {
+  if (hidden && CONNECT_HEADER in req.headers) return `${HIDDEN_FILES} aren't opened over Connect`
+  return hidden || isOutside(path) ? await app.ownerWhy(req, hidden ? HIDDEN_FILES : OUTSIDE_FILES) : ""
+}
+
 async function raw(req: http.IncomingMessage, res: http.ServerResponse, query: Record<string, string>) {
   let rel: string, abs: string, st: fs.Stats
-  const why = isOutside(query.path) ? await app.ownerWhy(req, OUTSIDE_FILES) : ""
+  const hidden = asksHidden(vault, query), why = await rawRefusal(req, query.path, hidden)
   if (why) return json(res, { error: why }, 403)
   try {
     if (isOutside(query.path)) abs = rel = allowedPath(query.path)
-    else abs = vault.abs((rel = clean(query.path, true, vault)))
+    else abs = vault.abs((rel = clean(query.path, true, vault, hidden && "owner")))
     st = fs.statSync(abs)
     if (!st.isFile()) throw new HTTPError(400, `'${rel}' is a folder`)
   } catch (e) {

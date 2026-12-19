@@ -1,7 +1,7 @@
 ## Search
 Finding files, in the app and for you. The quick switcher (⌘O, the sidebar's search field) finds things by name
 (files, pages, people, notes, books, tags, running terminals, machines: whatever the plugins that are on add) and, under
-"In files", files with the words inside them; the search tab (`view:search/<query>`) shows every matching line. Both,
+"In files", files with the words inside them; a path with a part that starts with a dot (`.vau/ag`) finds hidden files; the search tab (`view:search/<query>`) shows every matching line. Both,
 `vau search` and `GET /api/search?q=` read the usual Markdown apps' search syntax:
 - Plain words: every word in the file's name or text, any order, any case; a word matches part of a word.
 - `"a phrase"` together, `-word` without it, `a OR b` either, `( )` groups, `/regex/` a regular expression.

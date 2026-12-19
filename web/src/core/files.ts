@@ -1,3 +1,4 @@
+import { fileAsked } from "@/core/fileasked"
 import { refuse } from "@/core/animation"
 import { getStore, reload, type Store } from "@/core/data"
 import { del, get, post } from "@/core/http"
@@ -238,7 +239,7 @@ const reading = new Map<string, Promise<FileText>>()
 export function readFile(path: string) {
   const early = ahead.get(path)
   ahead.delete(path)
-  const p = early?.p ?? reading.get(path) ?? get<FileText>(`file?path=${enc(path)}`)
+  const p = early?.p ?? reading.get(path) ?? get<FileText>(`file?${fileAsked(path)}`)
   if (!reading.has(path)) {
     reading.set(path, p)
     const done = () => { if (reading.get(path) === p) reading.delete(path) }
@@ -249,7 +250,7 @@ export function readFile(path: string) {
 
 export function readAhead(path: string) {
   prefetchFile(path)
-  return ahead.get(path)?.p ?? get<FileText>(`file?path=${enc(path)}`)
+  return ahead.get(path)?.p ?? get<FileText>(`file?${fileAsked(path)}`)
 }
 
 type Ahead = { p: Promise<FileText>; at: number; answered?: boolean }
@@ -263,7 +264,7 @@ function prefetchFile(path: string) {
   const now = Date.now()
   for (const [p, e] of ahead) if (now - e.at > AHEAD_MS) ahead.delete(p)
   if (ahead.has(path) || isMedia(kindOf(path))) return
-  const p = get<FileText>(`file?path=${enc(path)}`)
+  const p = get<FileText>(`file?${fileAsked(path)}`)
   const entry: Ahead = { p, at: now }
   p.then(() => { entry.answered = true }, () => { if (ahead.get(path)?.p === p) ahead.delete(path) })
   ahead.set(path, entry)

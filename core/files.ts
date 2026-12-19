@@ -16,6 +16,7 @@ import { prose } from "./frontmatter.ts"
 import { noteLinks } from "./links.ts"
 import { addEntry, entryLine, entryProblem, type NewEntry, timelineKind } from "./timeline.ts"
 import { guard, notHereYet, underConnect } from "./writegate.ts"
+import { type Asked, asksHidden, findHidden, partsOf, SETTINGS, showHidden, SKIP } from "./hidden.ts"
 import { landing } from "./landing.ts"
 import { byGuest, guestRefusal } from "./guests.ts"
 import { cmp, DEVICE_NAME, type Entry, linkKey, fetchFromICloud, iCloud, type Item, ms, newFile, newFileAt, readBytes, readSoon, readText, removeTree, renameFile, sameFile, sortBy, statFrom, stemOf, type Vault, writeAtomic, writeNew, writeText } from "./vault.ts"
@@ -25,12 +26,7 @@ import { messageOf } from "./values.ts"
 const log = logger("files")
 
 const WIKI = () => /\[\[([^[\]\n|#^]+)((?:#[^[\]\n|]*)?)((?:\|[^[\]\n]*)?)\]\]/g
-const SKIP = new Set([".ds_store", ".git", ".localized"])
 const STAMP = / \d{4}-\d{2}-\d{2} \d{6}(?: \d+)?$/
-
-function showHidden(vault: Vault | null) {
-  return !!(vault && vault.config("files").showHidden)
-}
 
 function locked(rel: string) {
   return rel.startsWith(".trash/") || rel === ".vaultite/generated" || rel.startsWith(".vaultite/generated/")
@@ -45,12 +41,10 @@ function splitext(rel: string): [string, string] {
 
 const SLIDE_THEMES = ".obsidian/plugins/obsidian-advanced-slides/css/"
 
-const SETTINGS = /^\.vaultite\/(?:(?:[^./][^/]*\/)*[^./][^/]*\.(?:json|md|vim|css)|(?:snippets|themes)(?:\/[^./][^/]*)*)$/
-
 /** A safe vault-relative path, or a 400. Hidden ones only when Settings shows hidden files, or (`explicit`: opening
- *  one file by its path) the app's settings files, or (`trash`: restoring) something in .trash. */
-export function clean(p: unknown, mustExist = false, vault: Vault | null = null, explicit = false, trash = false) {
-  const parts = String(p ?? "").replaceAll("\\", "/").trim().replace(/^\/+|\/+$/g, "").split("/").filter((x) => x !== "" && x !== ".")
+ *  one file by its path) the app's settings files, any for its "owner", or (`trash`: restoring) something in .trash. */
+export function clean(p: unknown, mustExist = false, vault: Vault | null = null, explicit: Explicit = false, trash = false) {
+  const parts = partsOf(String(p ?? ""))
   const refuse = () => new HTTPError(400, `not a path in the vault: '${p ?? "None"}'`)
   if (!parts.length || !reachable(parts, vault, explicit, trash)) throw refuse()
   if (parts.some((x) => /[*"\\<>:|?]/.test(x))) throw new HTTPError(400, 'names can\'t contain * " \\ < > : | ?')
@@ -68,13 +62,16 @@ export function clean(p: unknown, mustExist = false, vault: Vault | null = null,
   return rel
 }
 
-function reachable(parts: string[], vault: Vault | null, explicit: boolean, trash: boolean) {
-  const hidden = showHidden(vault) || (explicit && SETTINGS.test(parts.join("/"))) ||
+type Explicit = boolean | "owner"
+function reachable(parts: string[], vault: Vault | null, explicit: Explicit, trash: boolean) {
+  const hidden = showHidden(vault) || explicit === "owner" || (explicit && SETTINGS.test(parts.join("/"))) ||
     (trash && parts.length > 1 && parts[0] === ".trash" && !parts.slice(1).some((x) => x.startsWith(".")))
   return !parts.some((x) => x === ".." || SKIP.has(x.toLowerCase()) || (x.startsWith(".") && x !== ARCHIVE_DIR && !hidden))
 }
 
 const notTheOwners = () => underConnect() || byGuest()
+const named = (vault: Vault, from: Asked): Explicit => asksHidden(vault, from) && !notTheOwners() ? "owner" : true
+const namedToWrite = (vault: Vault, method: string, body: Item): Explicit => (method === "PUT" ? named(vault, body) : method === "POST" && !body.unique)
 
 export const chars = (s: string, n: number) => {
   if (s.length <= n) return s
@@ -625,6 +622,7 @@ function linkedTo(vault: Vault, rel: string): { path: string; linked: { path: st
 export async function handle(vault: Vault, method: string, parts: string[], query: Record<string, string>, body: Item): Promise<unknown> {
   const route = parts.join("/")
   if (route === "files" && method === "GET") { warmSearch(vault); return tree(vault) }
+  if (route === "files/hidden" && method === "GET") return findHidden(vault, query.q)
   if (route === "search" && method === "GET") {
     const n = (v: string | undefined, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)))
     if (query.sort && !(query.sort in SORTS)) throw new HTTPError(400, `sort is one of ${Object.keys(SORTS).join(", ")}`)
@@ -633,12 +631,12 @@ export async function handle(vault: Vault, method: string, parts: string[], quer
     return query.total === "1" || query.total === "files" ? found : found.results
   }
   if (route === "files/previews" && method === "GET") return previews(vault, query.folder ? clean(query.folder, false, vault, true) : "")
-  if (route === "file/info" && method === "GET") return info(vault, clean(query.path, true, vault, true))
+  if (route === "file/info" && method === "GET") return info(vault, clean(query.path, true, vault, named(vault, query)))
   if (route === "file/linked" && method === "GET") return linkedTo(vault, clean(query.path, false, vault, true))
   if (route === "file") {
     if (method === "GET") {
       const p = String(query.path ?? "")
-      const rel = p.startsWith(SLIDE_THEMES) && p.endsWith(".css") ? SLIDE_THEMES + clean(p.slice(SLIDE_THEMES.length)) : clean(query.path, false, vault, true)
+      const rel = p.startsWith(SLIDE_THEMES) && p.endsWith(".css") ? SLIDE_THEMES + clean(p.slice(SLIDE_THEMES.length)) : clean(query.path, false, vault, named(vault, query))
       await downloaded(vault, rel)
       return read(vault, rel)
     }
@@ -658,7 +656,7 @@ export async function handle(vault: Vault, method: string, parts: string[], quer
       await vault.reread([rel])
       return { ok: true, ...(trashed ? { trashed } : {}) }
     }
-    const rel = clean(body.path, false, vault, method === "PUT" || (method === "POST" && !body.unique))
+    const rel = clean(body.path, false, vault, namedToWrite(vault, method, body))
     if (method === "PUT" && rel.startsWith(".") && !showHidden(vault) && !fs.existsSync(vault.abs(rel))) throw new HTTPError(404, `no file '${rel}'`)
     if (!writable(vault, rel)) throw new HTTPError(400, `${rel} isn't a text file, so it can't be written here`)
     if (locked(rel)) throw new HTTPError(403, `${rel} is read-only`)
