@@ -29,6 +29,13 @@ export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof
 
 const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : d)
 
+export function previewSize(n: CanvasNode) {
+  const size = n.vaultitePreviewSize
+  if (!isObj(size)) return null
+  const width = num(size.width), height = num(size.height)
+  return width > 0 && height > 0 ? { width, height } : null
+}
+
 export function parseCanvas(text: string): CanvasDoc {
   if (!text.trim()) return { nodes: [], edges: [] }
   const doc = JSON.parse(text)
