@@ -1,45 +1,22 @@
-import { execFile, spawn, type ChildProcess } from "node:child_process"
+import { spawn } from "node:child_process"
 import fs from "node:fs"
 import net from "node:net"
 import os from "node:os"
 import path from "node:path"
-import { promisify } from "node:util"
 import { gitEnv } from "../gitenv.ts"
 import { fixSpawnHelper } from "./npm.ts"
 import { leaseIn, processStart, startedIn, type Lease } from "./lease.ts"
 import { fingerprint } from "../../electron/shell/print.mjs"
-import { atExit } from "../exit.ts"
+import { awakeClock } from "./awake.ts"
+import { type Exec, execIn, Stopped, tracked } from "./run.ts"
 import { codeOf, isObj, messageOf } from "../values.ts"
 import { CODE_CACHE, codeCacheDir } from "../codecache.ts"
 
-const exec = promisify(execFile)
 const MINUTE = 60_000
 const SHA = /^[0-9a-f]{40}$/
 const FRESH = 10 * MINUTE
 /** In a deps set, what builds write (tsconfig's tsBuildInfoFile, vite's cacheDir): left writable, shared as caches. */
 const CACHES = [".tmp", ".vite"]
-
-export type Exec = (cmd: string, args: string[], o: { cwd: string; env?: NodeJS.ProcessEnv; timeout?: number }) => Promise<string>
-
-const running = new Set<ChildProcess>()
-const tracked = <C extends ChildProcess>(c: C) => { running.add(c); c.once("exit", () => running.delete(c)); return c }
-export function stopRuns(signal: NodeJS.Signals = "SIGTERM") {
-  for (const c of running) c.kill(signal)
-  return running.size
-}
-atExit(() => stopRuns("SIGKILL"))
-
-export const execIn: Exec = async (cmd, args, o) => {
-  try {
-    const run = exec(cmd, args, { cwd: o.cwd, env: o.env ?? process.env, timeout: o.timeout ?? 30 * MINUTE, maxBuffer: 64 << 20 })
-    tracked(run.child)
-    return (await run).stdout
-  } catch (e) {
-    const x = e as { stdout?: string; stderr?: string; message: string }, all = `${x.stdout ?? ""}\n${x.stderr ?? ""}`.split("\n").map((l) => l.replace(/\x1b\[[0-9;]*m/g, "").trim()).filter(Boolean)
-    const errors = all.filter((l) => /\berror\b|\bERR!|failed|FAIL\b/i.test(l))
-    throw new Error((errors.length ? errors : all).slice(-3).join(" ").slice(0, 500) || x.message, { cause: e })
-  }
-}
 
 type StepCtx = { root: string; store: string; helpers: string; node: string; env: NodeJS.ProcessEnv; exec: Exec }
 export type Step = { name: string; run: (c: StepCtx) => Promise<void> }
@@ -163,6 +140,16 @@ async function cloneDir(from: string, to: string, run: Exec) {
 }
 
 const chains = new Map<string, Promise<unknown>>()
+const stops = new Map<string, number>(), STOPS_BLAMED = 3
+type Built = { clock: ReturnType<typeof awakeClock>; stopped: boolean }
+function itsFault(root: string, built: Built) {
+  built.clock.stop()
+  if (built.clock.read().asleep) return false
+  if (!built.stopped) return true
+  const times = (stops.get(root) ?? 0) + 1
+  stops.set(root, times)
+  return times >= STOPS_BLAMED
+}
 
 export function rootStore(o: StoreOptions) {
   const dir = path.resolve(o.dir), run = o.exec ?? execIn, log = o.log ?? (() => {}), now = o.now ?? Date.now
@@ -286,20 +273,23 @@ export function rootStore(o: StoreOptions) {
       await drop(stage)
       fs.mkdirSync(roots, { recursive: true })
       const timed = async <T>(name: string, fn: () => Promise<T>) => { const t = now(); try { return await fn() } finally { steps[name] = (now() - t) / 1000 } }
-      let mine = false
+      let built: Built | null = null
       try {
         await timed("worktree", () => git(["worktree", "add", "--quiet", "--detach", stage, sha]))
         const d = await timed("deps", () => depsFor(sha))
         fs.symlinkSync(path.relative(stage, path.join(d.at, "node_modules")), path.join(stage, "node_modules"))
         const ctx: StepCtx = { root: stage, store: dir, helpers, node, env, exec: run }
-        mine = true
-        for (const s of recipe.build) await timed(s.name, () => s.run(ctx).catch((e) => { throw new Error(`${s.name}: ${errLine(e)}`) }))
+        const b: Built = { clock: awakeClock(now), stopped: false }
+        built = b
+        const runStep = (s: Step) => timed(s.name, () => s.run(ctx).catch((e) => { b.stopped = e instanceof Stopped; throw new Error(`${s.name}: ${errLine(e)}`, { cause: e }) }))
+        for (const s of recipe.build) await runStep(s)
         const problems = await timed("verify", () => check(stage, sha))
         if (problems.length) throw new Error(`it doesn't check out: ${problems.join("; ")}`)
-        for (const s of recipe.preflight) await timed(s.name, () => s.run(ctx).catch((e) => { throw new Error(`${s.name}: ${errLine(e)}`) }))
+        for (const s of recipe.preflight) await runStep(s)
         const after = await check(stage, sha)
         if (after.length) throw new Error(`its preflight changed it: ${after.join("; ")}`)
-        mine = false
+        b.clock.stop()
+        built = null
         await git(["worktree", "move", stage, root])
         const r: Root = { commit: sha, dir: root, fingerprint: fingerprint(root), deps: d.blob, prepared: now(), seconds: (now() - t0) / 1000, steps }
         writable(root, false)
@@ -307,10 +297,11 @@ export function rootStore(o: StoreOptions) {
         log(`store: prepared ${sha.slice(0, 7)} in ${r.seconds.toFixed(1)} s`)
         return r
       } catch (e) {
+        const bad = built && itsFault(root, built)
         await drop(stage)
         await drop(root)
         const why = errLine(e)
-        if (mine) writeJson(path.join(dir, "bad", `${sha}.json`), { why, t: now() })
+        if (bad) writeJson(path.join(dir, "bad", `${sha}.json`), { why, t: now() })
         log(`store: ${sha.slice(0, 7)} wasn't prepared: ${why}`)
         throw new Error(`${sha.slice(0, 7)} wasn't prepared: ${why}`, { cause: e })
       }

@@ -7,7 +7,8 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { gitEnv } from "../core/gitenv.ts"
 import { holdRoot } from "../core/update/lease.ts"
-import { removeReadOnly, stopRuns, type Recipe, type Root, type RootStore } from "../core/update/store.ts"
+import { stopRuns } from "../core/update/run.ts"
+import { removeReadOnly, type Recipe, type Root, type RootStore } from "../core/update/store.ts"
 import type { Applied, Update, UpdaterOptions } from "../core/update/updater.ts"
 import { BRANCH, CODE, HOST, SHELL } from "./identity.ts"
 import { mainLog } from "./mainlog.ts"
@@ -71,13 +72,15 @@ const afterLook: (() => void)[] = []
 /** When the last shell was built (kept across launches: a relaunch doesn't build again at once). */
 const SHELL_AT = () => path.join(userData(), "shell-built")
 
+const notMade = (store: RootStore, sha: string, why: string): Applied => store.bad(sha) ? { failed: why } : { tryAgain: why }
+
 async function apply(h: StoreHost, store: RootStore, u: Update): Promise<Applied> {
   let r: Root
   preparing++
   mainLog(`store: preparing ${u.to.slice(0, 7)}`)
   try { r = await store.prepare(u.to) } catch (e) {
     mainLog(`store: ${u.to.slice(0, 7)} wasn't prepared: ${errText(e)}`)
-    return { failed: errText(e), cause: e }
+    return { ...notMade(store, u.to, errText(e)), cause: e }
   } finally { preparing-- }
   mainLog(`store: prepared ${u.to.slice(0, 7)}`)
   if (r.fingerprint !== SHELL.fingerprint) {

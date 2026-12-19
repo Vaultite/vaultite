@@ -6,7 +6,9 @@ import path from "node:path"
 import { check, exit, section, skip, summary, tempDir } from "./test/lib.ts"
 import { gitEnv } from "../core/gitenv.ts"
 import { rootsHeld } from "../core/update/lease.ts"
-import { execIn, type Recipe, rootStore, stopRuns } from "../core/update/store.ts"
+import { awakeClock } from "../core/update/awake.ts"
+import { execIn, Stopped, stopRuns } from "../core/update/run.ts"
+import { type Recipe, rootStore } from "../core/update/store.ts"
 import { fingerprint } from "../electron/shell/print.mjs"
 import * as roots from "../electron/shell/roots.mjs"
 const t0 = Date.now()
@@ -135,6 +137,35 @@ await section("a failed prepare leaves current and nothing else behind", async (
   check("an install that fails (offline) isn't the commit's fault: not marked bad, nothing left", /ENOTFOUND/.test(offline) && !store.bad(c6)
     && !fs.readdirSync(path.join(dir, "deps")).some((d) => d.startsWith(".tmp")) && !fs.existsSync(path.join(dir, "roots", c6)), offline)
   check("…and it's made once online", (await store.prepare(c6)).commit === c6)
+})
+
+await section("a build stopped, or cut short by the machine's sleep, isn't the commit's fault", async () => {
+  let clock = 1000
+  const stepping = (run: () => void) => rootStore({ dir, url: origin, install, now: () => clock, recipe: { ...recipe, build: [{ name: "web build", run: async () => run() }] } })
+  const tryOn = (run: () => void, sha: string) => stepping(run).prepare(sha).then(() => "", (e: Error) => e.message)
+  const stop = () => { throw new Stopped("timed out after 30 min") }
+  const c7 = commit({ "web/src/a.ts": "7\n" }, "seventh")
+  await store.fetch("main")
+  const slept = await tryOn(() => { clock += 49 * 60_000; throw new Error("vite: it lost its server") }, c7)
+  check("failed while the machine slept: says why, not marked bad, nothing left", /lost its server/.test(slept) && !store.bad(c7) && !fs.existsSync(path.join(dir, "roots", c7)), slept)
+  const first = await tryOn(stop, c7)
+  check("timed out: says so, not marked bad", /web build: timed out after 30 min/.test(first) && !store.bad(c7), first)
+  check("...and made at the next try", (await store.prepare(c7)).commit === c7)
+  const c8 = commit({ "web/src/a.ts": "8\n" }, "eighth")
+  await store.fetch("main")
+  const bad: boolean[] = []
+  for (let i = 0; i < 3; i++) { await tryOn(stop, c8); bad.push(!!store.bad(c8)) }
+  check("stopped three times while awake: it hangs, so marked bad", bad.join() === "false,false,true", bad)
+
+  const read = awakeClock(() => clock)
+  for (const passed of [5000, 3_600_000, 5000]) { clock += passed; read.read() }
+  const t = read.read()
+  read.stop()
+  check("a limit counts only the time awake", t.awake === 10_000 && t.asleep === 3_600_000, t)
+  const hung = await execIn(process.execPath, ["-e", "console.log('building'); setInterval(() => {}, 1000)"], { cwd: tmp, timeout: 1500 }).then(() => null, (e: Error) => e)
+  check("a process past its limit is stopped, the error saying so", hung instanceof Stopped && hung.message.startsWith("timed out after"), hung)
+  const failed = await execIn(process.execPath, ["-e", "console.error('error: no'); process.exit(1)"], { cwd: tmp }).then(() => null, (e: Error) => e)
+  check("one that fails by itself isn't called stopped", failed instanceof Error && !(failed instanceof Stopped), failed)
 })
 
 await section("pointers and the picker's fallback order", async () => {

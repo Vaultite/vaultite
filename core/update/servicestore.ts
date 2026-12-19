@@ -43,7 +43,7 @@ export async function inStore({ checkout, store: dir, root, adoptWeb, install, r
   }
   const apply = async (u: Update): Promise<Applied> => {
     let r
-    try { r = await store.prepare(u.to) } catch (e) { return { failed: errText(e), cause: e } }
+    try { r = await store.prepare(u.to) } catch (e) { return store.bad(u.to) ? { failed: errText(e), cause: e } : { tryAgain: errText(e) } }
     try { await store.setCurrent(u.to) } catch (e) { return { failed: errText(e), cause: e } }
     const froms = [...new Set([running, web])]
     const changed = Object.fromEntries(await Promise.all(froms.map(async (from) =>

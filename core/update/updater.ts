@@ -18,8 +18,9 @@ const keptIn = (file: string): Kept => { const r = readJson(file, Kept); return 
 export type Update = { head: string; running: string; to: string; files: string[] }
 /** `acting`: an agent acts this moment in a tab the user sees, which holds even past `holdAtMost`. */
 export type Busy = { why: string; acting: boolean }
+type NotTaken = { tryAgain: string } | { failed: string; cause?: unknown }
 /** `failed`: having gone back to what runs. */
-export type Applied = { restart: boolean; said?: string } | { failed: string; cause?: unknown }
+export type Applied = { restart: boolean; said?: string } | NotTaken
 
 export type UpdaterOptions = {
   /** The git it follows: a checkout on the branch, or (`bare`) a bare clone, a root store's (core/update/store.ts). */
@@ -128,6 +129,7 @@ async function lookOnce(o: UpdaterOptions): Promise<UpdateStatus> {
     keep()
     return set("failed", message, { next: commit, blocked, error: e ?? message })
   }
+  const notTaken = (next: string, n: NotTaken) => "tryAgain" in n ? set("waiting", `${n.tryAgain} (the next look tries again)`, { next }) : fail(next, n.failed, n.cause ?? n.failed)
   try {
     const on = o.bare ? o.branch : await currentBranch(git)
     if (on !== o.branch) return set("waiting", `the checkout is on ${on || "a detached commit"}, not ${o.branch}: it updates once ${o.branch} is checked out again`, { blocked: { by: "branch" } })
@@ -159,7 +161,7 @@ async function lookOnce(o: UpdaterOptions): Promise<UpdateStatus> {
     if (restarts && holding(o, b)) return set("waiting", `busy: ${busy}; the update restarts the server`, { next })
     set("updating", `updating to ${short(next)} (${plural(files.length, "file")})`, { next })
     const applied = await o.apply({ head, running, to: next, files })
-    if ("failed" in applied) return fail(next, applied.failed, applied.cause ?? applied.failed)
+    if (!("restart" in applied)) return notTaken(next, applied)
     const { restart } = applied
     // (an agent may have begun while it built: the restart waits till the browser is quiet again, the build kept)
     let last = b

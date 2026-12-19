@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- An update interrupted by your Mac sleeping, or by a lost connection, is tried again at the next check instead of staying failed until a newer version.
+
 - The app fetches its icon and the welcome screen’s icons earlier, saving round trips on phones at startup and after updates.
 
 - PDFs have smoother zoom, a compact toolbar, page thumbnails and an outline on the left, and drawing tools on the right. Switch between theme and original colors, search, and save highlights as Markdown links.

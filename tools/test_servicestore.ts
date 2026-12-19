@@ -6,6 +6,7 @@ import path from "node:path"
 import { check, exit, section, skip, summary, tempDir } from "./test/lib.ts"
 import { gitEnv } from "../core/gitenv.ts"
 import { giveGraph } from "../core/update/graph.ts"
+import { Stopped } from "../core/update/run.ts"
 import type { Recipe } from "../core/update/store.ts"
 import { inStore } from "../core/update/servicestore.ts"
 import { checkForUpdate } from "../core/update/updater.ts"
@@ -30,8 +31,10 @@ commit({ ".gitignore": "node_modules\nweb/dist/\nelectron/build.json\ndata/\n", 
   "electron/shell/inputs.json": JSON.stringify({ files: ["electron/shell"], package: ["name"], electron: "package-lock.json" }), "electron/shell/boot.mjs": "// the shell\n" }, "first")
 execFileSync("git", ["clone", "--quiet", origin, checkout], { stdio: "pipe", env: gitEnv() })
 
+let cut: Error | null = null
 const recipe: Recipe = {
   build: [
+    { name: "cut", run: async () => { if (cut) throw cut } },
     { name: "web build", run: async (c) => { fs.mkdirSync(path.join(c.root, "web", "dist"), { recursive: true }); fs.writeFileSync(path.join(c.root, "web", "dist", "index.html"), "<!doctype html>") } },
     { name: "stamp", run: async (c) => { fs.mkdirSync(path.join(c.root, "electron"), { recursive: true }); fs.writeFileSync(path.join(c.root, "electron", "build.json"), JSON.stringify({ commit: git(c.root, "rev-parse", "HEAD") })) } },
   ],
@@ -130,6 +133,23 @@ await section("a root's own launcher runs, as the checkout's never updates; the 
   check("the current root's launcher starts its server", current() === c5.sha && c5.ran.server === 5 && launched[0].includes("the root's launcher"), { ran: c5.ran, launched, logged })
   const c6 = await fresh({ "bin/vaultite-launch.mjs": "export const launch = (\n", "server.ts": server(6) }, "the launcher breaks")
   check("a launcher that won't load: the checkout's starts the root's server", current() === c6.sha && c6.ran.server === 6 && launched[0].includes("launcher didn't load"), { ran: c6.ran, launched, logged })
+})
+
+await section("a commit whose build was cut short is taken at the next look; one that doesn't build isn't tried again", async () => {
+  const h = await host(rootOf(current())), was = current(), kept = () => JSON.parse(fs.readFileSync(path.join(tmp, "state.json"), "utf8")).error
+  const next = commit({ "web/src/a.ts": "cut\n" }, "the web app changes while the machine sleeps")
+  cut = new Stopped("timed out after 30 min")
+  const first = await checkForUpdate(h)
+  check("cut short: waiting, saying why, no failure kept", first.state === "waiting" && /timed out after 30 min.*next look tries again/.test(first.why) && first.next === next && !kept() && current() === was, first)
+  cut = null
+  const second = await checkForUpdate(h)
+  check("the next look takes it", second.state === "current" && current() === next, second)
+  const broken = commit({ "web/src/a.ts": "broken\n" }, "the web app breaks")
+  cut = new Error("vite: it didn't build")
+  const third = await checkForUpdate(h)
+  cut = null
+  const fourth = await checkForUpdate(h)
+  check("one that doesn't build: failed, and still at the next look", third.state === "failed" && fourth.state === "failed" && kept().commit === broken && current() === next, { third, fourth })
 })
 
 execFileSync("chmod", ["-R", "u+w", tmp]) // (roots are read-only)

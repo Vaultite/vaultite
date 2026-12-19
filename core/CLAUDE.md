@@ -69,6 +69,8 @@
   a set (`.tmp`, `.vite`) stay writable.
 - The store's layout and pointers are what `electron/shell/roots.mjs` reads and enforces (in the store, the user's,
   0555, the same fingerprint): change them together, and know a change to roots.mjs is a new shell.
+- A commit is marked bad only for what its own code did: a build stopped, timed out or cut by the machine's sleep, or an
+  install offline, is tried again at the next look (`prepare`, store.ts). Limits count time awake (`update/awake.ts`).
 - `update/plan.ts` decides what a new root restarts: whatever isn't known (a commit's changes, the graph, a fingerprint)
   takes the heavier action.
 - The service's launcher (`bin/vaultite-launch.mjs`) runs current; once its server stopped as it started 3 times, good,
