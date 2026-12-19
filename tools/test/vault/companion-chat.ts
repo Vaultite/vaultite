@@ -392,7 +392,12 @@ export default async ($: VaultTest) => {
       const shot = path.join($.tmp, "screens", "display-1-1.png")
       fs.mkdirSync(path.dirname(shot), { recursive: true })
       fs.writeFileSync(shot, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"))
-      const before = (await said(longId)).length
+      const { acts: actionLog } = await import("../../../plugins/core/companion/state.ts")
+      const actionsFromNow = () => {
+        const offsets = new Map(actionLog.days().map((day) => [day, actionLog.read(day).length]))
+        return () => actionLog.days().flatMap((day) => actionLog.read(day).slice(offsets.get(day) ?? 0))
+      }
+      const before = (await said(longId)).length, tagActions = actionsFromNow()
       const screen = ["Inbox", ...Array.from({ length: 400 }, (_, i) => `Message ${i} from Bob about the weekly digest`), "Send", "Attach"].join("\n")
       // (held half way till its growing bubble is seen: a slow poll would miss it, and the whole one go before it's asked)
       cScreen.screenMoment({ kind: "ask", agent: "Claude", text: 'hold words That is the Send button [point a1], and this sends it [ring a1 "Send"].', app: "com.example.mail", window: 9, title: "Inbox", sx: 500, sy: 480,
@@ -416,8 +421,8 @@ export default async ($: VaultTest) => {
       const windowText = (/what the window says[^\n]*\n((?: {4}.*(?:\n|$))+)/.exec(String(asked))?.[1] ?? "").replace(/^ {4}/gm, "").trimEnd()
       check("summoned: the window's text it's given is cut to what's by their pointer", windowText.length > 0 && windowText.length <= 4000 && /Send/.test(windowText) && /…/.test(windowText), windowText.length)
       const drew = (await api("POST", "ops/companion.timings", {}))[1].rows.filter((x: Any) => x.as === "Claude (summoned)").at(-1)
-      const acts = fs.readFileSync(fs.readdirSync(c.plugin.localDir()).filter((f) => f.startsWith("actions-")).map((f) => path.join(c.plugin.localDir(), f)).at(-1)!, "utf8")
-      check("summoned: a tag points (its cursor there) and a mark tag draws", /"op":"look"/.test(acts) && /"op":"draw"/.test(acts) && drew?.word !== undefined, drew)
+      const acts = tagActions().map((a) => a.op)
+      check("summoned: a tag points (its cursor there) and a mark tag draws", acts.includes("look") && acts.includes("draw") && drew?.word !== undefined, [acts, drew])
       check("summoned: its answer says it answers a Talk key's ask, a typed one", answered?.answers?.t > 0 && !answered.answers.voice, answered?.answers)
       // (its picture's pixels are its points: what it's told and its tags agree, mapped to the screen by where the picture
       // sits; a mark that didn't show is told with its next ask)
@@ -472,13 +477,14 @@ export default async ($: VaultTest) => {
       check("summoned: a wordless draw that showed is its answer: nothing said for it", (await status()).notes.filter((n: Any) => n.kind === "say").length === says2, (await status()).notes.filter((n: Any) => n.kind === "say").slice(-2))
       // (a mark off every display isn't drawn nor said to be, and an answer that was only that isn't silent)
       for (const [how, text] of [["tool", 'call draw {"marks":[{"type":"frame","at":[3000,20,30,40]}],"done":true}'], ["tag", "words [frame 3000,20,30,40]"]]) {
+        const markActions = actionsFromNow()
         const n0 = screen1.got.length, sorry = async () => (await status()).notes.filter((n: Any) => n.kind === "say" && /couldn't mark that/.test(n.text ?? "")), had = (await sorry()).length
         cScreen.screenMoment({ kind: "ask", agent: "Claude", text, app: "com.example.mail", window: 9, sx: 150, sy: 90, shot, shotAt: { x: 100, y: 50, width: 1329, height: 864 }, displays: [{ x: 0, y: 0, width: 1470, height: 956 }] })
         const told = await waitFor(async () => (await sorry()).length > had || null, 15_000, 50)
         await idle(quick!)
-        const results = fs.readFileSync(fs.readdirSync(c.plugin.localDir()).filter((f) => f.startsWith("actions-")).map((f) => path.join(c.plugin.localDir(), f)).at(-1)!, "utf8").trim().split("\n").slice(-6).join("\n")
+        const results = markActions().map((a) => a.text)
         check(`summoned: a mark off their screen (its ${how}) isn't drawn, never "Drew", and the answer says so instead of silence`,
-          !!told && !screen1.got.slice(n0).some((m: Any) => m.t === "drawing" && m.drawing) && !/Drew 1/.test(results), [told, results])
+          !!told && !screen1.got.slice(n0).some((m: Any) => m.t === "drawing" && m.drawing) && !results.some((text) => text?.includes("Drew 1")), [told, results])
       }
       cScreen.screenMoment({ kind: "ask", agent: "Claude", text: "words O botão de enviar", voice: true, app: "com.example.mail", window: 9, sx: 500, sy: 480 })
       const aloud = await waitFor(async () => (await status()).notes.find((n: Any) => n.kind === "say" && n.text === "O botão de enviar"), 15_000, 50)
@@ -659,7 +665,6 @@ export default async ($: VaultTest) => {
       const laneId = () => { try { return JSON.parse(fs.readFileSync(laneFile, "utf8")).id as string } catch { return null } }
       const says = async (): Promise<string[]> => (await status()).notes.filter((n: Any) => n.kind === "say").map((n: Any) => n.text as string)
       const raw = (xs: string[]) => xs.filter((x) => /couldn't take that in|I stopped|no session|Not connected|keeper|[0-9a-f]{8}-[0-9a-f]{4}/.test(x))
-      const actions = () => fs.readFileSync(fs.readdirSync(c.plugin.localDir()).filter((f) => f.startsWith("actions-")).map((f) => path.join(c.plugin.localDir(), f)).at(-1)!, "utf8")
       // (its keeper ended for an update as a fresh session sat warm for the ask they were speaking, as on 2026-11-06)
       await api("POST", "ops/claude-code.chat-stop", { id: warmed })
       sc.emit("message", Buffer.from(JSON.stringify({ t: "summoning" })))
@@ -678,18 +683,18 @@ export default async ($: VaultTest) => {
       const failing = laneId()
       cScreen.screenMoment({ kind: "ask", agent: "Claude", text: "crash: what's this button", app: "com.example.mail", window: 9, sx: 500, sy: 480 })
       const retried = await waitFor(async () => { const x = laneId(); return x && x !== failing ? (await said(x)).findLast((e) => e.k === "text" && /^Read it/.test(e.text))?.text : null }, 15_000, 50)
-      const handedTwice = (actions().match(/"op":"handed"/g) ?? []).length
       check("summoned: its session failing mid-ask hands the ask again, once, to a fresh session that answers it; the error isn't said, it's in status",
         !!retried && !fs.existsSync(CRASH) && !raw(await says()).length && /Not connected/.test((await status()).summoned?.trouble?.why ?? ""), [retried, await says(), (await status()).summoned])
       await idle(laneId()!)
       // (no keeper to answer at all: one short line, said and logged as its say, never the error)
       await k.stop()
       await waitFor(async () => !(await api("POST", "ops/claude-code.chat-list", {}))[1].sessions.length, 5000, 100)
+      const lostActions = actionsFromNow()
       cScreen.screenMoment({ kind: "ask", agent: "Claude", text: "and this one?", app: "com.example.mail", window: 9, sx: 500, sy: 480 })
       const gaveUp = await waitFor(async () => (await says()).find((x) => /ask me again/.test(x)), 15_000, 50)
-      const handed = (actions().match(/"op":"handed"/g) ?? []).length - handedTwice
+      const lost = lostActions(), handed = lost.filter((a) => a.op === "handed").length
       check("summoned: an ask no session can take is tried once more, then gets one short line, logged as its say, nothing raw",
-        gaveUp === "I lost my session there, ask me again?" && handed === 2 && actions().includes('"op":"say","text":"I lost my session there, ask me again?"') && !raw(await says()).length,
+        gaveUp === "I lost my session there, ask me again?" && handed === 2 && lost.some((a) => a.op === "say" && a.text === gaveUp) && !raw(await says()).length,
         [gaveUp, handed, await says()])
       k = await keeper(CHAT_SOCKET)
       sc.emit("close")
