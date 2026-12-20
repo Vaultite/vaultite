@@ -70,7 +70,7 @@ async function sessionsOutOfInbox({ api, check, write, vars }: VaultTest, settle
 }
 
 export default async ($: VaultTest) => {
-  const { CLAUDE_DIR, VAULT, api, app, check, exists, read, sleep, tmp, write } = $
+  const { CLAUDE_DIR, VAULT, api, app, check, exists, read, sleep, tmp, vault, write } = $
   const { vau } = $.vars
   let cr: Any
   /** A request from the app on this machine: only the user's surfaces approve or deny what waits on them. */
@@ -617,21 +617,19 @@ export default async ($: VaultTest) => {
       check("voice: the recording is kept, embedded above what was said", !!embed && read(`Attachments/${embed[1]}`) === "a phone's recording", [as, ab, as === 200 && read(ab.path)])
       if (embed) fs.rmSync(path.join(VAULT, "Attachments", embed[1]))
       if (as === 200) fs.rmSync(path.join(VAULT, ab.path))
-      const conf = path.join(VAULT, ".vaultite/plugins/inbox/data.json"), was = exists(".vaultite/plugins/inbox/data.json") ? fs.readFileSync(conf, "utf8") : null
-      fs.mkdirSync(path.dirname(conf), { recursive: true })
-      fs.writeFileSync(conf, JSON.stringify({ ...(was ? JSON.parse(was) : {}), voice_audio: false }))
-      const [ws, wb] = await api("POST", "ops/inbox.voice", { text: "Buy rye bread", from: "iPhone", audio, ext: "m4a" })
-      check("voice: voice_audio off keeps only the words", ws === 200 && !read(wb.path).includes("![[") && read(wb.path).includes("Buy rye bread"), [ws, wb])
-      if (was === null) fs.rmSync(conf); else fs.writeFileSync(conf, was)
-      if (ws === 200) fs.rmSync(path.join(VAULT, wb.path))
-    }
-    {
-      const conf = path.join(VAULT, ".vaultite/plugins/inbox/data.json"), was = exists(".vaultite/plugins/inbox/data.json") ? fs.readFileSync(conf, "utf8") : null
-      fs.writeFileSync(conf, JSON.stringify({ ...(was ? JSON.parse(was) : {}), dispatch: "claude" }))
-      const [vs, vb] = await api("POST", "ops/inbox.voice", { text: "word ".repeat(1600), from: "Apple Watch" })
-      check("voice: a recording left running is kept, not handed to an agent", vs === 200 && vb.terminal === null && vb.why.includes("1600 words") && exists(vb.path), [vs, vb])
-      if (was === null) fs.rmSync(conf); else fs.writeFileSync(conf, was)
-      fs.rmSync(path.join(VAULT, vb.path))
+      const config = "plugins/inbox/data", was = vault.readConfig(config)
+      try {
+        vault.setConfig(config, { ...was, voice_audio: false })
+        const [ws, wb] = await api("POST", "ops/inbox.voice", { text: "Buy rye bread", from: "iPhone", audio, ext: "m4a" })
+        check("voice: voice_audio off keeps only the words", ws === 200 && !read(wb.path).includes("![[") && read(wb.path).includes("Buy rye bread"), [ws, wb])
+        if (ws === 200) fs.rmSync(path.join(VAULT, wb.path))
+        vault.setConfig(config, { ...was, dispatch: "claude" })
+        const [vs, vb] = await api("POST", "ops/inbox.voice", { text: "word ".repeat(1600), from: "Apple Watch" })
+        check("voice: a recording left running is kept, not handed to an agent", vs === 200 && vb.terminal === null && vb.why.includes("1600 words") && exists(vb.path), [vs, vb])
+        fs.rmSync(path.join(VAULT, vb.path))
+      } finally {
+        if (was) vault.setConfig(config, was); else vault.removeConfig(config)
+      }
     }
     ;[st, b] = await api("POST", "ops/inbox.done", { item: "Inbox/Remind me to call Alice about the trip….md", title: "Call Alice about the trip" })
     check("inbox.done: named anew and archived", st === 200 && b.path === "Inbox/.archive/Call Alice about the trip.md" &&
