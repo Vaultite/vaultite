@@ -1,5 +1,5 @@
 // The Browser's speed in the desktop app: tabs, navigation, input, frames, CPU, memory, restore; --engine: a kept Shields engine.
-//   node tools/perf/browser.ts [--root <checkout>] [--engine <engine-2.bin>] [--only open,nav,switch,hidden,heavy,preload,keys,chrome,ads,idle,memory,restore,blocker,late] [--real] [--film <dir>] [--set '{"shields":false}'] [--out r.json]
+//   node tools/perf/browser.ts [--root <checkout>] [--engine <engine-3.bin>] [--only open,nav,switch,hidden,heavy,preload,keys,chrome,ads,idle,memory,restore,blocker,late] [--real] [--film <dir>] [--set '{"shields":false}'] [--out r.json]
 import "../test/isolate.ts" // (first: a run of its own, kept off the user's vaults)
 import { execFileSync, spawn, type ChildProcess } from "node:child_process"
 import fs from "node:fs"
@@ -17,7 +17,7 @@ const ROOT = path.resolve(arg("root", path.join(import.meta.dirname, "..", "..")
 const OUT = arg("out", ""), FILM = arg("film", ""), SET = arg("set", ""), REAL = process.argv.includes("--real")
 const ONLY = new Set(arg("only", "").split(",").filter(Boolean))
 const want = (...k: string[]) => !ONLY.size || k.some((x) => ONLY.has(x))
-const ENGINE = path.resolve(arg("engine", path.join(sharedTmp(), "vaultite-browser-perf-engine-2.bin")))
+const ENGINE = path.resolve(arg("engine", path.join(sharedTmp(), "vaultite-browser-perf-engine-3.bin")))
 const now = () => performance.timeOrigin + performance.now()
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vaultite-browser-perf-"))
@@ -208,12 +208,12 @@ const tabAt = (a: App, text: string) => a.app<{ x: number; y: number } | null>(`
 const engineInto = (dir: string) => {
   const d = path.join(dir, "userData", "adblock")
   fs.mkdirSync(d, { recursive: true })
-  if (fs.existsSync(ENGINE)) fs.copyFileSync(ENGINE, path.join(d, "engine-2.bin"))
+  if (fs.existsSync(ENGINE)) fs.copyFileSync(ENGINE, path.join(d, "engine-3.bin"))
   return dir
 }
 
 async function measure(a: App) {
-  const kept = path.join(a.dir, "userData", "adblock", "engine-2.bin")
+  const kept = path.join(a.dir, "userData", "adblock", "engine-3.bin")
   if (!fs.existsSync(ENGINE)) {
     console.log("(building Shields' engine from the lists online, once)")
     await openTab(a, `${SITE}/warm`)

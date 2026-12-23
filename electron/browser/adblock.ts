@@ -18,7 +18,7 @@ const LOCAL_LISTS = process.env.VAULTITE_ADBLOCK_LISTS || ""
 type Ghostery = typeof import("@ghostery/adblocker-electron")
 let lib: Ghostery | null = null
 let engine: ElectronBlocker | null = null
-const file = () => path.join(app.getPath("userData"), "adblock", "engine-2.bin")
+const file = () => path.join(app.getPath("userData"), "adblock", "engine-3.bin")
 
 type Choice = { on: boolean; down: Set<string>; rules: string; user: ElectronBlocker | null }
 const choices = new Map<number, Choice>()
