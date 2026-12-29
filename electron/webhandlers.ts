@@ -1,7 +1,7 @@
 import { app, shell } from "electron"
 import { backWindow } from "./translucency.ts"
 import { AppWindow } from "./appwindow.ts"
-import { allPages, engineCall, engineLoaded, handle, mayOpen, pageKept, setOpener } from "./browser/engine.ts"
+import { allPages, engineCall, engineLoaded, handle, later, mayOpen, pageKept, setOpener } from "./browser/engine.ts"
 import { openElsewhere } from "./browser/default.ts"
 import { shown } from "./pagespot.ts"
 import { PASSED, RAISE } from "./stack.ts"
@@ -27,6 +27,7 @@ import type { WEB } from "../core/desktop/ipcweb.ts"
 import type { Served } from "../core/desktop/ipcrow.ts"
 import { pictureOf } from "./browser/shade.ts"
 
+later(() => import("./sitepermissions.ts"))
 setOpener(async (win, url, profile) => {
   await engineLoaded()
   if (!shows(url)) throw new Error("only http and https pages")

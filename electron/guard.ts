@@ -1,4 +1,4 @@
-import { dialog, shell, type WebContents, type WebPreferences } from "electron"
+import { shell, type WebContents, type WebPreferences } from "electron"
 import { AppWindow } from "./appwindow.ts"
 import fs from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -34,8 +34,8 @@ async function openLink(url: string) {
   const scheme = otherAppScheme(url)
   if (!scheme) return
   if (!["http", "https", "mailto"].includes(scheme)) {
-    const { response } = await dialog.showMessageBox({ type: "question", buttons: ["Open", "Cancel"], defaultId: 1, cancelId: 1, message: "Open this link in another app?", detail: url })
-    if (response !== 0) return
+    const { noteLinkAllowed } = await import("./webpermissions.ts")
+    if (!(await noteLinkAllowed(scheme, url))) return
   }
   shell.openExternal(url).catch((e) => log.error(`couldn't open ${url.split(":")[0]}: link`, e))
 }

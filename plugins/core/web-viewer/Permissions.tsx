@@ -7,6 +7,9 @@ import { kindName } from "./permissionkinds"
 import { CHOICES, setChoice } from "./sitemenu"
 import { settings } from "./state"
 
+const NOTES_NOT_A_SITE = "."
+const siteName = (site: string) => site === NOTES_NOT_A_SITE ? "Links in your notes" : site
+
 function useSitePermissions() {
   const [rows, setRows] = useState<SitePermission[] | null>(null)
   const [version, setVersion] = useState(0)
@@ -34,9 +37,9 @@ export default function PermissionsSettings() {
         <div data-web-permissions-settings>
           {rows && !rows.length ? <p className="px-1 text-[13px] text-muted-foreground">No site has asked yet.</p> : (
             <Group>{[...groups.values()].flatMap((list) => list.map((r) => (
-              <SettingRow key={`${r.profile} ${r.site} ${r.kind}`} chevron={null} data-web-permission={`${r.site} ${r.kind}`} label={r.site}
+              <SettingRow key={`${r.profile} ${r.site} ${r.kind}`} chevron={null} data-web-permission={`${r.site} ${r.kind}`} label={siteName(r.site)}
                 sub={`${kindName(r.kind)}${multi ? ` · ${nameFor(r.profile)}` : ""}`}>
-                <Segmented small label={`${kindName(r.kind)} for ${r.site}`} value={r.choice} options={CHOICES}
+                <Segmented small label={`${kindName(r.kind)} for ${siteName(r.site)}`} value={r.choice} options={CHOICES}
                   onChange={(c) => void setChoice(r.profile, r.site, r.kind, c).then(refresh)} />
               </SettingRow>
             )))}</Group>
