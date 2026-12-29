@@ -6,6 +6,8 @@ its own number (`API_VERSION` in `core/version.ts`). The details are in git hist
 
 ## Unreleased
 
+- A link in a note that opens another app can be remembered: tick "Always open" when asked, and change it later under Site permissions in the Browser's settings.
+
 - Shields no longer blocks ordinary scripts and images whose address happens to contain "de", which left some pages blank. Its lists are rebuilt right after this update.
 
 - Activity keeps the right author on a log entry when another request starts while Vaultite is checking the file.

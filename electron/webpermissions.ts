@@ -48,6 +48,16 @@ export function answer(profile: string, site: string, kind: string, yes: boolean
 }
 const asking = new Map<string, Promise<boolean>>()
 
+const NOTES_NOT_A_SITE = "."
+export async function noteLinkAllowed(scheme: string, url: string) {
+  const kind = `openExternal:${scheme}`, known = permissionOf("", NOTES_NOT_A_SITE, kind)
+  if (known !== undefined) return known
+  const { response, checkboxChecked } = await dialog.showMessageBox({ type: "question", buttons: ["Open", "Cancel"], defaultId: 1, cancelId: 1,
+    message: "Open this link in another app?", detail: url, checkboxLabel: `Always open ${scheme}: links`, checkboxChecked: false })
+  if (response === 0 && checkboxChecked) answer("", NOTES_NOT_A_SITE, kind, true)
+  return response === 0
+}
+
 export async function askPermission(profile: string, wc: WebContents, perm: string, details: { mediaTypes?: string[]; requestingUrl?: string; externalURL?: string }) {
   if (FREE.has(perm)) return true
   if (UNLESS_BLOCKED.has(perm)) return permissionOf(profile, siteOf(hostOfUrl(details.requestingUrl || wc.getURL())), perm) !== false
